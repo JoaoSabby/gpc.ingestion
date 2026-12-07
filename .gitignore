@@ -1,0 +1,25 @@
+# R
+.Rhistory
+.Rapp.history
+.RData
+.Ruserdata
+.Rproj.user/
+_targets/
+*.log
+
+# DuckDB
+*.duckdb
+*.duckdb.wal
+
+# Dados de carga (nunca versionar)
+*.zip
+*.txt
+!tests/**/*.txt
+
+# Credenciais e ambiente local
+.env
+.Renviron
+
+# Sistema
+.DS_Store
+Thumbs.db
