@@ -450,6 +450,8 @@ As caixas `_TABELA` se repetem por tabela. `duckdb_done` e `oracle_done` são `t
 
 ## 12. Plano de testes
 
+**Execução:** somente por solicitação explícita do responsável. Nenhum teste roda por iniciativa própria.
+
 **Ambiente** (instalação padrão, sem compilar nada)
 
 - Oracle Database Free em container (`gvenzl/oracle-free`).
@@ -466,14 +468,14 @@ As caixas `_TABELA` se repetem por tabela. `duckdb_done` e `oracle_done` são `t
 
 - Setembro e outubro de 2026; `bdqv01_YYYYMM01.zip` e `bdqv02_YYYYMM01.zip` por mês.
 - Cerca de 1.000 linhas por arquivo; ordem das colunas diferente da do Oracle.
-- Erros plantados em `TST_CONTA` de setembro: um CHECK violado, uma data inválida, uma PK duplicada, uma linha em CP1252.
+- Erros plantados em `TST_CONTA` de setembro: um CHECK violado, uma data inválida, uma PK duplicada e uma linha em CP1252.
 - `TST_CANAL`: setembro com códigos existentes e novos; outubro igual a setembro.
 - Appendix: setembro com os quatro arquivos; outubro com uma linha nova só em `TST_MODALIDADE`.
 
 **Execuções**
 
 1. Carga de setembro.
-2. Nova execução de setembro: avisa e para.
+2. Nova execução de setembro: deve avisar e parar.
 3. Carga de outubro.
 4. Teste negativo: TXT de APPEND com hash repetido gera `FAILED` com aviso.
 
@@ -496,6 +498,8 @@ As caixas `_TABELA` se repetem por tabela. `duckdb_done` e `oracle_done` são `t
 
 ## 13. Passo 0: verificações antes do código
 
+**Execução:** somente por solicitação explícita do responsável. Nenhuma verificação roda por iniciativa própria.
+
 Cada item é confirmado no ambiente de testes ou no código-fonte da extensão. Se algum falhar, o plano é ajustado antes de escrever o código.
 
 1. Extensão `oracle` (cofin): `INSERT` em `ora.BDQ.DI_*` a partir do `dk`, inclusive BLOB.
@@ -513,7 +517,7 @@ Cada item é confirmado no ambiente de testes ou no código-fonte da extensão. 
 | --- | --- |
 | Ambiente e Passo 0 | ~40 min |
 | Código: SQL, funções R, `_Main.R`, `_targets.R` e appendix | ~1 h 20 min |
-| Dados fictícios, testes e ajustes | ~1 h |
+| Dados fictícios, testes e ajustes (executados somente por solicitação explícita) | ~1 h |
 | Cabeçalhos roxygen2 e revisão crítica do código | ~40 min |
 | **Total** | **~3 h 40 min** |
 
@@ -532,3 +536,4 @@ Cada item é confirmado no ambiente de testes ou no código-fonte da extensão. 
 5. `DuckdbWriteTable()` é a única forma de gravar data frame nas `DI_*`; as atualizações de manifesto usam um template.
 6. Create table: um template único com `tag_partition_clause` vazia quando não há `DATA_REFERENCIA`. Pendente: `ROW ARCHIVAL`, `CLUSTERING` e `ANNOTATIONS` diferem entre os DDL de referência (`CONTA_BANRISUL` e `CADASTRO_SUBCANAL`); confirmar antes de gerar.
 7. Comentários de dois DDL de referência estão trocados (`CK_ML_FEATURE_STORE` em `CONTA_BANRISUL`; FK rotulada `CK_CADASTRO_CANAL_COD_CANAL` em `CADASTRO_SUBCANAL`). Não foram alterados; confirmar a correção antes de gerar.
+
