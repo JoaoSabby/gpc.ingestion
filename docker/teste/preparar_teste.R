@@ -13,6 +13,8 @@
 #' docker compose exec ludu Rscript docker/teste/preparar_teste.R
 #' ```
 #'
+#' 1. Confere a versão do Oracle: no Oracle 19, o DDL das tabelas de controle exige a
+#'     Release Update 19.28 ou posterior, por causa das `ANNOTATIONS`.
 #' 1. Remove as tabelas do schema `BDQ` deixadas por uma execução anterior.
 #' 1. Executa, comando a comando, o `instalacao/oracle_create_DI_LOAD_TABLES.sql` e o
 #'     `docker/teste/oracle_create_TST_TABLES.sql`. No Oracle 23 em diante, a cláusula
@@ -52,6 +54,17 @@ invisible(lapply(
   source
 ))
 
+# Versao completa do Oracle de teste; no Oracle 19, o DDL exige a 19.28 (ANNOTATIONS)
+oracleVersion <- numeric_version(DuckdbOracleQuery(
+  "SELECT VERSION_FULL FROM PRODUCT_COMPONENT_VERSION WHERE ROWNUM = 1"
+)$VERSION_FULL[1])
+oracleMajor <- unlist(oracleVersion)[1]
+message(sprintf("Oracle de teste na versao %s.", format(oracleVersion)))
+if (oracleMajor == 19L && oracleVersion < "19.28") {
+  stop("O DDL das tabelas de controle usa ANNOTATIONS, que exige o Oracle 19.28 ou posterior.",
+    call. = FALSE)
+}
+
 # Remove as tabelas do BDQ deixadas por uma execucao anterior
 DuckdbOracleExecute(paste(
   "BEGIN",
@@ -62,12 +75,6 @@ DuckdbOracleExecute(paste(
   "END;",
   sep = "\n"
 ))
-
-# Versao principal do Oracle de teste
-oracleMajor <- as.integer(sub("\\..*$", "", DuckdbOracleQuery(
-  "SELECT VERSION FROM PRODUCT_COMPONENT_VERSION WHERE ROWNUM = 1"
-)$VERSION[1]))
-message(sprintf("Oracle de teste na versao principal %d.", oracleMajor))
 
 # Comandos dos scripts de DDL: sem o cabecalho, sem comentarios de linha e sem o ';' final;
 # a partir do Oracle 23, sem a clausula NO ROW ARCHIVAL

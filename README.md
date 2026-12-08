@@ -45,7 +45,7 @@ docker compose exec ludu Rscript docker/teste/preparar_teste.R
 docker compose exec ludu Rscript _Main.R
 ```
 
-Para testar no Oracle Database 19c Enterprise Edition, com a imagem oficial do Oracle Container Registry (exige `docker login container-registry.oracle.com` e aceitar os termos do repositório `database/enterprise`), acrescenta-se `-f compose.yaml -f compose.oracle19.yaml` a cada comando `docker compose`.
+Para testar no Oracle Database 19c Enterprise Edition, com a imagem oficial do Oracle Container Registry (exige `docker login container-registry.oracle.com`, aceitar os termos do repositório `database/enterprise_ru` e uma Release Update 19.28 ou posterior, por causa das `ANNOTATIONS`), acrescenta-se `-f compose.yaml -f compose.oracle19.yaml` a cada comando `docker compose`.
 
 O primeiro `_Main.R` carrega setembro de 2026; o segundo, outubro. O `preparar_teste.R` recomeça o teste do zero: recria as tabelas no Oracle, esvazia a entrada, o backup e os stores e grava os ZIPs. Os scripts de `testes/` rodam no mesmo contêiner (`docker compose exec ludu Rscript testes/01_oracle_blob.R`). As funções de `docker/gerais/` substituem as de `gpc.gerais` só nesse ambiente.
 
