@@ -20,7 +20,7 @@
 #' | `NUMBER(p,s)` | `DECIMAL(p,s)`, com p limitado a 38 | `NUMBER` |
 #' | `NUMBER` sem precisão e escala 0 | `DECIMAL(38,0)` | `NUMBER` |
 #' | `NUMBER` sem precisão e sem escala, `FLOAT` | `DECIMAL(38,10)` | `NUMBER` |
-#' | `BINARY_FLOAT`, `BINARY_DOUBLE` | `DOUBLE` | `NUMBER` |
+#' | `BINARY_FLOAT`, `BINARY_DOUBLE` | `DOUBLE` (o `BINARY_FLOAT` é convertido antes em `FLOAT`) | `NUMBER` |
 #' | `DATE`, `TIMESTAMP` (sem fuso) | `TIMESTAMP` | `DATETIME` |
 #'
 #' A coluna `MAX_SCALE` vale 10 no `NUMBER` sem precisão e sem escala e no `FLOAT` (subtipo

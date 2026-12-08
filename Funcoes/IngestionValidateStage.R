@@ -23,6 +23,8 @@
 #' entram como `NULL`, exceto `DATA_REFERENCIA`, que recebe a data do mês. Em destino `DATE`, a
 #' fração de segundo é descartada já na conversão, como no Oracle, para que a chave
 #' primária e os CHECKs sejam avaliados sobre o valor que de fato será gravado.
+#' Em destino `BINARY_FLOAT`, o número passa pela precisão de 32 bits (`FLOAT`) antes
+#' de voltar a `DOUBLE`, pelo mesmo motivo.
 #'
 #' **Regras** (severidade `ERROR`, exceto quando indicado):
 #'
@@ -97,7 +99,11 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
     oracleColumns$TYPE_FAMILY == "TEXT", sourceExpressions,
     ifelse(
       oracleColumns$TYPE_FAMILY == "NUMBER",
-      sprintf("TRY_CAST(replace(%s, ',', '.') AS %s)", sourceExpressions, oracleColumns$DUCKDB_TYPE),
+      ifelse(
+        oracleColumns$DATA_TYPE == "BINARY_FLOAT",
+        sprintf("CAST(TRY_CAST(replace(%s, ',', '.') AS FLOAT) AS DOUBLE)", sourceExpressions),
+        sprintf("TRY_CAST(replace(%s, ',', '.') AS %s)", sourceExpressions, oracleColumns$DUCKDB_TYPE)
+      ),
       sprintf(paste0(
         ifelse(oracleColumns$DATA_TYPE == "DATE", "date_trunc('second', ", "("),
         "coalesce(TRY_CAST(%1$s AS TIMESTAMP), try_strptime(%1$s, '%%d/%%m/%%Y'), ",

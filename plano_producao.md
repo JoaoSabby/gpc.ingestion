@@ -207,7 +207,7 @@ erDiagram
 | `VARCHAR2`, `NVARCHAR2`, `CHAR`, `NCHAR` | `VARCHAR` |
 | `NUMBER(p,s)` | `DECIMAL(p,s)`, com p até 38 |
 | `NUMBER` sem precisão, `FLOAT` | `DECIMAL(38,0)` se for `NUMBER` com escala 0; nos demais, `DECIMAL(38,10)`, com mais de 10 casas decimais rejeitado |
-| `BINARY_FLOAT`, `BINARY_DOUBLE` | `DOUBLE` |
+| `BINARY_FLOAT`, `BINARY_DOUBLE` | `DOUBLE`; o `BINARY_FLOAT` passa antes pela precisão de 32 bits (`FLOAT`) |
 | `DATE`, `TIMESTAMP` (sem fuso) | `TIMESTAMP`, aceito entre os anos 0001 e 9999 |
 
 Outros tipos (`CLOB`, `BLOB`, `RAW`, `TIMESTAMP` com fuso) interrompem a tabela em `READ_CONSTRAINTS`. Nas tabelas `DI_*`, identificadores são `VARCHAR2(36 BYTE)`, instantes `TIMESTAMP WITH TIME ZONE`, todo `VARCHAR2` tem o tamanho em `BYTE` e os domínios fechados são garantidos por CHECK.
