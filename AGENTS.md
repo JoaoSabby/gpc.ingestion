@@ -95,7 +95,7 @@ Revise o pull request contra o plano de produção e as seções 1 a 6 deste arq
 1. Passo que, repetido após um erro, duplica ou perde dados no Oracle ou no DuckDB.
 2. Erro engolido: falha que não chega ao `targets` ou não fica registrada no manifesto.
 3. `UPDATE` ou `DELETE` em tabela de dados.
-4. Uso de Python, internet, instalação ou download em tempo de execução.
+4. Código fora de R e SQL; dependência de internet, instalação ou download em tempo de execução.
 
 Trate como **P1**:
 
