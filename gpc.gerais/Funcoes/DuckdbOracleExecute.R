@@ -26,8 +26,19 @@
 #' 1. Executa pela `DuckdbGetQuery()`.
 #' 1. Extrai o número de linhas afetadas da mensagem.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(DuckdbOracleExecute, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "DuckdbOracleExecute_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' `DuckdbGetQuery()`.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     DuckdbOracleExecute, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "DuckdbOracleExecute_dependencias"
+#' )`
 #'
 #' @returns Número (`double`, sem o limite de 32 bits do inteiro do R) com as linhas
 #'   afetadas; `0` para DDL e blocos PL/SQL.
@@ -37,7 +48,7 @@
 #' DuckdbOracleExecute("TRUNCATE TABLE BDQ.TST_CONTA_LOAD")
 #' }
 #'
-#' @seealso [DuckdbOracleQuery()], [DuckdbGetQuery()]
+#' @seealso \code{\link{DuckdbOracleQuery}}, \code{\link{DuckdbGetQuery}}
 #'
 #' @references
 #' Extensão oracle para DuckDB. \url{https://github.com/cofin/duckdb-oracle}

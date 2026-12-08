@@ -18,6 +18,9 @@
 #' 1. Renderiza o livro em `_tech_guide/` com o Quarto CLI.
 #' 1. Com `GI_PDF=true`, gera também o PDF (`buildPdf.R`).
 #'
+#' Os diagramas das funções exigem os pacotes \pkg{flow} e \pkg{chromote}; as funções
+#' corporativas chamadas são lidas da pasta indicada em `R_DIR_GERAIS`.
+#'
 #' Não instala pacotes e não acessa a internet.
 #'
 #' @references

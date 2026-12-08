@@ -23,9 +23,19 @@
 #' 1. Copia a tabela conformada.
 #' 1. Confere a contagem da `_LOAD`.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(IngestionCopyLoad, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "IngestionCopyLoad_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' `DuckdbOracleExecute()`, `DuckdbOracleQuery()`, `DuckdbExecute()`,
-#' `TemplateRender()`.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     IngestionCopyLoad, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "IngestionCopyLoad_dependencias"
+#' )`
 #'
 #' @returns Lista com `value` (número de linhas na `_LOAD`) e `manifest` vazio.
 #'
@@ -34,7 +44,7 @@
 #' IngestionCopyLoad(tableInfo, tableConstraints, 997)
 #' }
 #'
-#' @seealso [IngestionConformTable()], [IngestionInsertTable()]
+#' @seealso \code{\link{IngestionConformTable}}, \code{\link{IngestionInsertTable}}
 #'
 #' @references
 #' OraDuck: DuckDB extension for Oracle direct path load.

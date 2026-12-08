@@ -42,8 +42,19 @@
 #' 1. Valida existência da tabela, PK e `DATA_REFERENCIA` nas tabelas no modo `DATA_REFERENCIA`.
 #' 1. Define tipo DuckDB e família de cada coluna; tipo não suportado é erro.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(IngestionReadConstraints, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "IngestionReadConstraints_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' `DuckdbOracleQuery()`, `TemplateRender()`.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     IngestionReadConstraints, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "IngestionReadConstraints_dependencias"
+#' )`
 #'
 #' @returns Lista com `value` e `manifest` vazio. `value` é uma lista com `columns`
 #'   (data frame com `COLUMN_NAME`, `DATA_TYPE`, `DATA_LENGTH`, `CHAR_LENGTH`, `CHAR_USED`,
@@ -56,7 +67,7 @@
 #' IngestionReadConstraints(tableInfo)$value$primary_key
 #' }
 #'
-#' @seealso [IngestionValidateStage()]
+#' @seealso \code{\link{IngestionValidateStage}}
 #'
 #' @references
 #' Oracle Database Reference 19c: ALL_TAB_COLS, ALL_CONSTRAINTS e ALL_CONS_COLUMNS.

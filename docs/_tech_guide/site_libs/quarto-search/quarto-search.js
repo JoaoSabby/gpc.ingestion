@@ -699,11 +699,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/IngestionFindReferenceDate.html#estrutura-da-função",
+    "href": "referencia/funcoes/IngestionFindReferenceDate.html#estrutura-da-função",
+    "title": "IngestionFindReferenceDate",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "IngestionFindReferenceDate"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/IngestionFindReferenceDate.html#funções-chamadas",
     "href": "referencia/funcoes/IngestionFindReferenceDate.html#funções-chamadas",
     "title": "IngestionFindReferenceDate",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\nDuckdbGetQuery(), TemplateRender(), IngestionNameZipFile().",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "IngestionFindReferenceDate"
@@ -736,7 +747,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/IngestionFindReferenceDate.html#ver-também",
     "title": "IngestionFindReferenceDate",
     "section": "Ver também",
-    "text": "Ver também\n\n[IngestionStartRun()]\n[IngestionNameZipFile()]",
+    "text": "Ver também\n\nIngestionStartRun\nIngestionNameZipFile",
     "crumbs": [
       "Referências",
       "IngestionFindReferenceDate"
@@ -809,11 +820,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/IngestionGetPaths.html#estrutura-da-função",
+    "href": "referencia/funcoes/IngestionGetPaths.html#estrutura-da-função",
+    "title": "IngestionGetPaths",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "IngestionGetPaths"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/IngestionGetPaths.html#funções-chamadas",
     "href": "referencia/funcoes/IngestionGetPaths.html#funções-chamadas",
     "title": "IngestionGetPaths",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\nNenhuma.",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "IngestionGetPaths"
@@ -846,7 +868,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/IngestionGetPaths.html#ver-também",
     "title": "IngestionGetPaths",
     "section": "Ver também",
-    "text": "Ver também\n\n[IngestionFindReferenceDate()]\n[IngestionFinishRun()]",
+    "text": "Ver também\n\nIngestionFindReferenceDate\nIngestionFinishRun",
     "crumbs": [
       "Referências",
       "IngestionGetPaths"
@@ -930,11 +952,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/IngestionNameZipFile.html#estrutura-da-função",
+    "href": "referencia/funcoes/IngestionNameZipFile.html#estrutura-da-função",
+    "title": "IngestionNameZipFile",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "IngestionNameZipFile"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/IngestionNameZipFile.html#funções-chamadas",
     "href": "referencia/funcoes/IngestionNameZipFile.html#funções-chamadas",
     "title": "IngestionNameZipFile",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\nNenhuma.",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "IngestionNameZipFile"
@@ -967,7 +1000,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/IngestionNameZipFile.html#ver-também",
     "title": "IngestionNameZipFile",
     "section": "Ver também",
-    "text": "Ver também\n\n[IngestionFindReferenceDate()]\n[IngestionExtractTxt()]",
+    "text": "Ver também\n\nIngestionFindReferenceDate\nIngestionExtractTxt",
     "crumbs": [
       "Referências",
       "IngestionNameZipFile"
@@ -1051,11 +1084,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/IngestionStartRun.html#estrutura-da-função",
+    "href": "referencia/funcoes/IngestionStartRun.html#estrutura-da-função",
+    "title": "IngestionStartRun",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "IngestionStartRun"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/IngestionStartRun.html#funções-chamadas",
     "href": "referencia/funcoes/IngestionStartRun.html#funções-chamadas",
     "title": "IngestionStartRun",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\nDuckdbGetQuery(), DuckdbOracleExecute(), TemplateRender().",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "IngestionStartRun"
@@ -1088,7 +1132,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/IngestionStartRun.html#ver-também",
     "title": "IngestionStartRun",
     "section": "Ver também",
-    "text": "Ver também\n\n[IngestionFinishRun()]\n[IngestionFindReferenceDate()]",
+    "text": "Ver também\n\nIngestionFinishRun\nIngestionFindReferenceDate",
     "crumbs": [
       "Referências",
       "IngestionStartRun"
@@ -1172,11 +1216,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/IngestionRunStep.html#estrutura-da-função",
+    "href": "referencia/funcoes/IngestionRunStep.html#estrutura-da-função",
+    "title": "IngestionRunStep",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "IngestionRunStep"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/IngestionRunStep.html#funções-chamadas",
     "href": "referencia/funcoes/IngestionRunStep.html#funções-chamadas",
     "title": "IngestionRunStep",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\nDuckdbGetQuery(), DuckdbOracleExecute(), TemplateRender().",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "IngestionRunStep"
@@ -1209,7 +1264,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/IngestionRunStep.html#ver-também",
     "title": "IngestionRunStep",
     "section": "Ver também",
-    "text": "Ver também\n\n[IngestionStartRun()]",
+    "text": "Ver também\n\nIngestionStartRun",
     "crumbs": [
       "Referências",
       "IngestionRunStep"
@@ -1293,11 +1348,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/IngestionExtractZipEntry.html#estrutura-da-função",
+    "href": "referencia/funcoes/IngestionExtractZipEntry.html#estrutura-da-função",
+    "title": "IngestionExtractZipEntry",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "IngestionExtractZipEntry"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/IngestionExtractZipEntry.html#funções-chamadas",
     "href": "referencia/funcoes/IngestionExtractZipEntry.html#funções-chamadas",
     "title": "IngestionExtractZipEntry",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\nzip::zip_list(), zip::unzip().",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "IngestionExtractZipEntry"
@@ -1330,7 +1396,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/IngestionExtractZipEntry.html#ver-também",
     "title": "IngestionExtractZipEntry",
     "section": "Ver também",
-    "text": "Ver também\n\n[IngestionExtractTxt()]\n[IngestionExtractLayout()]",
+    "text": "Ver também\n\nIngestionExtractTxt\nIngestionExtractLayout",
     "crumbs": [
       "Referências",
       "IngestionExtractZipEntry"
@@ -1414,11 +1480,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/IngestionExtractTxt.html#estrutura-da-função",
+    "href": "referencia/funcoes/IngestionExtractTxt.html#estrutura-da-função",
+    "title": "IngestionExtractTxt",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "IngestionExtractTxt"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/IngestionExtractTxt.html#funções-chamadas",
     "href": "referencia/funcoes/IngestionExtractTxt.html#funções-chamadas",
     "title": "IngestionExtractTxt",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\nIngestionNameZipFile(), IngestionExtractZipEntry(), FileSha256(), DuckdbGetQuery(), TemplateRender().",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "IngestionExtractTxt"
@@ -1451,7 +1528,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/IngestionExtractTxt.html#ver-também",
     "title": "IngestionExtractTxt",
     "section": "Ver também",
-    "text": "Ver também\n\n[IngestionExtractLayout()]\n[IngestionRunStep()]",
+    "text": "Ver também\n\nIngestionExtractLayout\nIngestionRunStep",
     "crumbs": [
       "Referências",
       "IngestionExtractTxt"
@@ -1535,11 +1612,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/IngestionExtractLayout.html#estrutura-da-função",
+    "href": "referencia/funcoes/IngestionExtractLayout.html#estrutura-da-função",
+    "title": "IngestionExtractLayout",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "IngestionExtractLayout"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/IngestionExtractLayout.html#funções-chamadas",
     "href": "referencia/funcoes/IngestionExtractLayout.html#funções-chamadas",
     "title": "IngestionExtractLayout",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\nIngestionNameZipFile(), IngestionExtractZipEntry().",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "IngestionExtractLayout"
@@ -1572,7 +1660,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/IngestionExtractLayout.html#ver-também",
     "title": "IngestionExtractLayout",
     "section": "Ver também",
-    "text": "Ver também\n\n[IngestionReadLayout()]\n[IngestionRunStep()]",
+    "text": "Ver também\n\nIngestionReadLayout\nIngestionRunStep",
     "crumbs": [
       "Referências",
       "IngestionExtractLayout"
@@ -1656,11 +1744,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/IngestionReadLayout.html#estrutura-da-função",
+    "href": "referencia/funcoes/IngestionReadLayout.html#estrutura-da-função",
+    "title": "IngestionReadLayout",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "IngestionReadLayout"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/IngestionReadLayout.html#funções-chamadas",
     "href": "referencia/funcoes/IngestionReadLayout.html#funções-chamadas",
     "title": "IngestionReadLayout",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\nDuckdbGetQuery(), TemplateRender().",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "IngestionReadLayout"
@@ -1693,7 +1792,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/IngestionReadLayout.html#ver-também",
     "title": "IngestionReadLayout",
     "section": "Ver também",
-    "text": "Ver também\n\n[IngestionExtractLayout()]\n[IngestionStageTxt()]",
+    "text": "Ver também\n\nIngestionExtractLayout\nIngestionStageTxt",
     "crumbs": [
       "Referências",
       "IngestionReadLayout"
@@ -1777,11 +1876,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/IngestionStageTxt.html#estrutura-da-função",
+    "href": "referencia/funcoes/IngestionStageTxt.html#estrutura-da-função",
+    "title": "IngestionStageTxt",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "IngestionStageTxt"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/IngestionStageTxt.html#funções-chamadas",
     "href": "referencia/funcoes/IngestionStageTxt.html#funções-chamadas",
     "title": "IngestionStageTxt",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\nDuckdbExecute(), DuckdbGetQuery(), TemplateRender().",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "IngestionStageTxt"
@@ -1814,7 +1924,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/IngestionStageTxt.html#ver-também",
     "title": "IngestionStageTxt",
     "section": "Ver também",
-    "text": "Ver também\n\n[IngestionReadLayout()]\n[IngestionCleanseStage()]",
+    "text": "Ver também\n\nIngestionReadLayout\nIngestionCleanseStage",
     "crumbs": [
       "Referências",
       "IngestionStageTxt"
@@ -1898,11 +2008,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/IngestionCleanseStage.html#estrutura-da-função",
+    "href": "referencia/funcoes/IngestionCleanseStage.html#estrutura-da-função",
+    "title": "IngestionCleanseStage",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "IngestionCleanseStage"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/IngestionCleanseStage.html#funções-chamadas",
     "href": "referencia/funcoes/IngestionCleanseStage.html#funções-chamadas",
     "title": "IngestionCleanseStage",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\nDuckdbExecute(), TemplateRender().",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "IngestionCleanseStage"
@@ -1935,7 +2056,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/IngestionCleanseStage.html#ver-também",
     "title": "IngestionCleanseStage",
     "section": "Ver também",
-    "text": "Ver também\n\n[IngestionStageTxt()]\n[IngestionValidateStage()]",
+    "text": "Ver também\n\nIngestionStageTxt\nIngestionValidateStage",
     "crumbs": [
       "Referências",
       "IngestionCleanseStage"
@@ -2019,11 +2140,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/IngestionReadConstraints.html#estrutura-da-função",
+    "href": "referencia/funcoes/IngestionReadConstraints.html#estrutura-da-função",
+    "title": "IngestionReadConstraints",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "IngestionReadConstraints"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/IngestionReadConstraints.html#funções-chamadas",
     "href": "referencia/funcoes/IngestionReadConstraints.html#funções-chamadas",
     "title": "IngestionReadConstraints",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\nDuckdbOracleQuery(), TemplateRender().",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "IngestionReadConstraints"
@@ -2056,7 +2188,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/IngestionReadConstraints.html#ver-também",
     "title": "IngestionReadConstraints",
     "section": "Ver também",
-    "text": "Ver também\n\n[IngestionValidateStage()]",
+    "text": "Ver também\n\nIngestionValidateStage",
     "crumbs": [
       "Referências",
       "IngestionReadConstraints"
@@ -2140,11 +2272,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/IngestionValidateStage.html#estrutura-da-função",
+    "href": "referencia/funcoes/IngestionValidateStage.html#estrutura-da-função",
+    "title": "IngestionValidateStage",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "IngestionValidateStage"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/IngestionValidateStage.html#funções-chamadas",
     "href": "referencia/funcoes/IngestionValidateStage.html#funções-chamadas",
     "title": "IngestionValidateStage",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\nDuckdbExecute(), DuckdbGetQuery(), DuckdbOracleExecute(), TemplateRender().",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "IngestionValidateStage"
@@ -2177,7 +2320,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/IngestionValidateStage.html#ver-também",
     "title": "IngestionValidateStage",
     "section": "Ver também",
-    "text": "Ver também\n\n[IngestionReadConstraints()]\n[IngestionConformTable()]",
+    "text": "Ver também\n\nIngestionReadConstraints\nIngestionConformTable",
     "crumbs": [
       "Referências",
       "IngestionValidateStage"
@@ -2261,11 +2404,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/IngestionConformTable.html#estrutura-da-função",
+    "href": "referencia/funcoes/IngestionConformTable.html#estrutura-da-função",
+    "title": "IngestionConformTable",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "IngestionConformTable"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/IngestionConformTable.html#funções-chamadas",
     "href": "referencia/funcoes/IngestionConformTable.html#funções-chamadas",
     "title": "IngestionConformTable",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\nDuckdbExecute(), DuckdbGetQuery(), TemplateRender().",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "IngestionConformTable"
@@ -2298,7 +2452,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/IngestionConformTable.html#ver-também",
     "title": "IngestionConformTable",
     "section": "Ver também",
-    "text": "Ver também\n\n[IngestionValidateStage()]\n[IngestionCopyLoad()]",
+    "text": "Ver também\n\nIngestionValidateStage\nIngestionCopyLoad",
     "crumbs": [
       "Referências",
       "IngestionConformTable"
@@ -2382,11 +2536,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/IngestionCopyLoad.html#estrutura-da-função",
+    "href": "referencia/funcoes/IngestionCopyLoad.html#estrutura-da-função",
+    "title": "IngestionCopyLoad",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "IngestionCopyLoad"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/IngestionCopyLoad.html#funções-chamadas",
     "href": "referencia/funcoes/IngestionCopyLoad.html#funções-chamadas",
     "title": "IngestionCopyLoad",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\nDuckdbOracleExecute(), DuckdbOracleQuery(), DuckdbExecute(), TemplateRender().",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "IngestionCopyLoad"
@@ -2419,7 +2584,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/IngestionCopyLoad.html#ver-também",
     "title": "IngestionCopyLoad",
     "section": "Ver também",
-    "text": "Ver também\n\n[IngestionConformTable()]\n[IngestionInsertTable()]",
+    "text": "Ver também\n\nIngestionConformTable\nIngestionInsertTable",
     "crumbs": [
       "Referências",
       "IngestionCopyLoad"
@@ -2503,11 +2668,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/IngestionInsertTable.html#estrutura-da-função",
+    "href": "referencia/funcoes/IngestionInsertTable.html#estrutura-da-função",
+    "title": "IngestionInsertTable",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "IngestionInsertTable"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/IngestionInsertTable.html#funções-chamadas",
     "href": "referencia/funcoes/IngestionInsertTable.html#funções-chamadas",
     "title": "IngestionInsertTable",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\nDuckdbOracleExecute(), DuckdbOracleQuery(), TemplateRender().",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "IngestionInsertTable"
@@ -2540,7 +2716,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/IngestionInsertTable.html#ver-também",
     "title": "IngestionInsertTable",
     "section": "Ver também",
-    "text": "Ver também\n\n[IngestionCopyLoad()]\n[IngestionReconcileTable()]",
+    "text": "Ver também\n\nIngestionCopyLoad\nIngestionReconcileTable",
     "crumbs": [
       "Referências",
       "IngestionInsertTable"
@@ -2624,11 +2800,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/IngestionReconcileTable.html#estrutura-da-função",
+    "href": "referencia/funcoes/IngestionReconcileTable.html#estrutura-da-função",
+    "title": "IngestionReconcileTable",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "IngestionReconcileTable"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/IngestionReconcileTable.html#funções-chamadas",
     "href": "referencia/funcoes/IngestionReconcileTable.html#funções-chamadas",
     "title": "IngestionReconcileTable",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\nDuckdbOracleQuery(), TemplateRender().",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "IngestionReconcileTable"
@@ -2661,7 +2848,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/IngestionReconcileTable.html#ver-também",
     "title": "IngestionReconcileTable",
     "section": "Ver também",
-    "text": "Ver também\n\n[IngestionInsertTable()]\n[IngestionSealTable()]",
+    "text": "Ver também\n\nIngestionInsertTable\nIngestionSealTable",
     "crumbs": [
       "Referências",
       "IngestionReconcileTable"
@@ -2745,11 +2932,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/IngestionSealTable.html#estrutura-da-função",
+    "href": "referencia/funcoes/IngestionSealTable.html#estrutura-da-função",
+    "title": "IngestionSealTable",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "IngestionSealTable"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/IngestionSealTable.html#funções-chamadas",
     "href": "referencia/funcoes/IngestionSealTable.html#funções-chamadas",
     "title": "IngestionSealTable",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\nDuckdbOracleExecute(), TemplateRender().",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "IngestionSealTable"
@@ -2782,7 +2980,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/IngestionSealTable.html#ver-também",
     "title": "IngestionSealTable",
     "section": "Ver também",
-    "text": "Ver também\n\n[IngestionReconcileTable()]\n[IngestionFinishRun()]",
+    "text": "Ver também\n\nIngestionReconcileTable\nIngestionFinishRun",
     "crumbs": [
       "Referências",
       "IngestionSealTable"
@@ -2866,11 +3064,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/IngestionFinishRun.html#estrutura-da-função",
+    "href": "referencia/funcoes/IngestionFinishRun.html#estrutura-da-função",
+    "title": "IngestionFinishRun",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "IngestionFinishRun"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/IngestionFinishRun.html#funções-chamadas",
     "href": "referencia/funcoes/IngestionFinishRun.html#funções-chamadas",
     "title": "IngestionFinishRun",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\nDuckdbExecute(), DuckdbOracleExecute(), TemplateRender(), IngestionNameZipFile().",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "IngestionFinishRun"
@@ -2903,7 +3112,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/IngestionFinishRun.html#ver-também",
     "title": "IngestionFinishRun",
     "section": "Ver também",
-    "text": "Ver também\n\n[IngestionStartRun()]\n[IngestionSealTable()]",
+    "text": "Ver também\n\nIngestionStartRun\nIngestionSealTable",
     "crumbs": [
       "Referências",
       "IngestionFinishRun"
@@ -2987,11 +3196,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/DuckdbOracleExecute.html#estrutura-da-função",
+    "href": "referencia/funcoes/DuckdbOracleExecute.html#estrutura-da-função",
+    "title": "DuckdbOracleExecute",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "DuckdbOracleExecute"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/DuckdbOracleExecute.html#funções-chamadas",
     "href": "referencia/funcoes/DuckdbOracleExecute.html#funções-chamadas",
     "title": "DuckdbOracleExecute",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\nDuckdbGetQuery().",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "DuckdbOracleExecute"
@@ -3024,7 +3244,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/DuckdbOracleExecute.html#ver-também",
     "title": "DuckdbOracleExecute",
     "section": "Ver também",
-    "text": "Ver também\n\n[DuckdbOracleQuery()]\n[DuckdbGetQuery()]",
+    "text": "Ver também\n\nDuckdbOracleQuery\nDuckdbGetQuery",
     "crumbs": [
       "Referências",
       "DuckdbOracleExecute"
@@ -3108,11 +3328,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/DuckdbOracleQuery.html#estrutura-da-função",
+    "href": "referencia/funcoes/DuckdbOracleQuery.html#estrutura-da-função",
+    "title": "DuckdbOracleQuery",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "DuckdbOracleQuery"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/DuckdbOracleQuery.html#funções-chamadas",
     "href": "referencia/funcoes/DuckdbOracleQuery.html#funções-chamadas",
     "title": "DuckdbOracleQuery",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\nDuckdbGetQuery().",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "DuckdbOracleQuery"
@@ -3145,7 +3376,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/DuckdbOracleQuery.html#ver-também",
     "title": "DuckdbOracleQuery",
     "section": "Ver também",
-    "text": "Ver também\n\n[DuckdbOracleExecute()]\n[DuckdbGetQuery()]",
+    "text": "Ver também\n\nDuckdbOracleExecute\nDuckdbGetQuery",
     "crumbs": [
       "Referências",
       "DuckdbOracleQuery"
@@ -3229,11 +3460,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/FileSha256.html#estrutura-da-função",
+    "href": "referencia/funcoes/FileSha256.html#estrutura-da-função",
+    "title": "FileSha256",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "FileSha256"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/FileSha256.html#funções-chamadas",
     "href": "referencia/funcoes/FileSha256.html#funções-chamadas",
     "title": "FileSha256",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\ndigest::digest().",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "FileSha256"
@@ -3266,7 +3508,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/FileSha256.html#ver-também",
     "title": "FileSha256",
     "section": "Ver também",
-    "text": "Ver também\n\n[digest::digest()]",
+    "text": "Ver também\n\ndigest::digest",
     "crumbs": [
       "Referências",
       "FileSha256"
@@ -3350,11 +3592,22 @@ window.__pfSearchData = [
     ]
   },
   {
+    "objectID": "referencia/funcoes/LogNodeRun.html#estrutura-da-função",
+    "href": "referencia/funcoes/LogNodeRun.html#estrutura-da-função",
+    "title": "LogNodeRun",
+    "section": "Estrutura da função",
+    "text": "Estrutura da função",
+    "crumbs": [
+      "Referências",
+      "LogNodeRun"
+    ]
+  },
+  {
     "objectID": "referencia/funcoes/LogNodeRun.html#funções-chamadas",
     "href": "referencia/funcoes/LogNodeRun.html#funções-chamadas",
     "title": "LogNodeRun",
     "section": "Funções chamadas",
-    "text": "Funções chamadas\ntargets::tar_name(), targets::tar_path_store(), autometric::log_start(), autometric::log_stop().",
+    "text": "Funções chamadas",
     "crumbs": [
       "Referências",
       "LogNodeRun"
@@ -3387,7 +3640,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/LogNodeRun.html#ver-também",
     "title": "LogNodeRun",
     "section": "Ver também",
-    "text": "Ver também\n\n[tarchetypes::tar_hook_outer()]",
+    "text": "Ver também\n\ntarchetypes::tar_hook_outer",
     "crumbs": [
       "Referências",
       "LogNodeRun"

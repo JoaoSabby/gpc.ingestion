@@ -39,9 +39,13 @@ A extensão devolve uma mensagem de texto; quando ela informa linhas afetadas
 1. Executa pela `DuckdbGetQuery()`.
 1. Extrai o número de linhas afetadas da mensagem.
 
+## Estrutura da função
+
+![](figures/DuckdbOracleExecute_fluxo.png){fig-alt="Diagrama DuckdbOracleExecute_fluxo"}
+
 ## Funções chamadas
 
-`DuckdbGetQuery()`.
+![](figures/DuckdbOracleExecute_dependencias.png){fig-alt="Diagrama DuckdbOracleExecute_dependencias"}
 
 ## Retorno
 
@@ -56,8 +60,8 @@ DuckdbOracleExecute("TRUNCATE TABLE BDQ.TST_CONTA_LOAD")
 
 ## Ver também
 
-- [DuckdbOracleQuery()]
-- [DuckdbGetQuery()]
+- [DuckdbOracleQuery](DuckdbOracleQuery.qmd)
+- `DuckdbGetQuery`
 
 ## Referências
 

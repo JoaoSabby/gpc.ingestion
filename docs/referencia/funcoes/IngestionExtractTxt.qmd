@@ -42,10 +42,13 @@ o passo é refeito.
 1. Calcula hash e tamanho.
 1. Nas tabelas no modo `DATA_REFERENCIA`, procura o hash em cargas concluídas de outros meses.
 
+## Estrutura da função
+
+![](figures/IngestionExtractTxt_fluxo.png){fig-alt="Diagrama IngestionExtractTxt_fluxo"}
+
 ## Funções chamadas
 
-`IngestionNameZipFile()`, `IngestionExtractZipEntry()`, `FileSha256()`,
-`DuckdbGetQuery()`, `TemplateRender()`.
+![](figures/IngestionExtractTxt_dependencias.png){fig-alt="Diagrama IngestionExtractTxt_dependencias"}
 
 ## Retorno
 
@@ -60,8 +63,8 @@ IngestionExtractTxt(run, tableInfo)
 
 ## Ver também
 
-- [IngestionExtractLayout()]
-- [IngestionRunStep()]
+- [IngestionExtractLayout](IngestionExtractLayout.qmd)
+- [IngestionRunStep](IngestionRunStep.qmd)
 
 ## Referências
 

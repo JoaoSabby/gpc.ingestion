@@ -35,9 +35,13 @@ depois, em `SEAL_TABLE`; se a R4 falhar, a tabela continua aberta para correçã
 1. Conta as linhas da `_LOAD` ausentes na tabela final.
 1. Confere que a contagem é zero.
 
+## Estrutura da função
+
+![](figures/IngestionReconcileTable_fluxo.png){fig-alt="Diagrama IngestionReconcileTable_fluxo"}
+
 ## Funções chamadas
 
-`DuckdbOracleQuery()`, `TemplateRender()`.
+![](figures/IngestionReconcileTable_dependencias.png){fig-alt="Diagrama IngestionReconcileTable_dependencias"}
 
 ## Retorno
 
@@ -51,8 +55,8 @@ IngestionReconcileTable(tableInfo, tableConstraints, 997)
 
 ## Ver também
 
-- [IngestionInsertTable()]
-- [IngestionSealTable()]
+- [IngestionInsertTable](IngestionInsertTable.qmd)
+- [IngestionSealTable](IngestionSealTable.qmd)
 
 ## Referências
 

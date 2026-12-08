@@ -40,9 +40,13 @@ posteriores ficam na entrada para as próximas execuções.
 1. Aplica a regra acima.
 1. Confere os dois ZIPs do mês.
 
+## Estrutura da função
+
+![](figures/IngestionFindReferenceDate_fluxo.png){fig-alt="Diagrama IngestionFindReferenceDate_fluxo"}
+
 ## Funções chamadas
 
-`DuckdbGetQuery()`, `TemplateRender()`, `IngestionNameZipFile()`.
+![](figures/IngestionFindReferenceDate_dependencias.png){fig-alt="Diagrama IngestionFindReferenceDate_dependencias"}
 
 ## Retorno
 
@@ -56,8 +60,8 @@ IngestionFindReferenceDate()
 
 ## Ver também
 
-- [IngestionStartRun()]
-- [IngestionNameZipFile()]
+- [IngestionStartRun](IngestionStartRun.qmd)
+- [IngestionNameZipFile](IngestionNameZipFile.qmd)
 
 ## Referências
 

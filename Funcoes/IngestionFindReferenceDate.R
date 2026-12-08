@@ -26,8 +26,19 @@
 #' 1. Aplica a regra acima.
 #' 1. Confere os dois ZIPs do mês.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(IngestionFindReferenceDate, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "IngestionFindReferenceDate_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' `DuckdbGetQuery()`, `TemplateRender()`, `IngestionNameZipFile()`.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     IngestionFindReferenceDate, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "IngestionFindReferenceDate_dependencias"
+#' )`
 #'
 #' @returns Objeto `Date` com o primeiro dia do mês de referência.
 #'
@@ -36,7 +47,7 @@
 #' IngestionFindReferenceDate()
 #' }
 #'
-#' @seealso [IngestionStartRun()], [IngestionNameZipFile()]
+#' @seealso \code{\link{IngestionStartRun}}, \code{\link{IngestionNameZipFile}}
 #'
 #' @references
 #' Plano de produção, seção 5 (data de referência).

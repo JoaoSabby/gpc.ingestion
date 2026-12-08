@@ -29,9 +29,19 @@
 #' 1. Calcula hash e tamanho.
 #' 1. Nas tabelas no modo `DATA_REFERENCIA`, procura o hash em cargas concluídas de outros meses.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(IngestionExtractTxt, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "IngestionExtractTxt_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' `IngestionNameZipFile()`, `IngestionExtractZipEntry()`, `FileSha256()`,
-#' `DuckdbGetQuery()`, `TemplateRender()`.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     IngestionExtractTxt, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "IngestionExtractTxt_dependencias"
+#' )`
 #'
 #' @returns Lista com `value` (caminho do TXT extraído) e `manifest` (`SOURCE_ZIP`,
 #'   `SOURCE_FILE`, `FILE_SHA256`, `FILE_SIZE_BYTES`).
@@ -41,7 +51,7 @@
 #' IngestionExtractTxt(run, tableInfo)
 #' }
 #'
-#' @seealso [IngestionExtractLayout()], [IngestionRunStep()]
+#' @seealso \code{\link{IngestionExtractLayout}}, \code{\link{IngestionRunStep}}
 #'
 #' @references
 #' Kimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (Extracting).

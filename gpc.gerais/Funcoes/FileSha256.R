@@ -18,8 +18,19 @@
 #' 1. Valida que o arquivo existe.
 #' 1. Calcula o SHA-256 com `digest::digest(file = ...)`.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(FileSha256, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "FileSha256_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' `digest::digest()`.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     FileSha256, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "FileSha256_dependencias"
+#' )`
 #'
 #' @returns Texto de 64 caracteres hexadecimais em minúsculas.
 #'
@@ -28,7 +39,7 @@
 #' FileSha256("/tmp/tstv01.txt")
 #' }
 #'
-#' @seealso [digest::digest()]
+#' @seealso \code{\link[digest]{digest}}
 #'
 #' @references
 #' National Institute of Standards and Technology (2015). FIPS 180-4: Secure Hash

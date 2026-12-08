@@ -43,9 +43,13 @@ passo só remove a `_LOAD`, e as rejeições ficam em `DI_LOAD_AUDIT`.
 1. Atualiza as estatísticas.
 1. Remove a `_LOAD`.
 
+## Estrutura da função
+
+![](figures/IngestionSealTable_fluxo.png){fig-alt="Diagrama IngestionSealTable_fluxo"}
+
 ## Funções chamadas
 
-`DuckdbOracleExecute()`, `TemplateRender()`.
+![](figures/IngestionSealTable_dependencias.png){fig-alt="Diagrama IngestionSealTable_dependencias"}
 
 ## Retorno
 
@@ -60,8 +64,8 @@ IngestionSealTable(run, tableInfo, 997)
 
 ## Ver também
 
-- [IngestionReconcileTable()]
-- [IngestionFinishRun()]
+- [IngestionReconcileTable](IngestionReconcileTable.qmd)
+- [IngestionFinishRun](IngestionFinishRun.qmd)
 
 ## Referências
 

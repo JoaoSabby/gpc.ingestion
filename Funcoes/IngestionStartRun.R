@@ -21,8 +21,19 @@
 #' 1. Em aberto e de outro mês: para com erro.
 #' 1. Caso contrário: gera o identificador e insere a execução.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(IngestionStartRun, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "IngestionStartRun_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' `DuckdbGetQuery()`, `DuckdbOracleExecute()`, `TemplateRender()`.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     IngestionStartRun, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "IngestionStartRun_dependencias"
+#' )`
 #'
 #' @returns Lista com `id` (texto, `ID_DI_LOAD_RUN`) e `data_referencia` (`Date`).
 #'
@@ -31,7 +42,7 @@
 #' run <- IngestionStartRun(as.Date("2026-09-01"))
 #' }
 #'
-#' @seealso [IngestionFinishRun()], [IngestionFindReferenceDate()]
+#' @seealso \code{\link{IngestionFinishRun}}, \code{\link{IngestionFindReferenceDate}}
 #'
 #' @references
 #' OpenLineage, run states. \url{https://openlineage.io/docs/spec/run-cycle/}

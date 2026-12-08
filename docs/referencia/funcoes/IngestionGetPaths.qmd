@@ -31,9 +31,13 @@ arquivo.
 
 1. Monta e devolve a lista de caminhos.
 
+## Estrutura da função
+
+![](figures/IngestionGetPaths_fluxo.png){fig-alt="Diagrama IngestionGetPaths_fluxo"}
+
 ## Funções chamadas
 
-Nenhuma.
+![](figures/IngestionGetPaths_dependencias.png){fig-alt="Diagrama IngestionGetPaths_dependencias"}
 
 ## Retorno
 
@@ -48,8 +52,8 @@ IngestionGetPaths()$input
 
 ## Ver também
 
-- [IngestionFindReferenceDate()]
-- [IngestionFinishRun()]
+- [IngestionFindReferenceDate](IngestionFindReferenceDate.qmd)
+- [IngestionFinishRun](IngestionFinishRun.qmd)
 
 ## Referências
 

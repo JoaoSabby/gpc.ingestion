@@ -31,9 +31,13 @@ reconhecer um mesmo arquivo entregue em meses diferentes.
 1. Valida que o arquivo existe.
 1. Calcula o SHA-256 com `digest::digest(file = ...)`.
 
+## Estrutura da função
+
+![](figures/FileSha256_fluxo.png){fig-alt="Diagrama FileSha256_fluxo"}
+
 ## Funções chamadas
 
-`digest::digest()`.
+![](figures/FileSha256_dependencias.png){fig-alt="Diagrama FileSha256_dependencias"}
 
 ## Retorno
 
@@ -47,7 +51,7 @@ FileSha256("/tmp/tstv01.txt")
 
 ## Ver também
 
-- [digest::digest()]
+- `digest::digest`
 
 ## Referências
 

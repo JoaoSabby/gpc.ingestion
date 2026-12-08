@@ -20,8 +20,19 @@
 #' 1. Normaliza os nomes da primeira coluna.
 #' 1. Valida vazio, repetição e formato.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(IngestionReadLayout, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "IngestionReadLayout_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' `DuckdbGetQuery()`, `TemplateRender()`.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     IngestionReadLayout, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "IngestionReadLayout_dependencias"
+#' )`
 #'
 #' @returns Lista com `value` (vetor de caracteres com os nomes das colunas) e
 #'   `manifest` vazio.
@@ -31,7 +42,7 @@
 #' IngestionReadLayout("/tmp/extract/tstv01_layout.txt")
 #' }
 #'
-#' @seealso [IngestionExtractLayout()], [IngestionStageTxt()]
+#' @seealso \code{\link{IngestionExtractLayout}}, \code{\link{IngestionStageTxt}}
 #'
 #' @references
 #' DuckDB. CSV Import. \url{https://duckdb.org/docs/stable/data/csv/overview}

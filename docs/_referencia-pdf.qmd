@@ -41,9 +41,13 @@ posteriores ficam na entrada para as próximas execuções.
 1. Aplica a regra acima.
 1. Confere os dois ZIPs do mês.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/IngestionFindReferenceDate_fluxo.png){fig-alt="Diagrama IngestionFindReferenceDate_fluxo"}
+
 ### Funções chamadas
 
-`DuckdbGetQuery()`, `TemplateRender()`, `IngestionNameZipFile()`.
+![](referencia/funcoes/figures/IngestionFindReferenceDate_dependencias.png){fig-alt="Diagrama IngestionFindReferenceDate_dependencias"}
 
 ### Retorno
 
@@ -57,8 +61,8 @@ IngestionFindReferenceDate()
 
 ### Ver também
 
-- [IngestionStartRun()]
-- [IngestionNameZipFile()]
+- [IngestionStartRun](#fn-IngestionStartRun)
+- [IngestionNameZipFile](#fn-IngestionNameZipFile)
 
 ### Referências
 
@@ -100,9 +104,13 @@ arquivo.
 
 1. Monta e devolve a lista de caminhos.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/IngestionGetPaths_fluxo.png){fig-alt="Diagrama IngestionGetPaths_fluxo"}
+
 ### Funções chamadas
 
-Nenhuma.
+![](referencia/funcoes/figures/IngestionGetPaths_dependencias.png){fig-alt="Diagrama IngestionGetPaths_dependencias"}
 
 ### Retorno
 
@@ -117,8 +125,8 @@ IngestionGetPaths()$input
 
 ### Ver também
 
-- [IngestionFindReferenceDate()]
-- [IngestionFinishRun()]
+- [IngestionFindReferenceDate](#fn-IngestionFindReferenceDate)
+- [IngestionFinishRun](#fn-IngestionFinishRun)
 
 ### Referências
 
@@ -160,9 +168,13 @@ arquivam os ZIPs usam esta função. Vetorizada em `batchNum`.
 1. Valida o lote e a data.
 1. Formata o nome com o lote em dois dígitos e a data em `YYYYMMDD`.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/IngestionNameZipFile_fluxo.png){fig-alt="Diagrama IngestionNameZipFile_fluxo"}
+
 ### Funções chamadas
 
-Nenhuma.
+![](referencia/funcoes/figures/IngestionNameZipFile_dependencias.png){fig-alt="Diagrama IngestionNameZipFile_dependencias"}
 
 ### Retorno
 
@@ -176,8 +188,8 @@ IngestionNameZipFile(1:2, as.Date("2026-09-01"))
 
 ### Ver também
 
-- [IngestionFindReferenceDate()]
-- [IngestionExtractTxt()]
+- [IngestionFindReferenceDate](#fn-IngestionFindReferenceDate)
+- [IngestionExtractTxt](#fn-IngestionExtractTxt)
 
 ### Referências
 
@@ -222,9 +234,13 @@ A nova execução recebe um UUIDv7 e o estado `RUNNING`.
 1. Em aberto e de outro mês: para com erro.
 1. Caso contrário: gera o identificador e insere a execução.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/IngestionStartRun_fluxo.png){fig-alt="Diagrama IngestionStartRun_fluxo"}
+
 ### Funções chamadas
 
-`DuckdbGetQuery()`, `DuckdbOracleExecute()`, `TemplateRender()`.
+![](referencia/funcoes/figures/IngestionStartRun_dependencias.png){fig-alt="Diagrama IngestionStartRun_dependencias"}
 
 ### Retorno
 
@@ -238,8 +254,8 @@ run <- IngestionStartRun(as.Date("2026-09-01"))
 
 ### Ver também
 
-- [IngestionFinishRun()]
-- [IngestionFindReferenceDate()]
+- [IngestionFinishRun](#fn-IngestionFinishRun)
+- [IngestionFindReferenceDate](#fn-IngestionFindReferenceDate)
 
 ### Referências
 
@@ -306,9 +322,13 @@ ausentes. A mensagem de erro é limitada a 1000 caracteres, para caber em
 1. Em sucesso: grava `COMPLETE` e as colunas do passo em uma única atualização.
 1. Devolve `value`.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/IngestionRunStep_fluxo.png){fig-alt="Diagrama IngestionRunStep_fluxo"}
+
 ### Funções chamadas
 
-`DuckdbGetQuery()`, `DuckdbOracleExecute()`, `TemplateRender()`.
+![](referencia/funcoes/figures/IngestionRunStep_dependencias.png){fig-alt="Diagrama IngestionRunStep_dependencias"}
 
 ### Retorno
 
@@ -322,7 +342,7 @@ IngestionRunStep("READ_LAYOUT", run, tableInfo, IngestionReadLayout(tableInfo, p
 
 ### Ver também
 
-- [IngestionStartRun()]
+- [IngestionStartRun](#fn-IngestionStartRun)
 
 ### Referências
 
@@ -371,9 +391,13 @@ repetir o passo.
 1. Lista o conteúdo e localiza o arquivo pelo padrão.
 1. Extrai o arquivo sem a estrutura de pastas.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/IngestionExtractZipEntry_fluxo.png){fig-alt="Diagrama IngestionExtractZipEntry_fluxo"}
+
 ### Funções chamadas
 
-`zip::zip_list()`, `zip::unzip()`.
+![](referencia/funcoes/figures/IngestionExtractZipEntry_dependencias.png){fig-alt="Diagrama IngestionExtractZipEntry_dependencias"}
 
 ### Retorno
 
@@ -387,8 +411,8 @@ IngestionExtractZipEntry("/tmp/bdqv01_20260901.zip", "^tstv01\\\\.txt$", "/tmp/e
 
 ### Ver também
 
-- [IngestionExtractTxt()]
-- [IngestionExtractLayout()]
+- [IngestionExtractTxt](#fn-IngestionExtractTxt)
+- [IngestionExtractLayout](#fn-IngestionExtractLayout)
 
 ### Referências
 
@@ -441,10 +465,13 @@ o passo é refeito.
 1. Calcula hash e tamanho.
 1. Nas tabelas no modo `DATA_REFERENCIA`, procura o hash em cargas concluídas de outros meses.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/IngestionExtractTxt_fluxo.png){fig-alt="Diagrama IngestionExtractTxt_fluxo"}
+
 ### Funções chamadas
 
-`IngestionNameZipFile()`, `IngestionExtractZipEntry()`, `FileSha256()`,
-`DuckdbGetQuery()`, `TemplateRender()`.
+![](referencia/funcoes/figures/IngestionExtractTxt_dependencias.png){fig-alt="Diagrama IngestionExtractTxt_dependencias"}
 
 ### Retorno
 
@@ -459,8 +486,8 @@ IngestionExtractTxt(run, tableInfo)
 
 ### Ver também
 
-- [IngestionExtractLayout()]
-- [IngestionRunStep()]
+- [IngestionExtractLayout](#fn-IngestionExtractLayout)
+- [IngestionRunStep](#fn-IngestionRunStep)
 
 ### Referências
 
@@ -507,9 +534,13 @@ O layout é o único arquivo do ZIP cujo nome começa por `<TABLE_CODE>` e cont�
 1. Monta o caminho do ZIP do lote.
 1. Extrai o layout.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/IngestionExtractLayout_fluxo.png){fig-alt="Diagrama IngestionExtractLayout_fluxo"}
+
 ### Funções chamadas
 
-`IngestionNameZipFile()`, `IngestionExtractZipEntry()`.
+![](referencia/funcoes/figures/IngestionExtractLayout_dependencias.png){fig-alt="Diagrama IngestionExtractLayout_dependencias"}
 
 ### Retorno
 
@@ -523,8 +554,8 @@ IngestionExtractLayout(run, tableInfo)
 
 ### Ver também
 
-- [IngestionReadLayout()]
-- [IngestionRunStep()]
+- [IngestionReadLayout](#fn-IngestionReadLayout)
+- [IngestionRunStep](#fn-IngestionRunStep)
 
 ### Referências
 
@@ -569,9 +600,13 @@ vazios, repetidos ou fora do padrão de identificador Oracle são erro.
 1. Normaliza os nomes da primeira coluna.
 1. Valida vazio, repetição e formato.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/IngestionReadLayout_fluxo.png){fig-alt="Diagrama IngestionReadLayout_fluxo"}
+
 ### Funções chamadas
 
-`DuckdbGetQuery()`, `TemplateRender()`.
+![](referencia/funcoes/figures/IngestionReadLayout_dependencias.png){fig-alt="Diagrama IngestionReadLayout_dependencias"}
 
 ### Retorno
 
@@ -586,8 +621,8 @@ IngestionReadLayout("/tmp/extract/tstv01_layout.txt")
 
 ### Ver também
 
-- [IngestionExtractLayout()]
-- [IngestionStageTxt()]
+- [IngestionExtractLayout](#fn-IngestionExtractLayout)
+- [IngestionStageTxt](#fn-IngestionStageTxt)
 
 ### Referências
 
@@ -640,9 +675,13 @@ Como o stage foi refeito, as contagens dos passos seguintes são limpas no manif
 1. Lê em UTF-8; com erro de codificação, relê em CP1252.
 1. Conta as linhas e confere R1.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/IngestionStageTxt_fluxo.png){fig-alt="Diagrama IngestionStageTxt_fluxo"}
+
 ### Funções chamadas
 
-`DuckdbExecute()`, `DuckdbGetQuery()`, `TemplateRender()`.
+![](referencia/funcoes/figures/IngestionStageTxt_dependencias.png){fig-alt="Diagrama IngestionStageTxt_dependencias"}
 
 ### Retorno
 
@@ -657,8 +696,8 @@ IngestionStageTxt(tableInfo, "/tmp/extract/tstv01.txt", c("COD", "NOME"))
 
 ### Ver também
 
-- [IngestionReadLayout()]
-- [IngestionCleanseStage()]
+- [IngestionReadLayout](#fn-IngestionReadLayout)
+- [IngestionCleanseStage](#fn-IngestionCleanseStage)
 
 ### Referências
 
@@ -705,9 +744,13 @@ e converte texto vazio em `NULL`. Nenhum valor é convertido de tipo nesta etapa
 1. Monta a expressão de higienização de cada coluna.
 1. Grava a tabela higienizada.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/IngestionCleanseStage_fluxo.png){fig-alt="Diagrama IngestionCleanseStage_fluxo"}
+
 ### Funções chamadas
 
-`DuckdbExecute()`, `TemplateRender()`.
+![](referencia/funcoes/figures/IngestionCleanseStage_dependencias.png){fig-alt="Diagrama IngestionCleanseStage_dependencias"}
 
 ### Retorno
 
@@ -721,8 +764,8 @@ IngestionCleanseStage(tableInfo, c("COD", "NOME"), 1000)
 
 ### Ver também
 
-- [IngestionStageTxt()]
-- [IngestionValidateStage()]
+- [IngestionStageTxt](#fn-IngestionStageTxt)
+- [IngestionValidateStage](#fn-IngestionValidateStage)
 
 ### Referências
 
@@ -790,9 +833,13 @@ R4. Tabelas no modo `DATA_REFERENCIA` precisam da coluna `DATA_REFERENCIA`.
 1. Valida existência da tabela, PK e `DATA_REFERENCIA` nas tabelas no modo `DATA_REFERENCIA`.
 1. Define tipo DuckDB e família de cada coluna; tipo não suportado é erro.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/IngestionReadConstraints_fluxo.png){fig-alt="Diagrama IngestionReadConstraints_fluxo"}
+
 ### Funções chamadas
 
-`DuckdbOracleQuery()`, `TemplateRender()`.
+![](referencia/funcoes/figures/IngestionReadConstraints_dependencias.png){fig-alt="Diagrama IngestionReadConstraints_dependencias"}
 
 ### Retorno
 
@@ -810,7 +857,7 @@ IngestionReadConstraints(tableInfo)$value$primary_key
 
 ### Ver também
 
-- [IngestionValidateStage()]
+- [IngestionValidateStage](#fn-IngestionValidateStage)
 
 ### Referências
 
@@ -893,9 +940,13 @@ passo.
 1. Substitui a auditoria do manifesto em `DI_LOAD_AUDIT`.
 1. Conta as linhas rejeitadas.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/IngestionValidateStage_fluxo.png){fig-alt="Diagrama IngestionValidateStage_fluxo"}
+
 ### Funções chamadas
 
-`DuckdbExecute()`, `DuckdbGetQuery()`, `DuckdbOracleExecute()`, `TemplateRender()`.
+![](referencia/funcoes/figures/IngestionValidateStage_dependencias.png){fig-alt="Diagrama IngestionValidateStage_dependencias"}
 
 ### Retorno
 
@@ -910,8 +961,8 @@ IngestionValidateStage(run, tableInfo, c("COD", "NOME"), tableConstraints, 1000)
 
 ### Ver também
 
-- [IngestionReadConstraints()]
-- [IngestionConformTable()]
+- [IngestionReadConstraints](#fn-IngestionReadConstraints)
+- [IngestionConformTable](#fn-IngestionConformTable)
 
 ### Referências
 
@@ -966,9 +1017,13 @@ Como a tabela conformada foi refeita, as contagens da carga são limpas no manif
 1. Conta linhas válidas e lidas.
 1. Confere R2.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/IngestionConformTable_fluxo.png){fig-alt="Diagrama IngestionConformTable_fluxo"}
+
 ### Funções chamadas
 
-`DuckdbExecute()`, `DuckdbGetQuery()`, `TemplateRender()`.
+![](referencia/funcoes/figures/IngestionConformTable_dependencias.png){fig-alt="Diagrama IngestionConformTable_dependencias"}
 
 ### Retorno
 
@@ -983,8 +1038,8 @@ IngestionConformTable(tableInfo, tableConstraints, 3)
 
 ### Ver também
 
-- [IngestionValidateStage()]
-- [IngestionCopyLoad()]
+- [IngestionValidateStage](#fn-IngestionValidateStage)
+- [IngestionCopyLoad](#fn-IngestionCopyLoad)
 
 ### Referências
 
@@ -1033,10 +1088,13 @@ contagem da `_LOAD` precisa ser igual à da tabela conformada.
 1. Copia a tabela conformada.
 1. Confere a contagem da `_LOAD`.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/IngestionCopyLoad_fluxo.png){fig-alt="Diagrama IngestionCopyLoad_fluxo"}
+
 ### Funções chamadas
 
-`DuckdbOracleExecute()`, `DuckdbOracleQuery()`, `DuckdbExecute()`,
-`TemplateRender()`.
+![](referencia/funcoes/figures/IngestionCopyLoad_dependencias.png){fig-alt="Diagrama IngestionCopyLoad_dependencias"}
 
 ### Retorno
 
@@ -1050,8 +1108,8 @@ IngestionCopyLoad(tableInfo, tableConstraints, 997)
 
 ### Ver também
 
-- [IngestionConformTable()]
-- [IngestionInsertTable()]
+- [IngestionConformTable](#fn-IngestionConformTable)
+- [IngestionInsertTable](#fn-IngestionInsertTable)
 
 ### Referências
 
@@ -1105,9 +1163,13 @@ inserção não duplica dados.
 1. PRIMARY_KEY: abre a tabela e insere as chaves novas.
 1. Confere R3.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/IngestionInsertTable_fluxo.png){fig-alt="Diagrama IngestionInsertTable_fluxo"}
+
 ### Funções chamadas
 
-`DuckdbOracleExecute()`, `DuckdbOracleQuery()`, `TemplateRender()`.
+![](referencia/funcoes/figures/IngestionInsertTable_dependencias.png){fig-alt="Diagrama IngestionInsertTable_dependencias"}
 
 ### Retorno
 
@@ -1122,8 +1184,8 @@ IngestionInsertTable(run, tableInfo, tableConstraints, 997)
 
 ### Ver também
 
-- [IngestionCopyLoad()]
-- [IngestionReconcileTable()]
+- [IngestionCopyLoad](#fn-IngestionCopyLoad)
+- [IngestionReconcileTable](#fn-IngestionReconcileTable)
 
 ### Referências
 
@@ -1170,9 +1232,13 @@ depois, em `SEAL_TABLE`; se a R4 falhar, a tabela continua aberta para correçã
 1. Conta as linhas da `_LOAD` ausentes na tabela final.
 1. Confere que a contagem é zero.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/IngestionReconcileTable_fluxo.png){fig-alt="Diagrama IngestionReconcileTable_fluxo"}
+
 ### Funções chamadas
 
-`DuckdbOracleQuery()`, `TemplateRender()`.
+![](referencia/funcoes/figures/IngestionReconcileTable_dependencias.png){fig-alt="Diagrama IngestionReconcileTable_dependencias"}
 
 ### Retorno
 
@@ -1186,8 +1252,8 @@ IngestionReconcileTable(tableInfo, tableConstraints, 997)
 
 ### Ver também
 
-- [IngestionInsertTable()]
-- [IngestionSealTable()]
+- [IngestionInsertTable](#fn-IngestionInsertTable)
+- [IngestionSealTable](#fn-IngestionSealTable)
 
 ### Referências
 
@@ -1242,9 +1308,13 @@ passo só remove a `_LOAD`, e as rejeições ficam em `DI_LOAD_AUDIT`.
 1. Atualiza as estatísticas.
 1. Remove a `_LOAD`.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/IngestionSealTable_fluxo.png){fig-alt="Diagrama IngestionSealTable_fluxo"}
+
 ### Funções chamadas
 
-`DuckdbOracleExecute()`, `TemplateRender()`.
+![](referencia/funcoes/figures/IngestionSealTable_dependencias.png){fig-alt="Diagrama IngestionSealTable_dependencias"}
 
 ### Retorno
 
@@ -1259,8 +1329,8 @@ IngestionSealTable(run, tableInfo, 997)
 
 ### Ver também
 
-- [IngestionReconcileTable()]
-- [IngestionFinishRun()]
+- [IngestionReconcileTable](#fn-IngestionReconcileTable)
+- [IngestionFinishRun](#fn-IngestionFinishRun)
 
 ### Referências
 
@@ -1317,10 +1387,13 @@ sistemas de arquivos diferentes. A tabela conformada `dk.main.<TABELA>` é manti
 1. Remove a pasta `extract/`.
 1. Apaga os ZIPs da entrada.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/IngestionFinishRun_fluxo.png){fig-alt="Diagrama IngestionFinishRun_fluxo"}
+
 ### Funções chamadas
 
-`DuckdbExecute()`, `DuckdbOracleExecute()`, `TemplateRender()`,
-`IngestionNameZipFile()`.
+![](referencia/funcoes/figures/IngestionFinishRun_dependencias.png){fig-alt="Diagrama IngestionFinishRun_dependencias"}
 
 ### Retorno
 
@@ -1334,8 +1407,8 @@ IngestionFinishRun(run, c("TST_CONTA", "TST_CANAL"))
 
 ### Ver também
 
-- [IngestionStartRun()]
-- [IngestionSealTable()]
+- [IngestionStartRun](#fn-IngestionStartRun)
+- [IngestionSealTable](#fn-IngestionSealTable)
 
 ### Referências
 
@@ -1385,9 +1458,13 @@ A extensão devolve uma mensagem de texto; quando ela informa linhas afetadas
 1. Executa pela `DuckdbGetQuery()`.
 1. Extrai o número de linhas afetadas da mensagem.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/DuckdbOracleExecute_fluxo.png){fig-alt="Diagrama DuckdbOracleExecute_fluxo"}
+
 ### Funções chamadas
 
-`DuckdbGetQuery()`.
+![](referencia/funcoes/figures/DuckdbOracleExecute_dependencias.png){fig-alt="Diagrama DuckdbOracleExecute_dependencias"}
 
 ### Retorno
 
@@ -1402,8 +1479,8 @@ DuckdbOracleExecute("TRUNCATE TABLE BDQ.TST_CONTA_LOAD")
 
 ### Ver também
 
-- [DuckdbOracleQuery()]
-- [DuckdbGetQuery()]
+- [DuckdbOracleQuery](#fn-DuckdbOracleQuery)
+- `DuckdbGetQuery`
 
 ### Referências
 
@@ -1447,9 +1524,13 @@ dobradas antes do envio. Colunas `NUMBER` sem precisão chegam como `DOUBLE`.
 1. Dobra as aspas simples e monta `SELECT * FROM oracle_query('ora', ...)`.
 1. Executa pela `DuckdbGetQuery()`.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/DuckdbOracleQuery_fluxo.png){fig-alt="Diagrama DuckdbOracleQuery_fluxo"}
+
 ### Funções chamadas
 
-`DuckdbGetQuery()`.
+![](referencia/funcoes/figures/DuckdbOracleQuery_dependencias.png){fig-alt="Diagrama DuckdbOracleQuery_dependencias"}
 
 ### Retorno
 
@@ -1463,8 +1544,8 @@ DuckdbOracleQuery("SELECT COUNT(*) AS N FROM BDQ.TST_CONTA")
 
 ### Ver também
 
-- [DuckdbOracleExecute()]
-- [DuckdbGetQuery()]
+- [DuckdbOracleExecute](#fn-DuckdbOracleExecute)
+- `DuckdbGetQuery`
 
 ### Referências
 
@@ -1506,9 +1587,13 @@ reconhecer um mesmo arquivo entregue em meses diferentes.
 1. Valida que o arquivo existe.
 1. Calcula o SHA-256 com `digest::digest(file = ...)`.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/FileSha256_fluxo.png){fig-alt="Diagrama FileSha256_fluxo"}
+
 ### Funções chamadas
 
-`digest::digest()`.
+![](referencia/funcoes/figures/FileSha256_dependencias.png){fig-alt="Diagrama FileSha256_dependencias"}
 
 ### Retorno
 
@@ -1522,7 +1607,7 @@ FileSha256("/tmp/tstv01.txt")
 
 ### Ver também
 
-- [digest::digest()]
+- `digest::digest`
 
 ### Referências
 
@@ -1572,10 +1657,13 @@ registro.
 1. Inicia o registro e agenda o encerramento no `on.exit()`.
 1. Avalia e devolve o comando do passo.
 
+### Estrutura da função
+
+![](referencia/funcoes/figures/LogNodeRun_fluxo.png){fig-alt="Diagrama LogNodeRun_fluxo"}
+
 ### Funções chamadas
 
-`targets::tar_name()`, `targets::tar_path_store()`, `autometric::log_start()`,
-`autometric::log_stop()`.
+![](referencia/funcoes/figures/LogNodeRun_dependencias.png){fig-alt="Diagrama LogNodeRun_dependencias"}
 
 ### Retorno
 
@@ -1589,7 +1677,7 @@ tarchetypes::tar_hook_outer(hook = LogNodeRun(.x))
 
 ### Ver também
 
-- [tarchetypes::tar_hook_outer()]
+- `tarchetypes::tar_hook_outer`
 
 ### Referências
 

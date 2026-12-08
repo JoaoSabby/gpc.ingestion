@@ -31,9 +31,13 @@ arquivam os ZIPs usam esta função. Vetorizada em `batchNum`.
 1. Valida o lote e a data.
 1. Formata o nome com o lote em dois dígitos e a data em `YYYYMMDD`.
 
+## Estrutura da função
+
+![](figures/IngestionNameZipFile_fluxo.png){fig-alt="Diagrama IngestionNameZipFile_fluxo"}
+
 ## Funções chamadas
 
-Nenhuma.
+![](figures/IngestionNameZipFile_dependencias.png){fig-alt="Diagrama IngestionNameZipFile_dependencias"}
 
 ## Retorno
 
@@ -47,8 +51,8 @@ IngestionNameZipFile(1:2, as.Date("2026-09-01"))
 
 ## Ver também
 
-- [IngestionFindReferenceDate()]
-- [IngestionExtractTxt()]
+- [IngestionFindReferenceDate](IngestionFindReferenceDate.qmd)
+- [IngestionExtractTxt](IngestionExtractTxt.qmd)
 
 ## Referências
 

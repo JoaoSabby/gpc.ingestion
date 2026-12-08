@@ -33,9 +33,13 @@ dobradas antes do envio. Colunas `NUMBER` sem precisão chegam como `DOUBLE`.
 1. Dobra as aspas simples e monta `SELECT * FROM oracle_query('ora', ...)`.
 1. Executa pela `DuckdbGetQuery()`.
 
+## Estrutura da função
+
+![](figures/DuckdbOracleQuery_fluxo.png){fig-alt="Diagrama DuckdbOracleQuery_fluxo"}
+
 ## Funções chamadas
 
-`DuckdbGetQuery()`.
+![](figures/DuckdbOracleQuery_dependencias.png){fig-alt="Diagrama DuckdbOracleQuery_dependencias"}
 
 ## Retorno
 
@@ -49,8 +53,8 @@ DuckdbOracleQuery("SELECT COUNT(*) AS N FROM BDQ.TST_CONTA")
 
 ## Ver também
 
-- [DuckdbOracleExecute()]
-- [DuckdbGetQuery()]
+- [DuckdbOracleExecute](DuckdbOracleExecute.qmd)
+- `DuckdbGetQuery`
 
 ## Referências
 
