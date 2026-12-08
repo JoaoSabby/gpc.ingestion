@@ -19,12 +19,12 @@
 #' | `VARCHAR2`, `NVARCHAR2`, `CHAR`, `NCHAR` | `VARCHAR` | `TEXT` |
 #' | `NUMBER(p,s)` | `DECIMAL(p,s)`, com p limitado a 38 | `NUMBER` |
 #' | `NUMBER` sem precisão e escala 0 | `DECIMAL(38,0)` | `NUMBER` |
-#' | `NUMBER` sem precisão e sem escala | `DECIMAL(38,10)` | `NUMBER` |
-#' | `FLOAT`, `BINARY_FLOAT`, `BINARY_DOUBLE` | `DOUBLE` | `NUMBER` |
+#' | `NUMBER` sem precisão e sem escala, `FLOAT` | `DECIMAL(38,10)` | `NUMBER` |
+#' | `BINARY_FLOAT`, `BINARY_DOUBLE` | `DOUBLE` | `NUMBER` |
 #' | `DATE`, `TIMESTAMP` (sem fuso) | `TIMESTAMP` | `DATETIME` |
 #'
-#' A coluna `FINITE_ONLY` marca as colunas `FLOAT`, que não aceitam `NaN` nem infinito.
-#' A coluna `MAX_SCALE` vale 10 no `NUMBER` sem precisão e sem escala: a validação rejeita
+#' A coluna `MAX_SCALE` vale 10 no `NUMBER` sem precisão e sem escala e no `FLOAT` (subtipo
+#' decimal de `NUMBER`, com até 38 dígitos): a validação rejeita
 #' valor com mais casas decimais, em vez de arredondá-lo, e o `DECIMAL` evita a perda de
 #' dígitos que o `DOUBLE` causaria acima de 15 algarismos.
 #' A coluna `TIME_PRECISION` guarda as casas de fração de segundo do destino (0 em
@@ -46,7 +46,7 @@
 #'
 #' @returns Lista com `value` e `manifest` vazio. `value` é uma lista com `columns`
 #'   (data frame com `COLUMN_NAME`, `DATA_TYPE`, `DATA_LENGTH`, `CHAR_LENGTH`, `CHAR_USED`,
-#'   `NULLABLE`, `CHARACTER_SET`, `FINITE_ONLY`, `MAX_SCALE`, `TIME_PRECISION`,
+#'   `NULLABLE`, `CHARACTER_SET`, `MAX_SCALE`, `TIME_PRECISION`,
 #'   `DUCKDB_TYPE` e `TYPE_FAMILY`), `checks` (data frame com `CONSTRAINT_NAME` e
 #'   `SEARCH_CONDITION`), `primary_key` (vetor de colunas) e `primary_key_name`.
 #'
@@ -99,9 +99,10 @@ IngestionReadConstraints <- function(tableInfo) {
     numberScale >= 0 & numberScale <= oracleColumns$DATA_PRECISION
   isInteger <- oracleColumns$DATA_TYPE == "NUMBER" & is.na(oracleColumns$DATA_PRECISION) &
     !is.na(oracleColumns$DATA_SCALE) & oracleColumns$DATA_SCALE == 0
-  isUnbounded <- oracleColumns$DATA_TYPE == "NUMBER" & is.na(oracleColumns$DATA_PRECISION) &
-    is.na(oracleColumns$DATA_SCALE)
-  isDouble <- oracleColumns$DATA_TYPE %in% c("FLOAT", "BINARY_FLOAT", "BINARY_DOUBLE")
+  isUnbounded <- oracleColumns$DATA_TYPE == "FLOAT" |
+    (oracleColumns$DATA_TYPE == "NUMBER" & is.na(oracleColumns$DATA_PRECISION) &
+    is.na(oracleColumns$DATA_SCALE))
+  isDouble <- oracleColumns$DATA_TYPE %in% c("BINARY_FLOAT", "BINARY_DOUBLE")
   isDatetime <- oracleColumns$DATA_TYPE == "DATE" |
     (startsWith(oracleColumns$DATA_TYPE, "TIMESTAMP") & !grepl("TIME ZONE", oracleColumns$DATA_TYPE, fixed = TRUE))
 
@@ -120,7 +121,6 @@ IngestionReadConstraints <- function(tableInfo) {
     )
   )
   oracleColumns$TYPE_FAMILY <- ifelse(isText, "TEXT", ifelse(isDatetime, "DATETIME", "NUMBER"))
-  oracleColumns$FINITE_ONLY <- oracleColumns$DATA_TYPE == "FLOAT"
   oracleColumns$MAX_SCALE <- ifelse(isUnbounded, 10L, NA_integer_)
   oracleColumns$TIME_PRECISION <- ifelse(
     oracleColumns$DATA_TYPE == "DATE", 0L,
