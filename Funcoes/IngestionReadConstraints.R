@@ -84,13 +84,13 @@ IngestionReadConstraints <- function(tableInfo) {
 
   # Colunas, CHECKs e PK da tabela de destino
   oracleColumns <- DuckdbOracleQuery(TemplateRender(
-    fileTemplate = "oracle_select_TABLE_COLUMNS.sql.template", tagsTemplate = tableTags
+    fileTemplate = "oracle_select_TABLE_COLUMNS.sql", tagsTemplate = tableTags
   ))
   oracleChecks <- DuckdbOracleQuery(TemplateRender(
-    fileTemplate = "oracle_select_TABLE_CHECKS.sql.template", tagsTemplate = tableTags
+    fileTemplate = "oracle_select_TABLE_CHECKS.sql", tagsTemplate = tableTags
   ))
   oraclePrimaryKey <- DuckdbOracleQuery(TemplateRender(
-    fileTemplate = "oracle_select_TABLE_PRIMARY_KEY.sql.template", tagsTemplate = tableTags
+    fileTemplate = "oracle_select_TABLE_PRIMARY_KEY.sql", tagsTemplate = tableTags
   ))
 
   # A tabela precisa existir, ter PK e, no modo DATA_REFERENCIA, ter a coluna DATA_REFERENCIA

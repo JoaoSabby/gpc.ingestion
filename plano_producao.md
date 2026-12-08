@@ -214,7 +214,7 @@ Outros tipos (`CLOB`, `BLOB`, `RAW`, `TIMESTAMP` com fuso) interrompem a tabela 
 
 ## 9. Templates SQL (`gpc.templates`)
 
-Cada template faz uma ação, com cabeçalho roxy2 entre `/*` e `*/` (removido por `TemplateRead()`) e comentários sem acentos. `TemplateRender()` lê o template e troca as tags `{{tag_*}}`.
+Cada template faz uma ação, com cabeçalho roxy2 entre `/*` e `*/` (removido por `TemplateRead()`) e comentários sem acentos. `TemplateRender()` lê o template e troca as tags `{{tag_*}}`. As duas funções recebem o nome do arquivo sem a extensão `.template` (`"oracle_merge_DI_LOAD_MANIFEST.sql"`), que é acrescentada pela `TemplateRead()`. Template sem tags é lido pela `TemplateRead()`, porque a `TemplateRender()` exige tags nomeadas.
 
 - **`duckdb_*`**: SQL do DuckDB, com o catálogo no nome das tabelas. Roda por `DuckdbExecute()` ou `DuckdbGetQuery()`.
 - **`oracle_*`**: SQL nativo do Oracle, com um único comando sem `;` final ou um único bloco PL/SQL. Roda por `DuckdbOracleExecute()` (comandos) ou `DuckdbOracleQuery()` (consultas).
@@ -339,6 +339,8 @@ Confirmado no código-fonte da [extensão oracle](https://github.com/cofin/duckd
 - O comando vai como texto entre aspas simples: as aspas simples de dentro são dobradas.
 - Pelo catálogo, `SELECT` e `INSERT` em `ora.BDQ.*` funcionam; `UPDATE` e `DELETE` não. Por isso as atualizações do manifesto e da execução usam `oracle_execute`.
 - `INSERT` pelo catálogo é atômico por comando e não roda dentro de transação explícita do DuckDB.
+- `INSERT` pelo catálogo envia `NULL` às colunas omitidas: o `DEFAULT` da coluna no Oracle não é aplicado, e colunas `NOT NULL` com padrão (como `AUDITED_AT`) são informadas no comando.
+- O processo precisa de `NLS_LANG` com `AL32UTF8` (por exemplo, `AMERICAN_AMERICA.AL32UTF8`). Sem ela, a extensão grava os caracteres não ASCII como caracteres de substituição (U+FFFD). O `oraduck` não depende dessa variável.
 
 **`oraduck` (`ora_bulk`)**
 
@@ -346,3 +348,7 @@ Confirmado no código-fonte da [extensão oracle](https://github.com/cofin/duckd
 - A tabela de destino precisa existir e não pode ter índice; por isso a `_LOAD` não tem índice.
 - Uma linha inválida derruba o `COPY` inteiro e nada fica visível antes do fim. A validação no DuckDB vem antes.
 - Texto vazio vira `NULL`. Tipos aceitos: inteiros, `DECIMAL`, `DOUBLE`, `VARCHAR`, `DATE` e `TIMESTAMP`. `UUID` e `TIMESTAMPTZ` precisam de `CAST`.
+
+**`quack` (`im` e `dk`)**
+
+- O comando entre tabelas do `dk` é enviado ao servidor quack. Expressões que o quack não envia, como `NULLIF()` e `if()`, fazem o `CREATE TABLE AS` falhar ("Multiple streaming scans or streaming scans + CTAS / insert"). Nesses casos usa-se `CASE`.

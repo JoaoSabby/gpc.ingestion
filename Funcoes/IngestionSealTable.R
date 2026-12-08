@@ -75,7 +75,7 @@ IngestionSealTable <- function(run, tableInfo, reconciledRows) {
   # DATA_REFERENCIA sela a particao do mes; PRIMARY_KEY sela a tabela
   if (hasPartition) {
     DuckdbOracleExecute(TemplateRender(
-      fileTemplate = "oracle_alter_PARTITION_READ_ONLY.sql.template",
+      fileTemplate = "oracle_alter_PARTITION_READ_ONLY.sql",
       tagsTemplate = c(tableTags, list(
         tag_partition_name = partitionName,
         tag_data_reference_date = format(run$data_referencia)
@@ -84,14 +84,14 @@ IngestionSealTable <- function(run, tableInfo, reconciledRows) {
   }
   if (!isDataReferencia) {
     DuckdbOracleExecute(TemplateRender(
-      fileTemplate = "oracle_alter_TABLE_READ_ONLY.sql.template", tagsTemplate = tableTags
+      fileTemplate = "oracle_alter_TABLE_READ_ONLY.sql", tagsTemplate = tableTags
     ))
   }
 
   # Estatisticas da particao do mes ou da tabela inteira; DATA_REFERENCIA vazio nao muda a tabela
   if (hasPartition || !isDataReferencia) {
     DuckdbOracleExecute(TemplateRender(
-      fileTemplate = "oracle_gather_TABLE_STATS.sql.template",
+      fileTemplate = "oracle_gather_TABLE_STATS.sql",
       tagsTemplate = c(tableTags, list(
         tag_partition_literal = if (hasPartition) sprintf("'%s'", partitionName) else "NULL"
       ))
@@ -100,7 +100,7 @@ IngestionSealTable <- function(run, tableInfo, reconciledRows) {
 
   # Remove a _LOAD, ja reconciliada
   DuckdbOracleExecute(TemplateRender(
-    fileTemplate = "oracle_drop_TABLE_LOAD.sql.template", tagsTemplate = tableTags
+    fileTemplate = "oracle_drop_TABLE_LOAD.sql", tagsTemplate = tableTags
   ))
 
   list(value = tableInfo$TABLE_NAME, manifest = list())

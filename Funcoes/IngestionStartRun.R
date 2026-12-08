@@ -57,10 +57,7 @@ IngestionStartRun <- function(dataReferencia) {
   }
 
   # Ultima execucao registrada
-  lastRun <- DuckdbGetQuery(TemplateRender(
-    fileTemplate = "duckdb_select_DI_LOAD_RUN_LAST.sql.template",
-    tagsTemplate = list()
-  ))
+  lastRun <- DuckdbGetQuery(TemplateRead(fileTemplate = "duckdb_select_DI_LOAD_RUN_LAST.sql"))
   isOpen <- nrow(lastRun) == 1L && identical(lastRun$RUN_STATE, "RUNNING")
 
   # Reexecucao: devolve a execucao em aberto do mesmo mes
@@ -74,12 +71,9 @@ IngestionStartRun <- function(dataReferencia) {
   }
 
   # Abre a execucao do mes com um novo UUIDv7
-  runId <- DuckdbGetQuery(TemplateRender(
-    fileTemplate = "duckdb_select_UUIDV7.sql.template",
-    tagsTemplate = list()
-  ))$ID
+  runId <- DuckdbGetQuery(TemplateRead(fileTemplate = "duckdb_select_UUIDV7.sql"))$ID
   DuckdbOracleExecute(TemplateRender(
-    fileTemplate = "oracle_insert_DI_LOAD_RUN.sql.template",
+    fileTemplate = "oracle_insert_DI_LOAD_RUN.sql",
     tagsTemplate = list(
       tag_run_id = runId,
       tag_data_reference_date = format(dataReferencia),

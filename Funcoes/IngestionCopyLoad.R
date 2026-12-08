@@ -60,19 +60,19 @@ IngestionCopyLoad <- function(tableInfo, tableConstraints, validRows) {
 
   # Recria a _LOAD vazia, sem indices, com as colunas da tabela final
   DuckdbOracleExecute(TemplateRender(
-    fileTemplate = "oracle_create_TABLE_LOAD.sql.template",
+    fileTemplate = "oracle_create_TABLE_LOAD.sql",
     tagsTemplate = c(tableTags, list(tag_column_names = paste(columnNames, collapse = ", ")))
   ))
 
   # Copia a tabela conformada em direct path
   DuckdbExecute(TemplateRender(
-    fileTemplate = "duckdb_copy_TABLE_LOAD.sql.template",
+    fileTemplate = "duckdb_copy_TABLE_LOAD.sql",
     tagsTemplate = c(tableTags, list(tag_column_names = paste(sprintf('"%s"', columnNames), collapse = ", ")))
   ))
 
   # Confere a contagem copiada
   nLoad <- as.numeric(DuckdbOracleQuery(TemplateRender(
-    fileTemplate = "oracle_select_TABLE_LOAD_COUNT.sql.template", tagsTemplate = tableTags
+    fileTemplate = "oracle_select_TABLE_LOAD_COUNT.sql", tagsTemplate = tableTags
   ))$N_LOAD)
   if (nLoad != validRows) {
     cli::cli_abort("A _LOAD tem {nLoad} linhas; esperado {validRows} (linhas válidas).")

@@ -79,14 +79,14 @@ IngestionFinishRun <- function(run, tableNames, paths = IngestionGetPaths(),
 
   # Fecha a execucao do mes somente com o backup confirmado
   DuckdbOracleExecute(TemplateRender(
-    fileTemplate = "oracle_update_DI_LOAD_RUN.sql.template",
+    fileTemplate = "oracle_update_DI_LOAD_RUN.sql",
     tagsTemplate = list(tag_run_id = run$id)
   ))
 
   # Remove as tabelas de trabalho do dk, mantendo a tabela conformada
   invisible(lapply(tableNames, function(tableName) {
     DuckdbExecute(TemplateRender(
-      fileTemplate = "duckdb_drop_TABLE_WORK.sql.template",
+      fileTemplate = "duckdb_drop_TABLE_WORK.sql",
       tagsTemplate = list(tag_table_name = tableName)
     ))
   }))

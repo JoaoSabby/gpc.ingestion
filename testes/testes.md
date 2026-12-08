@@ -12,7 +12,7 @@ Estes scripts cobrem os itens do Passo 0 (seção 13 do plano). O item 2 (DDL e 
 
 **Funções de conexão:** os scripts usam `DuckdbConnection()`, `DuckdbExecute()` e `DuckdbGetQuery()` da pasta `gpc.gerais/Funcoes`. Essa pasta fica em `R_DIR_GERAIS`, por padrão `/soft/bdq/link/ufrgs/gpc.gerais/Funcoes`.
 
-**Tabelas no Oracle de teste** (criadas uma vez pelo DBA, no schema BDQ):
+**Tabelas no Oracle de teste** (criadas uma vez pelo DBA, no schema BDQ; no ambiente de `docker/compose.yaml`, o `docker/teste/preparar_teste.R` já as cria):
 
 ```sql
 CREATE TABLE BDQ.TST_BLOB_DESTINO (
@@ -71,7 +71,7 @@ Se um script falhar, não é preciso rodar os seguintes até que ele seja corrig
 
 ## Pontos de atenção
 
-- O script 02 depende de as tabelas `reject_errors` existirem na mesma consulta. Se ele falhar com "table does not exist", a mensagem mostra isso, e eu ajusto.
+- O script 02 conta as rejeitadas numa segunda consulta: a tabela `reject_errors` só existe depois da leitura com `store_rejects`.
 - O script 03 para se o pacote `autometric` não estiver instalado. Isso é esperado, não é erro do teste.
 - O script 04 cobre só a leitura. DDL e PL/SQL pela extensão `oracle` ficam para um script próprio, depois da confirmação da função.
 - Os scripts 05 e 08 criam e removem dados de teste no Oracle e no DuckDB. Não usar em tabelas de produção.

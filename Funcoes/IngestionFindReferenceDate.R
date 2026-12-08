@@ -61,10 +61,7 @@ IngestionFindReferenceDate <- function(pathInput = IngestionGetPaths()$input) {
   zipDates <- as.Date(sub("^bdqv0[12]_([0-9]{8})\\.zip$", "\\1", zipNames), "%Y%m%d")
 
   # Ultima execucao registrada
-  lastRun <- DuckdbGetQuery(TemplateRender(
-    fileTemplate = "duckdb_select_DI_LOAD_RUN_LAST.sql.template",
-    tagsTemplate = list()
-  ))
+  lastRun <- DuckdbGetQuery(TemplateRead(fileTemplate = "duckdb_select_DI_LOAD_RUN_LAST.sql"))
   hasRun <- nrow(lastRun) == 1L
   isOpen <- hasRun && identical(lastRun$RUN_STATE, "RUNNING")
 

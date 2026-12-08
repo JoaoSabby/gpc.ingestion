@@ -73,7 +73,7 @@ IngestionInsertTable <- function(run, tableInfo, tableConstraints, loadRows) {
   # DATA_REFERENCIA: insere somente com a particao do mes vazia
   if (identical(tableInfo$LOAD_MODE, "DATA_REFERENCIA")) {
     nMonth <- as.numeric(DuckdbOracleQuery(TemplateRender(
-      fileTemplate = "oracle_select_TABLE_REFERENCE_COUNT.sql.template",
+      fileTemplate = "oracle_select_TABLE_REFERENCE_COUNT.sql",
       tagsTemplate = c(tableTags, list(tag_data_reference_date = format(run$data_referencia)))
     ))$N_ROWS)
     if (nMonth != 0 && nMonth != loadRows) {
@@ -83,7 +83,7 @@ IngestionInsertTable <- function(run, tableInfo, tableConstraints, loadRows) {
       nMonth
     } else {
       DuckdbOracleExecute(TemplateRender(
-        fileTemplate = "oracle_insert_TABLE_DATA_REFERENCIA.sql.template",
+        fileTemplate = "oracle_insert_TABLE_DATA_REFERENCIA.sql",
         tagsTemplate = c(tableTags, list(tag_column_names = paste(columnNames, collapse = ", ")))
       ))
     }
@@ -92,10 +92,10 @@ IngestionInsertTable <- function(run, tableInfo, tableConstraints, loadRows) {
   # PRIMARY_KEY: abre a tabela e insere somente as chaves novas
   if (identical(tableInfo$LOAD_MODE, "PRIMARY_KEY")) {
     DuckdbOracleExecute(TemplateRender(
-      fileTemplate = "oracle_alter_TABLE_READ_WRITE.sql.template", tagsTemplate = tableTags
+      fileTemplate = "oracle_alter_TABLE_READ_WRITE.sql", tagsTemplate = tableTags
     ))
     nInserted <- DuckdbOracleExecute(TemplateRender(
-      fileTemplate = "oracle_insert_TABLE_PRIMARY_KEY.sql.template",
+      fileTemplate = "oracle_insert_TABLE_PRIMARY_KEY.sql",
       tagsTemplate = c(tableTags, list(
         tag_column_names = paste(columnNames, collapse = ", "),
         tag_load_column_names = paste(sprintf("l.%s", columnNames), collapse = ", "),

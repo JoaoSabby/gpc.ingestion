@@ -13,6 +13,7 @@
 #'
 #' Funcoes chamadas:
 #' - DuckdbExecute() e DuckdbGetQuery() (gpc.gerais/Funcoes)
+#' - DuckdbOracleExecute() (gpc.gerais/Funcoes do projeto), na limpeza do destino
 #' - DuckdbConnection() (gpc.gerais/Funcoes), chamada internamente pelas duas funcoes
 #' @returns invisible(TRUE) quando o teste passa; erro quando falha.
 #' @seealso 04_ora_leitura_nativa.R, 06_cp1252_encodings.R
@@ -26,12 +27,15 @@ source(file.path(v_dir_gerais, "DuckdbConnection.R"))
 source(file.path(v_dir_gerais, "DuckdbExecute.R"))
 source(file.path(v_dir_gerais, "DuckdbGetQuery.R"))
 
+# Comandos nativos no Oracle, pela funcao do projeto
+source("gpc.gerais/Funcoes/DuckdbOracleExecute.R")
+
 # Limpeza previa do destino e da origem, caso uma execucao anterior tenha parado no meio
-DuckdbExecute(sql = "DELETE FROM ora.BDQ.TST_COPY_DESTINO")
-DuckdbExecute(sql = "DROP TABLE IF EXISTS dk.main.TST_COPY_ORIGEM")
+DuckdbOracleExecute("DELETE FROM BDQ.TST_COPY_DESTINO")
+DuckdbExecute("DROP TABLE IF EXISTS dk.main.TST_COPY_ORIGEM")
 
 # Cria a origem no dk com 100 linhas de teste
-DuckdbExecute(sql = paste0(
+DuckdbExecute(paste0(
   "CREATE TABLE dk.main.TST_COPY_ORIGEM AS ",
   "SELECT i AS ID, 'NOME_' || i AS NOME, ",
   "DATE '2026-09-01' + CAST(i AS INTEGER) AS DATA_REFERENCIA, ",
@@ -40,17 +44,18 @@ DuckdbExecute(sql = paste0(
 ))
 
 # Carga em lote no Oracle pelo oraduck, sem indice no destino
-DuckdbExecute(sql = paste0(
-  "COPY dk.main.TST_COPY_ORIGEM TO 'BDQ.TST_COPY_DESTINO' (FORMAT ORADUCK)"
+DuckdbExecute(paste0(
+  "COPY dk.main.TST_COPY_ORIGEM TO 'BDQ.TST_COPY_DESTINO' (FORMAT ORADUCK, CONNECTION 'ora_bulk')"
 ))
 
-# Consulta a origem e o destino na mesma forma, para comparar contagem, soma e data minima
-v_origem <- DuckdbGetQuery(sql = paste0(
-  "SELECT count(*) AS N, sum(VALOR) AS SOMA, min(DATA_REFERENCIA) AS DATA_MIN ",
+# Consulta a origem e o destino na mesma forma, para comparar contagem, soma e data minima;
+# o DATE do Oracle chega como TIMESTAMP e e convertido para DATE antes da comparacao
+v_origem <- DuckdbGetQuery(paste0(
+  "SELECT count(*) AS N, sum(VALOR) AS SOMA, CAST(min(DATA_REFERENCIA) AS DATE) AS DATA_MIN ",
   "FROM dk.main.TST_COPY_ORIGEM"
 ))
-v_destino <- DuckdbGetQuery(sql = paste0(
-  "SELECT count(*) AS N, sum(VALOR) AS SOMA, min(DATA_REFERENCIA) AS DATA_MIN ",
+v_destino <- DuckdbGetQuery(paste0(
+  "SELECT count(*) AS N, sum(VALOR) AS SOMA, CAST(min(DATA_REFERENCIA) AS DATE) AS DATA_MIN ",
   "FROM ora.BDQ.TST_COPY_DESTINO"
 ))
 
@@ -60,8 +65,8 @@ v_ok <- v_origem$N == v_destino$N &&
   as.character(v_origem$DATA_MIN) == as.character(v_destino$DATA_MIN)
 
 # Limpeza dos dados de teste no Oracle e no dk
-DuckdbExecute(sql = "DELETE FROM ora.BDQ.TST_COPY_DESTINO")
-DuckdbExecute(sql = "DROP TABLE IF EXISTS dk.main.TST_COPY_ORIGEM")
+DuckdbOracleExecute("DELETE FROM BDQ.TST_COPY_DESTINO")
+DuckdbExecute("DROP TABLE IF EXISTS dk.main.TST_COPY_ORIGEM")
 
 # Encerra com erro indicando os valores lidos
 if (!v_ok) {

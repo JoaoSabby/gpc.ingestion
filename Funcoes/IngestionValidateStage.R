@@ -125,7 +125,7 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
 
   # Cria a view tipada com o texto de origem e o valor tipado
   DuckdbExecute(TemplateRender(
-    fileTemplate = "duckdb_create_TABLE_TYPED.sql.template",
+    fileTemplate = "duckdb_create_TABLE_TYPED.sql",
     tagsTemplate = list(
       tag_table_name = tableName,
       tag_column_expressions = paste(
@@ -246,7 +246,7 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
     seq_len(nrow(ruleTable)),
     function(ruleIndex) {
       TemplateRender(
-        fileTemplate = "duckdb_select_TABLE_AUDIT_RULE.sql.template",
+        fileTemplate = "duckdb_select_TABLE_AUDIT_RULE.sql",
         tagsTemplate = list(
           tag_table_name = tableName,
           tag_line_number = ruleTable$line[[ruleIndex]],
@@ -265,7 +265,7 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
   # Selecao das duplicatas de chave primaria
   primaryKeyColumns <- sprintf('"%s"', tableConstraints$primary_key)
   primaryKeySelect <- TemplateRender(
-    fileTemplate = "duckdb_select_TABLE_AUDIT_PRIMARY_KEY.sql.template",
+    fileTemplate = "duckdb_select_TABLE_AUDIT_PRIMARY_KEY.sql",
     tagsTemplate = list(
       tag_table_name = tableName,
       tag_constraint_name = tableConstraints$primary_key_name,
@@ -276,7 +276,7 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
 
   # Grava todas as nao conformidades no dk em uma unica consulta
   DuckdbExecute(TemplateRender(
-    fileTemplate = "duckdb_create_TABLE_AUDIT.sql.template",
+    fileTemplate = "duckdb_create_TABLE_AUDIT.sql",
     tagsTemplate = list(
       tag_table_name = tableName,
       tag_rule_selects = paste(c(ruleSelects, primaryKeySelect), collapse = "\nUNION ALL\n")
@@ -285,24 +285,24 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
 
   # Substitui a auditoria do manifesto no Oracle
   manifestId <- DuckdbGetQuery(TemplateRender(
-    fileTemplate = "duckdb_select_DI_LOAD_MANIFEST_ID.sql.template",
+    fileTemplate = "duckdb_select_DI_LOAD_MANIFEST_ID.sql",
     tagsTemplate = list(tag_run_id = run$id, tag_table_code = tableInfo$TABLE_CODE)
   ))$ID_DI_LOAD_MANIFEST
   if (length(manifestId) != 1L) {
     cli::cli_abort("Manifesto da tabela {.val {tableInfo$TABLE_CODE}} não encontrado na execução.")
   }
   DuckdbOracleExecute(TemplateRender(
-    fileTemplate = "oracle_delete_DI_LOAD_AUDIT.sql.template",
+    fileTemplate = "oracle_delete_DI_LOAD_AUDIT.sql",
     tagsTemplate = list(tag_manifest_id = manifestId)
   ))
   DuckdbExecute(TemplateRender(
-    fileTemplate = "duckdb_insert_DI_LOAD_AUDIT.sql.template",
+    fileTemplate = "duckdb_insert_DI_LOAD_AUDIT.sql",
     tagsTemplate = list(tag_table_name = tableName, tag_manifest_id = manifestId)
   ))
 
   # Linhas rejeitadas: ao menos uma nao conformidade ERROR
   nRejected <- as.numeric(DuckdbGetQuery(TemplateRender(
-    fileTemplate = "duckdb_select_TABLE_AUDIT_COUNT.sql.template",
+    fileTemplate = "duckdb_select_TABLE_AUDIT_COUNT.sql",
     tagsTemplate = list(tag_table_name = tableName)
   ))$N_REJECTED)
 

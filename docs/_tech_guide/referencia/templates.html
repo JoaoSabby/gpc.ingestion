@@ -1011,17 +1011,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h3 data-number="12.1.8" class="anchored" data-anchor-id="sec-tpl-duckdb-insert-di-load-audit"><span class="header-section-number">12.1.8</span> <code>duckdb_insert_DI_LOAD_AUDIT</code></h3>
 <p><em>Cópia das não conformidades para DI_LOAD_AUDIT</em></p>
 <p>Insere, pelo catálogo <code>ora</code>, as linhas de <code>dk.main.&lt;TABELA&gt;_AUDIT</code> em <code>BDQ.DI_LOAD_AUDIT</code>, associadas ao manifesto.</p>
-<p>Um único <code>INSERT</code> com envio em lote. <code>AUDITED_AT</code> recebe o valor padrão da coluna no Oracle. Antes deste comando, <code>oracle_delete_DI_LOAD_AUDIT</code> apaga a auditoria do manifesto, para que a repetição do passo não duplique linhas.</p>
+<p>Um único <code>INSERT</code> com envio em lote. <code>AUDITED_AT</code> é informado no comando: a extensão envia <code>NULL</code> às colunas omitidas, e o padrão da coluna no Oracle não seria aplicado. Antes deste comando, <code>oracle_delete_DI_LOAD_AUDIT</code> apaga a auditoria do manifesto, para que a repetição do passo não duplique linhas.</p>
 <p>Tags: <code>tag_table_name</code> e <code>tag_manifest_id</code>.</p>
 <p><strong>Referências</strong></p>
 <p>Extensão oracle para DuckDB. <a href="https://github.com/cofin/duckdb-oracle" class="uri">https://github.com/cofin/duckdb-oracle</a></p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">INSERT</span> <span class="kw">INTO</span> ora.BDQ.DI_LOAD_AUDIT (</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  ID_DI_LOAD_MANIFEST, LINE_NUMBER, CONSTRAINT_NAME, CONSTRAINT_TYPE, SEVERITY,</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  COLUMN_NAME, OBSERVED_VALUE</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  COLUMN_NAME, OBSERVED_VALUE, AUDITED_AT</span>
 <span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span></span>
 <span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">'{{tag_manifest_id}}'</span>, LINE_NUMBER, CONSTRAINT_NAME, CONSTRAINT_TYPE, SEVERITY,</span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  COLUMN_NAME, OBSERVED_VALUE</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  COLUMN_NAME, OBSERVED_VALUE, <span class="fu">CAST</span>(<span class="fu">current_timestamp</span> <span class="kw">AS</span> TIMESTAMPTZ)</span>
 <span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> dk.main.{{tag_table_name}}_AUDIT</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="sec-tpl-duckdb-select-di-load-manifest-hash" class="level3" data-number="12.1.9">
@@ -1228,7 +1228,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>Oracle Database VLDB and Partitioning Guide 19c: Read-only partitions. <a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/vldbg/" class="uri">https://docs.oracle.com/en/database/oracle/oracle-database/19/vldbg/</a></p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DECLARE</span></span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  v_n_partition <span class="dt">NUMBER</span>;</span>
-<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  v_text_read_only <span class="dt">VARCHAR2</span>(<span class="dv">3</span>);</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  v_text_read_only ALL_TAB_PARTITIONS.READ_ONLY<span class="dt">%TYPE</span>;</span>
 <span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="cf">BEGIN</span></span>
 <span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Renomeia a particao do mes, se ainda nao tiver o nome padrao</span></span>
 <span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">SELECT</span> <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">INTO</span> v_n_partition</span>
@@ -1246,7 +1246,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb21-18"><a href="#cb21-18" aria-hidden="true" tabindex="-1"></a>  <span class="kw">WHERE</span> TABLE_OWNER <span class="op">=</span> <span class="st">'BDQ'</span></span>
 <span id="cb21-19"><a href="#cb21-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">AND</span> TABLE_NAME <span class="op">=</span> <span class="st">'{{tag_table_name}}'</span></span>
 <span id="cb21-20"><a href="#cb21-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">AND</span> PARTITION_NAME <span class="op">=</span> <span class="st">'{{tag_partition_name}}'</span>;</span>
-<span id="cb21-21"><a href="#cb21-21" aria-hidden="true" tabindex="-1"></a>  <span class="cf">IF</span> v_text_read_only <span class="op">=</span> <span class="st">'NO'</span> <span class="cf">THEN</span></span>
+<span id="cb21-21"><a href="#cb21-21" aria-hidden="true" tabindex="-1"></a>  <span class="cf">IF</span> v_text_read_only <span class="op">&lt;&gt;</span> <span class="st">'YES'</span> <span class="cf">THEN</span></span>
 <span id="cb21-22"><a href="#cb21-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">EXECUTE</span> <span class="kw">IMMEDIATE</span> <span class="st">'ALTER TABLE BDQ.{{tag_table_name}} MODIFY PARTITION '</span></span>
 <span id="cb21-23"><a href="#cb21-23" aria-hidden="true" tabindex="-1"></a>      <span class="op">||</span> <span class="st">'{{tag_partition_name}} READ ONLY'</span>;</span>
 <span id="cb21-24"><a href="#cb21-24" aria-hidden="true" tabindex="-1"></a>  <span class="cf">END</span> <span class="cf">IF</span>;</span>
@@ -1261,14 +1261,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><strong>Referências</strong></p>
 <p>Oracle Database SQL Language Reference 19c: ALTER TABLE (READ ONLY e READ WRITE). <a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/ALTER-TABLE.html" class="uri">https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/ALTER-TABLE.html</a></p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DECLARE</span></span>
-<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  v_text_read_only <span class="dt">VARCHAR2</span>(<span class="dv">3</span>);</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  v_text_read_only ALL_TABLES.READ_ONLY<span class="dt">%TYPE</span>;</span>
 <span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="cf">BEGIN</span></span>
 <span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Estado atual da tabela</span></span>
 <span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">SELECT</span> READ_ONLY <span class="kw">INTO</span> v_text_read_only</span>
 <span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">FROM</span> ALL_TABLES</span>
 <span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>  <span class="kw">WHERE</span> OWNER <span class="op">=</span> <span class="st">'BDQ'</span> <span class="kw">AND</span> TABLE_NAME <span class="op">=</span> <span class="st">'{{tag_table_name}}'</span>;</span>
 <span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Fecha para escrita somente se estiver aberta</span></span>
-<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">IF</span> v_text_read_only <span class="op">=</span> <span class="st">'NO'</span> <span class="cf">THEN</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">IF</span> v_text_read_only <span class="op">&lt;&gt;</span> <span class="st">'YES'</span> <span class="cf">THEN</span></span>
 <span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">EXECUTE</span> <span class="kw">IMMEDIATE</span> <span class="st">'ALTER TABLE BDQ.{{tag_table_name}} READ ONLY'</span>;</span>
 <span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>  <span class="cf">END</span> <span class="cf">IF</span>;</span>
 <span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a><span class="cf">END</span>;</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1282,7 +1282,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><strong>Referências</strong></p>
 <p>Oracle Database SQL Language Reference 19c: ALTER TABLE (READ ONLY e READ WRITE). <a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/ALTER-TABLE.html" class="uri">https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/ALTER-TABLE.html</a></p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DECLARE</span></span>
-<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>  v_text_read_only <span class="dt">VARCHAR2</span>(<span class="dv">3</span>);</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>  v_text_read_only ALL_TABLES.READ_ONLY<span class="dt">%TYPE</span>;</span>
 <span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="cf">BEGIN</span></span>
 <span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Estado atual da tabela</span></span>
 <span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">SELECT</span> READ_ONLY <span class="kw">INTO</span> v_text_read_only</span>

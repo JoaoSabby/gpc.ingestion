@@ -75,7 +75,7 @@ IngestionExtractTxt <- function(run, tableInfo, pathInput = IngestionGetPaths()$
   # DATA_REFERENCIA: o mesmo arquivo ja carregado em outro mes e erro
   if (identical(tableInfo$LOAD_MODE, "DATA_REFERENCIA")) {
     nLoaded <- as.numeric(DuckdbGetQuery(TemplateRender(
-      fileTemplate = "duckdb_select_DI_LOAD_MANIFEST_HASH.sql.template",
+      fileTemplate = "duckdb_select_DI_LOAD_MANIFEST_HASH.sql",
       tagsTemplate = list(
         tag_table_code = tableInfo$TABLE_CODE,
         tag_file_sha256 = fileSha256,

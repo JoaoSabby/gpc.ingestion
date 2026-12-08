@@ -57,10 +57,7 @@ if (is.na(dataReferencia)) {
 }
 
 # Tabelas do processo, uma linha por ramo do pipeline
-dataMapping <- DuckdbGetQuery(TemplateRender(
-  fileTemplate = "duckdb_select_DI_LOAD_MAPPING.sql.template",
-  tagsTemplate = list()
-))
+dataMapping <- DuckdbGetQuery(TemplateRead(fileTemplate = "duckdb_select_DI_LOAD_MAPPING.sql"))
 if (nrow(dataMapping) == 0L) {
   cli::cli_abort("Nenhuma tabela qualificada em {.val DI_LOAD_MAPPING}.")
 }
