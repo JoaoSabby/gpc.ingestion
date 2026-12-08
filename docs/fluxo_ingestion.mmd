@@ -1,0 +1,52 @@
+flowchart TD
+  subgraph F0["Fase 0: Abertura"]
+    A1["bdqv01_YYYYMM01.zip<br/>bdqv02_YYYYMM01.zip<br/>(extratoresantigos)"] --> A2["Derivar DATA_REFERENCIA<br/>do nome dos ZIPs"]
+    A2 --> A3["Criar DI_LOAD_RUN<br/>(UUIDv7, REGULAR, START → RUNNING,<br/>CODE_SHA256, CONTRACT_CONTENT)"]
+    A3 --> A4["Copiar ZIPs para<br/>backup/csv/YYYYMM01/"]
+    A4 --> A5["Ler DI_LOAD_MAPPING<br/>(tabelas ativas, BATCH_NUM, LOAD_MODE)"]
+  end
+
+  A5 --> T["targets: tar_map<br/>um ramo por tabela"]
+
+  subgraph F1["Fase 1: Extração (por tabela)"]
+    T --> E1["Extrair TXT do ZIP do lote"]
+    E1 --> E2["FILE_SHA256 e FILE_SIZE_BYTES"]
+    E2 --> E3{"Hash já carregado<br/>no manifesto?"}
+    E3 -- "sim, MERGE" --> S1["SKIPPED_UNCHANGED<br/>(ORIGINAL_ID)"]
+    E3 -- "sim, APPEND" --> X1["FAILED<br/>execução para e avisa"]
+    E3 -- "não" --> E4["Manifesto: STAGED"]
+    E4 --> E5["read_csv → dk.main.TABELA_STAGE"]
+    E5 --> R1{"R1: declaradas = lidas"}
+  end
+
+  subgraph F2["Fase 2: Validação"]
+    R1 -- ok --> V1["Regras do dicionário Oracle<br/>NN_, DT_, ML_, EN_, CHECK, PK"]
+    V1 --> V2["Não conformidades → DI_LOAD_AUDIT<br/>(ERROR rejeita, WARNING registra)"]
+    V2 --> R2{"R2: lidas = válidas + rejeitadas"}
+  end
+
+  subgraph F3["Fase 3: Carga"]
+    R2 -- ok --> C1["Válidas → dk.main.TABELA<br/>Manifesto: DUCKDB_LOADED"]
+    C1 --> C2{"LOAD_MODE"}
+    C2 -- APPEND --> C3["ora_bulk (oraduck)<br/>→ BDQ.TABELA"]
+    C2 -- MERGE --> C4["ora: MERGE<br/>→ BDQ.TABELA"]
+    C3 --> R3{"R3: válidas = inseridas + existentes"}
+    C4 --> R3
+    R3 -- ok --> C5["COMMIT"]
+    C5 --> R4{"R4: inseridas = COUNT(*)<br/>da partição do mês"}
+    R4 -- ok --> C6["Manifesto: ORACLE_LOADED"]
+  end
+
+  R1 -- falha --> X2["Manifesto: FAILED + ERROR_MESSAGE"]
+  R2 -- falha --> X2
+  R3 -- falha --> X2
+  R4 -- falha --> X2
+
+  subgraph F4["Fase 4: Fechamento"]
+    C6 --> Z1["Controle DuckDB → Oracle BDQ<br/>(RUN, MANIFEST, AUDIT)"]
+    S1 --> Z1
+    X1 --> Z1
+    X2 --> Z1
+    Z1 --> Z2["DI_LOAD_RUN: COMPLETE ou FAIL<br/>ENDED_AT; log da execução"]
+    Z2 --> Z3["Remover TXT extraídos"]
+  end
