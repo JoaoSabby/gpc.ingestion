@@ -251,8 +251,8 @@ Cada template faz uma ação, com cabeçalho roxy2 entre `/*` e `*/` (removido p
 | `oracle_select_TABLE_LOAD_COUNT` | `COPY_LOAD` | conta a `_LOAD` |
 | `oracle_select_TABLE_REFERENCE_COUNT` | `INSERT_TABLE` | DATA_REFERENCIA: conta as linhas do mês |
 | `oracle_alter_TABLE_READ_WRITE` | `INSERT_TABLE` | PRIMARY_KEY: bloco PL/SQL que abre a tabela se estiver fechada |
-| `oracle_insert_TABLE_DATA_REFERENCIA` | `INSERT_TABLE` | `INSERT /*+ APPEND */` da `_LOAD` |
-| `oracle_insert_TABLE_PRIMARY_KEY` | `INSERT_TABLE` | `INSERT /*+ APPEND */ … WHERE NOT EXISTS` pela PK |
+| `oracle_insert_TABLE_DATA_REFERENCIA` | `INSERT_TABLE` | `INSERT /*+ APPEND ENABLE_PARALLEL_DML PARALLEL(<T>, 8) */` da `_LOAD` |
+| `oracle_insert_TABLE_PRIMARY_KEY` | `INSERT_TABLE` | `INSERT /*+ APPEND ENABLE_PARALLEL_DML PARALLEL(<T>, 8) */ … WHERE NOT EXISTS` pela PK |
 | `oracle_select_TABLE_LOAD_MISSING` | `RECONCILE_TABLE` | R4: linhas da `_LOAD` ausentes na tabela final |
 | `oracle_alter_PARTITION_READ_ONLY` | `SEAL_TABLE` | bloco PL/SQL: renomeia a partição do mês se preciso e a fecha |
 | `oracle_alter_TABLE_READ_ONLY` | `SEAL_TABLE` | PRIMARY_KEY: bloco PL/SQL que fecha a tabela se estiver aberta |
