@@ -222,9 +222,10 @@ DROP TABLE IF EXISTS dk.main.{{tag_table_name}}_STAGE;
 Insere, pelo catálogo `ora`, as linhas de `dk.main.<TABELA>_AUDIT` em
 `BDQ.DI_LOAD_AUDIT`, associadas ao manifesto.
 
-Um único `INSERT` com envio em lote. `AUDITED_AT` recebe o valor padrão da coluna no
-Oracle. Antes deste comando, `oracle_delete_DI_LOAD_AUDIT` apaga a auditoria do
-manifesto, para que a repetição do passo não duplique linhas.
+Um único `INSERT` com envio em lote. `AUDITED_AT` é informado no comando: a extensão
+envia `NULL` às colunas omitidas, e o padrão da coluna no Oracle não seria aplicado.
+Antes deste comando, `oracle_delete_DI_LOAD_AUDIT` apaga a auditoria do manifesto,
+para que a repetição do passo não duplique linhas.
 
 Tags: `tag_table_name` e `tag_manifest_id`.
 
@@ -235,11 +236,11 @@ Extensão oracle para DuckDB. <https://github.com/cofin/duckdb-oracle>
 ```sql
 INSERT INTO ora.BDQ.DI_LOAD_AUDIT (
   ID_DI_LOAD_MANIFEST, LINE_NUMBER, CONSTRAINT_NAME, CONSTRAINT_TYPE, SEVERITY,
-  COLUMN_NAME, OBSERVED_VALUE
+  COLUMN_NAME, OBSERVED_VALUE, AUDITED_AT
 )
 SELECT
   '{{tag_manifest_id}}', LINE_NUMBER, CONSTRAINT_NAME, CONSTRAINT_TYPE, SEVERITY,
-  COLUMN_NAME, OBSERVED_VALUE
+  COLUMN_NAME, OBSERVED_VALUE, CAST(current_timestamp AS TIMESTAMPTZ)
 FROM dk.main.{{tag_table_name}}_AUDIT
 ```
 
@@ -583,7 +584,7 @@ Oracle Database VLDB and Partitioning Guide 19c: Read-only partitions.
 ```sql
 DECLARE
   v_n_partition NUMBER;
-  v_text_read_only VARCHAR2(3);
+  v_text_read_only ALL_TAB_PARTITIONS.READ_ONLY%TYPE;
 BEGIN
   -- Renomeia a particao do mes, se ainda nao tiver o nome padrao
   SELECT COUNT(*) INTO v_n_partition
@@ -601,7 +602,7 @@ BEGIN
   WHERE TABLE_OWNER = 'BDQ'
     AND TABLE_NAME = '{{tag_table_name}}'
     AND PARTITION_NAME = '{{tag_partition_name}}';
-  IF v_text_read_only = 'NO' THEN
+  IF v_text_read_only <> 'YES' THEN
     EXECUTE IMMEDIATE 'ALTER TABLE BDQ.{{tag_table_name}} MODIFY PARTITION '
       || '{{tag_partition_name}} READ ONLY';
   END IF;
@@ -626,14 +627,14 @@ Oracle Database SQL Language Reference 19c: ALTER TABLE (READ ONLY e READ WRITE)
 
 ```sql
 DECLARE
-  v_text_read_only VARCHAR2(3);
+  v_text_read_only ALL_TABLES.READ_ONLY%TYPE;
 BEGIN
   -- Estado atual da tabela
   SELECT READ_ONLY INTO v_text_read_only
   FROM ALL_TABLES
   WHERE OWNER = 'BDQ' AND TABLE_NAME = '{{tag_table_name}}';
   -- Fecha para escrita somente se estiver aberta
-  IF v_text_read_only = 'NO' THEN
+  IF v_text_read_only <> 'YES' THEN
     EXECUTE IMMEDIATE 'ALTER TABLE BDQ.{{tag_table_name}} READ ONLY';
   END IF;
 END;
@@ -657,7 +658,7 @@ Oracle Database SQL Language Reference 19c: ALTER TABLE (READ ONLY e READ WRITE)
 
 ```sql
 DECLARE
-  v_text_read_only VARCHAR2(3);
+  v_text_read_only ALL_TABLES.READ_ONLY%TYPE;
 BEGIN
   -- Estado atual da tabela
   SELECT READ_ONLY INTO v_text_read_only

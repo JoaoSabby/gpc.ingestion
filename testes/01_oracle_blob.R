@@ -35,23 +35,23 @@ v_payload_raw <- charToRaw(strrep("BLOB", 250))
 v_payload_hex <- toupper(paste(as.character(v_payload_raw), collapse = ""))
 
 # Limpeza previa, caso uma execucao anterior tenha parado no meio
-DuckdbExecute(sql = paste0("DELETE FROM ora.BDQ.TST_BLOB_DESTINO WHERE ID_TESTE = '", v_id_teste, "'"))
-DuckdbExecute(sql = "DROP TABLE IF EXISTS dk.main.TST_BLOB_ORIGEM")
+DuckdbGetQuery(paste0("SELECT oracle_execute('ora', 'DELETE FROM BDQ.TST_BLOB_DESTINO WHERE ID_TESTE = ''", v_id_teste, "''')"))
+DuckdbExecute("DROP TABLE IF EXISTS dk.main.TST_BLOB_ORIGEM")
 
 # Cria a origem no dk; o hexadecimal vira BLOB com from_hex()
-DuckdbExecute(sql = paste0(
+DuckdbExecute(paste0(
   "CREATE TABLE dk.main.TST_BLOB_ORIGEM AS ",
   "SELECT '", v_id_teste, "' AS ID_TESTE, from_hex('", v_payload_hex, "') AS PAYLOAD"
 ))
 
 # Insere no Oracle pela extensao oracle
-DuckdbExecute(sql = paste0(
+DuckdbExecute(paste0(
   "INSERT INTO ora.BDQ.TST_BLOB_DESTINO (ID_TESTE, PAYLOAD) ",
   "SELECT ID_TESTE, PAYLOAD FROM dk.main.TST_BLOB_ORIGEM"
 ))
 
 # Le o BLOB de volta do Oracle e converte para hexadecimal
-v_lido <- DuckdbGetQuery(sql = paste0(
+v_lido <- DuckdbGetQuery(paste0(
   "SELECT upper(hex(PAYLOAD)) AS HEX_PAYLOAD ",
   "FROM ora.BDQ.TST_BLOB_DESTINO WHERE ID_TESTE = '", v_id_teste, "'"
 ))
@@ -60,8 +60,8 @@ v_lido <- DuckdbGetQuery(sql = paste0(
 v_ok <- nrow(v_lido) == 1L && identical(v_lido$HEX_PAYLOAD[1], v_payload_hex)
 
 # Limpeza dos dados de teste no Oracle e no dk
-DuckdbExecute(sql = paste0("DELETE FROM ora.BDQ.TST_BLOB_DESTINO WHERE ID_TESTE = '", v_id_teste, "'"))
-DuckdbExecute(sql = "DROP TABLE IF EXISTS dk.main.TST_BLOB_ORIGEM")
+DuckdbGetQuery(paste0("SELECT oracle_execute('ora', 'DELETE FROM BDQ.TST_BLOB_DESTINO WHERE ID_TESTE = ''", v_id_teste, "''')"))
+DuckdbExecute("DROP TABLE IF EXISTS dk.main.TST_BLOB_ORIGEM")
 
 # Encerra com erro se o conteudo nao bateu
 if (!v_ok) stop("TESTE 01 FALHOU: BLOB lido do Oracle difere do original", call. = FALSE)

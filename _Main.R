@@ -54,7 +54,7 @@ pipelineError <- tryCatch(
 
 # Situacao da execucao e de cada tabela no Oracle
 runStatus <- DuckdbGetQuery(TemplateRender(
-  fileTemplate = "duckdb_select_DI_LOAD_RUN_STATUS.sql.template",
+  fileTemplate = "duckdb_select_DI_LOAD_RUN_STATUS.sql",
   tagsTemplate = list(tag_data_reference_date = format(dataReferencia))
 ))
 

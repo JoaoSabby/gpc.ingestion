@@ -37,9 +37,10 @@ writeLines(iconv(v_linhas, from = "UTF-8", to = "CP1252"), v_txt, useBytes = TRU
 v_caminho <- gsub("\\\\", "/", v_txt)
 
 # Le em CP1252 e gera o numero da linha de cada registro
-v_res <- DuckdbGetQuery(sql = sprintf(paste0(
-  "SELECT row_number() OVER () AS LINHA, column1 AS CHAVE, column2 AS DESCRICAO ",
-  "FROM read_csv('%s', delim = ';', header = false, encoding = 'CP1252')"
+v_res <- DuckdbGetQuery(sprintf(paste0(
+  "SELECT row_number() OVER () AS LINHA, CHAVE, DESCRICAO ",
+  "FROM read_csv('%s', delim = ';', header = false, ",
+  "names = ['CHAVE', 'DESCRICAO'], encoding = 'CP1252')"
 ), v_caminho))
 
 # Remove a pasta temporaria

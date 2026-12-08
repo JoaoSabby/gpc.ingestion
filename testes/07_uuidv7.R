@@ -23,7 +23,7 @@ source(file.path(v_dir_gerais, "DuckdbConnection.R"))
 source(file.path(v_dir_gerais, "DuckdbGetQuery.R"))
 
 # Gera 1000 identificadores pelo DuckDB
-v_res <- DuckdbGetQuery(sql = "SELECT CAST(uuidv7() AS VARCHAR) AS ID FROM range(1000)")
+v_res <- DuckdbGetQuery("SELECT CAST(uuidv7() AS VARCHAR) AS ID FROM range(1000)")
 
 # Criterio 1: todos com 36 caracteres
 v_tamanho <- all(nchar(v_res$ID) == 36L)

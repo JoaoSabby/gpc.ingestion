@@ -1,0 +1,95 @@
+#' @title Ambiente de teste integrado do gpc.ingestion
+#'
+#' @description
+#' Sobe um Oracle de teste e um contêiner de processamento semelhante ao servidor (R 4.6.1,
+#' DuckDB 2.0.1 com as extensões `quack`, `oracle`, `oraduck` e `encodings`, Instant
+#' Client 19.32 e os servidores quack dos catálogos `im` e `dk`).
+#'
+#' @details
+#' Executado a partir da pasta `docker/`:
+#'
+#' ```bash
+#' docker compose up -d --build
+#' docker compose exec oracle bash /opt/gi/teste/preparar_oracle.sh
+#' docker compose exec ludu Rscript docker/teste/gerar_zips_teste.R
+#' docker compose exec ludu Rscript _Main.R
+#' ```
+#'
+#' | Serviço | Imagem | Papel |
+#' | --- | --- | --- |
+#' | `oracle` | `gvenzl/oracle-free:23-slim` | Oracle de teste, schema `BDQ` no banco plugável `FREEPDB1` |
+#' | `ludu` | `docker/Dockerfile` | R, DuckDB, extensões e servidores quack |
+#'
+#' O Oracle Database 19c Enterprise Edition não tem imagem pública: o teste usa o Oracle
+#' Free, release 23, cuja versão é posterior à 19.32 do ambiente. O cliente Oracle
+#' (Instant Client 19.32) é o mesmo do servidor.
+#'
+#' As senhas abaixo valem só para este ambiente de teste e podem ser trocadas pelas
+#' variáveis `GI_ORACLE_PASSWORD`, `GI_BDQ_PASSWORD` e `GI_QUACK_TOKEN`.
+#'
+#' @references
+#' Compose Specification. \url{https://compose-spec.io/}
+#'
+#' gvenzl/oracle-free. \url{https://github.com/gvenzl/oci-oracle-free}
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+
+name: gpc-ingestion-teste
+
+services:
+
+  # Oracle de teste com o usuario BDQ
+  oracle:
+    image: gvenzl/oracle-free:23-slim
+    environment:
+      ORACLE_PASSWORD: ${GI_ORACLE_PASSWORD:-GiTeste_2026}
+      APP_USER: BDQ
+      APP_USER_PASSWORD: ${GI_BDQ_PASSWORD:-BdqTeste_2026}
+      TZ: America/Sao_Paulo
+    ports:
+      - "1521:1521"
+    volumes:
+      - oracle_data:/opt/oracle/oradata
+      - ./oracle:/container-entrypoint-initdb.d:ro
+      - ./teste:/opt/gi/teste:ro
+      - ../instalacao:/opt/gi/instalacao:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  # Processamento: R, DuckDB, extensoes e servidores quack
+  ludu:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # Processo inicial que recolhe processos encerrados, como no servidor
+    init: true
+    depends_on:
+      oracle:
+        condition: service_healthy
+    environment:
+      ORACLE_HOST: oracle
+      ORACLE_PORT: "1521"
+      ORACLE_SERVICE: FREEPDB1
+      ORACLE_USER: BDQ
+      ORACLE_PASSWORD: ${GI_BDQ_PASSWORD:-BdqTeste_2026}
+      QUACK_SERVER_TOKEN: ${GI_QUACK_TOKEN:-QuackTeste_2026}
+      NLS_LANG: AMERICAN_AMERICA.AL32UTF8
+    volumes:
+      - ..:/soft/bdq/link/ufrgs/gpc.ingestion
+      - ./gerais:/soft/bdq/link/ufrgs/gpc.gerais/Funcoes:ro
+      - ludu_data:/soft/bdq/data
+      - ludu_backup:/soft/bdq/backup
+      - ludu_quack:/soft/bdq/quack
+
+volumes:
+  oracle_data:
+  ludu_data:
+  ludu_backup:
+  ludu_quack:

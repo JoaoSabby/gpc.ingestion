@@ -55,7 +55,7 @@ IngestionReconcileTable <- function(tableInfo, tableConstraints, insertedRows) {
 
   # Linhas da _LOAD sem correspondente na tabela final, pela PK
   nMissing <- as.numeric(DuckdbOracleQuery(TemplateRender(
-    fileTemplate = "oracle_select_TABLE_LOAD_MISSING.sql.template",
+    fileTemplate = "oracle_select_TABLE_LOAD_MISSING.sql",
     tagsTemplate = list(
       tag_table_name = tableInfo$TABLE_NAME,
       tag_primary_key_join = paste(sprintf("t.%1$s = l.%1$s", tableConstraints$primary_key), collapse = " AND ")

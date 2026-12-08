@@ -97,12 +97,9 @@ IngestionRunStep <- function(loadStep, run, tableInfo, stepResult, afterStep = N
   manifestKey <- list(tag_run_id = run$id, tag_table_code = tableInfo$TABLE_CODE)
 
   # Registra o inicio do passo, criando o manifesto na primeira vez
-  manifestId <- DuckdbGetQuery(TemplateRender(
-    fileTemplate = "duckdb_select_UUIDV7.sql.template",
-    tagsTemplate = list()
-  ))$ID
+  manifestId <- DuckdbGetQuery(TemplateRead(fileTemplate = "duckdb_select_UUIDV7.sql"))$ID
   DuckdbOracleExecute(TemplateRender(
-    fileTemplate = "oracle_merge_DI_LOAD_MANIFEST.sql.template",
+    fileTemplate = "oracle_merge_DI_LOAD_MANIFEST.sql",
     tagsTemplate = c(manifestKey, list(
       tag_manifest_id = manifestId,
       tag_load_mode = tableInfo$LOAD_MODE,
@@ -118,7 +115,7 @@ IngestionRunStep <- function(loadStep, run, tableInfo, stepResult, afterStep = N
       errorText <- gsub("'", "''", substr(conditionMessage(stepError), 1L, 1000L), fixed = TRUE)
       tryCatch(
         DuckdbOracleExecute(TemplateRender(
-          fileTemplate = "oracle_update_DI_LOAD_MANIFEST.sql.template",
+          fileTemplate = "oracle_update_DI_LOAD_MANIFEST.sql",
           tagsTemplate = c(manifestKey, list(
             tag_set_clause = sprintf("LOAD_STATUS = 'FAIL', ERROR_MESSAGE = '%s'", errorText),
             tag_sealed_filter = ""
@@ -155,7 +152,7 @@ IngestionRunStep <- function(loadStep, run, tableInfo, stepResult, afterStep = N
 
   # Registra o fim do passo e as contagens em uma unica atualizacao
   DuckdbOracleExecute(TemplateRender(
-    fileTemplate = "oracle_update_DI_LOAD_MANIFEST.sql.template",
+    fileTemplate = "oracle_update_DI_LOAD_MANIFEST.sql",
     tagsTemplate = c(manifestKey, list(
       tag_set_clause = setClause,
       tag_sealed_filter = "AND NOT (LOAD_STEP = 'SEAL_TABLE' AND LOAD_STATUS = 'COMPLETE')"

@@ -20,14 +20,14 @@
 #' {{< include /docs/authors.qmd >}}
 */
 DECLARE
-  v_text_read_only VARCHAR2(3);
+  v_text_read_only ALL_TABLES.READ_ONLY%TYPE;
 BEGIN
   -- Estado atual da tabela
   SELECT READ_ONLY INTO v_text_read_only
   FROM ALL_TABLES
   WHERE OWNER = 'BDQ' AND TABLE_NAME = '{{tag_table_name}}';
   -- Fecha para escrita somente se estiver aberta
-  IF v_text_read_only = 'NO' THEN
+  IF v_text_read_only <> 'YES' THEN
     EXECUTE IMMEDIATE 'ALTER TABLE BDQ.{{tag_table_name}} READ ONLY';
   END IF;
 END;

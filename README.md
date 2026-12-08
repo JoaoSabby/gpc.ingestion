@@ -15,6 +15,7 @@ gpc.ingestion/
 ├── gpc.templates/          # templates SQL (destino: R_DIR_TEMPLATE)
 ├── instalacao/             # DDL das tabelas DI_*
 ├── docs/                   # Tech Guide (Quarto), fluxograma e checklist
+├── docker/                 # ambiente de teste integrado (Oracle, R, DuckDB e quack)
 └── testes/                 # scripts de verificacao do ambiente
 ```
 
@@ -33,3 +34,17 @@ Rscript _Main.R
 ```
 
 O script decide o mês, executa o pipeline e informa a situação de cada tabela. Com alguma tabela em `FAIL`, a execução fica em aberto: depois de corrigir a causa, basta rodar o mesmo comando de novo.
+
+## Teste integrado em contêiner
+
+O `docker/compose.yaml` sobe um Oracle de teste e um contêiner com R 4.6.1, DuckDB 2.0.1, as extensões, o Instant Client 19.32 e os servidores quack dos catálogos `im` e `dk`. A partir da pasta `docker/`:
+
+```bash
+docker compose up -d --build
+docker compose exec oracle bash /opt/gi/teste/preparar_oracle.sh
+docker compose exec ludu Rscript docker/teste/gerar_zips_teste.R
+docker compose exec ludu Rscript _Main.R
+```
+
+O primeiro `_Main.R` carrega setembro de 2026; o segundo, outubro. Os scripts de `testes/` rodam no mesmo contêiner (`docker compose exec ludu Rscript testes/01_oracle_blob.R`). As funções de `docker/gerais/` substituem as de `gpc.gerais` só nesse ambiente.
+

@@ -20,7 +20,7 @@
 #' {{< include /docs/authors.qmd >}}
 */
 DECLARE
-  v_text_read_only VARCHAR2(3);
+  v_text_read_only ALL_TABLES.READ_ONLY%TYPE;
 BEGIN
   -- Estado atual da tabela
   SELECT READ_ONLY INTO v_text_read_only

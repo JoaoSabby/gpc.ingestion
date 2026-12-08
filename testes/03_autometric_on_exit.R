@@ -71,10 +71,11 @@ v_log_curto <- file.path(v_dir_tel, "node_curto.log")
   Sys.sleep(0.3)
 })()
 
-# Le os logs gravados; o log de um node que nao gerou linhas pode nao existir
+# Le os logs gravados; o log de um node que nao gerou linhas pode nao existir ou estar vazio
 v_df_ok <- autometric::log_read(v_log_ok)
 v_df_erro <- autometric::log_read(v_log_erro)
-v_tem_curto <- file.exists(v_log_curto) && nrow(autometric::log_read(v_log_curto)) > 0
+v_tem_curto <- file.exists(v_log_curto) && file.size(v_log_curto) > 0 &&
+  nrow(autometric::log_read(v_log_curto)) > 0
 
 # Criterios: linhas no node normal, com o nome do node em cada linha
 v_ok_normal <- nrow(v_df_ok) > 0 && "name" %in% names(v_df_ok) && all(v_df_ok$name == "node_ok")

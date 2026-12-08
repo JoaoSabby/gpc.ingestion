@@ -62,7 +62,7 @@ IngestionConformTable <- function(tableInfo, tableConstraints, rejectedRows) {
 
   # Grava as linhas sem ERROR, com as colunas na ordem do Oracle
   DuckdbExecute(TemplateRender(
-    fileTemplate = "duckdb_create_TABLE_CONFORMED.sql.template",
+    fileTemplate = "duckdb_create_TABLE_CONFORMED.sql",
     tagsTemplate = c(tableTags, list(
       tag_column_names = paste(sprintf('"%s"', tableConstraints$columns$COLUMN_NAME), collapse = ", ")
     ))
@@ -70,10 +70,10 @@ IngestionConformTable <- function(tableInfo, tableConstraints, rejectedRows) {
 
   # Contagens independentes: conformada e stage
   nValid <- as.numeric(DuckdbGetQuery(TemplateRender(
-    fileTemplate = "duckdb_select_TABLE_CONFORMED_COUNT.sql.template", tagsTemplate = tableTags
+    fileTemplate = "duckdb_select_TABLE_CONFORMED_COUNT.sql", tagsTemplate = tableTags
   ))$N_VALID)
   nTotal <- as.numeric(DuckdbGetQuery(TemplateRender(
-    fileTemplate = "duckdb_select_TABLE_STAGE_COUNT.sql.template", tagsTemplate = tableTags
+    fileTemplate = "duckdb_select_TABLE_STAGE_COUNT.sql", tagsTemplate = tableTags
   ))$N_ROWS)
 
   # R2: lidas = validas + rejeitadas

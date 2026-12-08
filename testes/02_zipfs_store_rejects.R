@@ -13,7 +13,7 @@
 #' - DuckdbGetQuery() (gpc.gerais/Funcoes)
 #' - DuckdbConnection() (gpc.gerais/Funcoes), chamada internamente por DuckdbGetQuery()
 #'
-#' Observacao: a leitura e a contagem de rejeitadas ficam na mesma consulta, porque as tabelas reject_errors e reject_scans existem apenas na sessao do DuckDB.
+#' Observacao: a contagem de rejeitadas e uma segunda consulta, porque a tabela reject_errors so existe depois da leitura com store_rejects, na mesma sessao do DuckDB.
 #' @returns invisible(TRUE) quando o teste passa; erro quando falha.
 #' @seealso 01_oracle_blob.R, 03_autometric_on_exit.R
 #' @references plano_producao.md, secao 13, item 4
@@ -24,6 +24,9 @@ v_dir_gerais <- Sys.getenv("R_DIR_GERAIS", "/soft/bdq/link/ufrgs/gpc.gerais/Func
 # Carrega as funcoes de consulta usadas pelo teste
 source(file.path(v_dir_gerais, "DuckdbConnection.R"))
 source(file.path(v_dir_gerais, "DuckdbGetQuery.R"))
+
+# Carrega a extensao zipfs, que o script de inicializacao da conexao nao carrega
+DuckdbGetQuery("LOAD zipfs")
 
 # Pasta temporaria do teste
 v_dir_teste <- tempfile("zipfs_teste_")
@@ -44,16 +47,15 @@ zip::zipr(zipfile = v_zip, files = v_txt, root = v_dir_teste)
 # Caminho do arquivo dentro do ZIP na sintaxe da extensao zipfs, com barras normais
 v_fonte <- sprintf("zip://%s/tstv01.txt", gsub("\\\\", "/", v_zip))
 
-# Le o TXT de dentro do ZIP e conta linhas validas e rejeitadas na mesma consulta
-v_contagem <- DuckdbGetQuery(sql = sprintf(paste0(
-  "WITH lido AS (",
-  "SELECT * FROM read_csv('%s', delim = ';', header = false, ",
+# Le o TXT de dentro do ZIP e conta as linhas validas; a leitura cria a tabela reject_errors
+v_contagem <- DuckdbGetQuery(sprintf(paste0(
+  "SELECT count(*) AS VALIDAS FROM read_csv('%s', delim = ';', header = false, ",
   "columns = {'C1': 'VARCHAR', 'C2': 'VARCHAR', 'C3': 'VARCHAR'}, ",
-  "ignore_errors = true, store_rejects = true) ",
-  ") ",
-  "SELECT (SELECT count(*) FROM lido) AS VALIDAS, ",
-  "(SELECT count(*) FROM reject_errors) AS REJEITADAS"
+  "ignore_errors = true, store_rejects = true)"
 ), v_fonte))
+
+# Conta as linhas rejeitadas pela leitura anterior; a tabela so existe depois dela
+v_contagem$REJEITADAS <- DuckdbGetQuery("SELECT count(*) AS N FROM reject_errors")$N
 
 # Valores esperados do teste
 v_validas_esperadas <- 10L

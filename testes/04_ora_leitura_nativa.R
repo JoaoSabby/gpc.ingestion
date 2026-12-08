@@ -23,7 +23,7 @@ source(file.path(v_dir_gerais, "DuckdbConnection.R"))
 source(file.path(v_dir_gerais, "DuckdbGetQuery.R"))
 
 # Consulta nativa do Oracle pela extensao oracle, com o resultado devolvido ao DuckDB
-v_res <- DuckdbGetQuery(sql = "SELECT * FROM oracle_query('ora', 'SELECT 42 AS N FROM dual')")
+v_res <- DuckdbGetQuery("SELECT * FROM oracle_query('ora', 'SELECT 42 AS N FROM dual')")
 
 # Confere uma linha com o valor 42
 v_ok <- nrow(v_res) == 1L && identical(as.numeric(v_res$N[1]), 42)

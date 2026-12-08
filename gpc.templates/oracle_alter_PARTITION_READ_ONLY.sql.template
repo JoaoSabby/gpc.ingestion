@@ -24,7 +24,7 @@
 */
 DECLARE
   v_n_partition NUMBER;
-  v_text_read_only VARCHAR2(3);
+  v_text_read_only ALL_TAB_PARTITIONS.READ_ONLY%TYPE;
 BEGIN
   -- Renomeia a particao do mes, se ainda nao tiver o nome padrao
   SELECT COUNT(*) INTO v_n_partition
@@ -42,7 +42,7 @@ BEGIN
   WHERE TABLE_OWNER = 'BDQ'
     AND TABLE_NAME = '{{tag_table_name}}'
     AND PARTITION_NAME = '{{tag_partition_name}}';
-  IF v_text_read_only = 'NO' THEN
+  IF v_text_read_only <> 'YES' THEN
     EXECUTE IMMEDIATE 'ALTER TABLE BDQ.{{tag_table_name}} MODIFY PARTITION '
       || '{{tag_partition_name}} READ ONLY';
   END IF;

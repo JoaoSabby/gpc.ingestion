@@ -53,7 +53,7 @@ IngestionReadLayout <- function(layoutPath) {
 
   # Le o layout com cabecalho
   layoutData <- DuckdbGetQuery(TemplateRender(
-    fileTemplate = "duckdb_select_LAYOUT_FILE.sql.template",
+    fileTemplate = "duckdb_select_LAYOUT_FILE.sql",
     tagsTemplate = list(tag_layout_file_path = layoutPath)
   ))
 

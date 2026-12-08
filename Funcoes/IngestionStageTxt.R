@@ -78,7 +78,7 @@ IngestionStageTxt <- function(tableInfo, txtPath, layoutColumns) {
   fileEncoding <- tryCatch(
     {
       DuckdbExecute(TemplateRender(
-        fileTemplate = "duckdb_create_TABLE_STAGE.sql.template",
+        fileTemplate = "duckdb_create_TABLE_STAGE.sql",
         tagsTemplate = c(stageTags, list(tag_file_encoding = "utf-8"))
       ))
       "UTF-8"
@@ -88,7 +88,7 @@ IngestionStageTxt <- function(tableInfo, txtPath, layoutColumns) {
         stop(readError)
       }
       DuckdbExecute(TemplateRender(
-        fileTemplate = "duckdb_create_TABLE_STAGE.sql.template",
+        fileTemplate = "duckdb_create_TABLE_STAGE.sql",
         tagsTemplate = c(stageTags, list(tag_file_encoding = "CP1252"))
       ))
       "CP1252"
@@ -97,7 +97,7 @@ IngestionStageTxt <- function(tableInfo, txtPath, layoutColumns) {
 
   # R1: linhas consecutivas de 1 ate a ultima, arquivo nao vazio
   stageCount <- DuckdbGetQuery(TemplateRender(
-    fileTemplate = "duckdb_select_TABLE_STAGE_COUNT.sql.template",
+    fileTemplate = "duckdb_select_TABLE_STAGE_COUNT.sql",
     tagsTemplate = list(tag_table_name = tableInfo$TABLE_NAME)
   ))
   nRows <- as.numeric(stageCount$N_ROWS)
