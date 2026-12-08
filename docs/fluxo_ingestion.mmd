@@ -1,53 +1,45 @@
 flowchart TD
-  subgraph F0["Fase 0: Abertura (_Main.R)"]
-    A1["Entrada: bdqv01_YYYYMM01.zip<br/>bdqv02_YYYYMM01.zip e appendix/"] --> A2["IngestionFindLoadPeriod<br/>mês completo mais antigo"]
-    A2 --> A3{"IngestionCheckLoadPeriod<br/>mês já COMPLETE?"}
-    A3 -- sim --> A4["Para com aviso"]
-    A3 -- não --> A5["Store do mês<br/>gpc.ingestion/YYYYMM<br/>tar_make()"]
+  subgraph M["_Main.R"]
+    M1{"IngestionFindReferenceDate<br/>DI_LOAD_RUN"} -- "execução em aberto" --> M2["mesmo mês: reexecução"]
+    M1 -- "última COMPLETE" --> M3["mês seguinte"]
+    M1 -- "sem registro" --> M4["mês mais antigo nos ZIPs"]
+    M2 --> M5{"bdqv01 e bdqv02<br/>do mês na entrada?"}
+    M3 --> M5
+    M4 --> M5
+    M5 -- não --> M6["Para com aviso"]
+    M5 -- sim --> M7["Store do mês<br/>tar_make(), error = trim"]
   end
 
-  subgraph F1["Fase 1: Preparação"]
-    A5 --> P1["contracts<br/>IngestionReadContracts (cadastro/*.yaml)"]
-    P1 --> P2["mapping<br/>IngestionSyncLoadMapping → DI_LOAD_MAPPING"]
-    P2 --> P3["run<br/>IngestionInitializeRun → DI_LOAD_RUN"]
-    P3 --> P4["zips<br/>IngestionCheckZipContents (só DBC)"]
+  subgraph A["Abertura"]
+    M7 --> R["START_RUN<br/>abre ou reabre DI_LOAD_RUN"]
   end
 
-  subgraph F2["Fase 2: Extração (por tabela)"]
-    P4 --> E1["metadata<br/>cria a tabela final se faltar<br/>layout + dicionário Oracle"]
-    E1 --> E2{"Manifesto da execução<br/>e histórico do hash"}
-    E2 -- "já feito nesta execução" --> E3["Recibo (reinício)"]
-    E2 -- "MERGE, hash já carregado" --> E4["SKIPPED_UNCHANGED"]
-    E2 -- "APPEND, hash já carregado" --> X1["FAILED<br/>execução para e avisa"]
-    E2 -- novo --> E5["DBC: read_csv no ZIP + fallback CP1252<br/>Appendix: IngestionAppendix*<br/>→ dk.main.TABELA_STAGE"]
-    E5 --> E6["Manifesto: STAGED"]
+  subgraph E["Fase 1: Extração (por tabela)"]
+    R --> E1["Arquivo · EXTRACT_TXT<br/>TXT do ZIP, hash e tamanho"]
+    E1 --> E2["Arquivo · EXTRACT_LAYOUT"]
+    E2 --> E3["Stage · READ_LAYOUT"]
+    E3 --> E4["Stage · LOAD_STAGE<br/>dk.main.T_STAGE, fallback CP1252, R1"]
   end
 
-  subgraph F3["Fase 3: Validação e espelho"]
-    E6 --> V1["Regras NN_, DT_, ML_, EN_, CHECK e PK<br/>→ DI_LOAD_AUDIT"]
-    V1 --> V2["Espelho dk.main.TABELA<br/>Manifesto: DUCKDB_LOADED"]
-    V2 --> V3{"duckdb_done<br/>todas as tabelas"}
+  subgraph V["Fase 2: Validação (por tabela)"]
+    E4 --> V1["Padronização · CLEAN_STAGE<br/>dk.main.T_CLEAN"]
+    R --> V2["Padronização · READ_CONSTRAINTS<br/>dicionário Oracle"]
+    V1 --> V3["Conformidade · VALIDATE_STAGE<br/>T_AUDIT → DI_LOAD_AUDIT, R2"]
+    V2 --> V3
+    V3 --> V4["Conformidade · BUILD_MIRROR<br/>dk.main.T"]
   end
 
-  subgraph F4["Fase 4: Carga Oracle (por tabela)"]
-    V3 --> C1["_LOAD: cria se faltar e esvazia"]
-    C1 --> C2["COPY FORMAT ORADUCK<br/>dk.main.TABELA → BDQ.TABELA_LOAD"]
-    C2 --> C3{"LOAD_MODE"}
-    C3 -- APPEND --> C4["INSERT APPEND (pulado se a partição<br/>já estiver carregada)<br/>partição renomeada e READ ONLY"]
-    C3 -- MERGE --> C5["READ WRITE → INSERT NOT EXISTS<br/>→ READ ONLY"]
-    C4 --> C6["Estatísticas<br/>Manifesto: ORACLE_LOADED"]
-    C5 --> C6
-    C6 --> C7{"Reconciliação<br/>R1 a R4"}
-    C7 -- ok --> C8{"oracle_done"}
-    C7 -- diferença --> X2["FAILED + ERROR_MESSAGE"]
+  subgraph C["Fase 3: Carga (por tabela)"]
+    V4 --> C1["Transferência · COPY_LOAD<br/>BDQ.T_LOAD (oraduck)"]
+    C1 --> C2["Transferência · INSERT_TABLE<br/>APPEND ou MERGE, R3"]
+    C2 --> C3["Fechamento · CLOSE_TABLE<br/>READ ONLY, estatísticas"]
+    C3 --> C4["Fechamento · RECONCILE_TABLE<br/>R4, tabela COMPLETE"]
   end
 
-  subgraph F5["Fase 5: Fechamento"]
-    C8 --> Z1["IngestionFinalizeRun<br/>DI_LOAD_RUN: COMPLETE"]
-    Z1 --> Z2["IngestionArchiveZipFiles<br/>ZIPs → backup/csv/YYYYMM01/"]
-    X1 --> Z3["_Main.R fecha a execução: FAIL<br/>reinício: rodar _Main.R de novo"]
-    X2 --> Z3
+  subgraph F["Fechamento"]
+    C4 --> F1{"todas as tabelas<br/>COMPLETE?"}
+    F1 -- sim --> F2["FINISH_RUN<br/>DI_LOAD_RUN COMPLETE<br/>ZIPs no backup, limpeza"]
+    F1 -- não --> F3["Execução em aberto<br/>_Main.R lista FAIL<br/>reexecução continua do passo que falhou"]
   end
 
-  E3 --> V3
-  E4 --> V3
+  P["Cada passo: IngestionRunStep<br/>RUNNING → COMPLETE ou FAIL no manifesto"] -.-> E1
