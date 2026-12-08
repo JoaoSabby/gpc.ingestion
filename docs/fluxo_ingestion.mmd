@@ -1,52 +1,53 @@
 flowchart TD
-  subgraph F0["Fase 0: Abertura"]
-    A1["bdqv01_YYYYMM01.zip<br/>bdqv02_YYYYMM01.zip<br/>(extratoresantigos)"] --> A2["Derivar DATA_REFERENCIA<br/>do nome dos ZIPs"]
-    A2 --> A3["Criar DI_LOAD_RUN<br/>(UUIDv7, REGULAR, START → RUNNING,<br/>CODE_SHA256, CONTRACT_CONTENT)"]
-    A3 --> A4["Copiar ZIPs para<br/>backup/csv/YYYYMM01/"]
-    A4 --> A5["Ler DI_LOAD_MAPPING<br/>(tabelas ativas, BATCH_NUM, LOAD_MODE)"]
+  subgraph F0["Fase 0: Abertura (_Main.R)"]
+    A1["Entrada: bdqv01_YYYYMM01.zip<br/>bdqv02_YYYYMM01.zip e appendix/"] --> A2["IngestionFindLoadPeriod<br/>mês completo mais antigo"]
+    A2 --> A3{"IngestionCheckLoadPeriod<br/>mês já COMPLETE?"}
+    A3 -- sim --> A4["Para com aviso"]
+    A3 -- não --> A5["Store do mês<br/>gpc.ingestion/YYYYMM<br/>tar_make()"]
   end
 
-  A5 --> T["targets: tar_map<br/>um ramo por tabela"]
-
-  subgraph F1["Fase 1: Extração (por tabela)"]
-    T --> E1["Extrair TXT do ZIP do lote"]
-    E1 --> E2["FILE_SHA256 e FILE_SIZE_BYTES"]
-    E2 --> E3{"Hash já carregado<br/>no manifesto?"}
-    E3 -- "sim, MERGE" --> S1["SKIPPED_UNCHANGED<br/>(ORIGINAL_ID)"]
-    E3 -- "sim, APPEND" --> X1["FAILED<br/>execução para e avisa"]
-    E3 -- "não" --> E4["Manifesto: STAGED"]
-    E4 --> E5["read_csv → dk.main.TABELA_STAGE"]
-    E5 --> R1{"R1: declaradas = lidas"}
+  subgraph F1["Fase 1: Preparação"]
+    A5 --> P1["contracts<br/>IngestionReadContracts (cadastro/*.yaml)"]
+    P1 --> P2["mapping<br/>IngestionSyncLoadMapping → DI_LOAD_MAPPING"]
+    P2 --> P3["run<br/>IngestionInitializeRun → DI_LOAD_RUN"]
+    P3 --> P4["zips<br/>IngestionCheckZipContents (só DBC)"]
   end
 
-  subgraph F2["Fase 2: Validação"]
-    R1 -- ok --> V1["Regras do dicionário Oracle<br/>NN_, DT_, ML_, EN_, CHECK, PK"]
-    V1 --> V2["Não conformidades → DI_LOAD_AUDIT<br/>(ERROR rejeita, WARNING registra)"]
-    V2 --> R2{"R2: lidas = válidas + rejeitadas"}
+  subgraph F2["Fase 2: Extração (por tabela)"]
+    P4 --> E1["metadata<br/>layout + dicionário Oracle"]
+    E1 --> E2{"Manifesto pelo hash"}
+    E2 -- "mesmo mês, já feito" --> E3["Recibo (reinício)"]
+    E2 -- "MERGE, hash já carregado" --> E4["SKIPPED_UNCHANGED"]
+    E2 -- "APPEND, hash de outro mês" --> X1["FAILED<br/>execução para e avisa"]
+    E2 -- novo --> E5["DBC: read_csv no ZIP + fallback CP1252<br/>Appendix: IngestionAppendix*<br/>→ dk.main.TABELA_STAGE"]
+    E5 --> E6["Manifesto: STAGED"]
   end
 
-  subgraph F3["Fase 3: Carga"]
-    R2 -- ok --> C1["Válidas → dk.main.TABELA<br/>Manifesto: DUCKDB_LOADED"]
-    C1 --> C2{"LOAD_MODE"}
-    C2 -- APPEND --> C3["ora_bulk (oraduck)<br/>→ BDQ.TABELA"]
-    C2 -- MERGE --> C4["ora: MERGE<br/>→ BDQ.TABELA"]
-    C3 --> R3{"R3: válidas = inseridas + existentes"}
-    C4 --> R3
-    R3 -- ok --> C5["COMMIT"]
-    C5 --> R4{"R4: inseridas = COUNT(*)<br/>da partição do mês"}
-    R4 -- ok --> C6["Manifesto: ORACLE_LOADED"]
+  subgraph F3["Fase 3: Validação e espelho"]
+    E6 --> V1["Regras NN_, DT_, ML_, EN_, CHECK e PK<br/>→ DI_LOAD_AUDIT"]
+    V1 --> V2["Espelho dk.main.TABELA<br/>Manifesto: DUCKDB_LOADED"]
+    V2 --> V3{"duckdb_done<br/>todas as tabelas"}
   end
 
-  R1 -- falha --> X2["Manifesto: FAILED + ERROR_MESSAGE"]
-  R2 -- falha --> X2
-  R3 -- falha --> X2
-  R4 -- falha --> X2
-
-  subgraph F4["Fase 4: Fechamento"]
-    C6 --> Z1["Controle DuckDB → Oracle BDQ<br/>(RUN, MANIFEST, AUDIT)"]
-    S1 --> Z1
-    X1 --> Z1
-    X2 --> Z1
-    Z1 --> Z2["DI_LOAD_RUN: COMPLETE ou FAIL<br/>ENDED_AT; log da execução"]
-    Z2 --> Z3["Remover TXT extraídos"]
+  subgraph F4["Fase 4: Carga Oracle (por tabela)"]
+    V3 --> C1["Cria a tabela final se faltar<br/>_LOAD: cria se faltar e esvazia"]
+    C1 --> C2["COPY FORMAT ORADUCK<br/>dk.main.TABELA → BDQ.TABELA_LOAD"]
+    C2 --> C3{"LOAD_MODE"}
+    C3 -- APPEND --> C4["INSERT APPEND<br/>partição renomeada e READ ONLY"]
+    C3 -- MERGE --> C5["READ WRITE → INSERT NOT EXISTS<br/>→ READ ONLY"]
+    C4 --> C6["Estatísticas<br/>Manifesto: ORACLE_LOADED"]
+    C5 --> C6
+    C6 --> C7{"Reconciliação<br/>R1 a R4"}
+    C7 -- ok --> C8{"oracle_done"}
+    C7 -- diferença --> X2["FAILED + ERROR_MESSAGE"]
   end
+
+  subgraph F5["Fase 5: Fechamento"]
+    C8 --> Z1["IngestionFinalizeRun<br/>DI_LOAD_RUN: COMPLETE"]
+    Z1 --> Z2["IngestionArchiveZipFiles<br/>ZIPs → backup/csv/YYYYMM01/"]
+    X1 --> Z3["_Main.R fecha a execução: FAIL<br/>reinício: rodar _Main.R de novo"]
+    X2 --> Z3
+  end
+
+  E3 --> V3
+  E4 --> V3

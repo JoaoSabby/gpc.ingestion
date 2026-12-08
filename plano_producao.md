@@ -1,6 +1,6 @@
 # gpc.ingestion: Plano de produção
 
-Versão 4.1 · 07/12/2026
+Versão 5.0 · 08/12/2026
 
 ## 1. Objetivo e escopo
 
@@ -11,19 +11,42 @@ O `gpc.ingestion` carrega mensalmente no Oracle (schema `BDQ`) duas origens, pas
 
 O `targets` guarda o histórico de execução, o hash das funções e a telemetria. O Oracle guarda só o que a carga precisa para auditoria de dados.
 
-**Fora desta entrega:** reprocessamento, recarga de tabela individual, coluna nova no TXT, colunas derivadas, versionamento de tabela, exportação de linhagem e a versão Python.
+**Fora do escopo:** reprocessamento, recarga de tabela individual, coluna nova no TXT, colunas derivadas, versionamento de tabela e exportação de linhagem.
 
 **Princípios**
 
+- **Regra fundamental:** processo enxuto e intuitivo, organizado em fases, etapas e passos encadeados de forma harmônica, com um fluxo que se explica sozinho. Robusto, seguro e eficiente: importação rápida, preparada para interrupções e reiniciável sem prejuízo.
 - Escopo enxuto: uma regra para cada coisa.
 - Cadastro dirige o fluxo: um arquivo YAML por tabela. A única exceção é a função de leitura de cada appendix, porque cada fonte tem formato próprio.
 - SQL curto, um template por passo. O R só orquestra.
-- Todo SQL roda pela `DuckdbConnection()`. Oracle é acessado pela extensão `ora`. O projeto não usa `ConexaoDB()`.
+- Todo SQL roda pela `DuckdbConnection()`. O Oracle é acessado pelos catálogos `ora` e `ora_bulk`. O projeto não usa `ConexaoDB()`.
+- Toda etapa que grava fora do store é idempotente: consulta o manifesto antes de agir e, se o passo já foi feito, só devolve o recibo.
 - Funções reutilizáveis ficam em `gpc.gerais/Funcoes`. Funções exclusivas do ingestion começam com `Ingestion`.
 - Nenhum nome do banco em objetos, código ou dados de teste.
-- Nenhum vestígio de uso de IA em scripts, código, comentários, cabeçalhos, dados de teste ou qualquer arquivo gerado.
 
-## 2. Termos e normas
+## 2. Ambiente de destino
+
+O servidor de produção recebe o projeto só por `git clone`. A execução não instala nem baixa nada: o servidor não tem acesso à internet, exceto ao GitHub.
+
+| Item | Estado no servidor |
+| --- | --- |
+| R | 4.6.1 com todos os pacotes usados (`targets`, `autometric`, `duckdb`, `DBI`, `digest`, `yaml`, `glue`, `fs`), compilados com Intel oneAPI 2026.2.1 (`-march=cascadelake -mtune=cascadelake -O3`) |
+| DuckDB | 2.0.1 com as extensões `oracle`, `oraduck`, `zipfs`, `encodings`, `excel` e `json`, compiladas da mesma forma |
+| Servidor quack | em funcionamento, com os catálogos abaixo |
+| `gpc.gerais` | `DuckdbConnection()`, `DuckdbExecute()`, `DuckdbGetQuery()`, `TemplateRead()`, `TemplateRender()` e `duckdb_client_startup.sql`, testados |
+
+**Catálogos da `DuckdbConnection()`**
+
+| Catálogo | O que é | Uso no ingestion |
+| --- | --- | --- |
+| `im` | em memória, pelo quack; catálogo em que a conexão abre | nenhum; nada é gravado nele |
+| `dk` | DuckDB nativo, pelo quack (schema `dk.main`) | stage, view tipada e espelho |
+| `ora` | Oracle pela extensão `oracle` | tabelas `DI_*`, dicionário e comandos Oracle |
+| `ora_bulk` | Oracle pela extensão `oraduck` (secret usado em `CONNECTION`) | `COPY` em direct path para a `_LOAD` |
+
+Todo nome de tabela no SQL leva o catálogo (`dk.main.TABELA`, `ora.BDQ.TABELA`). Sem catálogo, o DuckDB usa `im`.
+
+## 3. Termos e normas
 
 | Conceito | Termo adotado | Referência |
 | --- | --- | --- |
@@ -33,7 +56,7 @@ O `targets` guarda o histórico de execução, o hash das funções e a telemetr
 | Cadastro da tabela | arquivo YAML em `cadastro/` | convenção do projeto |
 | Identificador de execução | UUIDv7 | RFC 9562 |
 | Instantes | `TIMESTAMP WITH TIME ZONE` | RFC 3339 |
-| Estado da carga | `LOAD_STATUS` (seção 5) | convenção do projeto |
+| Estado da carga | `LOAD_STATUS` (seção 6) | convenção do projeto |
 | Linha rejeitada | não conformidade | ISO 9000:2015 |
 | Tipos de validação | completude (NOT_NULL); exatidão sintática (DATA_TYPE, MAX_LENGTH); consistência (CHECK, PRIMARY_KEY) | ISO/IEC 25012 |
 | Conferência de contagens | reconciliação | BCBS 239, princípio 3 |
@@ -42,7 +65,7 @@ O `targets` guarda o histórico de execução, o hash das funções e a telemetr
 | Tag de template | `tag_` + snake_case em inglês, com o termo padrão do caso | skill `padroes` |
 | Telemetria | registro de consumo de CPU e memória por node | `autometric` no `targets` |
 
-## 3. Estrutura e caminhos
+## 4. Estrutura e caminhos
 
 ```text
 /soft/bdq/link/ufrgs/
@@ -50,8 +73,8 @@ O `targets` guarda o histórico de execução, o hash das funções e a telemetr
 │   ├── _Main.R             # dispara a carga mensal
 │   ├── _targets.R          # pipeline (tar_map para DBC; ls() para appendix)
 │   ├── cadastro/           # um YAML por tabela (fonte única de definição)
-│   ├── Funcoes/            # funções exclusivas do ingestion (prefixo Ingestion)
-│   └── tests/              # dados fictícios e DDL das tabelas TST_*
+│   ├── docs/               # fluxograma do pipeline (Mermaid e PNG)
+│   └── Funcoes/            # funções exclusivas do ingestion (prefixo Ingestion)
 ├── gpc.gerais/Funcoes/     # funções reutilizáveis por todos os projetos
 └── gpc.templates/          # templates SQL (*.sql.template), lidos por TemplateRead()
 ```
@@ -60,8 +83,8 @@ O `targets` guarda o histórico de execução, o hash das funções e a telemetr
 
 | Padrão | Uso | Exemplo |
 | --- | --- | --- |
-| `Duckdb*` | genérica, executa na `DuckdbConnection()` | `DuckdbExecute()`, `DuckdbGetQuery()`, `DuckdbWriteTable()` |
-| Nome comum | genérica, sem conexão | `FileSha256()`, `GenerateUUIDv7()`, `TemplateRead()` |
+| `Duckdb*` | genérica, executa na `DuckdbConnection()` | `DuckdbExecute()`, `DuckdbGetQuery()`, `DuckdbOracleExecute()` |
+| Nome comum | genérica, sem conexão | `FileSha256()`, `TemplateRead()` |
 | `Ingestion*` | exclusiva do ingestion | `IngestionStageDbcFile()` |
 | `IngestionAppendix*` | leitura de uma fonte appendix | `IngestionAppendixBacenModalidadesCredito()` |
 
@@ -76,10 +99,9 @@ As funções `Ingestion*` não abrem conexão. Quando precisam de SQL, chamam `D
 | Telemetria | `/soft/bdq/data/ufrgs/gpc.ingestion/YYYYMM/telemetry/` (dentro do store) |
 | Backup dos ZIPs | `/soft/bdq/backup/csv/YYYYMM01/` |
 | Templates | `R_DIR_TEMPLATE` = `/soft/bdq/link/ufrgs/gpc.templates` |
-| Bases no DuckDB | `dk` (nativo, schema `dk.main`), `ora` (extensão oracle) e `ora_bulk` (oraduck), anexadas por `duckdb_client_startup.sql` |
 | Oracle | tudo no schema `BDQ` |
 
-## 4. Cadastro da tabela (YAML)
+## 5. Cadastro da tabela (YAML)
 
 Cada tabela tem um arquivo em `cadastro/<table_code>.yaml`. Ele é a definição vigente. Mudança de layout ou de estrutura gera uma nova versão do arquivo e uma linha de decisão em `source.decision`, quando a origem for reunião.
 
@@ -113,7 +135,7 @@ columns:
 - `load_mode: APPEND` só com `DATA_REFERENCIA`. Appendix usa `MERGE`.
 - `IngestionReadContracts()` lê os YAML, valida e grava o último contrato em `DI_LOAD_MAPPING.TABLE_CONTRACT` (JSON).
 
-## 5. Modelo de controle
+## 6. Modelo de controle
 
 Três tabelas `DI_*` ficam só no Oracle (`BDQ`), com histórico completo. Não há espelho no DuckDB. O `targets` guarda a execução e o hash das funções; o Oracle guarda o que a carga precisa para auditoria.
 
@@ -131,12 +153,11 @@ erDiagram
 | `DI_LOAD_MANIFEST` | `ID_DI_LOAD_MANIFEST` (PK, UUIDv7), `ID_DI_LOAD_RUN`, `TABLE_CODE`, `LOAD_MODE`, `DATA_REFERENCIA` (nulo para appendix), `SOURCE_NAME`, `SOURCE_PATH`, `SOURCE_URI`, `FILE_SHA256` (índice), `FILE_SIZE_BYTES`, `DECLARED_ROW_COUNT`, `TOTAL_ROW_COUNT`, `VALID_ROW_COUNT`, `REJECTED_ROW_COUNT`, `INSERTED_ROW_COUNT`, `EXISTING_ROW_COUNT`, `LOAD_STATUS`, `ORIGINAL_ID_DI_LOAD_MANIFEST`, `WARNING_MESSAGE`, `ERROR_MESSAGE`, `DUCKDB_LOADED_AT`, `ORACLE_LOADED_AT`, `CREATED_AT`, `UPDATED_AT` |
 | `DI_LOAD_AUDIT` | PK (`ID_DI_LOAD_MANIFEST`, `LINE_NUMBER`, `CONSTRAINT_NAME`), `CONSTRAINT_TYPE`, `SEVERITY` (`ERROR` rejeita a linha; `WARNING` só registra), `COLUMN_NAME`, `OBSERVED_VALUE`, `AUDITED_AT` |
 
-**Removido nesta versão:** `CODE_SHA256`, `CODE_BUNDLE` e `CONTRACT_CONTENT` (em `DI_LOAD_RUN`); `SOURCE_QUERY` e `SOURCE_QUERY_SHA256` (em `DI_LOAD_MAPPING` e `DI_LOAD_MANIFEST`). O `targets` já guarda o hash das funções e o que foi executado. `SOURCE_FILE` virou `SOURCE_NAME`, `SOURCE_PATH` e `SOURCE_URI`, para registrar o caminho local e o link da origem.
-
 **Regras do manifesto**
 
 - `LOAD_STATUS`: `STAGED` → `DUCKDB_LOADED` → `ORACLE_LOADED`. Também pode ser `SKIPPED_UNCHANGED` (MERGE com hash já carregado; exige `ORIGINAL_ID_DI_LOAD_MANIFEST`) ou `FAILED` (exige `ERROR_MESSAGE`).
-- APPEND com hash já carregado: `FAILED`, a execução para e avisa.
+- Um manifesto é localizado por `TABLE_CODE`, `DATA_REFERENCIA` e `FILE_SHA256`. Mesmo arquivo no mesmo mês é reinício: o passo já feito só devolve o recibo.
+- APPEND com hash já carregado em outro `DATA_REFERENCIA`: `FAILED`, a execução para e avisa.
 - Reconciliação: R1 declaradas = lidas; R2 lidas = válidas + rejeitadas; R3 válidas = inseridas + existentes (existentes = 0 em APPEND); R4, após o commit, inseridas = `COUNT(*)` da partição do mês no Oracle. R1 a R3 são CHECKs da tabela; R4 é consulta. Appendix (MERGE) confere a contagem da tabela inteira.
 - A auditoria guarda só a referência ao manifesto; tabela, arquivo e data vêm pela junção.
 - PK duplicada: a primeira ocorrência (menor linha) entra; as seguintes são rejeitadas.
@@ -153,7 +174,7 @@ erDiagram
 | Contagem | `BIGINT` | `NUMBER(19)` |
 | Instante | `TIMESTAMPTZ` | `TIMESTAMP WITH TIME ZONE` |
 
-## 6. Padrão das tabelas Oracle
+## 7. Padrão das tabelas Oracle
 
 Regras de partição e compressão, na ordem:
 
@@ -169,13 +190,16 @@ Regras de partição e compressão, na ordem:
 
 O template de create table mantém as cláusulas declaradas no DDL de referência. Variáveis do template: `tag_table_name`, `tag_columns`, `tag_columns_pk`, `tag_partition_clause`.
 
-## 7. Templates SQL (`gpc.templates`)
+## 8. Templates SQL (`gpc.templates`)
 
-Cada template faz um passo, com cabeçalho roxy2 entre `/*` e `*/` (removido por `TemplateRead()`) e comentários sem acentos. O prefixo indica o motor. Ambos rodam pela `DuckdbConnection()`.
+Cada template faz um passo, com cabeçalho roxy2 entre `/*` e `*/` (removido por `TemplateRead()`) e comentários sem acentos. `TemplateRender()` lê o template e troca as tags `{{tag_*}}`; o texto pronto vai para a função `Duckdb*` do passo.
 
-**Padrão de tags:** `tag_` + snake_case em inglês. `TemplateRender()` substitui `{{tag_...}}`.
+**Padrão de tags:** `tag_` + snake_case em inglês.
 
-**`duckdb_*.sql.template`** (DuckDB, em `dk` ou com `ora`/`ora_bulk`)
+- **`duckdb_*.sql.template`**: SQL do DuckDB, sempre com o catálogo no nome das tabelas. Roda por `DuckdbExecute()` ou `DuckdbGetQuery()`.
+- **`oracle_*.sql.template`**: SQL nativo do Oracle, com um único comando sem `;` final, ou um único bloco PL/SQL terminado em `END;`. Roda por `DuckdbOracleExecute()` (comandos) ou `DuckdbOracleQuery()` (consultas).
+
+**`duckdb_*.sql.template`**
 
 **`duckdb_read_LAYOUT_FILE.sql.template`**: lê o layout dentro do ZIP.
 
@@ -246,20 +270,21 @@ Cada template faz um passo, com cabeçalho roxy2 entre `/*` e `*/` (removido por
 | `{{tag_table_stage_name}}` | nome qualificado do stage |
 | `{{tag_column_names}}` | colunas não virtuais |
 
-**`duckdb_copy_TABLE_ORA_BULK.sql.template`**: `COPY` de `dk.main.<TABELA>` para a `_LOAD` no Oracle (`FORMAT ORADUCK`).
+**`duckdb_copy_TABLE_ORA_BULK.sql.template`**: `COPY (SELECT … FROM dk.main.<TABELA>) TO '<SCHEMA>.<TABELA>_LOAD' (FORMAT ORADUCK, CONNECTION 'ora_bulk')`. O destino é o nome da tabela no Oracle, sem catálogo.
 
 | Tag | Substitui |
 | --- | --- |
 | `{{tag_table_name}}` | nome da tabela no `dk` |
-| `{{tag_table_load_name}}` | nome qualificado da `_LOAD`, ex.: `ora_bulk.BDQ.TST_CONTA_LOAD` |
+| `{{tag_column_expressions}}` | colunas, com `CAST` para os tipos que o oraduck não aceita (`UUID` e `TIMESTAMPTZ`) |
+| `{{tag_table_load_name}}` | nome da `_LOAD` no Oracle, ex.: `BDQ.TST_CONTA_LOAD` |
 
 **`duckdb_select_DI_LOAD_MAPPING.sql.template`**: lê `ora.BDQ.DI_LOAD_MAPPING` com `LIFECYCLE_STAGE = 'QUALIFIED'`. Sem tags.
 
-**`oracle_*.sql.template`** (executados pela extensão `ora`, via `DuckdbExecute()`)
+**`oracle_*.sql.template`**
 
-**`oracle_create_DI_LOAD_TABLES.sql.template`**: instalação, uma vez: as três `DI_*` e o índice em `FILE_SHA256`. Sem tags.
+**`oracle_create_DI_LOAD_TABLES.sql.template`**: instalação, executada uma vez fora do pipeline: as três `DI_*` e o índice em `FILE_SHA256`. Sem tags.
 
-**`oracle_create_TABLE.sql.template`**: cria a tabela final com o padrão da seção 6.
+**`oracle_create_TABLE.sql.template`**: cria a tabela final com o padrão da seção 7, quando ela ainda não existe.
 
 | Tag | Substitui |
 | --- | --- |
@@ -274,7 +299,7 @@ Cada template faz um passo, com cabeçalho roxy2 entre `/*` e `*/` (removido por
 | --- | --- |
 | `{{tag_table_name}}` | nome da tabela |
 
-**`oracle_create_TABLE_LOAD.sql.template`**: `CREATE TABLE <TABELA>_LOAD AS SELECT <colunas> FROM <TABELA> WHERE 1 = 0`.
+**`oracle_create_TABLE_LOAD.sql.template`**: `CREATE TABLE <TABELA>_LOAD AS SELECT <colunas> FROM <TABELA> WHERE 1 = 0`, sem índices.
 
 | Tag | Substitui |
 | --- | --- |
@@ -311,7 +336,7 @@ Cada template faz um passo, com cabeçalho roxy2 entre `/*` e `*/` (removido por
 | --- | --- |
 | `{{tag_table_name}}` | tabela final |
 
-**`oracle_alter_PARTITION_READ_ONLY.sql.template`**: `RENAME PARTITION FOR (DATE …)` e `MODIFY PARTITION … READ ONLY`.
+**`oracle_alter_PARTITION_READ_ONLY.sql.template`**: bloco PL/SQL que renomeia a partição do mês (`RENAME PARTITION FOR (DATE …)`), só se ela ainda não tiver o nome final, e a deixa `READ ONLY`. Pode ser repetido sem erro.
 
 | Tag | Substitui |
 | --- | --- |
@@ -340,67 +365,62 @@ Cada template faz um passo, com cabeçalho roxy2 entre `/*` e `*/` (removido por
 | `{{tag_manifest_id}}` | `ID_DI_LOAD_MANIFEST` |
 | `{{tag_set_clause}}` | pares `COLUNA = valor` a atualizar |
 
-## 8. Funções R
+## 9. Funções R
 
 Uma função por arquivo, cabeçalho roxygen2 completo, sem `for`, sem função nomeada dentro de função.
 
-**`gpc.gerais/Funcoes`** (reutilizáveis)
+**`gpc.gerais/Funcoes`: funções existentes** (testadas no servidor; o ingestion só as chama)
 
 | Função | Faz | Devolve |
 | --- | --- | --- |
-| `DuckdbExecute()` | Executa um SQL (`sql`) ou um template (`fileTemplate` + `tagsTemplate`) na `DuckdbConnection()`. Serve para DuckDB e comandos Oracle pela `ora` | linhas afetadas |
-| `DuckdbGetQuery()` | Mesma entrada, para consultas | data frame |
+| `DuckdbConnection()` | Devolve a conexão ativa com o DuckDB, com os catálogos `im`, `dk`, `ora` e `ora_bulk` | conexão |
+| `DuckdbExecute(querySQL)` | `DBI::dbExecute(DuckdbConnection(), querySQL)` | nada |
+| `DuckdbGetQuery(querySQL)` | `DBI::dbGetQuery(DuckdbConnection(), querySQL)` | data frame |
+| `TemplateRead()` | Lê um template | texto do template |
+| `TemplateRender()` | Lê o template pela `TemplateRead()` e troca as tags `{{tag_*}}` | SQL pronto |
+
+**`gpc.gerais/Funcoes`: funções novas** (reutilizáveis)
+
+| Função | Faz | Devolve |
+| --- | --- | --- |
+| `DuckdbOracleExecute(querySQL)` | Executa um comando ou bloco PL/SQL no Oracle por `oracle_execute('ora', …)`, com as aspas simples dobradas | linhas afetadas |
+| `DuckdbOracleQuery(querySQL)` | Executa uma consulta nativa no Oracle por `oracle_query('ora', …)`, com as aspas simples dobradas | data frame |
 | `DuckdbWriteTable()` | Grava um data frame em uma tabela qualificada (INSERT a partir do data frame registrado na `DuckdbConnection()`) | linhas gravadas |
 | `FileSha256()` | SHA-256 de um arquivo | texto de 64 caracteres |
-| `GenerateUUIDv7()` | UUIDv7 (RFC 9562) | texto de 36 caracteres |
+| `GenerateUUIDv7()` | UUIDv7 (RFC 9562) pelo `uuidv7()` do DuckDB | texto de 36 caracteres |
 | `LogNodeRun()` | Envolve o comando de cada node (via `tar_hook_outer()`); no `on.exit()`, chama `log_stop()` | resultado do comando |
 | `LogNodeRunTelemetry()` | `log_stop()` e `log_start()` do autometric no início do node, no arquivo `telemetry/` do store | invisível |
-
-`TemplateRead()` e `TemplateRender()` já existem em `gpc.gerais` e não mudam.
 
 **`gpc.ingestion/Funcoes`** (exclusivas)
 
 | Função | Faz | Devolve |
 | --- | --- | --- |
 | `IngestionFindLoadPeriod()` | Acha o mês completo mais antigo na entrada (`bdqv01` e `bdqv02` presentes) | data `YYYY-MM-01` |
-| `IngestionCheckLoadPeriod()` | Para com aviso se o mês já tem carga `ORACLE_LOADED` | `TRUE` |
+| `IngestionCheckLoadPeriod()` | Para com aviso se o mês já tem execução `COMPLETE` | `TRUE` |
 | `IngestionReadContracts()` | Lê e valida os YAML de `cadastro/` | lista de contratos |
 | `IngestionSyncLoadMapping()` | Grava o contrato vigente em `DI_LOAD_MAPPING` (MERGE pela `TABLE_CODE`) | recibo |
-| `IngestionInitializeRun()` | Cria a execução (`START`) em `DI_LOAD_RUN` | `ID_DI_LOAD_RUN` |
+| `IngestionInitializeRun()` | Cria a execução do mês em `DI_LOAD_RUN`; no reinício, devolve a mesma execução a `RUNNING` | `ID_DI_LOAD_RUN` |
 | `IngestionCheckZipContents()` | Confere os ZIPs com as tabelas DBC do cadastro; código sem arquivo para com orientação | data frame dos pares TXT e layout |
 | `IngestionReadTableMetadata()` | Junta layout e dicionário Oracle; monta as regras de validação | lista de metadados |
-| `IngestionStageDbcFile()` | Hash, regra de salto ou falha, stage e fallback CP1252; manifesto `STAGED` | recibo |
+| `IngestionStageDbcFile()` | Hash, regra de reinício, salto ou falha, stage e fallback CP1252; manifesto `STAGED` | recibo |
 | `IngestionValidateTableStage()` | Executa as regras e a PK; grava auditoria e contagens | recibo |
 | `IngestionLoadTableMirror()` | Espelho em `dk.main`; manifesto `DUCKDB_LOADED` | recibo |
-| `IngestionLoadTableOracle()` | `_LOAD`, insert, partição ou read only, estatísticas; manifesto `ORACLE_LOADED` | recibo |
+| `IngestionLoadTableOracle()` | Cria a tabela final se faltar; `_LOAD` (cria se faltar e esvazia), `COPY` oraduck, insert, partição ou read only, estatísticas; manifesto `ORACLE_LOADED`. APPEND com a partição do mês já carregada só devolve o recibo | recibo |
 | `IngestionReconcileTableLoad()` | Confere R1 a R4; diferença vira `FAILED` | recibo |
 | `IngestionFinalizeRun()` | Fecha a execução (`COMPLETE` ou `FAIL`) | recibo |
 | `IngestionArchiveZipFiles()` | Move os ZIPs para o backup do mês | caminhos novos |
 
 **Appendix:** uma função por fonte, com nome `IngestionAppendix<Fonte>()`, na mesma pasta. Cada uma lê o arquivo, grava o stage (`duckdb_create_TABLE_STAGE_FROM_FILE`, ou, para YAML, converte o conteúdo em data frame e grava pela `DuckdbWriteTable()`) e registra o manifesto `STAGED` com o hash. Daí em diante, validação, espelho e carga Oracle são os mesmos das tabelas DBC. A função absorve as mudanças da fonte: ajusta nomes de colunas, tipos e ordem, e remove coluna nova sem valor.
 
-Cada função que grava fora do store consulta o manifesto antes e, se o passo já foi feito, só devolve o recibo.
+## 10. Pipeline `targets`, reinício e telemetria
 
-## 9. Pipeline `targets` e telemetria
-
-`_Main.R` acha o mês, confere se já foi carregado, aponta o store para `/soft/bdq/data/ufrgs/gpc.ingestion/YYYYMM` e chama `targets::tar_make()`. Em caso de erro, fecha a execução como `FAIL`.
+`_Main.R` acha o mês, confere se ele já tem execução `COMPLETE`, aponta o store para `/soft/bdq/data/ufrgs/gpc.ingestion/YYYYMM` e chama `targets::tar_make()`. Em caso de erro, fecha a execução como `FAIL`.
 
 `_targets.R`:
 
 - Lê os contratos (`IngestionReadContracts()`).
 - **DBC:** `tar_map()` com uma raia por tabela DBC.
 - **Appendix:** descobre as funções com `ls(pattern = "^IngestionAppendix")` e cria um `tar_target()` por função. Não há lista manual.
-
-**Telemetria:** o `tar_hook_outer()` envolve o comando de cada node em `LogNodeRun()`. Nenhuma função do pipeline chama o `autometric` diretamente.
-
-- `LogNodeRunTelemetry()` chama `autometric::log_stop()` e depois `autometric::log_start()` antes do comando do node. O arquivo é `telemetry/<node>_<AAAAMMDD_HHMMSS>.log` dentro do store.
-- Um arquivo por node. O processo monitorado é `Sys.getpid()`: o worker do crew ou a sessão principal, nos nodes com `deployment = "main"`.
-- O nome do node entra em `pids` como vetor nomeado, para que cada linha identifique a origem.
-- O `on.exit()` de `LogNodeRun()` chama `autometric::log_stop()`, para que a gravação ocorra mesmo se o node falhar.
-- Intervalo de leitura de 1 segundo.
-- Nome do node sem `|`, que é separador do log.
-- O pacote `autometric` é obrigatório. Se não estiver instalado, a execução para com erro, para não rodar sem registro.
-- Node com menos de 1 segundo não gera linhas. Isso é comportamento esperado.
 
 ```mermaid
 flowchart TD
@@ -420,120 +440,60 @@ flowchart TD
   J --> K[archive<br/>ArchiveZipFiles]
 ```
 
-As caixas `_TABELA` se repetem por tabela. `duckdb_done` e `oracle_done` são `tar_combine()`: o Oracle só começa quando todas as tabelas, DBC e appendix, passaram pelo DuckDB.
+As caixas `_TABELA` se repetem por tabela. `duckdb_done` e `oracle_done` são `tar_combine()`: o Oracle só começa quando todas as tabelas, DBC e appendix, passaram pelo DuckDB. O fluxo detalhado está em `docs/fluxo_ingestion.mmd`.
 
-## 10. Adicionar uma tabela
+**Reinício:** basta rodar `_Main.R` de novo.
+
+- O store do mês guarda os nodes concluídos, e o `targets` os pula.
+- A execução do mês é a mesma: o `ID_DI_LOAD_RUN` fica no store.
+- Os nodes refeitos consultam o manifesto antes de gravar. O passo já feito só devolve o recibo.
+- Cada passo no Oracle pode ser repetido: a `_LOAD` é esvaziada antes do `COPY`; o MERGE só insere chaves ausentes; o APPEND confere a partição do mês antes de inserir; a partição só é renomeada se ainda não tiver o nome final.
+
+**Telemetria:** o `tar_hook_outer()` envolve o comando de cada node em `LogNodeRun()`. Nenhuma função do pipeline chama o `autometric` diretamente.
+
+- `LogNodeRunTelemetry()` chama `autometric::log_stop()` e depois `autometric::log_start()` antes do comando do node. O arquivo é `telemetry/<node>_<AAAAMMDD_HHMMSS>.log` dentro do store.
+- Um arquivo por node. O processo monitorado é `Sys.getpid()`: o worker do crew ou a sessão principal, nos nodes com `deployment = "main"`.
+- O nome do node entra em `pids` como vetor nomeado, para que cada linha identifique a origem.
+- O `on.exit()` de `LogNodeRun()` chama `autometric::log_stop()`, para que a gravação ocorra mesmo se o node falhar.
+- Intervalo de leitura de 1 segundo.
+- Nome do node sem `|`, que é separador do log.
+- O pacote `autometric` é obrigatório. Se não estiver instalado, a execução para com erro, para não rodar sem registro.
+- Node com menos de 1 segundo não gera linhas. Isso é comportamento esperado.
+
+## 11. Adicionar uma tabela
 
 **Appendix (fonte nova):**
 
 1. Colocar o arquivo em `appendix/`, com o nome `<origem>_<assunto>_<especifico>.<ext>`.
-2. Criar `cadastro/<table_code>.yaml` com o cadastro da seção 4.
+2. Criar `cadastro/<table_code>.yaml` com o cadastro da seção 5.
 3. Criar `IngestionAppendix<Fonte>()` em `Funcoes/`, com a leitura específica da fonte.
-4. Executar. O `targets` descobre a função sozinho com `ls()`.
+4. Executar. O `targets` descobre a função sozinho com `ls()`, e a tabela final é criada se ainda não existir.
 
 **DBC (tabela nova no ZIP):**
 
 1. Criar `cadastro/<table_code>.yaml` com `origin: DBC`.
 2. Garantir que o TXT e o layout estão no ZIP.
-3. Executar. A raia é criada pelo `tar_map()`.
+3. Executar. A raia é criada pelo `tar_map()`, e a tabela final é criada se ainda não existir.
 
-## 11. Equivalência com Python e Hamilton
+## 12. Comportamento das extensões Oracle
 
-| R | Python |
-| --- | --- |
-| `Funcoes/<Nome>.R` em PascalCase | módulo com função em snake_case |
-| `targets` + `tar_map()` | Hamilton: o DAG sai dos nomes dos parâmetros; `@parameterize` por tabela |
-| `TemplateRead()` + `TemplateRender()` | `template_read()` + `template_render()`, mesmas tags |
-| `DuckdbExecute()`, `DuckdbGetQuery()`, `DuckdbWriteTable()` | `duckdb_execute()`, `duckdb_get_query()`, `duckdb_write_table()` |
-| `IngestionAppendix<Fonte>()` | `ingestion_appendix_<fonte>()`, uma por fonte |
-| `gpc.templates/*.sql.template` | os mesmos arquivos |
+Confirmado no código-fonte da [extensão oracle](https://github.com/cofin/duckdb-oracle) e do [oraduck](https://github.com/hugues31/oraduck).
 
-## 12. Plano de testes
+**Extensão `oracle` (`ora`)**
 
-**Execução:** somente por solicitação explícita do responsável. Nenhum teste roda por iniciativa própria.
+- `oracle_execute('ora', '<comando>')` roda um comando ou um bloco PL/SQL no Oracle. Recusa `SELECT`. Faz commit a cada chamada. Depois de DDL, limpa o cache do catálogo `ora`.
+- `oracle_query('ora', '<consulta>')` roda um `SELECT` nativo e devolve o resultado ao DuckDB.
+- O comando vai como texto entre aspas simples: as aspas simples de dentro são dobradas.
+- Gravação em `ora.BDQ.*` pelo catálogo (`INSERT`, `UPDATE`) é atômica por comando e não roda dentro de transação explícita do DuckDB.
 
-**Ambiente** (instalação padrão, sem compilar nada)
+**`oraduck` (`ora_bulk`)**
 
-- Oracle Database Free em container (`gvenzl/oracle-free`).
-- DuckDB 2.0.1 com `oracle`, `oraduck`, `zipfs`, `encodings`, `excel` e `json`, pelos repositórios oficiais.
-- R com `targets`, `autometric`, `duckdb`, `DBI`, `digest` e `yaml`.
+- `COPY (SELECT …) TO '<SCHEMA>.<TABELA>' (FORMAT ORADUCK, CONNECTION 'ora_bulk')` carrega em direct path. O número de sessões Oracle segue o `threads` do DuckDB.
+- A tabela de destino precisa existir. Tabela com índice é recusada; por isso a `_LOAD` não tem índice.
+- Uma linha inválida derruba o `COPY` inteiro: não há arquivo de rejeitos. A validação no DuckDB vem antes.
+- Nada fica visível antes do fim do `COPY`.
+- Texto vazio vira `NULL`. Tipos aceitos: inteiros, `DECIMAL`, `DOUBLE`, `VARCHAR`, `DATE` e `TIMESTAMP`. `UUID` e `TIMESTAMPTZ` precisam de `CAST`.
 
-**Tabelas de teste**
+## 13. Pendência
 
-- `TST_CONTA` (APPEND, com `DATA_REFERENCIA` e `SEQUENCIA_CLIENTE`): PK composta, CHECK `IN ('A','E')`, partição mensal.
-- `TST_CANAL` (MERGE, DBC): `COD_CANAL` (PK), `DESC_CANAL`, CHECK de 1 a 99; pré-carregada.
-- `TST_MODALIDADE` (MERGE, appendix CSV), `TST_INDICE` (XLSX), `TST_FAIXA` (JSON) e `TST_REGRA` (YAML): 10 a 20 linhas cada.
-
-**Dados fictícios**
-
-- Setembro e outubro de 2026; `bdqv01_YYYYMM01.zip` e `bdqv02_YYYYMM01.zip` por mês.
-- Cerca de 1.000 linhas por arquivo; ordem das colunas diferente da do Oracle.
-- Erros plantados em `TST_CONTA` de setembro: um CHECK violado, uma data inválida, uma PK duplicada e uma linha em CP1252.
-- `TST_CANAL`: setembro com códigos existentes e novos; outubro igual a setembro.
-- Appendix: setembro com os quatro arquivos; outubro com uma linha nova só em `TST_MODALIDADE`.
-
-**Execuções**
-
-1. Carga de setembro.
-2. Nova execução de setembro: deve avisar e parar.
-3. Carga de outubro.
-4. Teste negativo: TXT de APPEND com hash repetido gera `FAILED` com aviso.
-
-**Critérios de aceite**
-
-- [ ] R1 a R4 batem em todos os arquivos DBC.
-- [ ] Cada erro plantado aparece em `DI_LOAD_AUDIT` com a linha certa.
-- [ ] A linha em CP1252 entra como `WARNING`.
-- [ ] PK duplicada: a primeira entra, a segunda é rejeitada.
-- [ ] Setembro: `TST_CANAL` insere só os códigos novos.
-- [ ] Outubro: `TST_CANAL` fica `SKIPPED_UNCHANGED`, apontando para o manifesto de setembro.
-- [ ] Appendix: os quatro formatos carregam em setembro com R1 a R3 batendo.
-- [ ] Appendix em outubro: `TST_MODALIDADE` insere só a linha nova; os outros três ficam `SKIPPED_UNCHANGED`.
-- [ ] Partição do mês renomeada e em `READ ONLY`; `TST_CANAL` volta a `READ ONLY`.
-- [ ] `DI_LOAD_RUN` com `COMPLETE`; `TABLE_CONTRACT` com `IS JSON` válido.
-- [ ] Telemetria: um arquivo por node em `telemetry/` dentro do store, com o nome do node em cada linha.
-- [ ] Node com menos de 1 segundo não gera linhas, e isso não é tratado como falha.
-- [ ] Sem o pacote `autometric`, a execução para com erro.
-- [ ] Manifesto e auditoria no Oracle; ZIPs no backup.
-
-## 13. Passo 0: verificações antes do código
-
-**Execução:** somente por solicitação explícita do responsável. Nenhuma verificação roda por iniciativa própria.
-
-Cada item é confirmado no ambiente de testes ou no código-fonte da extensão. Se algum falhar, o plano é ajustado antes de escrever o código.
-
-1. Extensão `oracle` (cofin): `INSERT` em `ora.BDQ.DI_*` a partir do `dk`, inclusive BLOB.
-2. Comando Oracle por `ora` (DDL, PL/SQL, `DBMS_STATS`) via `DuckdbExecute()`: confirmar a função da extensão que executa o comando.
-3. `oraduck`: `COPY` para tabela sem índice e mapeamento de tipos.
-4. `zipfs` com `read_csv` e `store_rejects` para TXT dentro do ZIP.
-5. Releitura em CP1252 (`encodings`) preservando o número da linha.
-6. `uuidv7()` no DuckDB 2.0.1.
-7. Leitura de CSV, JSON e XLSX pelas extensões `excel` e `json`; YAML pelo pacote `yaml`.
-8. `autometric` no `targets`: `log_start()` e `log_stop()` dentro do `on.exit()` gravam na pasta `telemetry/` do store.
-
-## 14. Cronograma e entregas
-
-| Etapa | Tempo |
-| --- | --- |
-| Ambiente e Passo 0 | ~40 min |
-| Código: SQL, funções R, `_Main.R`, `_targets.R` e appendix | ~1 h 20 min |
-| Dados fictícios, testes e ajustes (executados somente por solicitação explícita) | ~1 h |
-| Cabeçalhos roxygen2 e revisão crítica do código | ~40 min |
-| **Total** | **~3 h 40 min** |
-
-**Entregas**
-
-1. Projeto `gpc.ingestion`, funções novas em `gpc.gerais` e templates em `gpc.templates`, testados (sem Python).
-2. Relatório dos testes, com o resultado de cada critério.
-3. `tests/` com os dados fictícios e o DDL das `TST_*`.
-
-## 15. Decisões assumidas (para confirmação)
-
-1. Cadastro em YAML é a fonte única; `DI_LOAD_MAPPING` guarda o último contrato.
-2. `DI_*` ficam só no Oracle, sem espelho no DuckDB.
-3. `CODE_SHA256`, `CODE_BUNDLE`, `SOURCE_QUERY` e o `IngestionWriteRunLog` saem; o `targets` e a telemetria substituem o log e o hash.
-4. Appendix usa `MERGE`.
-5. `DuckdbWriteTable()` é a única forma de gravar data frame nas `DI_*`; as atualizações de manifesto usam um template.
-6. Create table: um template único com `tag_partition_clause` vazia quando não há `DATA_REFERENCIA`. Pendente: `ROW ARCHIVAL`, `CLUSTERING` e `ANNOTATIONS` diferem entre os DDL de referência (`CONTA_BANRISUL` e `CADASTRO_SUBCANAL`); confirmar antes de gerar.
-7. Comentários de dois DDL de referência estão trocados (`CK_ML_FEATURE_STORE` em `CONTA_BANRISUL`; FK rotulada `CK_CADASTRO_CANAL_COD_CANAL` em `CADASTRO_SUBCANAL`). Não foram alterados; confirmar a correção antes de gerar.
-
+O template `oracle_create_TABLE` só é usado quando a tabela final ainda não existe. `ROW ARCHIVAL`, `CLUSTERING` e `ANNOTATIONS` diferem entre os DDL de referência (`CONTA_BANRISUL` e `CADASTRO_SUBCANAL`). Confirmar quais cláusulas entram antes de gerar o template.
