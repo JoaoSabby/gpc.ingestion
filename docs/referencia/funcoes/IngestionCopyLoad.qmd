@@ -37,10 +37,13 @@ contagem da `_LOAD` precisa ser igual à da tabela conformada.
 1. Copia a tabela conformada.
 1. Confere a contagem da `_LOAD`.
 
+## Estrutura da função
+
+![](figures/IngestionCopyLoad_fluxo.png){fig-alt="Diagrama IngestionCopyLoad_fluxo"}
+
 ## Funções chamadas
 
-`DuckdbOracleExecute()`, `DuckdbOracleQuery()`, `DuckdbExecute()`,
-`TemplateRender()`.
+![](figures/IngestionCopyLoad_dependencias.png){fig-alt="Diagrama IngestionCopyLoad_dependencias"}
 
 ## Retorno
 
@@ -54,8 +57,8 @@ IngestionCopyLoad(tableInfo, tableConstraints, 997)
 
 ## Ver também
 
-- [IngestionConformTable()]
-- [IngestionInsertTable()]
+- [IngestionConformTable](IngestionConformTable.qmd)
+- [IngestionInsertTable](IngestionInsertTable.qmd)
 
 ## Referências
 

@@ -25,8 +25,19 @@
 #' 1. Conta linhas válidas e lidas.
 #' 1. Confere R2.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(IngestionConformTable, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "IngestionConformTable_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' `DuckdbExecute()`, `DuckdbGetQuery()`, `TemplateRender()`.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     IngestionConformTable, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "IngestionConformTable_dependencias"
+#' )`
 #'
 #' @returns Lista com `value` (número de linhas válidas) e `manifest`
 #'   (`VALID_ROW_COUNT` e as contagens da carga como `NULL`).
@@ -36,7 +47,7 @@
 #' IngestionConformTable(tableInfo, tableConstraints, 3)
 #' }
 #'
-#' @seealso [IngestionValidateStage()], [IngestionCopyLoad()]
+#' @seealso \code{\link{IngestionValidateStage}}, \code{\link{IngestionCopyLoad}}
 #'
 #' @references
 #' Basel Committee on Banking Supervision (2013). BCBS 239, princípio 3.

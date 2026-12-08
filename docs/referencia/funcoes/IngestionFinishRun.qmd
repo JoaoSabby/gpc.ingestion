@@ -45,10 +45,13 @@ sistemas de arquivos diferentes. A tabela conformada `dk.main.<TABELA>` é manti
 1. Remove a pasta `extract/`.
 1. Apaga os ZIPs da entrada.
 
+## Estrutura da função
+
+![](figures/IngestionFinishRun_fluxo.png){fig-alt="Diagrama IngestionFinishRun_fluxo"}
+
 ## Funções chamadas
 
-`DuckdbExecute()`, `DuckdbOracleExecute()`, `TemplateRender()`,
-`IngestionNameZipFile()`.
+![](figures/IngestionFinishRun_dependencias.png){fig-alt="Diagrama IngestionFinishRun_dependencias"}
 
 ## Retorno
 
@@ -62,8 +65,8 @@ IngestionFinishRun(run, c("TST_CONTA", "TST_CANAL"))
 
 ## Ver também
 
-- [IngestionStartRun()]
-- [IngestionSealTable()]
+- [IngestionStartRun](IngestionStartRun.qmd)
+- [IngestionSealTable](IngestionSealTable.qmd)
 
 ## Referências
 

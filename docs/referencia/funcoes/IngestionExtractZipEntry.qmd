@@ -36,9 +36,13 @@ repetir o passo.
 1. Lista o conteúdo e localiza o arquivo pelo padrão.
 1. Extrai o arquivo sem a estrutura de pastas.
 
+## Estrutura da função
+
+![](figures/IngestionExtractZipEntry_fluxo.png){fig-alt="Diagrama IngestionExtractZipEntry_fluxo"}
+
 ## Funções chamadas
 
-`zip::zip_list()`, `zip::unzip()`.
+![](figures/IngestionExtractZipEntry_dependencias.png){fig-alt="Diagrama IngestionExtractZipEntry_dependencias"}
 
 ## Retorno
 
@@ -52,8 +56,8 @@ IngestionExtractZipEntry("/tmp/bdqv01_20260901.zip", "^tstv01\\\\.txt$", "/tmp/e
 
 ## Ver também
 
-- [IngestionExtractTxt()]
-- [IngestionExtractLayout()]
+- [IngestionExtractTxt](IngestionExtractTxt.qmd)
+- [IngestionExtractLayout](IngestionExtractLayout.qmd)
 
 ## Referências
 

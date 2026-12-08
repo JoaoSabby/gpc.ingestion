@@ -31,8 +31,19 @@
 #' 1. Atualiza as estatísticas.
 #' 1. Remove a `_LOAD`.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(IngestionSealTable, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "IngestionSealTable_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' `DuckdbOracleExecute()`, `TemplateRender()`.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     IngestionSealTable, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "IngestionSealTable_dependencias"
+#' )`
 #'
 #' @returns Lista com `value` (`TABLE_NAME`, usado no fechamento da execução) e
 #'   `manifest` vazio.
@@ -42,7 +53,7 @@
 #' IngestionSealTable(run, tableInfo, 997)
 #' }
 #'
-#' @seealso [IngestionReconcileTable()], [IngestionFinishRun()]
+#' @seealso \code{\link{IngestionReconcileTable}}, \code{\link{IngestionFinishRun}}
 #'
 #' @references
 #' Oracle Database PL/SQL Packages and Types Reference 19c: DBMS_STATS.

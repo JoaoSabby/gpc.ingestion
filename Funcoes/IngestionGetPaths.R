@@ -21,8 +21,19 @@
 #' @section Fluxo lógico:
 #' 1. Monta e devolve a lista de caminhos.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(IngestionGetPaths, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "IngestionGetPaths_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' Nenhuma.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     IngestionGetPaths, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "IngestionGetPaths_dependencias"
+#' )`
 #'
 #' @returns Lista nomeada com os elementos `input`, `backup` e `store`, cada um um texto
 #'   com o caminho absoluto da pasta.
@@ -32,7 +43,7 @@
 #' IngestionGetPaths()$input
 #' }
 #'
-#' @seealso [IngestionFindReferenceDate()], [IngestionFinishRun()]
+#' @seealso \code{\link{IngestionFindReferenceDate}}, \code{\link{IngestionFinishRun}}
 #'
 #' @references
 #' Plano de produção, seção 4 (estrutura e caminhos).

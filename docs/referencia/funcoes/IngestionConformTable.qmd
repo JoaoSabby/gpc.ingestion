@@ -38,9 +38,13 @@ Como a tabela conformada foi refeita, as contagens da carga são limpas no manif
 1. Conta linhas válidas e lidas.
 1. Confere R2.
 
+## Estrutura da função
+
+![](figures/IngestionConformTable_fluxo.png){fig-alt="Diagrama IngestionConformTable_fluxo"}
+
 ## Funções chamadas
 
-`DuckdbExecute()`, `DuckdbGetQuery()`, `TemplateRender()`.
+![](figures/IngestionConformTable_dependencias.png){fig-alt="Diagrama IngestionConformTable_dependencias"}
 
 ## Retorno
 
@@ -55,8 +59,8 @@ IngestionConformTable(tableInfo, tableConstraints, 3)
 
 ## Ver também
 
-- [IngestionValidateStage()]
-- [IngestionCopyLoad()]
+- [IngestionValidateStage](IngestionValidateStage.qmd)
+- [IngestionCopyLoad](IngestionCopyLoad.qmd)
 
 ## Referências
 

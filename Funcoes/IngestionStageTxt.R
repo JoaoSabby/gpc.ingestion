@@ -28,8 +28,19 @@
 #' 1. Lê em UTF-8; com erro de codificação, relê em CP1252.
 #' 1. Conta as linhas e confere R1.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(IngestionStageTxt, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "IngestionStageTxt_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' `DuckdbExecute()`, `DuckdbGetQuery()`, `TemplateRender()`.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     IngestionStageTxt, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "IngestionStageTxt_dependencias"
+#' )`
 #'
 #' @returns Lista com `value` (número de linhas lidas) e `manifest` (`TOTAL_ROW_COUNT`,
 #'   `FILE_ENCODING` e as contagens seguintes como `NULL`).
@@ -39,7 +50,7 @@
 #' IngestionStageTxt(tableInfo, "/tmp/extract/tstv01.txt", c("COD", "NOME"))
 #' }
 #'
-#' @seealso [IngestionReadLayout()], [IngestionCleanseStage()]
+#' @seealso \code{\link{IngestionReadLayout}}, \code{\link{IngestionCleanseStage}}
 #'
 #' @references
 #' DuckDB. CSV Import. \url{https://duckdb.org/docs/stable/data/csv/overview}

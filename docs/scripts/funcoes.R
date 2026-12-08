@@ -13,6 +13,10 @@
 #' - `RenderRoxygenToQuarto()`, da Predictive Factory, no caminho da variável
 #'     `GI_RENDER_ROXYGEN` (padrão: `../../gpc.predictive.factory/Sources/RenderRoxygenToQuarto.R`);
 #' - `referencia/ordem-pipeline.csv`: grupo de cada função, na ordem do pipeline.
+#' - funções corporativas de `gpc.gerais` (variável `R_DIR_GERAIS`, padrão:
+#'     `/soft/bdq/link/ufrgs/gpc.gerais/Funcoes`), carregadas só para os diagramas de
+#'     funções chamadas;
+#'     os diagramas do pacote `flow` exigem também o pacote `chromote` e um navegador.
 #'
 #' Saídas:
 #'
@@ -62,9 +66,15 @@ funcoesFiles <- c(
   list.files(file.path("..", "gpc.gerais", "Funcoes"), pattern = "\\.R$", full.names = TRUE)
 )
 unlink(funcoesDir, recursive = TRUE)
+# Funcoes corporativas de gpc.gerais, carregadas apenas para os diagramas de funcoes chamadas
+geraisFiles <- list.files(
+  Sys.getenv("R_DIR_GERAIS", "/soft/bdq/link/ufrgs/gpc.gerais/Funcoes"),
+  pattern = "\\.R$", full.names = TRUE
+)
 RenderRoxygenToQuarto(
   listFunctions = funcoesFiles,
   pathOutputQmd = funcoesDir,
+  dependencyFiles = geraisFiles,
   badgeFiles = file.path("estilo", "lifecycle-homologado.svg")
 )
 unlink(file.path(funcoesDir, "index.qmd"))

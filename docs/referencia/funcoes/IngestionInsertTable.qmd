@@ -42,9 +42,13 @@ inserção não duplica dados.
 1. PRIMARY_KEY: abre a tabela e insere as chaves novas.
 1. Confere R3.
 
+## Estrutura da função
+
+![](figures/IngestionInsertTable_fluxo.png){fig-alt="Diagrama IngestionInsertTable_fluxo"}
+
 ## Funções chamadas
 
-`DuckdbOracleExecute()`, `DuckdbOracleQuery()`, `TemplateRender()`.
+![](figures/IngestionInsertTable_dependencias.png){fig-alt="Diagrama IngestionInsertTable_dependencias"}
 
 ## Retorno
 
@@ -59,8 +63,8 @@ IngestionInsertTable(run, tableInfo, tableConstraints, 997)
 
 ## Ver também
 
-- [IngestionCopyLoad()]
-- [IngestionReconcileTable()]
+- [IngestionCopyLoad](IngestionCopyLoad.qmd)
+- [IngestionReconcileTable](IngestionReconcileTable.qmd)
 
 ## Referências
 

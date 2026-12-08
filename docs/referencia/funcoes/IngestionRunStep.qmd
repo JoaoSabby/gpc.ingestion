@@ -56,9 +56,13 @@ ausentes. A mensagem de erro é limitada a 1000 caracteres, para caber em
 1. Em sucesso: grava `COMPLETE` e as colunas do passo em uma única atualização.
 1. Devolve `value`.
 
+## Estrutura da função
+
+![](figures/IngestionRunStep_fluxo.png){fig-alt="Diagrama IngestionRunStep_fluxo"}
+
 ## Funções chamadas
 
-`DuckdbGetQuery()`, `DuckdbOracleExecute()`, `TemplateRender()`.
+![](figures/IngestionRunStep_dependencias.png){fig-alt="Diagrama IngestionRunStep_dependencias"}
 
 ## Retorno
 
@@ -72,7 +76,7 @@ IngestionRunStep("READ_LAYOUT", run, tableInfo, IngestionReadLayout(tableInfo, p
 
 ## Ver também
 
-- [IngestionStartRun()]
+- [IngestionStartRun](IngestionStartRun.qmd)
 
 ## Referências
 

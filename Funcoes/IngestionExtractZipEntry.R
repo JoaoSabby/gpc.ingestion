@@ -23,8 +23,19 @@
 #' 1. Lista o conteúdo e localiza o arquivo pelo padrão.
 #' 1. Extrai o arquivo sem a estrutura de pastas.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(IngestionExtractZipEntry, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "IngestionExtractZipEntry_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' `zip::zip_list()`, `zip::unzip()`.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     IngestionExtractZipEntry, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "IngestionExtractZipEntry_dependencias"
+#' )`
 #'
 #' @returns Texto com o caminho do arquivo extraído.
 #'
@@ -33,7 +44,7 @@
 #' IngestionExtractZipEntry("/tmp/bdqv01_20260901.zip", "^tstv01\\.txt$", "/tmp/extract")
 #' }
 #'
-#' @seealso [IngestionExtractTxt()], [IngestionExtractLayout()]
+#' @seealso \code{\link{IngestionExtractTxt}}, \code{\link{IngestionExtractLayout}}
 #'
 #' @references
 #' zip: Cross-Platform 'zip' Compression. \url{https://r-lib.github.io/zip/}

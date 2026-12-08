@@ -55,8 +55,19 @@
 #' 1. Substitui a auditoria do manifesto em `DI_LOAD_AUDIT`.
 #' 1. Conta as linhas rejeitadas.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(IngestionValidateStage, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "IngestionValidateStage_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' `DuckdbExecute()`, `DuckdbGetQuery()`, `DuckdbOracleExecute()`, `TemplateRender()`.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     IngestionValidateStage, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "IngestionValidateStage_dependencias"
+#' )`
 #'
 #' @returns Lista com `value` (número de linhas rejeitadas) e `manifest`
 #'   (`REJECTED_ROW_COUNT` e as contagens seguintes como `NULL`).
@@ -66,7 +77,7 @@
 #' IngestionValidateStage(run, tableInfo, c("COD", "NOME"), tableConstraints, 1000)
 #' }
 #'
-#' @seealso [IngestionReadConstraints()], [IngestionConformTable()]
+#' @seealso \code{\link{IngestionReadConstraints}}, \code{\link{IngestionConformTable}}
 #'
 #' @references
 #' ISO/IEC 25012:2008. Software engineering: Data quality model.

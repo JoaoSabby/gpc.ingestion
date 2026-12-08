@@ -20,8 +20,19 @@
 #' 1. Dobra as aspas simples e monta `SELECT * FROM oracle_query('ora', ...)`.
 #' 1. Executa pela `DuckdbGetQuery()`.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(DuckdbOracleQuery, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "DuckdbOracleQuery_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' `DuckdbGetQuery()`.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     DuckdbOracleQuery, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "DuckdbOracleQuery_dependencias"
+#' )`
 #'
 #' @returns Data frame com o resultado da consulta.
 #'
@@ -30,7 +41,7 @@
 #' DuckdbOracleQuery("SELECT COUNT(*) AS N FROM BDQ.TST_CONTA")
 #' }
 #'
-#' @seealso [DuckdbOracleExecute()], [DuckdbGetQuery()]
+#' @seealso \code{\link{DuckdbOracleExecute}}, \code{\link{DuckdbGetQuery}}
 #'
 #' @references
 #' Extensão oracle para DuckDB. \url{https://github.com/cofin/duckdb-oracle}

@@ -25,9 +25,19 @@
 #' 1. Inicia o registro e agenda o encerramento no `on.exit()`.
 #' 1. Avalia e devolve o comando do passo.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(LogNodeRun, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "LogNodeRun_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' `targets::tar_name()`, `targets::tar_path_store()`, `autometric::log_start()`,
-#' `autometric::log_stop()`.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     LogNodeRun, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "LogNodeRun_dependencias"
+#' )`
 #'
 #' @returns O valor devolvido pelo comando do passo.
 #'
@@ -36,7 +46,7 @@
 #' tarchetypes::tar_hook_outer(hook = LogNodeRun(.x))
 #' }
 #'
-#' @seealso [tarchetypes::tar_hook_outer()]
+#' @seealso \code{\link[tarchetypes]{tar_hook_outer}}
 #'
 #' @references
 #' autometric: Background Resource Logging. \url{https://wlandau.github.io/autometric/}

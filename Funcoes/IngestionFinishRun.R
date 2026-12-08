@@ -32,9 +32,19 @@
 #' 1. Remove a pasta `extract/`.
 #' 1. Apaga os ZIPs da entrada.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(IngestionFinishRun, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "IngestionFinishRun_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' `DuckdbExecute()`, `DuckdbOracleExecute()`, `TemplateRender()`,
-#' `IngestionNameZipFile()`.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     IngestionFinishRun, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "IngestionFinishRun_dependencias"
+#' )`
 #'
 #' @returns Lista com `id` e `data_referencia` da execução fechada.
 #'
@@ -43,7 +53,7 @@
 #' IngestionFinishRun(run, c("TST_CONTA", "TST_CANAL"))
 #' }
 #'
-#' @seealso [IngestionStartRun()], [IngestionSealTable()]
+#' @seealso \code{\link{IngestionStartRun}}, \code{\link{IngestionSealTable}}
 #'
 #' @references
 #' OpenLineage, run states. \url{https://openlineage.io/docs/spec/run-cycle/}

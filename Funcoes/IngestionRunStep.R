@@ -50,8 +50,19 @@
 #' 1. Em sucesso: grava `COMPLETE` e as colunas do passo em uma única atualização.
 #' 1. Devolve `value`.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(IngestionRunStep, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "IngestionRunStep_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' `DuckdbGetQuery()`, `DuckdbOracleExecute()`, `TemplateRender()`.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     IngestionRunStep, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "IngestionRunStep_dependencias"
+#' )`
 #'
 #' @returns O elemento `value` da lista devolvida pelo passo.
 #'
@@ -60,7 +71,7 @@
 #' IngestionRunStep("READ_LAYOUT", run, tableInfo, IngestionReadLayout(tableInfo, pathLayout))
 #' }
 #'
-#' @seealso [IngestionStartRun()]
+#' @seealso \code{\link{IngestionStartRun}}
 #'
 #' @references
 #' OpenLineage, run states. \url{https://openlineage.io/docs/spec/run-cycle/}

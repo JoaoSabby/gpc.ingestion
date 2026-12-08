@@ -33,9 +33,13 @@ e converte texto vazio em `NULL`. Nenhum valor é convertido de tipo nesta etapa
 1. Monta a expressão de higienização de cada coluna.
 1. Grava a tabela higienizada.
 
+## Estrutura da função
+
+![](figures/IngestionCleanseStage_fluxo.png){fig-alt="Diagrama IngestionCleanseStage_fluxo"}
+
 ## Funções chamadas
 
-`DuckdbExecute()`, `TemplateRender()`.
+![](figures/IngestionCleanseStage_dependencias.png){fig-alt="Diagrama IngestionCleanseStage_dependencias"}
 
 ## Retorno
 
@@ -49,8 +53,8 @@ IngestionCleanseStage(tableInfo, c("COD", "NOME"), 1000)
 
 ## Ver também
 
-- [IngestionStageTxt()]
-- [IngestionValidateStage()]
+- [IngestionStageTxt](IngestionStageTxt.qmd)
+- [IngestionValidateStage](IngestionValidateStage.qmd)
 
 ## Referências
 

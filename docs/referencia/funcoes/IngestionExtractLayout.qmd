@@ -36,9 +36,13 @@ O layout é o único arquivo do ZIP cujo nome começa por `<TABLE_CODE>` e cont�
 1. Monta o caminho do ZIP do lote.
 1. Extrai o layout.
 
+## Estrutura da função
+
+![](figures/IngestionExtractLayout_fluxo.png){fig-alt="Diagrama IngestionExtractLayout_fluxo"}
+
 ## Funções chamadas
 
-`IngestionNameZipFile()`, `IngestionExtractZipEntry()`.
+![](figures/IngestionExtractLayout_dependencias.png){fig-alt="Diagrama IngestionExtractLayout_dependencias"}
 
 ## Retorno
 
@@ -52,8 +56,8 @@ IngestionExtractLayout(run, tableInfo)
 
 ## Ver também
 
-- [IngestionReadLayout()]
-- [IngestionRunStep()]
+- [IngestionReadLayout](IngestionReadLayout.qmd)
+- [IngestionRunStep](IngestionRunStep.qmd)
 
 ## Referências
 

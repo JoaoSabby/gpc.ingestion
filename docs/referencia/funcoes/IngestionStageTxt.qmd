@@ -42,9 +42,13 @@ Como o stage foi refeito, as contagens dos passos seguintes são limpas no manif
 1. Lê em UTF-8; com erro de codificação, relê em CP1252.
 1. Conta as linhas e confere R1.
 
+## Estrutura da função
+
+![](figures/IngestionStageTxt_fluxo.png){fig-alt="Diagrama IngestionStageTxt_fluxo"}
+
 ## Funções chamadas
 
-`DuckdbExecute()`, `DuckdbGetQuery()`, `TemplateRender()`.
+![](figures/IngestionStageTxt_dependencias.png){fig-alt="Diagrama IngestionStageTxt_dependencias"}
 
 ## Retorno
 
@@ -59,8 +63,8 @@ IngestionStageTxt(tableInfo, "/tmp/extract/tstv01.txt", c("COD", "NOME"))
 
 ## Ver também
 
-- [IngestionReadLayout()]
-- [IngestionCleanseStage()]
+- [IngestionReadLayout](IngestionReadLayout.qmd)
+- [IngestionCleanseStage](IngestionCleanseStage.qmd)
 
 ## Referências
 

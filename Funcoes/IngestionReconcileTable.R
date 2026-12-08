@@ -22,8 +22,19 @@
 #' 1. Conta as linhas da `_LOAD` ausentes na tabela final.
 #' 1. Confere que a contagem é zero.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(IngestionReconcileTable, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "IngestionReconcileTable_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' `DuckdbOracleQuery()`, `TemplateRender()`.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     IngestionReconcileTable, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "IngestionReconcileTable_dependencias"
+#' )`
 #'
 #' @returns Lista com `value` (`insertedRows`) e `manifest` vazio.
 #'
@@ -32,7 +43,7 @@
 #' IngestionReconcileTable(tableInfo, tableConstraints, 997)
 #' }
 #'
-#' @seealso [IngestionInsertTable()], [IngestionSealTable()]
+#' @seealso \code{\link{IngestionInsertTable}}, \code{\link{IngestionSealTable}}
 #'
 #' @references
 #' Basel Committee on Banking Supervision (2013). BCBS 239, princípio 3.

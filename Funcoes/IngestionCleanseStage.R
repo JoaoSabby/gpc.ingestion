@@ -20,8 +20,19 @@
 #' 1. Monta a expressão de higienização de cada coluna.
 #' 1. Grava a tabela higienizada.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(IngestionCleanseStage, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "IngestionCleanseStage_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' `DuckdbExecute()`, `TemplateRender()`.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     IngestionCleanseStage, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "IngestionCleanseStage_dependencias"
+#' )`
 #'
 #' @returns Lista com `value` (`stageRows`) e `manifest` vazio.
 #'
@@ -30,7 +41,7 @@
 #' IngestionCleanseStage(tableInfo, c("COD", "NOME"), 1000)
 #' }
 #'
-#' @seealso [IngestionStageTxt()], [IngestionValidateStage()]
+#' @seealso \code{\link{IngestionStageTxt}}, \code{\link{IngestionValidateStage}}
 #'
 #' @references
 #' Kimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (data

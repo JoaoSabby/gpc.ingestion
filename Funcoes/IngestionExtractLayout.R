@@ -22,8 +22,19 @@
 #' 1. Monta o caminho do ZIP do lote.
 #' 1. Extrai o layout.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(IngestionExtractLayout, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "IngestionExtractLayout_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' `IngestionNameZipFile()`, `IngestionExtractZipEntry()`.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     IngestionExtractLayout, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "IngestionExtractLayout_dependencias"
+#' )`
 #'
 #' @returns Lista com `value` (caminho do layout extraído) e `manifest` vazio.
 #'
@@ -32,7 +43,7 @@
 #' IngestionExtractLayout(run, tableInfo)
 #' }
 #'
-#' @seealso [IngestionReadLayout()], [IngestionRunStep()]
+#' @seealso \code{\link{IngestionReadLayout}}, \code{\link{IngestionRunStep}}
 #'
 #' @references
 #' Kimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (Extracting).

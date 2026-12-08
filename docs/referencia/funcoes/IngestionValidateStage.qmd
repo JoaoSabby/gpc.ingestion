@@ -69,9 +69,13 @@ passo.
 1. Substitui a auditoria do manifesto em `DI_LOAD_AUDIT`.
 1. Conta as linhas rejeitadas.
 
+## Estrutura da função
+
+![](figures/IngestionValidateStage_fluxo.png){fig-alt="Diagrama IngestionValidateStage_fluxo"}
+
 ## Funções chamadas
 
-`DuckdbExecute()`, `DuckdbGetQuery()`, `DuckdbOracleExecute()`, `TemplateRender()`.
+![](figures/IngestionValidateStage_dependencias.png){fig-alt="Diagrama IngestionValidateStage_dependencias"}
 
 ## Retorno
 
@@ -86,8 +90,8 @@ IngestionValidateStage(run, tableInfo, c("COD", "NOME"), tableConstraints, 1000)
 
 ## Ver também
 
-- [IngestionReadConstraints()]
-- [IngestionConformTable()]
+- [IngestionReadConstraints](IngestionReadConstraints.qmd)
+- [IngestionConformTable](IngestionConformTable.qmd)
 
 ## Referências
 

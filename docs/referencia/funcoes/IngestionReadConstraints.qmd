@@ -56,9 +56,13 @@ R4. Tabelas no modo `DATA_REFERENCIA` precisam da coluna `DATA_REFERENCIA`.
 1. Valida existência da tabela, PK e `DATA_REFERENCIA` nas tabelas no modo `DATA_REFERENCIA`.
 1. Define tipo DuckDB e família de cada coluna; tipo não suportado é erro.
 
+## Estrutura da função
+
+![](figures/IngestionReadConstraints_fluxo.png){fig-alt="Diagrama IngestionReadConstraints_fluxo"}
+
 ## Funções chamadas
 
-`DuckdbOracleQuery()`, `TemplateRender()`.
+![](figures/IngestionReadConstraints_dependencias.png){fig-alt="Diagrama IngestionReadConstraints_dependencias"}
 
 ## Retorno
 
@@ -76,7 +80,7 @@ IngestionReadConstraints(tableInfo)$value$primary_key
 
 ## Ver também
 
-- [IngestionValidateStage()]
+- [IngestionValidateStage](IngestionValidateStage.qmd)
 
 ## Referências
 

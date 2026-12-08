@@ -34,9 +34,13 @@ vazios, repetidos ou fora do padrão de identificador Oracle são erro.
 1. Normaliza os nomes da primeira coluna.
 1. Valida vazio, repetição e formato.
 
+## Estrutura da função
+
+![](figures/IngestionReadLayout_fluxo.png){fig-alt="Diagrama IngestionReadLayout_fluxo"}
+
 ## Funções chamadas
 
-`DuckdbGetQuery()`, `TemplateRender()`.
+![](figures/IngestionReadLayout_dependencias.png){fig-alt="Diagrama IngestionReadLayout_dependencias"}
 
 ## Retorno
 
@@ -51,8 +55,8 @@ IngestionReadLayout("/tmp/extract/tstv01_layout.txt")
 
 ## Ver também
 
-- [IngestionExtractLayout()]
-- [IngestionStageTxt()]
+- [IngestionExtractLayout](IngestionExtractLayout.qmd)
+- [IngestionStageTxt](IngestionStageTxt.qmd)
 
 ## Referências
 

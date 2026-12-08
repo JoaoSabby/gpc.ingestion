@@ -17,15 +17,26 @@
 #' 1. Valida o lote e a data.
 #' 1. Formata o nome com o lote em dois dígitos e a data em `YYYYMMDD`.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(IngestionNameZipFile, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "IngestionNameZipFile_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' Nenhuma.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     IngestionNameZipFile, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "IngestionNameZipFile_dependencias"
+#' )`
 #'
 #' @returns Vetor de caracteres com um nome de arquivo por lote.
 #'
 #' @examples
 #' IngestionNameZipFile(1:2, as.Date("2026-09-01"))
 #'
-#' @seealso [IngestionFindReferenceDate()], [IngestionExtractTxt()]
+#' @seealso \code{\link{IngestionFindReferenceDate}}, \code{\link{IngestionExtractTxt}}
 #'
 #' @references
 #' Plano de produção, seção 4 (estrutura e caminhos).

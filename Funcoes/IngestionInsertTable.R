@@ -28,8 +28,19 @@
 #' 1. PRIMARY_KEY: abre a tabela e insere as chaves novas.
 #' 1. Confere R3.
 #'
+#' @section Estrutura da função:
+#' `r flow_embed(
+#'   flow_view(IngestionInsertTable, prefix = "#", code = FALSE, narrow = TRUE),
+#'   "IngestionInsertTable_fluxo"
+#' )`
+#'
 #' @section Funções chamadas:
-#' `DuckdbOracleExecute()`, `DuckdbOracleQuery()`, `TemplateRender()`.
+#' `r flow_embed(
+#'   flow_view_deps(
+#'     IngestionInsertTable, max_depth = 2, show_imports = "packages", lines = FALSE
+#'   ),
+#'   "IngestionInsertTable_dependencias"
+#' )`
 #'
 #' @returns Lista com `value` (número de linhas inseridas) e `manifest`
 #'   (`INSERTED_ROW_COUNT` e `EXISTING_ROW_COUNT`).
@@ -39,7 +50,7 @@
 #' IngestionInsertTable(run, tableInfo, tableConstraints, 997)
 #' }
 #'
-#' @seealso [IngestionCopyLoad()], [IngestionReconcileTable()]
+#' @seealso \code{\link{IngestionCopyLoad}}, \code{\link{IngestionReconcileTable}}
 #'
 #' @references
 #' Oracle Database SQL Language Reference 19c: INSERT (hint APPEND).
