@@ -14,6 +14,7 @@
 #' Funcoes chamadas:
 #' - DuckdbExecute() (gpc.gerais/Funcoes)
 #' - DuckdbGetQuery() (gpc.gerais/Funcoes)
+#' - DuckdbOracleExecute() (gpc.gerais/Funcoes do projeto), na limpeza do destino
 #' - DuckdbConnection() (gpc.gerais/Funcoes), chamada internamente por DuckdbExecute() e DuckdbGetQuery()
 #' @returns invisible(TRUE) quando o teste passa; erro quando falha.
 #' @seealso 02_zipfs_store_rejects.R, 03_autometric_on_exit.R
@@ -27,6 +28,9 @@ source(file.path(v_dir_gerais, "DuckdbConnection.R"))
 source(file.path(v_dir_gerais, "DuckdbExecute.R"))
 source(file.path(v_dir_gerais, "DuckdbGetQuery.R"))
 
+# Comandos nativos no Oracle, pela funcao do projeto
+source("gpc.gerais/Funcoes/DuckdbOracleExecute.R")
+
 # Identificador fixo do teste, usado para limpeza
 v_id_teste <- "TESTE_BLOB_01"
 
@@ -35,7 +39,7 @@ v_payload_raw <- charToRaw(strrep("BLOB", 250))
 v_payload_hex <- toupper(paste(as.character(v_payload_raw), collapse = ""))
 
 # Limpeza previa, caso uma execucao anterior tenha parado no meio
-DuckdbGetQuery(paste0("SELECT oracle_execute('ora', 'DELETE FROM BDQ.TST_BLOB_DESTINO WHERE ID_TESTE = ''", v_id_teste, "''')"))
+DuckdbOracleExecute(paste0("DELETE FROM BDQ.TST_BLOB_DESTINO WHERE ID_TESTE = '", v_id_teste, "'"))
 DuckdbExecute("DROP TABLE IF EXISTS dk.main.TST_BLOB_ORIGEM")
 
 # Cria a origem no dk; o hexadecimal vira BLOB com from_hex()
@@ -60,7 +64,7 @@ v_lido <- DuckdbGetQuery(paste0(
 v_ok <- nrow(v_lido) == 1L && identical(v_lido$HEX_PAYLOAD[1], v_payload_hex)
 
 # Limpeza dos dados de teste no Oracle e no dk
-DuckdbGetQuery(paste0("SELECT oracle_execute('ora', 'DELETE FROM BDQ.TST_BLOB_DESTINO WHERE ID_TESTE = ''", v_id_teste, "''')"))
+DuckdbOracleExecute(paste0("DELETE FROM BDQ.TST_BLOB_DESTINO WHERE ID_TESTE = '", v_id_teste, "'"))
 DuckdbExecute("DROP TABLE IF EXISTS dk.main.TST_BLOB_ORIGEM")
 
 # Encerra com erro se o conteudo nao bateu

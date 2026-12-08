@@ -13,6 +13,7 @@
 #'
 #' Funcoes chamadas:
 #' - DuckdbExecute() e DuckdbGetQuery() (gpc.gerais/Funcoes)
+#' - DuckdbOracleExecute() (gpc.gerais/Funcoes do projeto), na limpeza do destino
 #' - DuckdbConnection() (gpc.gerais/Funcoes), chamada internamente pelas duas funcoes
 #' @returns invisible(TRUE) quando o teste passa; erro quando falha.
 #' @seealso 04_ora_leitura_nativa.R, 06_cp1252_encodings.R
@@ -26,8 +27,11 @@ source(file.path(v_dir_gerais, "DuckdbConnection.R"))
 source(file.path(v_dir_gerais, "DuckdbExecute.R"))
 source(file.path(v_dir_gerais, "DuckdbGetQuery.R"))
 
+# Comandos nativos no Oracle, pela funcao do projeto
+source("gpc.gerais/Funcoes/DuckdbOracleExecute.R")
+
 # Limpeza previa do destino e da origem, caso uma execucao anterior tenha parado no meio
-DuckdbGetQuery("SELECT oracle_execute('ora', 'DELETE FROM BDQ.TST_COPY_DESTINO')")
+DuckdbOracleExecute("DELETE FROM BDQ.TST_COPY_DESTINO")
 DuckdbExecute("DROP TABLE IF EXISTS dk.main.TST_COPY_ORIGEM")
 
 # Cria a origem no dk com 100 linhas de teste
@@ -61,7 +65,7 @@ v_ok <- v_origem$N == v_destino$N &&
   as.character(v_origem$DATA_MIN) == as.character(v_destino$DATA_MIN)
 
 # Limpeza dos dados de teste no Oracle e no dk
-DuckdbGetQuery("SELECT oracle_execute('ora', 'DELETE FROM BDQ.TST_COPY_DESTINO')")
+DuckdbOracleExecute("DELETE FROM BDQ.TST_COPY_DESTINO")
 DuckdbExecute("DROP TABLE IF EXISTS dk.main.TST_COPY_ORIGEM")
 
 # Encerra com erro indicando os valores lidos
