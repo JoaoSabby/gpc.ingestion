@@ -10,36 +10,36 @@ flowchart TD
     M5 -- sim --> M7["Store do mês<br/>tar_make(), error = trim"]
   end
 
-  subgraph A["Abertura"]
-    M7 --> R["START_RUN<br/>abre ou reabre DI_LOAD_RUN"]
+  subgraph O1["Orchestration"]
+    M7 --> R["Running · START_RUN<br/>abre ou reabre DI_LOAD_RUN"]
   end
 
-  subgraph E["Fase 1: Extração (por tabela)"]
-    R --> E1["Arquivo · EXTRACT_TXT<br/>TXT do ZIP, hash e tamanho"]
-    E1 --> E2["Arquivo · EXTRACT_LAYOUT"]
-    E2 --> E3["Stage · READ_LAYOUT"]
-    E3 --> E4["Stage · LOAD_STAGE<br/>dk.main.T_STAGE, fallback CP1252, R1"]
+  subgraph I["Ingestion (por tabela)"]
+    R --> E1["Extracting · EXTRACT_TXT<br/>TXT do ZIP, hash e tamanho"]
+    E1 --> E2["Extracting · EXTRACT_LAYOUT"]
+    E2 --> E3["Staging · READ_LAYOUT"]
+    E3 --> E4["Staging · STAGE_TXT<br/>dk.main.T_STAGE, fallback CP1252, R1"]
   end
 
-  subgraph V["Fase 2: Validação (por tabela)"]
-    E4 --> V1["Padronização · CLEAN_STAGE<br/>dk.main.T_CLEAN"]
-    R --> V2["Padronização · READ_CONSTRAINTS<br/>dicionário Oracle"]
-    V1 --> V3["Conformidade · VALIDATE_STAGE<br/>T_AUDIT → DI_LOAD_AUDIT, R2"]
+  subgraph T["Transformation (por tabela)"]
+    E4 --> V1["Cleansing · CLEANSE_STAGE<br/>dk.main.T_CLEAN"]
+    R --> V2["Cleansing · READ_CONSTRAINTS<br/>dicionário Oracle"]
+    V1 --> V3["Conforming · VALIDATE_STAGE<br/>T_AUDIT → DI_LOAD_AUDIT, R2"]
     V2 --> V3
-    V3 --> V4["Conformidade · BUILD_MIRROR<br/>dk.main.T"]
+    V3 --> V4["Conforming · CONFORM_TABLE<br/>dk.main.T"]
   end
 
-  subgraph C["Fase 3: Carga (por tabela)"]
-    V4 --> C1["Transferência · COPY_LOAD<br/>BDQ.T_LOAD (oraduck)"]
-    C1 --> C2["Transferência · INSERT_TABLE<br/>APPEND ou MERGE, R3"]
-    C2 --> C3["Fechamento · CLOSE_TABLE<br/>READ ONLY, estatísticas"]
-    C3 --> C4["Fechamento · RECONCILE_TABLE<br/>R4, tabela COMPLETE"]
+  subgraph S["Serving (por tabela)"]
+    V4 --> C1["Loading · COPY_LOAD<br/>BDQ.T_LOAD (oraduck)"]
+    C1 --> C2["Loading · INSERT_TABLE<br/>APPEND ou INCREMENTAL, R3"]
+    C2 --> C3["Reconciling · RECONCILE_TABLE<br/>R4"]
+    C3 --> C4["Reconciling · CLOSE_TABLE<br/>READ ONLY, estatísticas<br/>tabela COMPLETE"]
   end
 
-  subgraph F["Fechamento"]
+  subgraph O2["Orchestration"]
     C4 --> F1{"todas as tabelas<br/>COMPLETE?"}
-    F1 -- sim --> F2["FINISH_RUN<br/>DI_LOAD_RUN COMPLETE<br/>ZIPs no backup, limpeza"]
+    F1 -- sim --> F2["Running · FINISH_RUN<br/>DI_LOAD_RUN COMPLETE<br/>ZIPs no backup, limpeza"]
     F1 -- não --> F3["Execução em aberto<br/>_Main.R lista FAIL<br/>reexecução continua do passo que falhou"]
   end
 
-  P["Cada passo: IngestionRunStep<br/>RUNNING → COMPLETE ou FAIL no manifesto"] -.-> E1
+  P["Cada passo: IngestionRunStep<br/>START → COMPLETE ou FAIL no manifesto"] -.-> E1

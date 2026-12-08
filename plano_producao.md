@@ -1,6 +1,6 @@
 # gpc.ingestion: Plano de produção
 
-Versão 6.0 · 08/12/2026
+Versão 6.1 · 08/12/2026
 
 ## 1. Objetivo e escopo
 
@@ -12,6 +12,7 @@ O `gpc.ingestion` faz a importação mensal de todas as tabelas contidas nos doi
 
 - Toda tabela carregada já existe no Oracle, com partição, compressão, constraints e PK definidas.
 - Os meses são consecutivos: cada execução carrega o mês seguinte ao último concluído.
+- Os registros das tabelas de origem nunca são alterados nem apagados, só acrescentados. A carga só insere: não há `UPDATE` nem `DELETE` sobre tabelas de dados, e uma linha já carregada não é comparada com a nova (a chave basta).
 
 **Princípios**
 
@@ -39,7 +40,7 @@ O servidor de produção recebe o projeto só por `git clone`. A execução não
 | Catálogo | O que é | Uso no ingestion |
 | --- | --- | --- |
 | `im` | em memória, pelo quack; catálogo em que a conexão abre | nenhum; nada é gravado nele |
-| `dk` | DuckDB nativo, pelo quack (schema `dk.main`) | tabelas de trabalho e espelho |
+| `dk` | DuckDB nativo, pelo quack (schema `dk.main`) | tabelas de trabalho e tabela conformada |
 | `ora` | Oracle pela extensão `oracle` | tabelas `DI_*`, dicionário e comandos Oracle |
 | `ora_bulk` | Oracle pelo `oraduck` (secret usado em `CONNECTION`) | `COPY` em direct path para a `_LOAD` |
 
@@ -49,9 +50,12 @@ Todo nome de tabela no SQL leva o catálogo (`dk.main.TABELA`, `ora.BDQ.TABELA`)
 
 | Conceito | Termo adotado | Referência |
 | --- | --- | --- |
-| Divisão do processo | **fase** (extração, validação, carga) → **etapa** (grupo de passos sobre o mesmo objeto) → **passo** (um `tar_target` por tabela) | Kimball & Caserta (2004) |
+| Fase | estágio do ciclo de vida: Ingestion, Transformation, Serving; Orchestration para a execução | Reis & Housley (2022) |
+| Etapa | gerúndio do componente de ETL: Extracting, Staging, Cleansing, Conforming, Loading; Reconciling para a conferência | Kimball & Caserta (2004); BCBS 239, princípio 3 |
+| Passo | um `tar_target` por tabela, verbo + objeto em inglês e maiúsculas (`LOAD_STEP`); unidade de registro e retomada | ISO/IEC 11179-5; OpenLineage (job e run) |
 | Unidade de registro e retomada | passo, identificado por `LOAD_STEP` (verbo + objeto, em inglês, maiúsculas) | ISO/IEC 11179-5 |
-| Estado do passo e da execução | `RUNNING`, `COMPLETE`, `FAIL` | OpenLineage (RunState) |
+| Estado do passo | `START`, `COMPLETE`, `FAIL` | OpenLineage (run states) |
+| Estado da execução | `RUNNING` (em aberto), `COMPLETE` | OpenLineage (run states) |
 | Nome das tabelas de controle | `DI_LOAD_*` (domínio + escopo + objeto) | ISO/IEC 11179-5 |
 | Identificador | UUIDv7, gerado pelo `uuidv7()` do DuckDB | RFC 9562 |
 | Data de referência | primeiro dia do mês (`YYYY-MM-01`) | ISO 8601 |
@@ -108,32 +112,34 @@ Os dois ZIPs do mês escolhido precisam estar na entrada. Se faltar algum, a exe
 
 ## 6. Fases, etapas e passos
 
-O pipeline tem uma abertura, três fases por tabela e um fechamento. Cada passo é um `tar_target` por tabela (`<passo>_<TABLE_CODE>`, em minúsculas) e uma função `Ingestion*`.
+A execução abre e fecha na fase Orchestration. Entre as duas, cada tabela passa pelas fases Ingestion, Transformation e Serving, cada uma com duas etapas de dois passos. Cada passo é um `tar_target` por tabela (`<passo>_<TABLE_CODE>`, em minúsculas) e uma função `Ingestion*`.
 
-| Fase | Etapa | Passo (`LOAD_STEP`) | Função | Faz | Grava |
+**Modos de carga** (`LOAD_MODE`): `APPEND` grava o retrato mensal em uma partição nova; `INCREMENTAL` insere só as chaves novas.
+
+| Fase | Etapa | Passo (`LOAD_STEP`) | Função | Tarefa | Grava |
 | --- | --- | --- | --- | --- | --- |
-| Abertura | Execução | `START_RUN` | `IngestionStartRun()` | Abre a execução do mês ou reabre a que está em aberto | `DI_LOAD_RUN` |
-| Extração | Arquivo | `EXTRACT_TXT` | `IngestionExtractTxt()` | Extrai o TXT do ZIP do lote; calcula hash e tamanho; APPEND com hash já carregado em outro mês é erro | `extract/` |
-| Extração | Arquivo | `EXTRACT_LAYOUT` | `IngestionExtractLayout()` | Extrai o layout do ZIP do lote | `extract/` |
-| Extração | Stage | `READ_LAYOUT` | `IngestionReadLayout()` | Lê o layout: colunas, ordem e linhas declaradas | store |
-| Extração | Stage | `LOAD_STAGE` | `IngestionLoadStage()` | Importa o TXT em `VARCHAR`, com número da linha; relê em CP1252 as linhas rejeitadas por encoding; confere R1 | `dk.main.<T>_STAGE` |
-| Validação | Padronização | `CLEAN_STAGE` | `IngestionCleanStage()` | Higieniza e padroniza em `VARCHAR`: espaços, vazio como `NULL`, caracteres de controle | `dk.main.<T>_CLEAN` |
-| Validação | Padronização | `READ_CONSTRAINTS` | `IngestionReadConstraints()` | Lê do dicionário Oracle colunas, tipos, tamanhos, NOT NULL, CHECKs e PK | store |
-| Validação | Conformidade | `VALIDATE_STAGE` | `IngestionValidateStage()` | Aplica as regras sobre a view tipada; grava as não conformidades; confere R2 | `dk.main.<T>_AUDIT`, `DI_LOAD_AUDIT` |
-| Validação | Conformidade | `BUILD_MIRROR` | `IngestionBuildMirror()` | Grava só as linhas sem `ERROR`, já tipadas | `dk.main.<T>` |
-| Carga | Transferência | `COPY_LOAD` | `IngestionCopyLoad()` | Prepara a `_LOAD` (cria se faltar, esvazia) e faz o `COPY` oraduck | `BDQ.<T>_LOAD` |
-| Carga | Transferência | `INSERT_TABLE` | `IngestionInsertTable()` | APPEND: insere se a partição do mês estiver vazia. MERGE: abre para escrita e insere só chaves ausentes. Confere R3 | `BDQ.<T>` |
-| Carga | Fechamento | `CLOSE_TABLE` | `IngestionCloseTable()` | APPEND: renomeia a partição e a deixa `READ ONLY`. MERGE: tabela `READ ONLY`. Estatísticas; esvazia a `_LOAD` | `BDQ.<T>` |
-| Carga | Fechamento | `RECONCILE_TABLE` | `IngestionReconcileTable()` | Confere R4 (APPEND); tabela concluída | `DI_LOAD_MANIFEST` |
-| Fechamento | Execução | `FINISH_RUN` | `IngestionFinishRun()` | Com todas as tabelas concluídas: execução `COMPLETE`, ZIPs para o backup, remove `extract/` e as tabelas de trabalho do `dk` | `DI_LOAD_RUN` |
+| Orchestration | Running | `START_RUN` | `IngestionStartRun()` | Abrir a execução do mês em `DI_LOAD_RUN`, ou reabrir a que está em aberto | `DI_LOAD_RUN` |
+| Ingestion | Extracting | `EXTRACT_TXT` | `IngestionExtractTxt()` | Extrair o TXT do ZIP do lote; calcular hash e tamanho; recusar arquivo APPEND já carregado em outro mês | `extract/` |
+| Ingestion | Extracting | `EXTRACT_LAYOUT` | `IngestionExtractLayout()` | Extrair o layout do ZIP do lote | `extract/` |
+| Ingestion | Staging | `READ_LAYOUT` | `IngestionReadLayout()` | Ler as colunas, a ordem e as linhas declaradas no layout | store |
+| Ingestion | Staging | `STAGE_TXT` | `IngestionStageTxt()` | Importar o TXT em `VARCHAR`, com o número da linha; reler em CP1252 as linhas rejeitadas por encoding; conferir R1 | `dk.main.<T>_STAGE` |
+| Transformation | Cleansing | `CLEANSE_STAGE` | `IngestionCleanseStage()` | Higienizar e padronizar em `VARCHAR`: espaços, texto vazio como `NULL`, caracteres de controle | `dk.main.<T>_CLEAN` |
+| Transformation | Cleansing | `READ_CONSTRAINTS` | `IngestionReadConstraints()` | Ler do dicionário Oracle os tipos, tamanhos, NOT NULL, CHECKs e a PK | store |
+| Transformation | Conforming | `VALIDATE_STAGE` | `IngestionValidateStage()` | Aplicar as regras sobre a view tipada; gravar as não conformidades; conferir R2 | `dk.main.<T>_AUDIT`, `DI_LOAD_AUDIT` |
+| Transformation | Conforming | `CONFORM_TABLE` | `IngestionConformTable()` | Gravar só as linhas sem `ERROR`, já com os tipos do Oracle | `dk.main.<T>` |
+| Serving | Loading | `COPY_LOAD` | `IngestionCopyLoad()` | Preparar a `_LOAD` (criar se faltar, esvaziar) e copiar as linhas válidas em direct path (oraduck) | `BDQ.<T>_LOAD` |
+| Serving | Loading | `INSERT_TABLE` | `IngestionInsertTable()` | APPEND: inserir se a partição do mês estiver vazia. INCREMENTAL: abrir a tabela para escrita e inserir só as chaves novas. Conferir R3 | `BDQ.<T>` |
+| Serving | Reconciling | `RECONCILE_TABLE` | `IngestionReconcileTable()` | Conferir R4 (APPEND): inseridas = linhas da partição do mês | `DI_LOAD_MANIFEST` |
+| Serving | Reconciling | `CLOSE_TABLE` | `IngestionCloseTable()` | Com a reconciliação aprovada: APPEND, renomear a partição e deixá-la `READ ONLY`; INCREMENTAL, tabela `READ ONLY`. Atualizar estatísticas; esvaziar a `_LOAD`; tabela concluída | `BDQ.<T>` |
+| Orchestration | Running | `FINISH_RUN` | `IngestionFinishRun()` | Com todas as tabelas concluídas: fechar a execução como `COMPLETE`, mover os ZIPs para o backup, remover `extract/` e as tabelas de trabalho do `dk` | `DI_LOAD_RUN` |
 
-`<T>` é o `TABLE_NAME`. `READ_CONSTRAINTS` depende só de `START_RUN` e roda em paralelo com a extração.
+`<T>` é o `TABLE_NAME`. `READ_CONSTRAINTS` depende só de `START_RUN` e roda em paralelo com a extração. `CLOSE_TABLE` vem depois de `RECONCILE_TABLE`: se a R4 falhar, a partição continua aberta para correção.
 
 ## 7. Erro e reexecução
 
 **Registro de cada passo.** Todo passo de tabela roda dentro de `IngestionRunStep()`:
 
-1. Antes: grava no manifesto da tabela `LOAD_STEP` = passo e `LOAD_STATUS` = `RUNNING`. Na primeira vez, cria o manifesto.
+1. Antes: grava no manifesto da tabela `LOAD_STEP` = passo e `LOAD_STATUS` = `START`. Na primeira vez, cria o manifesto.
 2. Executa o passo.
 3. Sucesso: grava `COMPLETE` e as contagens devolvidas pelo passo, em uma única atualização.
 4. Erro: grava `FAIL` e `ERROR_MESSAGE` e repassa o erro ao `targets`.
@@ -146,10 +152,10 @@ O pipeline tem uma abertura, três fases por tabela e um fechamento. Cada passo 
 
 | Passo | Como a repetição é segura |
 | --- | --- |
-| `EXTRACT_*`, `LOAD_STAGE`, `CLEAN_STAGE`, `BUILD_MIRROR` | sobrescrevem o arquivo ou a tabela de trabalho (`CREATE OR REPLACE`) |
+| `EXTRACT_*`, `STAGE_TXT`, `CLEANSE_STAGE`, `CONFORM_TABLE` | sobrescrevem o arquivo ou a tabela de trabalho (`CREATE OR REPLACE`) |
 | `VALIDATE_STAGE` | apaga a auditoria do manifesto antes de gravar |
 | `COPY_LOAD` | esvazia a `_LOAD` antes do `COPY` |
-| `INSERT_TABLE` | APPEND: partição do mês já com as linhas válidas é tratada como feita; com outra contagem, é erro. MERGE: só insere chaves ausentes |
+| `INSERT_TABLE` | APPEND: partição do mês já com as linhas válidas é tratada como feita; com outra contagem, é erro. INCREMENTAL: só insere chaves ausentes |
 | `CLOSE_TABLE` | renomeia a partição só se ainda não tiver o nome final; `READ ONLY` e estatísticas podem ser repetidos |
 
 ## 8. Modelo de controle
@@ -165,16 +171,16 @@ erDiagram
 
 | Tabela | Colunas |
 | --- | --- |
-| `DI_LOAD_MAPPING` | `TABLE_CODE` (PK), `TABLE_NAME`, `BATCH_NUM` (1 ou 2), `LOAD_MODE` (`APPEND` ou `MERGE`), `LIFECYCLE_STAGE` (`QUALIFIED`) |
+| `DI_LOAD_MAPPING` | `TABLE_CODE` (PK), `TABLE_NAME`, `BATCH_NUM` (1 ou 2), `LOAD_MODE` (`APPEND` ou `INCREMENTAL`), `LIFECYCLE_STAGE` (`QUALIFIED`) |
 | `DI_LOAD_RUN` | `ID_DI_LOAD_RUN` (PK, UUIDv7), `JOB_NAME`, `DATA_REFERENCIA`, `RUN_STATE` (`RUNNING`, `COMPLETE`), `STARTED_AT`, `ENDED_AT`, `EXECUTED_BY`, `HOST_NAME` |
-| `DI_LOAD_MANIFEST` | `ID_DI_LOAD_MANIFEST` (PK, UUIDv7), `ID_DI_LOAD_RUN`, `TABLE_CODE`, `LOAD_MODE`, `DATA_REFERENCIA`, `SOURCE_ZIP`, `SOURCE_FILE`, `FILE_SHA256` (índice), `FILE_SIZE_BYTES`, `DECLARED_ROW_COUNT`, `TOTAL_ROW_COUNT`, `VALID_ROW_COUNT`, `REJECTED_ROW_COUNT`, `INSERTED_ROW_COUNT`, `EXISTING_ROW_COUNT`, `LOAD_STEP`, `LOAD_STATUS` (`RUNNING`, `COMPLETE`, `FAIL`), `ERROR_MESSAGE`, `CREATED_AT`, `UPDATED_AT`; único (`ID_DI_LOAD_RUN`, `TABLE_CODE`) |
+| `DI_LOAD_MANIFEST` | `ID_DI_LOAD_MANIFEST` (PK, UUIDv7), `ID_DI_LOAD_RUN`, `TABLE_CODE`, `LOAD_MODE`, `DATA_REFERENCIA`, `SOURCE_ZIP`, `SOURCE_FILE`, `FILE_SHA256` (índice), `FILE_SIZE_BYTES`, `DECLARED_ROW_COUNT`, `TOTAL_ROW_COUNT`, `VALID_ROW_COUNT`, `REJECTED_ROW_COUNT`, `INSERTED_ROW_COUNT`, `EXISTING_ROW_COUNT`, `LOAD_STEP`, `LOAD_STATUS` (`START`, `COMPLETE`, `FAIL`), `ERROR_MESSAGE`, `CREATED_AT`, `UPDATED_AT`; único (`ID_DI_LOAD_RUN`, `TABLE_CODE`) |
 | `DI_LOAD_AUDIT` | PK (`ID_DI_LOAD_MANIFEST`, `LINE_NUMBER`, `CONSTRAINT_NAME`), `CONSTRAINT_TYPE`, `SEVERITY` (`ERROR` rejeita a linha; `WARNING` só registra), `COLUMN_NAME`, `OBSERVED_VALUE`, `AUDITED_AT` |
 
 **Regras**
 
 - `DI_LOAD_MAPPING` lista as tabelas do processo. Incluir uma tabela é inserir uma linha, com a tabela já existente no Oracle e o TXT e o layout no ZIP do lote, localizados pelo `TABLE_CODE`.
-- Tabela concluída: `LOAD_STEP` = `RECONCILE_TABLE` e `LOAD_STATUS` = `COMPLETE`.
-- Reconciliação: R1 declaradas = lidas (`LOAD_STAGE`); R2 lidas = válidas + rejeitadas (`VALIDATE_STAGE`); R3 válidas = inseridas + existentes, com existentes = 0 em APPEND (`INSERT_TABLE`); R4 inseridas = `COUNT(*)` da partição do mês (`RECONCILE_TABLE`, só APPEND). R1 a R3 são CHECKs da tabela; R4 é consulta. Diferença é erro do passo.
+- Tabela concluída: `LOAD_STEP` = `CLOSE_TABLE` e `LOAD_STATUS` = `COMPLETE`.
+- Reconciliação: R1 declaradas = lidas (`STAGE_TXT`); R2 lidas = válidas + rejeitadas (`VALIDATE_STAGE`); R3 válidas = inseridas + existentes, com existentes = 0 em APPEND (`INSERT_TABLE`); R4 inseridas = `COUNT(*)` da partição do mês (`RECONCILE_TABLE`, só APPEND). R1 a R3 são CHECKs da tabela; R4 é consulta. Diferença é erro do passo.
 - A auditoria guarda só a referência ao manifesto; tabela, arquivo e data vêm pela junção.
 - PK duplicada: a primeira ocorrência (menor linha) entra; as seguintes são rejeitadas.
 - Coluna a mais no TXT, em relação ao Oracle, é descartada, com `WARNING` em `DI_LOAD_AUDIT`.
@@ -202,13 +208,13 @@ Cada template faz uma ação, com cabeçalho roxy2 entre `/*` e `*/` (removido p
 | `duckdb_select_DI_LOAD_RUN_LAST` | `_Main.R` | lê a última execução (em aberto ou `COMPLETE`) | nenhuma |
 | `duckdb_insert_DI_LOAD_RUN` | `START_RUN` | abre a execução | `tag_run_id`, `tag_data_reference_date` |
 | `oracle_update_DI_LOAD_RUN` | `FINISH_RUN` | fecha a execução como `COMPLETE` | `tag_run_id` |
-| `oracle_merge_DI_LOAD_MANIFEST` | todos | cria ou atualiza o manifesto no início do passo (`RUNNING`) | `tag_manifest_id`, `tag_run_id`, `tag_table_code`, `tag_load_mode`, `tag_data_reference_date`, `tag_load_step` |
+| `oracle_merge_DI_LOAD_MANIFEST` | todos | cria ou atualiza o manifesto no início do passo (`START`) | `tag_manifest_id`, `tag_run_id`, `tag_table_code`, `tag_load_mode`, `tag_data_reference_date`, `tag_load_step` |
 | `oracle_update_DI_LOAD_MANIFEST` | todos | grava o estado final do passo e as contagens | `tag_run_id`, `tag_table_code`, `tag_set_clause` |
 | `duckdb_select_DI_LOAD_MANIFEST_HASH` | `EXTRACT_TXT` | procura o hash em manifestos concluídos de outros meses | `tag_table_code`, `tag_file_sha256` |
 | `duckdb_read_LAYOUT_FILE` | `READ_LAYOUT` | lê o layout extraído | `tag_layout_file_path` |
-| `duckdb_create_TABLE_STAGE` | `LOAD_STAGE` | `read_csv` do TXT extraído, tudo `VARCHAR`, com `store_rejects` e `LINE_NUMBER` | `tag_txt_file_path`, `tag_column_definitions`, `tag_table_stage_name` |
-| `duckdb_insert_TABLE_STAGE_FALLBACK` | `LOAD_STAGE` | relê em CP1252 as linhas rejeitadas por encoding | as do stage + `tag_scan_id` |
-| `duckdb_create_TABLE_CLEAN` | `CLEAN_STAGE` | higieniza e padroniza em `VARCHAR` | `tag_table_stage_name`, `tag_table_clean_name`, `tag_column_expressions` |
+| `duckdb_create_TABLE_STAGE` | `STAGE_TXT` | `read_csv` do TXT extraído, tudo `VARCHAR`, com `store_rejects` e `LINE_NUMBER` | `tag_txt_file_path`, `tag_column_definitions`, `tag_table_stage_name` |
+| `duckdb_insert_TABLE_STAGE_FALLBACK` | `STAGE_TXT` | relê em CP1252 as linhas rejeitadas por encoding | as do stage + `tag_scan_id` |
+| `duckdb_create_TABLE_CLEAN` | `CLEANSE_STAGE` | higieniza e padroniza em `VARCHAR` | `tag_table_stage_name`, `tag_table_clean_name`, `tag_column_expressions` |
 | `oracle_select_TABLE_CONSTRAINTS` | `READ_CONSTRAINTS` | dicionário: colunas, tipos, tamanhos, NOT NULL, CHECKs e PK | `tag_table_name` |
 | `duckdb_create_TABLE_TYPED` | `VALIDATE_STAGE` | view `<T>_TYPED` com `TRY_CAST` pelo tipo do Oracle | `tag_table_clean_name`, `tag_table_typed_name`, `tag_column_expressions` |
 | `duckdb_create_TABLE_AUDIT` | `VALIDATE_STAGE` | cria `<T>_AUDIT` vazia | `tag_table_audit_name` |
@@ -216,15 +222,15 @@ Cada template faz uma ação, com cabeçalho roxy2 entre `/*` e `*/` (removido p
 | `duckdb_insert_TABLE_AUDIT_PRIMARY_KEY` | `VALIDATE_STAGE` | grava as duplicatas de PK a partir da segunda ocorrência | `tag_table_audit_name`, `tag_table_typed_name`, `tag_primary_key_columns` |
 | `oracle_delete_DI_LOAD_AUDIT` | `VALIDATE_STAGE` | apaga a auditoria do manifesto | `tag_manifest_id` |
 | `duckdb_insert_DI_LOAD_AUDIT` | `VALIDATE_STAGE` | copia `<T>_AUDIT` para `ora.BDQ.DI_LOAD_AUDIT` em um único `INSERT` | `tag_table_audit_name`, `tag_manifest_id` |
-| `duckdb_create_TABLE_MIRROR` | `BUILD_MIRROR` | `dk.main.<T>` com as linhas sem `ERROR` | `tag_table_name`, `tag_table_typed_name`, `tag_table_audit_name`, `tag_column_names` |
+| `duckdb_create_TABLE_CONFORMED` | `CONFORM_TABLE` | `dk.main.<T>` com as linhas sem `ERROR` | `tag_table_name`, `tag_table_typed_name`, `tag_table_audit_name`, `tag_column_names` |
 | `oracle_prepare_TABLE_LOAD` | `COPY_LOAD`, `CLOSE_TABLE` | bloco PL/SQL: cria a `_LOAD` sem índices se faltar; esvazia | `tag_table_name`, `tag_table_load_name` |
 | `duckdb_copy_TABLE_LOAD` | `COPY_LOAD` | `COPY (SELECT …) TO 'BDQ.<T>_LOAD' (FORMAT ORADUCK, CONNECTION 'ora_bulk')` | `tag_table_name`, `tag_column_expressions`, `tag_table_load_name` |
 | `oracle_select_PARTITION_COUNT` | `INSERT_TABLE`, `RECONCILE_TABLE` | `COUNT(*)` da partição do mês | `tag_table_name`, `tag_data_reference_date` |
-| `oracle_alter_TABLE_READ_WRITE` | `INSERT_TABLE` | MERGE: abre a tabela para escrita | `tag_table_name` |
+| `oracle_alter_TABLE_READ_WRITE` | `INSERT_TABLE` | INCREMENTAL: abre a tabela para escrita | `tag_table_name` |
 | `oracle_insert_TABLE_APPEND` | `INSERT_TABLE` | `INSERT /*+ APPEND */` da `_LOAD` | `tag_table_name`, `tag_table_load_name`, `tag_column_names` |
-| `oracle_insert_TABLE_MERGE` | `INSERT_TABLE` | `INSERT /*+ APPEND */ … WHERE NOT EXISTS` pela PK | as do APPEND + `tag_primary_key_columns` |
+| `oracle_insert_TABLE_INCREMENTAL` | `INSERT_TABLE` | `INSERT /*+ APPEND */ … WHERE NOT EXISTS` pela PK | as do APPEND + `tag_primary_key_columns` |
 | `oracle_alter_PARTITION_READ_ONLY` | `CLOSE_TABLE` | bloco PL/SQL: renomeia a partição do mês se preciso e a deixa `READ ONLY` | `tag_table_name`, `tag_partition_name`, `tag_data_reference_date` |
-| `oracle_alter_TABLE_READ_ONLY` | `CLOSE_TABLE` | MERGE: fecha a tabela para escrita | `tag_table_name` |
+| `oracle_alter_TABLE_READ_ONLY` | `CLOSE_TABLE` | INCREMENTAL: fecha a tabela para escrita | `tag_table_name` |
 | `oracle_gather_TABLE_STATS` | `CLOSE_TABLE` | bloco PL/SQL de estatísticas da partição ou da tabela | `tag_table_name`, `tag_partition_name` |
 | `duckdb_drop_TABLE_WORK` | `FINISH_RUN` | remove `_STAGE`, `_CLEAN`, `_AUDIT` e `_TYPED` do `dk` | `tag_table_name` |
 | `oracle_create_DI_LOAD_TABLES` | instalação | as quatro `DI_*`; executado uma vez, fora do pipeline | nenhuma |
@@ -276,16 +282,16 @@ Uma função por arquivo, cabeçalho roxygen2 completo, sem `for`, sem função 
 - Lê `DI_LOAD_MAPPING` e monta um `tar_map()` com os passos de cada tabela, em ordem.
 - Cada passo de tabela é `IngestionRunStep(<LOAD_STEP>, <função do passo>)`.
 - `EXTRACT_TXT` e `EXTRACT_LAYOUT` usam `format = "file"`: se o arquivo extraído sumir, o passo é refeito.
-- `FINISH_RUN` usa `tar_combine()` sobre todos os `RECONCILE_TABLE`.
+- `FINISH_RUN` usa `tar_combine()` sobre todos os `CLOSE_TABLE`.
 
 ```mermaid
 flowchart LR
-  R[start_run] --> X1[extract_txt] --> X2[extract_layout] --> X3[read_layout] --> X4[load_stage]
-  X4 --> V1[clean_stage]
+  R[start_run] --> X1[extract_txt] --> X2[extract_layout] --> X3[read_layout] --> X4[stage_txt]
+  X4 --> V1[cleanse_stage]
   R --> V2[read_constraints]
   V1 --> V3[validate_stage]
   V2 --> V3
-  V3 --> V4[build_mirror] --> C1[copy_load] --> C2[insert_table] --> C3[close_table] --> C4[reconcile_table]
+  V3 --> V4[conform_table] --> C1[copy_load] --> C2[insert_table] --> C3[reconcile_table] --> C4[close_table]
   C4 --> F[finish_run]
 ```
 
