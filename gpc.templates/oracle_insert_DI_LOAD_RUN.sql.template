@@ -1,0 +1,27 @@
+/*
+#' @title Abertura da execução em DI_LOAD_RUN
+#'
+#' @description
+#' Insere a execução do mês com `RUN_STATE = 'RUNNING'`.
+#'
+#' @details
+#' Comando Oracle único, executado por `DuckdbOracleExecute()`. A unicidade de
+#' `DATA_REFERENCIA` na tabela impede duas execuções para o mesmo mês.
+#'
+#' Tags: `tag_run_id` (UUIDv7), `tag_data_reference_date` (`YYYY-MM-DD`),
+#' `tag_executed_by` (usuário do sistema) e `tag_host_name` (servidor).
+#'
+#' @references
+#' OpenLineage, run states. \url{https://openlineage.io/docs/spec/run-cycle/}
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+INSERT INTO BDQ.DI_LOAD_RUN (
+  ID_DI_LOAD_RUN, JOB_NAME, DATA_REFERENCIA, RUN_STATE, STARTED_AT, EXECUTED_BY, HOST_NAME
+) VALUES (
+  '{{tag_run_id}}', 'gpc.ingestion', DATE '{{tag_data_reference_date}}', 'RUNNING',
+  SYSTIMESTAMP, '{{tag_executed_by}}', '{{tag_host_name}}'
+)

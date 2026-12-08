@@ -1,0 +1,34 @@
+/*
+#' @title Seleção das linhas que violam uma regra
+#'
+#' @description
+#' Devolve uma linha por violação de uma regra de validação sobre a view tipada, no
+#' formato de `<TABELA>_AUDIT`.
+#'
+#' @details
+#' Não é executado sozinho: `IngestionValidateStage()` une as seleções de todas as regras
+#' com `UNION ALL` dentro de `duckdb_create_TABLE_AUDIT`. Regras de arquivo (coluna a
+#' mais no layout) usam `tag_line_number = 0`, com condição restrita à primeira linha.
+#'
+#' Tags: `tag_table_name`, `tag_line_number`, `tag_constraint_name`,
+#' `tag_constraint_type`, `tag_severity`, `tag_column_name`, `tag_observed_value` e
+#' `tag_violation_condition`.
+#'
+#' @references
+#' ISO/IEC 25012:2008. Software engineering: Software product Quality Requirements and
+#' Evaluation (SQuaRE): Data quality model.
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+SELECT
+  CAST({{tag_line_number}} AS BIGINT) AS LINE_NUMBER,
+  '{{tag_constraint_name}}' AS CONSTRAINT_NAME,
+  '{{tag_constraint_type}}' AS CONSTRAINT_TYPE,
+  '{{tag_severity}}' AS SEVERITY,
+  '{{tag_column_name}}' AS COLUMN_NAME,
+  left(CAST({{tag_observed_value}} AS VARCHAR), 4000) AS OBSERVED_VALUE
+FROM dk.main.{{tag_table_name}}_TYPED
+WHERE {{tag_violation_condition}}

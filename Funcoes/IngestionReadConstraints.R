@@ -1,0 +1,122 @@
+#' @title Ler as regras da tabela de destino no dicionário Oracle
+#'
+#' @usage
+#' IngestionReadConstraints(tableInfo)
+#'
+#' @description
+#' Passo `READ_CONSTRAINTS` (fase Transformation, etapa Cleansing). Lê do dicionário
+#' Oracle as colunas, tipos, tamanhos, nulidade, CHECKs e a chave primária da tabela de
+#' destino e define o tipo DuckDB de cada coluna.
+#'
+#' @param tableInfo Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`.
+#'
+#' @details
+#' Cada tipo Oracle recebe um tipo DuckDB aceito pelo `COPY` do oraduck e uma família,
+#' usada na conversão e na validação:
+#'
+#' | Oracle | DuckDB | Família |
+#' | --- | --- | --- |
+#' | `VARCHAR2`, `NVARCHAR2`, `CHAR`, `NCHAR` | `VARCHAR` | `TEXT` |
+#' | `NUMBER(p,s)` | `DECIMAL(p,s)`, com p limitado a 38 | `NUMBER` |
+#' | `NUMBER` sem precisão e escala 0 | `DECIMAL(38,0)` | `NUMBER` |
+#' | `NUMBER` sem precisão, `FLOAT`, `BINARY_FLOAT`, `BINARY_DOUBLE` | `DOUBLE` | `NUMBER` |
+#' | `DATE`, `TIMESTAMP` (com ou sem fuso) | `TIMESTAMP` | `DATETIME` |
+#'
+#' Outros tipos (`CLOB`, `BLOB`, `RAW` e afins) são erro. A tabela precisa existir e ter
+#' chave primária: a PK valida duplicatas, guia a carga `INCREMENTAL` e a reconciliação
+#' R4. Tabelas `APPEND` precisam da coluna `DATA_REFERENCIA`.
+#'
+#' @section Fluxo lógico:
+#' 1. Lê colunas, CHECKs e PK do dicionário.
+#' 1. Valida existência da tabela, PK e `DATA_REFERENCIA` nas tabelas `APPEND`.
+#' 1. Define tipo DuckDB e família de cada coluna; tipo não suportado é erro.
+#'
+#' @section Funções chamadas:
+#' `DuckdbOracleQuery()`, `TemplateRender()`.
+#'
+#' @returns Lista com `value` e `manifest` vazio. `value` é uma lista com `columns`
+#'   (data frame com `COLUMN_NAME`, `DATA_TYPE`, `CHAR_LENGTH`, `CHAR_USED`, `NULLABLE`,
+#'   `DUCKDB_TYPE` e `TYPE_FAMILY`), `checks` (data frame com `CONSTRAINT_NAME` e
+#'   `SEARCH_CONDITION`), `primary_key` (vetor de colunas) e `primary_key_name`.
+#'
+#' @examples
+#' \dontrun{
+#' IngestionReadConstraints(tableInfo)$value$primary_key
+#' }
+#'
+#' @seealso [IngestionValidateStage()]
+#'
+#' @references
+#' Oracle Database Reference 19c: ALL_TAB_COLS, ALL_CONSTRAINTS e ALL_CONS_COLUMNS.
+#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/}
+#'
+#' OraDuck: tipos aceitos no COPY. \url{https://github.com/hugues31/oraduck}
+#'
+#' @importFrom cli cli_abort
+#' @export
+IngestionReadConstraints <- function(tableInfo) {
+
+  # Tags comuns das consultas ao dicionario
+  tableTags <- list(tag_table_name = tableInfo$TABLE_NAME)
+
+  # Colunas, CHECKs e PK da tabela de destino
+  oracleColumns <- DuckdbOracleQuery(TemplateRender(
+    fileTemplate = "oracle_select_TABLE_COLUMNS.sql.template", tagsTemplate = tableTags
+  ))
+  oracleChecks <- DuckdbOracleQuery(TemplateRender(
+    fileTemplate = "oracle_select_TABLE_CHECKS.sql.template", tagsTemplate = tableTags
+  ))
+  oraclePrimaryKey <- DuckdbOracleQuery(TemplateRender(
+    fileTemplate = "oracle_select_TABLE_PRIMARY_KEY.sql.template", tagsTemplate = tableTags
+  ))
+
+  # A tabela precisa existir, ter PK e, se APPEND, ter DATA_REFERENCIA
+  if (nrow(oracleColumns) == 0L) {
+    cli::cli_abort("Tabela {.val BDQ.{tableInfo$TABLE_NAME}} sem colunas no dicionário (inexistente?).")
+  }
+  if (nrow(oraclePrimaryKey) == 0L) {
+    cli::cli_abort("Tabela {.val BDQ.{tableInfo$TABLE_NAME}} sem chave primária.")
+  }
+  if (identical(tableInfo$LOAD_MODE, "APPEND") && !"DATA_REFERENCIA" %in% oracleColumns$COLUMN_NAME) {
+    cli::cli_abort("Tabela APPEND {.val BDQ.{tableInfo$TABLE_NAME}} sem a coluna DATA_REFERENCIA.")
+  }
+
+  # Tipo DuckDB e familia de cada coluna Oracle
+  isText <- oracleColumns$DATA_TYPE %in% c("VARCHAR2", "NVARCHAR2", "CHAR", "NCHAR")
+  isDecimal <- oracleColumns$DATA_TYPE == "NUMBER" & !is.na(oracleColumns$DATA_PRECISION)
+  isInteger <- oracleColumns$DATA_TYPE == "NUMBER" & is.na(oracleColumns$DATA_PRECISION) &
+    !is.na(oracleColumns$DATA_SCALE) & oracleColumns$DATA_SCALE == 0
+  isDouble <- (oracleColumns$DATA_TYPE == "NUMBER" & !isDecimal & !isInteger) |
+    oracleColumns$DATA_TYPE %in% c("FLOAT", "BINARY_FLOAT", "BINARY_DOUBLE")
+  isDatetime <- oracleColumns$DATA_TYPE == "DATE" | startsWith(oracleColumns$DATA_TYPE, "TIMESTAMP")
+
+  # Tipos fora da tabela de conversao interrompem a tabela
+  unsupportedColumns <- oracleColumns$COLUMN_NAME[!(isText | isDecimal | isInteger | isDouble | isDatetime)]
+  if (length(unsupportedColumns) > 0L) {
+    cli::cli_abort("Colunas com tipo não suportado na carga: {.val {unsupportedColumns}}.")
+  }
+
+  # Monta tipo e familia de forma vetorizada
+  oracleColumns$DUCKDB_TYPE <- ifelse(
+    isText, "VARCHAR",
+    ifelse(isDecimal,
+      sprintf("DECIMAL(%d,%d)", pmin(as.integer(oracleColumns$DATA_PRECISION), 38L),
+              as.integer(ifelse(is.na(oracleColumns$DATA_SCALE), 0, oracleColumns$DATA_SCALE))),
+      ifelse(isInteger, "DECIMAL(38,0)", ifelse(isDouble, "DOUBLE", "TIMESTAMP"))
+    )
+  )
+  oracleColumns$TYPE_FAMILY <- ifelse(isText, "TEXT", ifelse(isDatetime, "DATETIME", "NUMBER"))
+
+  list(
+    value = list(
+      columns = oracleColumns,
+      checks = oracleChecks,
+      primary_key = oraclePrimaryKey$COLUMN_NAME,
+      primary_key_name = oraclePrimaryKey$CONSTRAINT_NAME[[1L]]
+    ),
+    manifest = list()
+  )
+}
+####
+## Fim
+#

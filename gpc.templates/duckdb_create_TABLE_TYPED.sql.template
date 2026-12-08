@@ -1,0 +1,30 @@
+/*
+#' @title View tipada pelo dicionário Oracle
+#'
+#' @description
+#' Cria a view `dk.main.<TABELA>_TYPED`, com cada coluna da tabela Oracle em dois
+#' formatos: o texto de origem (`"COLUNA__SOURCE"`) e o valor convertido para o tipo
+#' do Oracle (`"COLUNA"`).
+#'
+#' @details
+#' As conversões usam `TRY_CAST` e `try_strptime`, que devolvem `NULL` quando o texto não
+#' converte; as regras de `VALIDATE_STAGE` comparam as duas versões para apontar erros
+#' de tipo. Colunas do Oracle ausentes do layout entram como `NULL`, exceto
+#' `DATA_REFERENCIA`, que recebe a data do mês.
+#'
+#' Tags: `tag_table_name` e `tag_column_expressions` (pares origem e tipado).
+#'
+#' @references
+#' DuckDB. Casting (`TRY_CAST`). \url{https://duckdb.org/docs/stable/sql/expressions/cast}
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+CREATE OR REPLACE VIEW dk.main.{{tag_table_name}}_TYPED AS
+SELECT
+  LINE_NUMBER,
+  FIELD_COUNT,
+  {{tag_column_expressions}}
+FROM dk.main.{{tag_table_name}}_CLEAN

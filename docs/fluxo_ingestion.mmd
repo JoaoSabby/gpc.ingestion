@@ -23,16 +23,15 @@ flowchart TD
 
   subgraph T["Transformation (por tabela)"]
     E4 --> V1["Cleansing · CLEANSE_STAGE<br/>dk.main.T_CLEAN"]
-    R --> V2["Cleansing · READ_CONSTRAINTS<br/>dicionário Oracle"]
-    V1 --> V3["Conforming · VALIDATE_STAGE<br/>T_AUDIT → DI_LOAD_AUDIT, R2"]
-    V2 --> V3
-    V3 --> V4["Conforming · CONFORM_TABLE<br/>dk.main.T"]
+    V1 --> V2["Cleansing · READ_CONSTRAINTS<br/>dicionário Oracle"]
+    V2 --> V3["Conforming · VALIDATE_STAGE<br/>T_AUDIT → DI_LOAD_AUDIT"]
+    V3 --> V4["Conforming · CONFORM_TABLE<br/>dk.main.T, R2"]
   end
 
   subgraph S["Serving (por tabela)"]
-    V4 --> C1["Loading · COPY_LOAD<br/>BDQ.T_LOAD (oraduck)"]
+    V4 --> C1["Loading · COPY_LOAD<br/>BDQ.T_LOAD (oraduck), contagem"]
     C1 --> C2["Loading · INSERT_TABLE<br/>APPEND ou INCREMENTAL, R3"]
-    C2 --> C3["Reconciling · RECONCILE_TABLE<br/>R4"]
+    C2 --> C3["Reconciling · RECONCILE_TABLE<br/>R4: nada falta no destino"]
     C3 --> C4["Reconciling · CLOSE_TABLE<br/>READ ONLY, estatísticas<br/>tabela COMPLETE"]
   end
 

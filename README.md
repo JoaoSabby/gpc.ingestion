@@ -1,48 +1,35 @@
 # gpc.ingestion
 
-Carga mensal de arquivos TXT (DBC) e de tabelas de referência (appendix) no Oracle, schema `BDQ`, com DuckDB como camada intermediária.
+Importação mensal das tabelas contidas nos dois ZIPs do mês (`bdqv01` e `bdqv02`) para o Oracle, schema `BDQ`, com stage, padronização e validação no DuckDB. Cada tabela passa por doze passos registrados; um erro em uma tabela não para as outras, e a reexecução continua do passo em que parou.
 
-O plano de produção está em [plano_producao.md](plano_producao.md). Ele é a referência para todas as decisões de arquitetura, nomes, tabelas e testes.
-
-## Pré-requisitos
-
-**Software**
-
-| Item | Versão | Observação |
-| --- | --- | --- |
-| R | versão corporativa padrão | sem configuração de usuário (`.Renviron` e `.Rprofile` só no nível corporativo) |
-| Pacotes R | `targets`, `autometric`, `duckdb`, `DBI`, `digest`, `yaml` | binários do repositório corporativo |
-| DuckDB | 2.0.1 | instalação padrão |
-| Extensões DuckDB | `oracle` (cofin), `oraduck`, `zipfs`, `encodings`, `excel`, `json` | pelos repositórios oficiais, sem compilar |
-| Oracle | 19.32 EE (produção) | teste: `gvenzl/oracle-free`, versão mais recente |
-| Docker | qualquer versão atual | somente para o ambiente de teste |
-
-**Acesso**
-
-- Usuário de teste criado no container Oracle de teste.
-- No servidor de produção: acesso ao schema `BDQ` e às pastas `/soft/bdq/data/`, `/soft/bdq/link/` e `/soft/bdq/backup/`.
+O [plano de produção](plano_producao.md) é a referência de arquitetura, nomes e regras. O [fluxograma](docs/fluxo_ingestion.png) mostra o processo, e o [checklist](docs/checklist_implementacao.md) liga cada passo aos seus scripts.
 
 ## Estrutura
 
 ```text
 gpc.ingestion/
-├── README.md              # este arquivo
-├── plano_producao.md      # plano de produção (referência)
-├── cadastro/              # um YAML por tabela (criado na implementação)
-├── Funcoes/               # funções exclusivas do ingestion (criado na implementação)
-└── tests/                 # dados fictícios e DDL das tabelas TST_* (criado na implementação)
+├── _Main.R                 # ponto de entrada da importacao mensal
+├── _targets.R              # pipeline targets
+├── Funcoes/                # funcoes do ingestion (Ingestion*)
+├── gpc.gerais/Funcoes/     # funcoes gerais novas (destino: gpc.gerais)
+├── gpc.templates/          # templates SQL (destino: R_DIR_TEMPLATE)
+├── instalacao/             # DDL das tabelas DI_*
+├── docs/                   # fluxograma e checklist
+└── testes/                 # scripts de verificacao do ambiente
 ```
 
-As pastas `cadastro/`, `Funcoes/` e `tests/` são criadas quando o código começar. Até lá, o repositório contém só a documentação e o setup.
+## Antes da primeira execução
 
-## Execução de testes
+1. Criar as tabelas de controle com `instalacao/oracle_create_DI_LOAD_TABLES.sql`.
+2. Cadastrar as tabelas do processo em `BDQ.DI_LOAD_MAPPING` (`TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM`, `LOAD_MODE`).
+3. Disponibilizar os templates de `gpc.templates/` em `R_DIR_TEMPLATE`.
 
-Os testes do plano só rodam por solicitação explícita do responsável. Nenhum teste ou verificação do Passo 0 roda automaticamente.
+## Execução
 
-## Ordem de preparação
+A partir da pasta do projeto:
 
-1. Instalar R e os pacotes da tabela de pré-requisitos.
-2. Instalar DuckDB 2.0.1 e as extensões pelos repositórios oficiais.
-3. Subir o container Oracle de teste e criar o usuário de teste.
-4. Confirmar, no ambiente de teste, os itens do Passo 0 do plano (seção 13).
-5. Só depois disso, iniciar a implementação.
+```bash
+Rscript _Main.R
+```
+
+O script decide o mês, executa o pipeline e informa a situação de cada tabela. Com alguma tabela em `FAIL`, a execução fica em aberto: depois de corrigir a causa, basta rodar o mesmo comando de novo.

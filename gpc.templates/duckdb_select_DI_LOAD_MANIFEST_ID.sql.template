@@ -1,0 +1,24 @@
+/*
+#' @title Leitura do identificador do manifesto
+#'
+#' @description
+#' Lê, pelo catálogo `ora`, o `ID_DI_LOAD_MANIFEST` da tabela na execução corrente.
+#'
+#' @details
+#' Usado no passo `VALIDATE_STAGE` para associar as não conformidades ao manifesto.
+#'
+#' Tags: `tag_run_id` e `tag_table_code`.
+#'
+#' @references
+#' Plano de produção, seção 8 (modelo de controle).
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+-- Manifesto da tabela na execucao corrente
+SELECT ID_DI_LOAD_MANIFEST
+FROM ora.BDQ.DI_LOAD_MANIFEST
+WHERE ID_DI_LOAD_RUN = '{{tag_run_id}}'
+  AND TABLE_CODE = '{{tag_table_code}}'

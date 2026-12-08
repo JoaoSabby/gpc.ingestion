@@ -1,0 +1,24 @@
+/*
+#' @title Fechamento da execução em DI_LOAD_RUN
+#'
+#' @description
+#' Marca a execução como `COMPLETE` e grava o instante de término.
+#'
+#' @details
+#' Comando Oracle único, executado por `DuckdbOracleExecute()` no passo `FINISH_RUN`,
+#' somente depois que todas as tabelas foram concluídas.
+#'
+#' Tag: `tag_run_id` (UUIDv7 da execução).
+#'
+#' @references
+#' OpenLineage, run states. \url{https://openlineage.io/docs/spec/run-cycle/}
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+UPDATE BDQ.DI_LOAD_RUN
+SET RUN_STATE = 'COMPLETE',
+    ENDED_AT = SYSTIMESTAMP
+WHERE ID_DI_LOAD_RUN = '{{tag_run_id}}'

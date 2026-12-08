@@ -1,0 +1,25 @@
+/*
+#' @title Inserção APPEND da _LOAD na tabela final
+#'
+#' @description
+#' Insere em direct path todas as linhas da `_LOAD` na tabela final; a partição do mês
+#' é criada pelo particionamento por intervalo.
+#'
+#' @details
+#' Comando Oracle único, executado por `DuckdbOracleExecute()` no passo `INSERT_TABLE`,
+#' somente quando a partição do mês está vazia. A extensão faz commit ao fim do comando.
+#'
+#' Tags: `tag_table_name` e `tag_column_names`.
+#'
+#' @references
+#' Oracle Database SQL Language Reference 19c: INSERT (hint APPEND).
+#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/INSERT.html}
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+INSERT /*+ APPEND */ INTO BDQ.{{tag_table_name}} ({{tag_column_names}})
+SELECT {{tag_column_names}}
+FROM BDQ.{{tag_table_name}}_LOAD

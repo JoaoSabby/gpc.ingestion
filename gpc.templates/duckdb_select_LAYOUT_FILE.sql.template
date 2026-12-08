@@ -1,0 +1,30 @@
+/*
+#' @title Leitura do layout extraído do ZIP
+#'
+#' @description
+#' Lê o arquivo de layout como texto, com cabeçalho, para obter os nomes das colunas do
+#' TXT na ordem em que aparecem.
+#'
+#' @details
+#' O layout é lido com `encoding = 'latin-1'`, que aceita qualquer byte: os nomes de
+#' coluna são ASCII e não dependem da codificação do arquivo. O delimitador é
+#' detectado automaticamente. A primeira coluna do layout traz o nome do campo.
+#'
+#' Tag: `tag_layout_file_path` (caminho do layout extraído).
+#'
+#' @references
+#' DuckDB. CSV Import. \url{https://duckdb.org/docs/stable/data/csv/overview}
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+-- Layout com cabecalho, todas as colunas como texto
+SELECT *
+FROM read_csv(
+  '{{tag_layout_file_path}}',
+  header = true,
+  all_varchar = true,
+  encoding = 'latin-1'
+)

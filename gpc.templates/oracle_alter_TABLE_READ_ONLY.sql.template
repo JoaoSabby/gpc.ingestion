@@ -1,0 +1,33 @@
+/*
+#' @title Fechamento da tabela final para escrita
+#'
+#' @description
+#' Coloca a tabela em `READ ONLY` somente se ela estiver `READ WRITE`.
+#'
+#' @details
+#' Bloco PL/SQL único, executado por `DuckdbOracleExecute()` no passo `CLOSE_TABLE`
+#' das tabelas `INCREMENTAL`. A conferência em `ALL_TABLES` permite repetir o passo.
+#'
+#' Tag: `tag_table_name`.
+#'
+#' @references
+#' Oracle Database SQL Language Reference 19c: ALTER TABLE (READ ONLY e READ WRITE).
+#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/ALTER-TABLE.html}
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+DECLARE
+  v_text_read_only VARCHAR2(3);
+BEGIN
+  -- Estado atual da tabela
+  SELECT READ_ONLY INTO v_text_read_only
+  FROM ALL_TABLES
+  WHERE OWNER = 'BDQ' AND TABLE_NAME = '{{tag_table_name}}';
+  -- Fecha para escrita somente se estiver aberta
+  IF v_text_read_only = 'NO' THEN
+    EXECUTE IMMEDIATE 'ALTER TABLE BDQ.{{tag_table_name}} READ ONLY';
+  END IF;
+END;

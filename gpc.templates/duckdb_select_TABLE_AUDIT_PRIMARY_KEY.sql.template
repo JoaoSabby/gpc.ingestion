@@ -1,0 +1,36 @@
+/*
+#' @title Seleção das duplicatas de chave primária
+#'
+#' @description
+#' Devolve, no formato de `<TABELA>_AUDIT`, as linhas que repetem uma chave primária já
+#' vista em uma linha anterior do arquivo.
+#'
+#' @details
+#' A primeira ocorrência (menor `LINE_NUMBER`) é mantida; as seguintes são não
+#' conformidades com severidade `ERROR`. Linhas com alguma coluna da chave nula ficam
+#' fora, porque já são apontadas pela regra de NOT NULL. Unido às demais regras em
+#' `duckdb_create_TABLE_AUDIT`.
+#'
+#' Tags: `tag_table_name`, `tag_constraint_name`, `tag_primary_key_columns` (lista
+#' separada por vírgula) e `tag_primary_key_not_null` (condição de chave completa).
+#'
+#' @references
+#' ISO/IEC 25012:2008. Data quality model (consistência).
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+SELECT
+  LINE_NUMBER,
+  '{{tag_constraint_name}}' AS CONSTRAINT_NAME,
+  'PRIMARY_KEY' AS CONSTRAINT_TYPE,
+  'ERROR' AS SEVERITY,
+  NULL AS COLUMN_NAME,
+  left(concat_ws('|', {{tag_primary_key_columns}}), 4000) AS OBSERVED_VALUE
+FROM dk.main.{{tag_table_name}}_TYPED
+WHERE {{tag_primary_key_not_null}}
+QUALIFY row_number() OVER (
+  PARTITION BY {{tag_primary_key_columns}} ORDER BY LINE_NUMBER
+) > 1

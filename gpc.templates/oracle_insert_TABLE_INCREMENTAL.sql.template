@@ -1,0 +1,32 @@
+/*
+#' @title Inserção INCREMENTAL da _LOAD na tabela final
+#'
+#' @description
+#' Insere em direct path só as linhas da `_LOAD` cuja chave primária ainda não existe na
+#' tabela final.
+#'
+#' @details
+#' Comando Oracle único, executado por `DuckdbOracleExecute()` no passo `INSERT_TABLE`.
+#' Os registros de origem nunca mudam, então a chave basta: nenhuma linha existente é
+#' comparada nem alterada. Repetir o comando não duplica dados.
+#'
+#' Tags: `tag_table_name`, `tag_column_names`, `tag_load_column_names` (colunas com o
+#' prefixo `l.`) e `tag_primary_key_join` (igualdade das colunas da PK entre `t` e `l`).
+#'
+#' @references
+#' Oracle Database SQL Language Reference 19c: INSERT (hint APPEND).
+#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/INSERT.html}
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+INSERT /*+ APPEND */ INTO BDQ.{{tag_table_name}} ({{tag_column_names}})
+SELECT {{tag_load_column_names}}
+FROM BDQ.{{tag_table_name}}_LOAD l
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM BDQ.{{tag_table_name}} t
+  WHERE {{tag_primary_key_join}}
+)
