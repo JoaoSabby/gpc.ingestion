@@ -1,0 +1,54 @@
+<!-- Gerado por scripts/funcoes.R a partir de referencia/ordem-pipeline.csv. -->
+
+## Orquestração
+
+| Função | Descrição |
+|---|---|
+| [IngestionFindReferenceDate](funcoes/IngestionFindReferenceDate.qmd) | Decidir o mês de referência da execução |
+| [IngestionGetPaths](funcoes/IngestionGetPaths.qmd) | Obter os caminhos do processo de importação |
+| [IngestionNameZipFile](funcoes/IngestionNameZipFile.qmd) | Montar o nome do ZIP mensal de um lote |
+| [IngestionStartRun](funcoes/IngestionStartRun.qmd) | Abrir ou reabrir a execução do mês |
+| [IngestionRunStep](funcoes/IngestionRunStep.qmd) | Executar e registrar um passo de tabela |
+
+## Ingestion
+
+| Função | Descrição |
+|---|---|
+| [IngestionExtractZipEntry](funcoes/IngestionExtractZipEntry.qmd) | Extrair um arquivo do ZIP mensal |
+| [IngestionExtractTxt](funcoes/IngestionExtractTxt.qmd) | Extrair o TXT da tabela do ZIP do lote |
+| [IngestionExtractLayout](funcoes/IngestionExtractLayout.qmd) | Extrair o layout da tabela do ZIP do lote |
+| [IngestionReadLayout](funcoes/IngestionReadLayout.qmd) | Ler os nomes das colunas do layout |
+| [IngestionStageTxt](funcoes/IngestionStageTxt.qmd) | Importar o TXT para o stage no dk |
+
+## Transformation
+
+| Função | Descrição |
+|---|---|
+| [IngestionCleanseStage](funcoes/IngestionCleanseStage.qmd) | Higienizar e padronizar o stage |
+| [IngestionReadConstraints](funcoes/IngestionReadConstraints.qmd) | Ler as regras da tabela de destino no dicionário Oracle |
+| [IngestionValidateStage](funcoes/IngestionValidateStage.qmd) | Validar o stage contra as regras da tabela Oracle |
+| [IngestionConformTable](funcoes/IngestionConformTable.qmd) | Gravar a tabela conformada no dk |
+
+## Serving
+
+| Função | Descrição |
+|---|---|
+| [IngestionCopyLoad](funcoes/IngestionCopyLoad.qmd) | Copiar a tabela conformada para a _LOAD no Oracle |
+| [IngestionInsertTable](funcoes/IngestionInsertTable.qmd) | Inserir a _LOAD na tabela final |
+| [IngestionReconcileTable](funcoes/IngestionReconcileTable.qmd) | Reconciliar a carga com a tabela final (R4) |
+| [IngestionSealTable](funcoes/IngestionSealTable.qmd) | Selar a tabela carregada |
+
+## Orquestração (fechamento)
+
+| Função | Descrição |
+|---|---|
+| [IngestionFinishRun](funcoes/IngestionFinishRun.qmd) | Fechar a execução do mês |
+
+## Funções gerais
+
+| Função | Descrição |
+|---|---|
+| [DuckdbOracleExecute](funcoes/DuckdbOracleExecute.qmd) | Executar comando nativo no Oracle pela extensão oracle |
+| [DuckdbOracleQuery](funcoes/DuckdbOracleQuery.qmd) | Executar consulta nativa no Oracle pela extensão oracle |
+| [FileSha256](funcoes/FileSha256.qmd) | Calcular o SHA-256 de um arquivo |
+| [LogNodeRun](funcoes/LogNodeRun.qmd) | Registrar a telemetria de um passo do pipeline |

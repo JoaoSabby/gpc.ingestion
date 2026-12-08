@@ -1,0 +1,2130 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="pt-BR" xml:lang="pt-BR"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.25">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Tech Guide do gpc.ingestion: importação mensal dos ZIPs para o Oracle BDQ, com stage, validação e reconciliação no DuckDB.">
+
+<title>12&nbsp; Templates SQL – gpc.ingestion</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../referencia/instalacao.html" rel="next">
+<link href="../referencia/funcoes/LogNodeRun.html" rel="prev">
+<link href="../images/favicon.png" rel="icon" type="image/png">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-6e5c6edfba9864283ec8a15cfc66d8ec.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-97f77da94884e54ced2a3195b294afb5.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-6e5c6edfba9864283ec8a15cfc66d8ec.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-62eec835f3509a7632d32dc7b8fc8d08.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-0281eeb03b679b6adc6a573478ec9eee.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-62eec835f3509a7632d32dc7b8fc8d08.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/quarto-contrib/glossario-1.0.0/glossario.css" rel="stylesheet">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "language": {
+    "search-no-results-text": "Nenhum resultado",
+    "search-matching-documents-text": "documentos correspondentes",
+    "search-copy-link-title": "Copiar link para a busca",
+    "search-hide-matches-text": "Esconder correspondências adicionais",
+    "search-more-match-text": "mais correspondência neste documento",
+    "search-more-matches-text": "mais correspondências neste documento",
+    "search-clear-button-title": "Limpar",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancelar",
+    "search-submit-button-title": "Enviar",
+    "search-label": "Procurar"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<!--
+  Botão de acessibilidade do livro (local, sem internet).
+
+  Abre um painel com quatro ajustes, salvos no navegador e aplicados em todas as páginas:
+    - tamanho do texto (4 níveis);
+    - espaçamento ampliado entre linhas, letras e palavras;
+    - sublinhado em todos os links;
+    - redução de animações (também ativada quando o sistema pede menos movimento).
+  O tema claro/escuro continua no botão próprio do Quarto.
+  As preferências são aplicadas já no <head>, antes de a página aparecer, para evitar piscar.
+-->
+<style>
+  /* Ajustes aplicados à página inteira pelas classes do elemento <html> */
+  html.pf-a11y-espaco main p,
+  html.pf-a11y-espaco main li,
+  html.pf-a11y-espaco main td {
+    line-height: 1.9 !important;
+    letter-spacing: 0.04em !important;
+    word-spacing: 0.12em !important;
+  }
+  html.pf-a11y-links main a,
+  html.pf-a11y-links nav a {
+    text-decoration-line: underline !important;
+  }
+  html.pf-a11y-movimento,
+  html.pf-a11y-movimento *,
+  html.pf-a11y-movimento *::before,
+  html.pf-a11y-movimento *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html, html * { scroll-behavior: auto !important; }
+  }
+
+  /* Botão fixo no canto inferior direito */
+  .pf-a11y-botao {
+    position: fixed; right: 1rem; bottom: 1rem; z-index: 1050;
+    width: 2.75rem; height: 2.75rem; border-radius: 50%;
+    border: 2px solid currentColor; background: var(--bs-body-bg, #fff);
+    color: var(--bs-body-color, #212529); font-size: 1.4rem; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25); cursor: pointer;
+  }
+  .pf-a11y-botao:focus-visible { outline: 3px solid #0d9488; outline-offset: 3px; }
+
+  /* Painel de ajustes */
+  .pf-a11y-painel {
+    position: fixed; right: 1rem; bottom: 4.25rem; z-index: 1050; width: 17rem;
+    max-width: calc(100vw - 2rem); max-height: calc(100vh - 5.5rem); overflow-y: auto;
+    padding: 0.85rem 1rem; border-radius: 0.5rem;
+    background: var(--bs-body-bg, #fff); color: var(--bs-body-color, #212529);
+    border: 1px solid var(--bs-border-color, #ccc); box-shadow: 0 4px 16px rgba(0,0,0,.25);
+    font-size: 0.95rem;
+  }
+  .pf-a11y-painel[hidden] { display: none; }
+  .pf-a11y-painel h2 { font-size: 1rem; margin: 0 0 0.6rem; border: 0; padding: 0; }
+  .pf-a11y-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 0.5rem; margin-bottom: 0.5rem; }
+  .pf-a11y-painel button.pf-a11y-opcao {
+    border: 1px solid var(--bs-border-color, #999); background: transparent; color: inherit;
+    border-radius: 0.35rem; padding: 0.2rem 0.55rem; min-width: 2.4rem; cursor: pointer;
+  }
+  .pf-a11y-painel button.pf-a11y-opcao[aria-pressed="true"] {
+    background: #0d9488; border-color: #0d9488; color: #fff;
+  }
+  .pf-a11y-painel button:focus-visible { outline: 2px solid #0d9488; outline-offset: 2px; }
+  @media print { .pf-a11y-botao, .pf-a11y-painel { display: none !important; } }
+</style>
+
+<script>
+(function(){
+  var CHAVE = "pf-acessibilidade";
+  var TAMANHOS = [100, 115, 130, 150];
+  var raiz = document.documentElement;
+
+  // Preferências salvas (o armazenamento pode estar bloqueado: usa o padrão)
+  function ler(){
+    try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch(e){ return {}; }
+  }
+  function gravar(p){ try { localStorage.setItem(CHAVE, JSON.stringify(p)); } catch(e){} }
+
+  // Aplica as preferências ao elemento <html>
+  function aplicar(p){
+    raiz.style.fontSize = p.tamanho && p.tamanho !== 100 ? p.tamanho + "%" : "";
+    raiz.classList.toggle("pf-a11y-espaco", !!p.espaco);
+    raiz.classList.toggle("pf-a11y-links", !!p.links);
+    raiz.classList.toggle("pf-a11y-movimento", !!p.movimento);
+  }
+
+  var prefs = ler();
+  aplicar(prefs);
+
+  // Monta o botão e o painel depois que o corpo da página existir
+  document.addEventListener("DOMContentLoaded", function(){
+    var botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "pf-a11y-botao";
+    botao.setAttribute("aria-label", "Acessibilidade");
+    botao.setAttribute("aria-expanded", "false");
+    botao.setAttribute("aria-controls", "pf-a11y-painel");
+    botao.title = "Acessibilidade";
+    botao.innerHTML = '<i class="bi bi-universal-access-circle" aria-hidden="true"></i>';
+
+    var painel = document.createElement("div");
+    painel.id = "pf-a11y-painel";
+    painel.className = "pf-a11y-painel";
+    painel.setAttribute("role", "dialog");
+    painel.setAttribute("aria-label", "Ajustes de acessibilidade");
+    painel.hidden = true;
+    painel.innerHTML =
+      '<h2>Acessibilidade</h2>' +
+      '<div class="pf-a11y-linha"><span id="pf-a11y-rotulo-tamanho">Tamanho do texto</span>' +
+      '<span role="group" aria-labelledby="pf-a11y-rotulo-tamanho">' +
+      '<button type="button" class="pf-a11y-opcao" data-acao="menor" aria-label="Diminuir texto">A−</button> ' +
+      '<button type="button" class="pf-a11y-opcao" data-acao="maior" aria-label="Aumentar texto">A+</button>' +
+      '</span></div>' +
+      '<div class="pf-a11y-linha"><span id="pf-a11y-rotulo-espaco">Espaçamento ampliado</span>' +
+      '<button type="button" class="pf-a11y-opcao" data-opcao="espaco" aria-pressed="false" aria-labelledby="pf-a11y-rotulo-espaco">Não</button></div>' +
+      '<div class="pf-a11y-linha"><span id="pf-a11y-rotulo-links">Sublinhar links</span>' +
+      '<button type="button" class="pf-a11y-opcao" data-opcao="links" aria-pressed="false" aria-labelledby="pf-a11y-rotulo-links">Não</button></div>' +
+      '<div class="pf-a11y-linha"><span id="pf-a11y-rotulo-movimento">Reduzir animações</span>' +
+      '<button type="button" class="pf-a11y-opcao" data-opcao="movimento" aria-pressed="false" aria-labelledby="pf-a11y-rotulo-movimento">Não</button></div>' +
+      '<div class="pf-a11y-linha"><span></span>' +
+      '<button type="button" class="pf-a11y-opcao" data-acao="padrao">Restaurar padrão</button></div>';
+
+    document.body.appendChild(painel);
+    document.body.appendChild(botao);
+
+    // Atualiza o estado visual dos botões de opção
+    function sincronizar(){
+      painel.querySelectorAll("[data-opcao]").forEach(function(b){
+        var ativo = !!prefs[b.getAttribute("data-opcao")];
+        b.setAttribute("aria-pressed", ativo ? "true" : "false");
+        b.textContent = ativo ? "Sim" : "Não";
+      });
+    }
+    sincronizar();
+
+    // Abre e fecha o painel; Esc fecha e devolve o foco ao botão
+    function abrir(sim){
+      painel.hidden = !sim;
+      botao.setAttribute("aria-expanded", sim ? "true" : "false");
+      if(sim){ painel.querySelector("button").focus(); }
+    }
+    botao.addEventListener("click", function(){ abrir(painel.hidden); });
+    document.addEventListener("keydown", function(ev){
+      if(ev.key === "Escape" && !painel.hidden){ abrir(false); botao.focus(); }
+    });
+    document.addEventListener("click", function(ev){
+      if(!painel.hidden && !painel.contains(ev.target) && !botao.contains(ev.target)){ abrir(false); }
+    });
+
+    // Ações do painel
+    painel.addEventListener("click", function(ev){
+      var b = ev.target.closest("button");
+      if(!b) return;
+      var opcao = b.getAttribute("data-opcao");
+      var acao = b.getAttribute("data-acao");
+      var i = TAMANHOS.indexOf(prefs.tamanho || 100);
+      if(opcao){ prefs[opcao] = !prefs[opcao]; }
+      if(acao === "maior"){ prefs.tamanho = TAMANHOS[Math.min(i + 1, TAMANHOS.length - 1)]; }
+      if(acao === "menor"){ prefs.tamanho = TAMANHOS[Math.max(i - 1, 0)]; }
+      if(acao === "padrao"){ prefs = {}; }
+      aplicar(prefs);
+      gravar(prefs);
+      sincronizar();
+    });
+  });
+})();
+</script>
+<meta name="robots" content="noindex, nofollow">
+
+
+<link rel="stylesheet" href="../estilo/pf.css">
+<link rel="stylesheet" href="../estilo/gi.css">
+<link rel="stylesheet" href="../recursos/fontawesome/css/all.min.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light"><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+      // Hack to workaround the fact that safari doesn't
+      // properly recolor the scrollbar when toggling (#1455)
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        window.scrollTo(0, 1);
+        setTimeout(() => {
+          window.scrollTo(0, 0);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const queryPrefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const darkModeDefault = queryPrefersDark.matches;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    queryPrefersDark.addEventListener("change", e => {
+      if(window.localStorage.getItem("quarto-color-scheme") !== null)
+        return;
+      const alternate = e.matches
+      toggleColorMode(alternate);
+      localAlternateSentinel = e.matches ? 'alternate' : 'default'; // this is used alongside local storage!
+      toggleGiscusIfUsed(alternate, darkModeDefault);
+    });
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Alternar barra lateral" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../referencia/index.html">Referências</a></li><li class="breadcrumb-item"><a href="../referencia/templates.html"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Templates SQL</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Alternar barra lateral" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Procurar" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header sidebar-header-stacked">
+      <a href="../index.html" class="sidebar-logo-link">
+      <img src="../images/logo-banrisul-ufrgs.png" alt="Banrisul e UFRGS: página inicial do gpc.ingestion" class="sidebar-logo light-content py-0 d-lg-inline d-none">
+      <img src="../images/logo-banrisul-ufrgs.png" alt="Banrisul e UFRGS: página inicial do gpc.ingestion" class="sidebar-logo dark-content py-0 d-lg-inline d-none">
+      </a>
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">gpc.ingestion</a> 
+        <div class="sidebar-tools-main tools-wide">
+    <a href="../tech_guide.pdf" title="Baixar o PDF" class="quarto-navigation-tool px-1" aria-label="Baixar o PDF"><i class="bi bi-file-earmark-pdf"></i></a>
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Alternar modo escuro"><i class="bi"></i></a>
+  <a href="" class="quarto-reader-toggle quarto-navigation-tool px-1" onclick="window.quartoToggleReader(); return false;" title="Alternar modo de leitor">
+  <div class="quarto-reader-toggle-btn">
+  <i class="bi"></i>
+  </div>
+</a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Procurar"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">gpc.ingestion</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../equipes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Equipes</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../introducao/introducao.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Introdução</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">Fundamentos</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Alternar seção">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../fundamentos/padroes-normas.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Padrões e normas</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../fundamentos/terminologia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Terminologia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">Implementação</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Alternar seção">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../implementacao/executar.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Executar</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../implementacao/arquitetura.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Arquitetura</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../implementacao/comando-carga.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">O que comanda a carga</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../implementacao/passos.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Passo a passo</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../implementacao/qualidade.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Qualidade e reconciliação</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../implementacao/modos-carga.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Modos de carga</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../implementacao/tabelas-controle.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Tabelas de controle</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../implementacao/operacao.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Operação</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../referencia/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Referências</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Alternar seção">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionFindReferenceDate.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionFindReferenceDate</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionGetPaths.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionGetPaths</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionNameZipFile.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionNameZipFile</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionStartRun.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionStartRun</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionRunStep.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionRunStep</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionExtractZipEntry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionExtractZipEntry</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionExtractTxt.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionExtractTxt</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionExtractLayout.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionExtractLayout</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionReadLayout.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionReadLayout</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionStageTxt.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionStageTxt</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionCleanseStage.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionCleanseStage</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionReadConstraints.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionReadConstraints</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionValidateStage.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionValidateStage</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionConformTable.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionConformTable</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionCopyLoad.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionCopyLoad</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionInsertTable.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionInsertTable</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionReconcileTable.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionReconcileTable</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionSealTable.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionSealTable</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionFinishRun.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionFinishRun</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/DuckdbOracleExecute.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">DuckdbOracleExecute</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/DuckdbOracleQuery.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">DuckdbOracleQuery</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/FileSha256.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">FileSha256</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/LogNodeRun.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">LogNodeRun</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/templates.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Templates SQL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/instalacao.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Instalação</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false">
+ <span class="menu-text">Apêndices</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Alternar seção">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../apendices/referencias.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">Bibliografia</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../apendices/glossario.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">B</span>&nbsp; <span class="chapter-title">Glossário</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../apendices/licencas.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">C</span>&nbsp; <span class="chapter-title">Licenças</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active" data-toc-expanded="2">
+    <h2 id="toc-title">Nesta página</h2>
+   
+  <ul>
+  <li><a href="#templates-duckdb" id="toc-templates-duckdb" class="nav-link active" data-scroll-target="#templates-duckdb"><span class="header-section-number">12.1</span> Templates DuckDB</a>
+  <ul class="collapse">
+  <li><a href="#sec-tpl-duckdb-copy-table-load" id="toc-sec-tpl-duckdb-copy-table-load" class="nav-link" data-scroll-target="#sec-tpl-duckdb-copy-table-load"><span class="header-section-number">12.1.1</span> <code>duckdb_copy_TABLE_LOAD</code></a></li>
+  <li><a href="#sec-tpl-duckdb-create-table-audit" id="toc-sec-tpl-duckdb-create-table-audit" class="nav-link" data-scroll-target="#sec-tpl-duckdb-create-table-audit"><span class="header-section-number">12.1.2</span> <code>duckdb_create_TABLE_AUDIT</code></a></li>
+  <li><a href="#sec-tpl-duckdb-create-table-clean" id="toc-sec-tpl-duckdb-create-table-clean" class="nav-link" data-scroll-target="#sec-tpl-duckdb-create-table-clean"><span class="header-section-number">12.1.3</span> <code>duckdb_create_TABLE_CLEAN</code></a></li>
+  <li><a href="#sec-tpl-duckdb-create-table-conformed" id="toc-sec-tpl-duckdb-create-table-conformed" class="nav-link" data-scroll-target="#sec-tpl-duckdb-create-table-conformed"><span class="header-section-number">12.1.4</span> <code>duckdb_create_TABLE_CONFORMED</code></a></li>
+  <li><a href="#sec-tpl-duckdb-create-table-stage" id="toc-sec-tpl-duckdb-create-table-stage" class="nav-link" data-scroll-target="#sec-tpl-duckdb-create-table-stage"><span class="header-section-number">12.1.5</span> <code>duckdb_create_TABLE_STAGE</code></a></li>
+  <li><a href="#sec-tpl-duckdb-create-table-typed" id="toc-sec-tpl-duckdb-create-table-typed" class="nav-link" data-scroll-target="#sec-tpl-duckdb-create-table-typed"><span class="header-section-number">12.1.6</span> <code>duckdb_create_TABLE_TYPED</code></a></li>
+  <li><a href="#sec-tpl-duckdb-drop-table-work" id="toc-sec-tpl-duckdb-drop-table-work" class="nav-link" data-scroll-target="#sec-tpl-duckdb-drop-table-work"><span class="header-section-number">12.1.7</span> <code>duckdb_drop_TABLE_WORK</code></a></li>
+  <li><a href="#sec-tpl-duckdb-insert-di-load-audit" id="toc-sec-tpl-duckdb-insert-di-load-audit" class="nav-link" data-scroll-target="#sec-tpl-duckdb-insert-di-load-audit"><span class="header-section-number">12.1.8</span> <code>duckdb_insert_DI_LOAD_AUDIT</code></a></li>
+  <li><a href="#sec-tpl-duckdb-select-di-load-manifest-hash" id="toc-sec-tpl-duckdb-select-di-load-manifest-hash" class="nav-link" data-scroll-target="#sec-tpl-duckdb-select-di-load-manifest-hash"><span class="header-section-number">12.1.9</span> <code>duckdb_select_DI_LOAD_MANIFEST_HASH</code></a></li>
+  <li><a href="#sec-tpl-duckdb-select-di-load-manifest-id" id="toc-sec-tpl-duckdb-select-di-load-manifest-id" class="nav-link" data-scroll-target="#sec-tpl-duckdb-select-di-load-manifest-id"><span class="header-section-number">12.1.10</span> <code>duckdb_select_DI_LOAD_MANIFEST_ID</code></a></li>
+  <li><a href="#sec-tpl-duckdb-select-di-load-mapping" id="toc-sec-tpl-duckdb-select-di-load-mapping" class="nav-link" data-scroll-target="#sec-tpl-duckdb-select-di-load-mapping"><span class="header-section-number">12.1.11</span> <code>duckdb_select_DI_LOAD_MAPPING</code></a></li>
+  <li><a href="#sec-tpl-duckdb-select-di-load-run-last" id="toc-sec-tpl-duckdb-select-di-load-run-last" class="nav-link" data-scroll-target="#sec-tpl-duckdb-select-di-load-run-last"><span class="header-section-number">12.1.12</span> <code>duckdb_select_DI_LOAD_RUN_LAST</code></a></li>
+  <li><a href="#sec-tpl-duckdb-select-di-load-run-status" id="toc-sec-tpl-duckdb-select-di-load-run-status" class="nav-link" data-scroll-target="#sec-tpl-duckdb-select-di-load-run-status"><span class="header-section-number">12.1.13</span> <code>duckdb_select_DI_LOAD_RUN_STATUS</code></a></li>
+  <li><a href="#sec-tpl-duckdb-select-layout-file" id="toc-sec-tpl-duckdb-select-layout-file" class="nav-link" data-scroll-target="#sec-tpl-duckdb-select-layout-file"><span class="header-section-number">12.1.14</span> <code>duckdb_select_LAYOUT_FILE</code></a></li>
+  <li><a href="#sec-tpl-duckdb-select-table-audit-count" id="toc-sec-tpl-duckdb-select-table-audit-count" class="nav-link" data-scroll-target="#sec-tpl-duckdb-select-table-audit-count"><span class="header-section-number">12.1.15</span> <code>duckdb_select_TABLE_AUDIT_COUNT</code></a></li>
+  <li><a href="#sec-tpl-duckdb-select-table-audit-primary-key" id="toc-sec-tpl-duckdb-select-table-audit-primary-key" class="nav-link" data-scroll-target="#sec-tpl-duckdb-select-table-audit-primary-key"><span class="header-section-number">12.1.16</span> <code>duckdb_select_TABLE_AUDIT_PRIMARY_KEY</code></a></li>
+  <li><a href="#sec-tpl-duckdb-select-table-audit-rule" id="toc-sec-tpl-duckdb-select-table-audit-rule" class="nav-link" data-scroll-target="#sec-tpl-duckdb-select-table-audit-rule"><span class="header-section-number">12.1.17</span> <code>duckdb_select_TABLE_AUDIT_RULE</code></a></li>
+  <li><a href="#sec-tpl-duckdb-select-table-conformed-count" id="toc-sec-tpl-duckdb-select-table-conformed-count" class="nav-link" data-scroll-target="#sec-tpl-duckdb-select-table-conformed-count"><span class="header-section-number">12.1.18</span> <code>duckdb_select_TABLE_CONFORMED_COUNT</code></a></li>
+  <li><a href="#sec-tpl-duckdb-select-table-stage-count" id="toc-sec-tpl-duckdb-select-table-stage-count" class="nav-link" data-scroll-target="#sec-tpl-duckdb-select-table-stage-count"><span class="header-section-number">12.1.19</span> <code>duckdb_select_TABLE_STAGE_COUNT</code></a></li>
+  <li><a href="#sec-tpl-duckdb-select-uuidv7" id="toc-sec-tpl-duckdb-select-uuidv7" class="nav-link" data-scroll-target="#sec-tpl-duckdb-select-uuidv7"><span class="header-section-number">12.1.20</span> <code>duckdb_select_UUIDV7</code></a></li>
+  </ul></li>
+  <li><a href="#templates-oracle" id="toc-templates-oracle" class="nav-link" data-scroll-target="#templates-oracle"><span class="header-section-number">12.2</span> Templates Oracle</a>
+  <ul class="collapse">
+  <li><a href="#sec-tpl-oracle-alter-partition-read-only" id="toc-sec-tpl-oracle-alter-partition-read-only" class="nav-link" data-scroll-target="#sec-tpl-oracle-alter-partition-read-only"><span class="header-section-number">12.2.1</span> <code>oracle_alter_PARTITION_READ_ONLY</code></a></li>
+  <li><a href="#sec-tpl-oracle-alter-table-read-only" id="toc-sec-tpl-oracle-alter-table-read-only" class="nav-link" data-scroll-target="#sec-tpl-oracle-alter-table-read-only"><span class="header-section-number">12.2.2</span> <code>oracle_alter_TABLE_READ_ONLY</code></a></li>
+  <li><a href="#sec-tpl-oracle-alter-table-read-write" id="toc-sec-tpl-oracle-alter-table-read-write" class="nav-link" data-scroll-target="#sec-tpl-oracle-alter-table-read-write"><span class="header-section-number">12.2.3</span> <code>oracle_alter_TABLE_READ_WRITE</code></a></li>
+  <li><a href="#sec-tpl-oracle-create-table-load" id="toc-sec-tpl-oracle-create-table-load" class="nav-link" data-scroll-target="#sec-tpl-oracle-create-table-load"><span class="header-section-number">12.2.4</span> <code>oracle_create_TABLE_LOAD</code></a></li>
+  <li><a href="#sec-tpl-oracle-delete-di-load-audit" id="toc-sec-tpl-oracle-delete-di-load-audit" class="nav-link" data-scroll-target="#sec-tpl-oracle-delete-di-load-audit"><span class="header-section-number">12.2.5</span> <code>oracle_delete_DI_LOAD_AUDIT</code></a></li>
+  <li><a href="#sec-tpl-oracle-drop-table-load" id="toc-sec-tpl-oracle-drop-table-load" class="nav-link" data-scroll-target="#sec-tpl-oracle-drop-table-load"><span class="header-section-number">12.2.6</span> <code>oracle_drop_TABLE_LOAD</code></a></li>
+  <li><a href="#sec-tpl-oracle-gather-table-stats" id="toc-sec-tpl-oracle-gather-table-stats" class="nav-link" data-scroll-target="#sec-tpl-oracle-gather-table-stats"><span class="header-section-number">12.2.7</span> <code>oracle_gather_TABLE_STATS</code></a></li>
+  <li><a href="#sec-tpl-oracle-insert-di-load-run" id="toc-sec-tpl-oracle-insert-di-load-run" class="nav-link" data-scroll-target="#sec-tpl-oracle-insert-di-load-run"><span class="header-section-number">12.2.8</span> <code>oracle_insert_DI_LOAD_RUN</code></a></li>
+  <li><a href="#sec-tpl-oracle-insert-table-data-referencia" id="toc-sec-tpl-oracle-insert-table-data-referencia" class="nav-link" data-scroll-target="#sec-tpl-oracle-insert-table-data-referencia"><span class="header-section-number">12.2.9</span> <code>oracle_insert_TABLE_DATA_REFERENCIA</code></a></li>
+  <li><a href="#sec-tpl-oracle-insert-table-primary-key" id="toc-sec-tpl-oracle-insert-table-primary-key" class="nav-link" data-scroll-target="#sec-tpl-oracle-insert-table-primary-key"><span class="header-section-number">12.2.10</span> <code>oracle_insert_TABLE_PRIMARY_KEY</code></a></li>
+  <li><a href="#sec-tpl-oracle-merge-di-load-manifest" id="toc-sec-tpl-oracle-merge-di-load-manifest" class="nav-link" data-scroll-target="#sec-tpl-oracle-merge-di-load-manifest"><span class="header-section-number">12.2.11</span> <code>oracle_merge_DI_LOAD_MANIFEST</code></a></li>
+  <li><a href="#sec-tpl-oracle-select-table-checks" id="toc-sec-tpl-oracle-select-table-checks" class="nav-link" data-scroll-target="#sec-tpl-oracle-select-table-checks"><span class="header-section-number">12.2.12</span> <code>oracle_select_TABLE_CHECKS</code></a></li>
+  <li><a href="#sec-tpl-oracle-select-table-columns" id="toc-sec-tpl-oracle-select-table-columns" class="nav-link" data-scroll-target="#sec-tpl-oracle-select-table-columns"><span class="header-section-number">12.2.13</span> <code>oracle_select_TABLE_COLUMNS</code></a></li>
+  <li><a href="#sec-tpl-oracle-select-table-load-count" id="toc-sec-tpl-oracle-select-table-load-count" class="nav-link" data-scroll-target="#sec-tpl-oracle-select-table-load-count"><span class="header-section-number">12.2.14</span> <code>oracle_select_TABLE_LOAD_COUNT</code></a></li>
+  <li><a href="#sec-tpl-oracle-select-table-load-missing" id="toc-sec-tpl-oracle-select-table-load-missing" class="nav-link" data-scroll-target="#sec-tpl-oracle-select-table-load-missing"><span class="header-section-number">12.2.15</span> <code>oracle_select_TABLE_LOAD_MISSING</code></a></li>
+  <li><a href="#sec-tpl-oracle-select-table-primary-key" id="toc-sec-tpl-oracle-select-table-primary-key" class="nav-link" data-scroll-target="#sec-tpl-oracle-select-table-primary-key"><span class="header-section-number">12.2.16</span> <code>oracle_select_TABLE_PRIMARY_KEY</code></a></li>
+  <li><a href="#sec-tpl-oracle-select-table-reference-count" id="toc-sec-tpl-oracle-select-table-reference-count" class="nav-link" data-scroll-target="#sec-tpl-oracle-select-table-reference-count"><span class="header-section-number">12.2.17</span> <code>oracle_select_TABLE_REFERENCE_COUNT</code></a></li>
+  <li><a href="#sec-tpl-oracle-update-di-load-manifest" id="toc-sec-tpl-oracle-update-di-load-manifest" class="nav-link" data-scroll-target="#sec-tpl-oracle-update-di-load-manifest"><span class="header-section-number">12.2.18</span> <code>oracle_update_DI_LOAD_MANIFEST</code></a></li>
+  <li><a href="#sec-tpl-oracle-update-di-load-run" id="toc-sec-tpl-oracle-update-di-load-run" class="nav-link" data-scroll-target="#sec-tpl-oracle-update-di-load-run"><span class="header-section-number">12.2.19</span> <code>oracle_update_DI_LOAD_RUN</code></a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../referencia/index.html">Referências</a></li><li class="breadcrumb-item"><a href="../referencia/templates.html"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Templates SQL</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-templates" class="quarto-section-identifier"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Templates SQL</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Cada template faz uma ação. <code>TemplateRender()</code> lê o arquivo e troca as tags (<code>tag_*</code>, entre chaves duplas) pelos valores do passo. Os templates <code>duckdb_*</code> rodam no DuckDB, com o catálogo no nome das tabelas; os <code>oracle_*</code> são SQL nativo do Oracle, com um único comando ou bloco PL/SQL.</p>
+<!-- Gerado por scripts/templates.R a partir de ../gpc.templates. -->
+<section id="templates-duckdb" class="level2" data-number="12.1">
+<h2 data-number="12.1" class="anchored" data-anchor-id="templates-duckdb"><span class="header-section-number">12.1</span> Templates DuckDB</h2>
+<section id="sec-tpl-duckdb-copy-table-load" class="level3" data-number="12.1.1">
+<h3 data-number="12.1.1" class="anchored" data-anchor-id="sec-tpl-duckdb-copy-table-load"><span class="header-section-number">12.1.1</span> <code>duckdb_copy_TABLE_LOAD</code></h3>
+<p><em>Cópia da tabela conformada para a _LOAD no Oracle</em></p>
+<p>Copia <code>dk.main.&lt;TABELA&gt;</code> para <code>BDQ.&lt;TABELA&gt;_LOAD</code> em direct path, pelo oraduck.</p>
+<p>O destino do <code>COPY</code> é o nome da tabela no Oracle, sem catálogo, e a conexão é o secret <code>ora_bulk</code>. A <code>_LOAD</code> precisa existir e não ter índice. Uma linha inválida derruba o <code>COPY</code> inteiro e nada fica visível antes do fim; por isso a validação vem antes. Os tipos da tabela conformada já são os aceitos pelo oraduck.</p>
+<p>Tags: <code>tag_table_name</code> e <code>tag_column_names</code>.</p>
+<p><strong>Referências</strong></p>
+<p>OraDuck: DuckDB extension for Oracle direct path load. <a href="https://github.com/hugues31/oraduck" class="uri">https://github.com/hugues31/oraduck</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">COPY</span> (</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">SELECT</span> {{tag_column_names}}</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">FROM</span> dk.main.{{tag_table_name}}</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>) <span class="kw">TO</span> <span class="st">'BDQ.{{tag_table_name}}_LOAD'</span> (FORMAT ORADUCK, CONNECTION <span class="st">'ora_bulk'</span>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-duckdb-create-table-audit" class="level3" data-number="12.1.2">
+<h3 data-number="12.1.2" class="anchored" data-anchor-id="sec-tpl-duckdb-create-table-audit"><span class="header-section-number">12.1.2</span> <code>duckdb_create_TABLE_AUDIT</code></h3>
+<p><em>Gravação das não conformidades no dk</em></p>
+<p>Grava <code>dk.main.&lt;TABELA&gt;_AUDIT</code> com o resultado de todas as regras de validação em uma única consulta.</p>
+<p>As seleções de <code>duckdb_select_TABLE_AUDIT_RULE</code> e <code>duckdb_select_TABLE_AUDIT_PRIMARY_KEY</code> chegam unidas por <code>UNION ALL</code> na tag <code>tag_rule_selects</code>. A tabela depois é copiada para <code>DI_LOAD_AUDIT</code> em um único <code>INSERT</code>.</p>
+<p>Tags: <code>tag_table_name</code> e <code>tag_rule_selects</code>.</p>
+<p><strong>Referências</strong></p>
+<p>Plano de produção, seção 6 (passo <code>VALIDATE_STAGE</code>).</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">OR</span> <span class="kw">REPLACE</span> <span class="kw">TABLE</span> dk.main.{{tag_table_name}}_AUDIT <span class="kw">AS</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>{{tag_rule_selects}}</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-duckdb-create-table-clean" class="level3" data-number="12.1.3">
+<h3 data-number="12.1.3" class="anchored" data-anchor-id="sec-tpl-duckdb-create-table-clean"><span class="header-section-number">12.1.3</span> <code>duckdb_create_TABLE_CLEAN</code></h3>
+<p><em>Higienização e padronização do stage</em></p>
+<p>Grava <code>dk.main.&lt;TABELA&gt;_CLEAN</code> com os campos do stage higienizados, ainda em <code>VARCHAR</code>.</p>
+<p>A expressão de cada coluna remove caracteres de controle, apara espaços nas pontas e converte texto vazio em <code>NULL</code>. <code>LINE_NUMBER</code> e <code>FIELD_COUNT</code> são preservados.</p>
+<p>Tags: <code>tag_table_name</code> e <code>tag_column_expressions</code> (uma expressão por coluna do layout).</p>
+<p><strong>Referências</strong></p>
+<p>Kimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (subsistema de data cleansing).</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">OR</span> <span class="kw">REPLACE</span> <span class="kw">TABLE</span> dk.main.{{tag_table_name}}_CLEAN <span class="kw">AS</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  LINE_NUMBER,</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  FIELD_COUNT,</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  {{tag_column_expressions}}</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> dk.main.{{tag_table_name}}_STAGE</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-duckdb-create-table-conformed" class="level3" data-number="12.1.4">
+<h3 data-number="12.1.4" class="anchored" data-anchor-id="sec-tpl-duckdb-create-table-conformed"><span class="header-section-number">12.1.4</span> <code>duckdb_create_TABLE_CONFORMED</code></h3>
+<p><em>Gravação da tabela conformada no dk</em></p>
+<p>Grava <code>dk.main.&lt;TABELA&gt;</code> só com as linhas sem não conformidade de severidade <code>ERROR</code>, já com os tipos do Oracle e na ordem das colunas do Oracle.</p>
+<p>A tabela é a origem do <code>COPY</code> para o Oracle e fica no <code>dk</code> como tabela conformada do mês.</p>
+<p>Tags: <code>tag_table_name</code> e <code>tag_column_names</code> (colunas do Oracle, entre aspas duplas).</p>
+<p><strong>Referências</strong></p>
+<p>Kimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (conforming).</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">OR</span> <span class="kw">REPLACE</span> <span class="kw">TABLE</span> dk.main.{{tag_table_name}} <span class="kw">AS</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> {{tag_column_names}}</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> dk.main.{{tag_table_name}}_TYPED <span class="kw">AS</span> t</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> <span class="kw">NOT</span> <span class="kw">EXISTS</span> (</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">SELECT</span> <span class="dv">1</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">FROM</span> dk.main.{{tag_table_name}}_AUDIT <span class="kw">AS</span> a</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="kw">WHERE</span> a.LINE_NUMBER <span class="op">=</span> t.LINE_NUMBER</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">AND</span> a.SEVERITY <span class="op">=</span> <span class="st">'ERROR'</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> t.LINE_NUMBER</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-duckdb-create-table-stage" class="level3" data-number="12.1.5">
+<h3 data-number="12.1.5" class="anchored" data-anchor-id="sec-tpl-duckdb-create-table-stage"><span class="header-section-number">12.1.5</span> <code>duckdb_create_TABLE_STAGE</code></h3>
+<p><em>Importação do TXT para o stage no dk</em></p>
+<p>Lê o TXT extraído linha a linha, numera as linhas e separa os campos em colunas <code>VARCHAR</code>, na ordem do layout, gravando <code>dk.main.&lt;TABELA&gt;_STAGE</code>.</p>
+<p>Cada linha física do arquivo é lida como um único valor de texto: o delimitador de leitura é o caractere separador de unidade (código 31), que não ocorre em arquivos de texto, e aspas e escape ficam desligados. Assim nenhuma linha é descartada pelo leitor, inclusive linhas vazias ou com número errado de campos, e <code>LINE_NUMBER</code> corresponde à linha física do arquivo. A ordem das linhas é preservada pela opção padrão <code>preserve_insertion_order</code> do DuckDB.</p>
+<p>Os campos são separados por <code>string_split()</code>; <code>FIELD_COUNT</code> guarda a quantidade de campos de cada linha, conferida depois em <code>VALIDATE_STAGE</code>. Uma linha com codificação inválida faz a leitura falhar; o passo então relê o arquivo em CP1252.</p>
+<p>Tags: <code>tag_table_name</code>, <code>tag_txt_file_path</code>, <code>tag_line_delimiter</code> (caractere 31), <code>tag_file_encoding</code> (<code>utf-8</code> ou <code>CP1252</code>), <code>tag_field_delimiter</code> (<code>;</code>) e <code>tag_column_expressions</code> (<code>FIELDS[n] AS "COLUNA"</code>, uma por coluna do layout).</p>
+<p><strong>Referências</strong></p>
+<p>DuckDB. CSV Import. <a href="https://duckdb.org/docs/stable/data/csv/overview" class="uri">https://duckdb.org/docs/stable/data/csv/overview</a></p>
+<p>DuckDB. Text Functions (<code>string_split</code>). <a href="https://duckdb.org/docs/stable/sql/functions/text" class="uri">https://duckdb.org/docs/stable/sql/functions/text</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">OR</span> <span class="kw">REPLACE</span> <span class="kw">TABLE</span> dk.main.{{tag_table_name}}_STAGE <span class="kw">AS</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">WITH</span> v_line <span class="kw">AS</span> (</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Uma linha fisica por registro, numerada na ordem do arquivo</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">SELECT</span> <span class="fu">row_number</span>() <span class="kw">OVER</span> () <span class="kw">AS</span> LINE_NUMBER, LINE_TEXT</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">FROM</span> read_csv(</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">'{{tag_txt_file_path}}'</span>,</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">columns</span> <span class="op">=</span> {<span class="st">'LINE_TEXT'</span>: <span class="st">'VARCHAR'</span>},</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">header</span> <span class="op">=</span> <span class="kw">false</span>,</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    auto_detect <span class="op">=</span> <span class="kw">false</span>,</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    delim <span class="op">=</span> <span class="st">'{{tag_line_delimiter}}'</span>,</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    quote <span class="op">=</span> <span class="st">''</span>,</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">escape</span> <span class="op">=</span> <span class="st">''</span>,</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    encoding <span class="op">=</span> <span class="st">'{{tag_file_encoding}}'</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>),</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>v_field <span class="kw">AS</span> (</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Separacao dos campos pelo delimitador do TXT</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>  <span class="kw">SELECT</span> LINE_NUMBER, string_split(LINE_TEXT, <span class="st">'{{tag_field_delimiter}}'</span>) <span class="kw">AS</span> FIELDS</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>  <span class="kw">FROM</span> v_line</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>  LINE_NUMBER,</span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>  len(FIELDS) <span class="kw">AS</span> FIELD_COUNT,</span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>  {{tag_column_expressions}}</span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> v_field</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-duckdb-create-table-typed" class="level3" data-number="12.1.6">
+<h3 data-number="12.1.6" class="anchored" data-anchor-id="sec-tpl-duckdb-create-table-typed"><span class="header-section-number">12.1.6</span> <code>duckdb_create_TABLE_TYPED</code></h3>
+<p><em>View tipada pelo dicionário Oracle</em></p>
+<p>Cria a view <code>dk.main.&lt;TABELA&gt;_TYPED</code>, com cada coluna da tabela Oracle em dois formatos: o texto de origem (<code>"COLUNA__SOURCE"</code>) e o valor convertido para o tipo do Oracle (<code>"COLUNA"</code>).</p>
+<p>As conversões usam <code>TRY_CAST</code> e <code>try_strptime</code>, que devolvem <code>NULL</code> quando o texto não converte; as regras de <code>VALIDATE_STAGE</code> comparam as duas versões para apontar erros de tipo. Colunas do Oracle ausentes do layout entram como <code>NULL</code>, exceto <code>DATA_REFERENCIA</code>, que recebe a data do mês.</p>
+<p>Tags: <code>tag_table_name</code> e <code>tag_column_expressions</code> (pares origem e tipado).</p>
+<p><strong>Referências</strong></p>
+<p>DuckDB. Casting (<code>TRY_CAST</code>). <a href="https://duckdb.org/docs/stable/sql/expressions/cast" class="uri">https://duckdb.org/docs/stable/sql/expressions/cast</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">OR</span> <span class="kw">REPLACE</span> <span class="kw">VIEW</span> dk.main.{{tag_table_name}}_TYPED <span class="kw">AS</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  LINE_NUMBER,</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  FIELD_COUNT,</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  {{tag_column_expressions}}</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> dk.main.{{tag_table_name}}_CLEAN</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-duckdb-drop-table-work" class="level3" data-number="12.1.7">
+<h3 data-number="12.1.7" class="anchored" data-anchor-id="sec-tpl-duckdb-drop-table-work"><span class="header-section-number">12.1.7</span> <code>duckdb_drop_TABLE_WORK</code></h3>
+<p><em>Remoção das tabelas de trabalho do dk</em></p>
+<p>Remove a view tipada e as tabelas de stage, higienização e auditoria da tabela, mantendo a tabela conformada.</p>
+<p>Executado no passo <code>FINISH_RUN</code>, depois que todas as tabelas foram concluídas. Os comandos usam <code>IF EXISTS</code> e podem ser repetidos.</p>
+<p>Tag: <code>tag_table_name</code>.</p>
+<p><strong>Referências</strong></p>
+<p>Plano de produção, seção 6 (passo <code>FINISH_RUN</code>).</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DROP</span> <span class="kw">VIEW</span> <span class="cf">IF</span> <span class="kw">EXISTS</span> dk.main.{{tag_table_name}}_TYPED;</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">DROP</span> <span class="kw">TABLE</span> <span class="cf">IF</span> <span class="kw">EXISTS</span> dk.main.{{tag_table_name}}_AUDIT;</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="kw">DROP</span> <span class="kw">TABLE</span> <span class="cf">IF</span> <span class="kw">EXISTS</span> dk.main.{{tag_table_name}}_CLEAN;</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="kw">DROP</span> <span class="kw">TABLE</span> <span class="cf">IF</span> <span class="kw">EXISTS</span> dk.main.{{tag_table_name}}_STAGE;</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-duckdb-insert-di-load-audit" class="level3" data-number="12.1.8">
+<h3 data-number="12.1.8" class="anchored" data-anchor-id="sec-tpl-duckdb-insert-di-load-audit"><span class="header-section-number">12.1.8</span> <code>duckdb_insert_DI_LOAD_AUDIT</code></h3>
+<p><em>Cópia das não conformidades para DI_LOAD_AUDIT</em></p>
+<p>Insere, pelo catálogo <code>ora</code>, as linhas de <code>dk.main.&lt;TABELA&gt;_AUDIT</code> em <code>BDQ.DI_LOAD_AUDIT</code>, associadas ao manifesto.</p>
+<p>Um único <code>INSERT</code> com envio em lote. <code>AUDITED_AT</code> recebe o valor padrão da coluna no Oracle. Antes deste comando, <code>oracle_delete_DI_LOAD_AUDIT</code> apaga a auditoria do manifesto, para que a repetição do passo não duplique linhas.</p>
+<p>Tags: <code>tag_table_name</code> e <code>tag_manifest_id</code>.</p>
+<p><strong>Referências</strong></p>
+<p>Extensão oracle para DuckDB. <a href="https://github.com/cofin/duckdb-oracle" class="uri">https://github.com/cofin/duckdb-oracle</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">INSERT</span> <span class="kw">INTO</span> ora.BDQ.DI_LOAD_AUDIT (</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  ID_DI_LOAD_MANIFEST, LINE_NUMBER, CONSTRAINT_NAME, CONSTRAINT_TYPE, SEVERITY,</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  COLUMN_NAME, OBSERVED_VALUE</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">'{{tag_manifest_id}}'</span>, LINE_NUMBER, CONSTRAINT_NAME, CONSTRAINT_TYPE, SEVERITY,</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  COLUMN_NAME, OBSERVED_VALUE</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> dk.main.{{tag_table_name}}_AUDIT</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-duckdb-select-di-load-manifest-hash" class="level3" data-number="12.1.9">
+<h3 data-number="12.1.9" class="anchored" data-anchor-id="sec-tpl-duckdb-select-di-load-manifest-hash"><span class="header-section-number">12.1.9</span> <code>duckdb_select_DI_LOAD_MANIFEST_HASH</code></h3>
+<p><em>Busca do hash do TXT em cargas concluídas de outros meses</em></p>
+<p>Conta, pelo catálogo <code>ora</code>, as tabelas concluídas em outras execuções com o mesmo <code>FILE_SHA256</code>.</p>
+<p>Usado no passo <code>EXTRACT_TXT</code> das tabelas no modo <code>DATA_REFERENCIA</code>: um TXT idêntico ao de outro mês indica arquivo repetido pelo extrator. Uma tabela concluída tem <code>LOAD_STEP = 'SEAL_TABLE'</code> e <code>LOAD_STATUS = 'COMPLETE'</code>.</p>
+<p>Tags: <code>tag_table_code</code>, <code>tag_file_sha256</code> e <code>tag_run_id</code> (execução corrente, excluída).</p>
+<p><strong>Referências</strong></p>
+<p>Plano de produção, seção 6 (passo <code>EXTRACT_TXT</code>).</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- Cargas concluidas de outros meses com o mesmo arquivo</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">AS</span> N_LOADED</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> ora.BDQ.DI_LOAD_MANIFEST</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> TABLE_CODE <span class="op">=</span> <span class="st">'{{tag_table_code}}'</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> FILE_SHA256 <span class="op">=</span> <span class="st">'{{tag_file_sha256}}'</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> ID_DI_LOAD_RUN <span class="op">&lt;&gt;</span> <span class="st">'{{tag_run_id}}'</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> LOAD_STEP <span class="op">=</span> <span class="st">'SEAL_TABLE'</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> LOAD_STATUS <span class="op">=</span> <span class="st">'COMPLETE'</span></span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-duckdb-select-di-load-manifest-id" class="level3" data-number="12.1.10">
+<h3 data-number="12.1.10" class="anchored" data-anchor-id="sec-tpl-duckdb-select-di-load-manifest-id"><span class="header-section-number">12.1.10</span> <code>duckdb_select_DI_LOAD_MANIFEST_ID</code></h3>
+<p><em>Leitura do identificador do manifesto</em></p>
+<p>Lê, pelo catálogo <code>ora</code>, o <code>ID_DI_LOAD_MANIFEST</code> da tabela na execução corrente.</p>
+<p>Usado no passo <code>VALIDATE_STAGE</code> para associar as não conformidades ao manifesto.</p>
+<p>Tags: <code>tag_run_id</code> e <code>tag_table_code</code>.</p>
+<p><strong>Referências</strong></p>
+<p>Plano de produção, seção 8 (modelo de controle).</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- Manifesto da tabela na execucao corrente</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> ID_DI_LOAD_MANIFEST</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> ora.BDQ.DI_LOAD_MANIFEST</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> ID_DI_LOAD_RUN <span class="op">=</span> <span class="st">'{{tag_run_id}}'</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> TABLE_CODE <span class="op">=</span> <span class="st">'{{tag_table_code}}'</span></span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-duckdb-select-di-load-mapping" class="level3" data-number="12.1.11">
+<h3 data-number="12.1.11" class="anchored" data-anchor-id="sec-tpl-duckdb-select-di-load-mapping"><span class="header-section-number">12.1.11</span> <code>duckdb_select_DI_LOAD_MAPPING</code></h3>
+<p><em>Leitura das tabelas do processo em DI_LOAD_MAPPING</em></p>
+<p>Lê, pelo catálogo <code>ora</code>, as tabelas habilitadas para a importação mensal.</p>
+<p>Retorna <code>TABLE_CODE</code>, <code>TABLE_NAME</code>, <code>BATCH_NUM</code> e <code>LOAD_MODE</code> das linhas com <code>LIFECYCLE_STAGE = 'QUALIFIED'</code>, ordenadas por <code>TABLE_CODE</code>. Usado pelo <code>_targets.R</code> para montar um ramo do pipeline por tabela. Sem tags.</p>
+<p><strong>Referências</strong></p>
+<p>Plano de produção, seção 8 (modelo de controle).</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- Tabelas qualificadas para a carga mensal</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  TABLE_CODE,</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  TABLE_NAME,</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">CAST</span>(BATCH_NUM <span class="kw">AS</span> <span class="dt">INTEGER</span>) <span class="kw">AS</span> BATCH_NUM,</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>  LOAD_MODE</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> ora.BDQ.DI_LOAD_MAPPING</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> LIFECYCLE_STAGE <span class="op">=</span> <span class="st">'QUALIFIED'</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> TABLE_CODE</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-duckdb-select-di-load-run-last" class="level3" data-number="12.1.12">
+<h3 data-number="12.1.12" class="anchored" data-anchor-id="sec-tpl-duckdb-select-di-load-run-last"><span class="header-section-number">12.1.12</span> <code>duckdb_select_DI_LOAD_RUN_LAST</code></h3>
+<p><em>Leitura da última execução em DI_LOAD_RUN</em></p>
+<p>Lê, pelo catálogo <code>ora</code>, a execução com a maior <code>DATA_REFERENCIA</code>.</p>
+<p>Retorna no máximo uma linha com <code>ID_DI_LOAD_RUN</code>, <code>DATA_REFERENCIA</code> (como <code>DATE</code>) e <code>RUN_STATE</code>. Sem linhas quando a tabela está vazia. Usado na decisão do mês de referência e na abertura da execução. Sem tags.</p>
+<p><strong>Referências</strong></p>
+<p>Plano de produção, seção 5 (data de referência).</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- Ultima execucao registrada, aberta ou concluida</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  ID_DI_LOAD_RUN,</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">CAST</span>(DATA_REFERENCIA <span class="kw">AS</span> <span class="dt">DATE</span>) <span class="kw">AS</span> DATA_REFERENCIA,</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  RUN_STATE</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> ora.BDQ.DI_LOAD_RUN</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> DATA_REFERENCIA <span class="kw">DESC</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="kw">LIMIT</span> <span class="dv">1</span></span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-duckdb-select-di-load-run-status" class="level3" data-number="12.1.13">
+<h3 data-number="12.1.13" class="anchored" data-anchor-id="sec-tpl-duckdb-select-di-load-run-status"><span class="header-section-number">12.1.13</span> <code>duckdb_select_DI_LOAD_RUN_STATUS</code></h3>
+<p><em>Situação das tabelas da execução do mês</em></p>
+<p>Lê, pelo catálogo <code>ora</code>, o estado da execução do mês e o último passo, o estado e a mensagem de erro de cada tabela.</p>
+<p>Usado pelo <code>_Main.R</code> ao final de cada execução, para informar a execução concluída ou as tabelas com <code>FAIL</code>. Tabelas sem manifesto (que não chegaram ao primeiro passo) aparecem com <code>LOAD_STEP</code> nulo.</p>
+<p>Tag: <code>tag_data_reference_date</code> (<code>YYYY-MM-DD</code>).</p>
+<p><strong>Referências</strong></p>
+<p>Plano de produção, seção 7 (erro e reexecução).</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- Estado da execucao e de cada tabela do processo no mes</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  r.RUN_STATE,</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  p.TABLE_CODE,</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  m.LOAD_STEP,</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  m.LOAD_STATUS,</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  m.ERROR_MESSAGE</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> ora.BDQ.DI_LOAD_RUN <span class="kw">AS</span> r</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="kw">CROSS</span> <span class="kw">JOIN</span> ora.BDQ.DI_LOAD_MAPPING <span class="kw">AS</span> p</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a><span class="kw">LEFT</span> <span class="kw">JOIN</span> ora.BDQ.DI_LOAD_MANIFEST <span class="kw">AS</span> m</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>  <span class="kw">ON</span> m.ID_DI_LOAD_RUN <span class="op">=</span> r.ID_DI_LOAD_RUN</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a> <span class="kw">AND</span> m.TABLE_CODE <span class="op">=</span> p.TABLE_CODE</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> <span class="fu">CAST</span>(r.DATA_REFERENCIA <span class="kw">AS</span> <span class="dt">DATE</span>) <span class="op">=</span> <span class="dt">DATE</span> <span class="st">'{{tag_data_reference_date}}'</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> p.LIFECYCLE_STAGE <span class="op">=</span> <span class="st">'QUALIFIED'</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> p.TABLE_CODE</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-duckdb-select-layout-file" class="level3" data-number="12.1.14">
+<h3 data-number="12.1.14" class="anchored" data-anchor-id="sec-tpl-duckdb-select-layout-file"><span class="header-section-number">12.1.14</span> <code>duckdb_select_LAYOUT_FILE</code></h3>
+<p><em>Leitura do layout extraído do ZIP</em></p>
+<p>Lê o arquivo de layout como texto, com cabeçalho, para obter os nomes das colunas do TXT na ordem em que aparecem.</p>
+<p>O layout é lido com <code>encoding = 'latin-1'</code>, que aceita qualquer byte: os nomes de coluna são ASCII e não dependem da codificação do arquivo. O delimitador é detectado automaticamente. A primeira coluna do layout traz o nome do campo.</p>
+<p>Tag: <code>tag_layout_file_path</code> (caminho do layout extraído).</p>
+<p><strong>Referências</strong></p>
+<p>DuckDB. CSV Import. <a href="https://duckdb.org/docs/stable/data/csv/overview" class="uri">https://duckdb.org/docs/stable/data/csv/overview</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- Layout com cabecalho, todas as colunas como texto</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="op">*</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> read_csv(</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">'{{tag_layout_file_path}}'</span>,</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">header</span> <span class="op">=</span> <span class="kw">true</span>,</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>  all_varchar <span class="op">=</span> <span class="kw">true</span>,</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>  encoding <span class="op">=</span> <span class="st">'latin-1'</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-duckdb-select-table-audit-count" class="level3" data-number="12.1.15">
+<h3 data-number="12.1.15" class="anchored" data-anchor-id="sec-tpl-duckdb-select-table-audit-count"><span class="header-section-number">12.1.15</span> <code>duckdb_select_TABLE_AUDIT_COUNT</code></h3>
+<p><em>Contagem das linhas rejeitadas</em></p>
+<p>Conta as linhas do arquivo com ao menos uma não conformidade de severidade <code>ERROR</code>.</p>
+<p>Avisos de arquivo (<code>LINE_NUMBER = 0</code>) e severidade <code>WARNING</code> não rejeitam linhas.</p>
+<p>Tag: <code>tag_table_name</code>.</p>
+<p><strong>Referências</strong></p>
+<p>Plano de produção, seção 8 (reconciliação R2).</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">count</span>(<span class="kw">DISTINCT</span> LINE_NUMBER) <span class="kw">AS</span> N_REJECTED</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> dk.main.{{tag_table_name}}_AUDIT</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> SEVERITY <span class="op">=</span> <span class="st">'ERROR'</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> LINE_NUMBER <span class="op">&gt;</span> <span class="dv">0</span></span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-duckdb-select-table-audit-primary-key" class="level3" data-number="12.1.16">
+<h3 data-number="12.1.16" class="anchored" data-anchor-id="sec-tpl-duckdb-select-table-audit-primary-key"><span class="header-section-number">12.1.16</span> <code>duckdb_select_TABLE_AUDIT_PRIMARY_KEY</code></h3>
+<p><em>Seleção das duplicatas de chave primária</em></p>
+<p>Devolve, no formato de <code>&lt;TABELA&gt;_AUDIT</code>, as linhas que repetem uma chave primária já vista em uma linha anterior do arquivo.</p>
+<p>A primeira ocorrência (menor <code>LINE_NUMBER</code>) é mantida; as seguintes são não conformidades com severidade <code>ERROR</code>; o valor da chave é limitado a 1000 caracteres, que cabem nos 4000 bytes de <code>OBSERVED_VALUE</code>. Linhas com alguma coluna da chave nula ficam fora, porque já são apontadas pela regra de NOT NULL. Unido às demais regras em <code>duckdb_create_TABLE_AUDIT</code>.</p>
+<p>Tags: <code>tag_table_name</code>, <code>tag_constraint_name</code>, <code>tag_primary_key_columns</code> (lista separada por vírgula) e <code>tag_primary_key_not_null</code> (condição de chave completa).</p>
+<p><strong>Referências</strong></p>
+<p>ISO/IEC 25012:2008. Data quality model (consistência).</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  LINE_NUMBER,</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">'{{tag_constraint_name}}'</span> <span class="kw">AS</span> CONSTRAINT_NAME,</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">'PRIMARY_KEY'</span> <span class="kw">AS</span> CONSTRAINT_TYPE,</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">'ERROR'</span> <span class="kw">AS</span> SEVERITY,</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">NULL</span> <span class="kw">AS</span> COLUMN_NAME,</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>  <span class="kw">left</span>(concat_ws(<span class="st">'|'</span>, {{tag_primary_key_columns}}), <span class="dv">1000</span>) <span class="kw">AS</span> OBSERVED_VALUE</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> dk.main.{{tag_table_name}}_TYPED</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> {{tag_primary_key_not_null}}</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>QUALIFY <span class="fu">row_number</span>() <span class="kw">OVER</span> (</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>  <span class="kw">PARTITION</span> <span class="kw">BY</span> {{tag_primary_key_columns}} <span class="kw">ORDER</span> <span class="kw">BY</span> LINE_NUMBER</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>) <span class="op">&gt;</span> <span class="dv">1</span></span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-duckdb-select-table-audit-rule" class="level3" data-number="12.1.17">
+<h3 data-number="12.1.17" class="anchored" data-anchor-id="sec-tpl-duckdb-select-table-audit-rule"><span class="header-section-number">12.1.17</span> <code>duckdb_select_TABLE_AUDIT_RULE</code></h3>
+<p><em>Seleção das linhas que violam uma regra</em></p>
+<p>Devolve uma linha por violação de uma regra de validação sobre a view tipada, no formato de <code>&lt;TABELA&gt;_AUDIT</code>.</p>
+<p>O valor observado é limitado a 1000 caracteres, que cabem nos 4000 bytes de <code>OBSERVED_VALUE</code> mesmo com caracteres de até 4 bytes em UTF-8.</p>
+<p>Não é executado sozinho: <code>IngestionValidateStage()</code> une as seleções de todas as regras com <code>UNION ALL</code> dentro de <code>duckdb_create_TABLE_AUDIT</code>. Regras de arquivo (coluna a mais no layout) usam <code>tag_line_number = 0</code>, com condição restrita à primeira linha.</p>
+<p>Tags: <code>tag_table_name</code>, <code>tag_line_number</code>, <code>tag_constraint_name</code>, <code>tag_constraint_type</code>, <code>tag_severity</code>, <code>tag_column_name</code>, <code>tag_observed_value</code> e <code>tag_violation_condition</code>.</p>
+<p><strong>Referências</strong></p>
+<p>ISO/IEC 25012:2008. Software engineering: Software product Quality Requirements and Evaluation (SQuaRE): Data quality model.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">CAST</span>({{tag_line_number}} <span class="kw">AS</span> BIGINT) <span class="kw">AS</span> LINE_NUMBER,</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">'{{tag_constraint_name}}'</span> <span class="kw">AS</span> CONSTRAINT_NAME,</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">'{{tag_constraint_type}}'</span> <span class="kw">AS</span> CONSTRAINT_TYPE,</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">'{{tag_severity}}'</span> <span class="kw">AS</span> SEVERITY,</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">'{{tag_column_name}}'</span> <span class="kw">AS</span> COLUMN_NAME,</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>  <span class="kw">left</span>(<span class="fu">CAST</span>({{tag_observed_value}} <span class="kw">AS</span> <span class="dt">VARCHAR</span>), <span class="dv">1000</span>) <span class="kw">AS</span> OBSERVED_VALUE</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> dk.main.{{tag_table_name}}_TYPED</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> {{tag_violation_condition}}</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-duckdb-select-table-conformed-count" class="level3" data-number="12.1.18">
+<h3 data-number="12.1.18" class="anchored" data-anchor-id="sec-tpl-duckdb-select-table-conformed-count"><span class="header-section-number">12.1.18</span> <code>duckdb_select_TABLE_CONFORMED_COUNT</code></h3>
+<p><em>Contagem da tabela conformada</em></p>
+<p>Conta as linhas válidas gravadas em <code>dk.main.&lt;TABELA&gt;</code>.</p>
+<p>Usado na reconciliação R2 (<code>CONFORM_TABLE</code>) e na conferência do <code>COPY</code> (<code>COPY_LOAD</code>).</p>
+<p>Tag: <code>tag_table_name</code>.</p>
+<p><strong>Referências</strong></p>
+<p>Plano de produção, seção 8 (reconciliação).</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">AS</span> N_VALID</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> dk.main.{{tag_table_name}}</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-duckdb-select-table-stage-count" class="level3" data-number="12.1.19">
+<h3 data-number="12.1.19" class="anchored" data-anchor-id="sec-tpl-duckdb-select-table-stage-count"><span class="header-section-number">12.1.19</span> <code>duckdb_select_TABLE_STAGE_COUNT</code></h3>
+<p><em>Contagem do stage</em></p>
+<p>Conta as linhas de <code>dk.main.&lt;TABELA&gt;_STAGE</code> e devolve o maior número de linha.</p>
+<p>Usado na reconciliação R1 do passo <code>STAGE_TXT</code>: as linhas lidas precisam ser consecutivas, de 1 até a última, sem lacunas.</p>
+<p>Tag: <code>tag_table_name</code>.</p>
+<p><strong>Referências</strong></p>
+<p>Basel Committee on Banking Supervision (2013). BCBS 239: Principles for effective risk data aggregation and risk reporting, princípio 3. <a href="https://www.bis.org/publ/bcbs239.pdf" class="uri">https://www.bis.org/publ/bcbs239.pdf</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">AS</span> N_ROWS,</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coalesce</span>(<span class="fu">max</span>(LINE_NUMBER), <span class="dv">0</span>) <span class="kw">AS</span> N_LAST_LINE</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> dk.main.{{tag_table_name}}_STAGE</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-duckdb-select-uuidv7" class="level3" data-number="12.1.20">
+<h3 data-number="12.1.20" class="anchored" data-anchor-id="sec-tpl-duckdb-select-uuidv7"><span class="header-section-number">12.1.20</span> <code>duckdb_select_UUIDV7</code></h3>
+<p><em>Geração de um identificador UUIDv7</em></p>
+<p>Gera um UUID versão 7, ordenável no tempo, como texto de 36 caracteres.</p>
+<p>Usado na abertura da execução e na criação do manifesto. Sem tags.</p>
+<p><strong>Referências</strong></p>
+<p>Davis, K., Peabody, B. e Leach, P. (2024). RFC 9562: Universally Unique IDentifiers (UUIDs). <a href="https://www.rfc-editor.org/rfc/rfc9562" class="uri">https://www.rfc-editor.org/rfc/rfc9562</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">CAST</span>(uuidv7() <span class="kw">AS</span> <span class="dt">VARCHAR</span>) <span class="kw">AS</span> <span class="kw">ID</span></span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+</section>
+<section id="templates-oracle" class="level2" data-number="12.2">
+<h2 data-number="12.2" class="anchored" data-anchor-id="templates-oracle"><span class="header-section-number">12.2</span> Templates Oracle</h2>
+<section id="sec-tpl-oracle-alter-partition-read-only" class="level3" data-number="12.2.1">
+<h3 data-number="12.2.1" class="anchored" data-anchor-id="sec-tpl-oracle-alter-partition-read-only"><span class="header-section-number">12.2.1</span> <code>oracle_alter_PARTITION_READ_ONLY</code></h3>
+<p><em>Renomeação e fechamento da partição do mês</em></p>
+<p>Renomeia a partição do mês para o nome padrão, se ainda não tiver esse nome, e a coloca em <code>READ ONLY</code>, se ainda estiver aberta.</p>
+<p>Bloco PL/SQL único, executado por <code>DuckdbOracleExecute()</code> no passo <code>SEAL_TABLE</code> das tabelas no modo <code>DATA_REFERENCIA</code>. As duas ações conferem o dicionário antes, para que o passo possa ser repetido. Partição somente leitura exige Oracle 12.2 ou superior.</p>
+<p>Tags: <code>tag_table_name</code>, <code>tag_partition_name</code> e <code>tag_data_reference_date</code> (<code>YYYY-MM-DD</code>).</p>
+<p><strong>Referências</strong></p>
+<p>Oracle Database VLDB and Partitioning Guide 19c: Read-only partitions. <a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/vldbg/" class="uri">https://docs.oracle.com/en/database/oracle/oracle-database/19/vldbg/</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DECLARE</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  v_n_partition <span class="dt">NUMBER</span>;</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  v_text_read_only <span class="dt">VARCHAR2</span>(<span class="dv">3</span>);</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="cf">BEGIN</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Renomeia a particao do mes, se ainda nao tiver o nome padrao</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">SELECT</span> <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">INTO</span> v_n_partition</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>  <span class="kw">FROM</span> ALL_TAB_PARTITIONS</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>  <span class="kw">WHERE</span> TABLE_OWNER <span class="op">=</span> <span class="st">'BDQ'</span></span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">AND</span> TABLE_NAME <span class="op">=</span> <span class="st">'{{tag_table_name}}'</span></span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">AND</span> PARTITION_NAME <span class="op">=</span> <span class="st">'{{tag_partition_name}}'</span>;</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>  <span class="cf">IF</span> v_n_partition <span class="op">=</span> <span class="dv">0</span> <span class="cf">THEN</span></span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">EXECUTE</span> <span class="kw">IMMEDIATE</span> <span class="st">'ALTER TABLE BDQ.{{tag_table_name}} RENAME PARTITION FOR '</span></span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>      <span class="op">||</span> <span class="st">'(DATE </span><span class="ch">''</span><span class="st">{{tag_data_reference_date}}</span><span class="ch">''</span><span class="st">) TO {{tag_partition_name}}'</span>;</span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a>  <span class="cf">END</span> <span class="cf">IF</span>;</span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Fecha a particao para escrita, se ainda estiver aberta</span></span>
+<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a>  <span class="kw">SELECT</span> READ_ONLY <span class="kw">INTO</span> v_text_read_only</span>
+<span id="cb21-17"><a href="#cb21-17" aria-hidden="true" tabindex="-1"></a>  <span class="kw">FROM</span> ALL_TAB_PARTITIONS</span>
+<span id="cb21-18"><a href="#cb21-18" aria-hidden="true" tabindex="-1"></a>  <span class="kw">WHERE</span> TABLE_OWNER <span class="op">=</span> <span class="st">'BDQ'</span></span>
+<span id="cb21-19"><a href="#cb21-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">AND</span> TABLE_NAME <span class="op">=</span> <span class="st">'{{tag_table_name}}'</span></span>
+<span id="cb21-20"><a href="#cb21-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">AND</span> PARTITION_NAME <span class="op">=</span> <span class="st">'{{tag_partition_name}}'</span>;</span>
+<span id="cb21-21"><a href="#cb21-21" aria-hidden="true" tabindex="-1"></a>  <span class="cf">IF</span> v_text_read_only <span class="op">=</span> <span class="st">'NO'</span> <span class="cf">THEN</span></span>
+<span id="cb21-22"><a href="#cb21-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">EXECUTE</span> <span class="kw">IMMEDIATE</span> <span class="st">'ALTER TABLE BDQ.{{tag_table_name}} MODIFY PARTITION '</span></span>
+<span id="cb21-23"><a href="#cb21-23" aria-hidden="true" tabindex="-1"></a>      <span class="op">||</span> <span class="st">'{{tag_partition_name}} READ ONLY'</span>;</span>
+<span id="cb21-24"><a href="#cb21-24" aria-hidden="true" tabindex="-1"></a>  <span class="cf">END</span> <span class="cf">IF</span>;</span>
+<span id="cb21-25"><a href="#cb21-25" aria-hidden="true" tabindex="-1"></a><span class="cf">END</span>;</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-oracle-alter-table-read-only" class="level3" data-number="12.2.2">
+<h3 data-number="12.2.2" class="anchored" data-anchor-id="sec-tpl-oracle-alter-table-read-only"><span class="header-section-number">12.2.2</span> <code>oracle_alter_TABLE_READ_ONLY</code></h3>
+<p><em>Fechamento da tabela final para escrita</em></p>
+<p>Coloca a tabela em <code>READ ONLY</code> somente se ela estiver <code>READ WRITE</code>.</p>
+<p>Bloco PL/SQL único, executado por <code>DuckdbOracleExecute()</code> no passo <code>SEAL_TABLE</code> das tabelas no modo <code>PRIMARY_KEY</code>. A conferência em <code>ALL_TABLES</code> permite repetir o passo.</p>
+<p>Tag: <code>tag_table_name</code>.</p>
+<p><strong>Referências</strong></p>
+<p>Oracle Database SQL Language Reference 19c: ALTER TABLE (READ ONLY e READ WRITE). <a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/ALTER-TABLE.html" class="uri">https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/ALTER-TABLE.html</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DECLARE</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  v_text_read_only <span class="dt">VARCHAR2</span>(<span class="dv">3</span>);</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="cf">BEGIN</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Estado atual da tabela</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">SELECT</span> READ_ONLY <span class="kw">INTO</span> v_text_read_only</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">FROM</span> ALL_TABLES</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>  <span class="kw">WHERE</span> OWNER <span class="op">=</span> <span class="st">'BDQ'</span> <span class="kw">AND</span> TABLE_NAME <span class="op">=</span> <span class="st">'{{tag_table_name}}'</span>;</span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Fecha para escrita somente se estiver aberta</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">IF</span> v_text_read_only <span class="op">=</span> <span class="st">'NO'</span> <span class="cf">THEN</span></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">EXECUTE</span> <span class="kw">IMMEDIATE</span> <span class="st">'ALTER TABLE BDQ.{{tag_table_name}} READ ONLY'</span>;</span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>  <span class="cf">END</span> <span class="cf">IF</span>;</span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a><span class="cf">END</span>;</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-oracle-alter-table-read-write" class="level3" data-number="12.2.3">
+<h3 data-number="12.2.3" class="anchored" data-anchor-id="sec-tpl-oracle-alter-table-read-write"><span class="header-section-number">12.2.3</span> <code>oracle_alter_TABLE_READ_WRITE</code></h3>
+<p><em>Abertura da tabela final para escrita</em></p>
+<p>Coloca a tabela em <code>READ WRITE</code> somente se ela estiver <code>READ ONLY</code>.</p>
+<p>Bloco PL/SQL único, executado por <code>DuckdbOracleExecute()</code> no passo <code>INSERT_TABLE</code> das tabelas no modo <code>PRIMARY_KEY</code>. A conferência em <code>ALL_TABLES</code> permite repetir o passo.</p>
+<p>Tag: <code>tag_table_name</code>.</p>
+<p><strong>Referências</strong></p>
+<p>Oracle Database SQL Language Reference 19c: ALTER TABLE (READ ONLY e READ WRITE). <a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/ALTER-TABLE.html" class="uri">https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/ALTER-TABLE.html</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DECLARE</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>  v_text_read_only <span class="dt">VARCHAR2</span>(<span class="dv">3</span>);</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="cf">BEGIN</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Estado atual da tabela</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">SELECT</span> READ_ONLY <span class="kw">INTO</span> v_text_read_only</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">FROM</span> ALL_TABLES</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>  <span class="kw">WHERE</span> OWNER <span class="op">=</span> <span class="st">'BDQ'</span> <span class="kw">AND</span> TABLE_NAME <span class="op">=</span> <span class="st">'{{tag_table_name}}'</span>;</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Abre para escrita somente se estiver fechada</span></span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">IF</span> v_text_read_only <span class="op">=</span> <span class="st">'YES'</span> <span class="cf">THEN</span></span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">EXECUTE</span> <span class="kw">IMMEDIATE</span> <span class="st">'ALTER TABLE BDQ.{{tag_table_name}} READ WRITE'</span>;</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>  <span class="cf">END</span> <span class="cf">IF</span>;</span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a><span class="cf">END</span>;</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-oracle-create-table-load" class="level3" data-number="12.2.4">
+<h3 data-number="12.2.4" class="anchored" data-anchor-id="sec-tpl-oracle-create-table-load"><span class="header-section-number">12.2.4</span> <code>oracle_create_TABLE_LOAD</code></h3>
+<p><em>Recriação da tabela _LOAD</em></p>
+<p>Remove a <code>BDQ.&lt;TABELA&gt;_LOAD</code>, se existir, e a cria vazia, sem índices, com as colunas carregáveis da tabela final.</p>
+<p>Bloco PL/SQL único, executado por <code>DuckdbOracleExecute()</code> no passo <code>COPY_LOAD</code>. Recriar a cada execução mantém a <code>_LOAD</code> igual à estrutura atual da tabela final e permite repetir o passo. Oracle 19 não tem <code>CREATE TABLE IF NOT EXISTS</code>; a existência é conferida no dicionário.</p>
+<p>Tags: <code>tag_table_name</code> e <code>tag_column_names</code> (colunas da tabela final, separadas por vírgula).</p>
+<p><strong>Referências</strong></p>
+<p>Oracle Database PL/SQL Language Reference 19c: EXECUTE IMMEDIATE. <a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpls/EXECUTE-IMMEDIATE-statement.html" class="uri">https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpls/EXECUTE-IMMEDIATE-statement.html</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DECLARE</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>  v_n_table <span class="dt">NUMBER</span>;</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="cf">BEGIN</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Remove a _LOAD anterior, se existir</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">SELECT</span> <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">INTO</span> v_n_table</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">FROM</span> ALL_TABLES</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>  <span class="kw">WHERE</span> OWNER <span class="op">=</span> <span class="st">'BDQ'</span> <span class="kw">AND</span> TABLE_NAME <span class="op">=</span> <span class="st">'{{tag_table_name}}_LOAD'</span>;</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>  <span class="cf">IF</span> v_n_table <span class="op">&gt;</span> <span class="dv">0</span> <span class="cf">THEN</span></span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">EXECUTE</span> <span class="kw">IMMEDIATE</span> <span class="st">'DROP TABLE BDQ.{{tag_table_name}}_LOAD PURGE'</span>;</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>  <span class="cf">END</span> <span class="cf">IF</span>;</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Cria a _LOAD vazia, sem indices, com as colunas da tabela final</span></span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>  <span class="kw">EXECUTE</span> <span class="kw">IMMEDIATE</span> <span class="st">'CREATE TABLE BDQ.{{tag_table_name}}_LOAD NOLOGGING AS '</span></span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a>    <span class="op">||</span> <span class="st">'SELECT {{tag_column_names}} FROM BDQ.{{tag_table_name}} WHERE 1 = 0'</span>;</span>
+<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a><span class="cf">END</span>;</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-oracle-delete-di-load-audit" class="level3" data-number="12.2.5">
+<h3 data-number="12.2.5" class="anchored" data-anchor-id="sec-tpl-oracle-delete-di-load-audit"><span class="header-section-number">12.2.5</span> <code>oracle_delete_DI_LOAD_AUDIT</code></h3>
+<p><em>Limpeza da auditoria de um manifesto</em></p>
+<p>Apaga as não conformidades já gravadas para o manifesto, antes de gravá-las de novo.</p>
+<p>Comando Oracle único, executado por <code>DuckdbOracleExecute()</code> no passo <code>VALIDATE_STAGE</code>. Garante que a repetição do passo não duplique a auditoria. Atua só em <code>DI_LOAD_AUDIT</code>, tabela de controle, nunca em tabela de dados.</p>
+<p>Tag: <code>tag_manifest_id</code>.</p>
+<p><strong>Referências</strong></p>
+<p>Plano de produção, seção 7 (passos que podem ser repetidos).</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DELETE</span> <span class="kw">FROM</span> BDQ.DI_LOAD_AUDIT</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> ID_DI_LOAD_MANIFEST <span class="op">=</span> <span class="st">'{{tag_manifest_id}}'</span></span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-oracle-drop-table-load" class="level3" data-number="12.2.6">
+<h3 data-number="12.2.6" class="anchored" data-anchor-id="sec-tpl-oracle-drop-table-load"><span class="header-section-number">12.2.6</span> <code>oracle_drop_TABLE_LOAD</code></h3>
+<p><em>Remoção da tabela _LOAD</em></p>
+<p>Remove a <code>BDQ.&lt;TABELA&gt;_LOAD</code>, se existir, depois que a tabela foi reconciliada.</p>
+<p>Bloco PL/SQL único, executado por <code>DuckdbOracleExecute()</code> no passo <code>SEAL_TABLE</code>. A conferência em <code>ALL_TABLES</code> permite repetir o passo.</p>
+<p>Tag: <code>tag_table_name</code>.</p>
+<p><strong>Referências</strong></p>
+<p>Oracle Database SQL Language Reference 19c: DROP TABLE. <a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/DROP-TABLE.html" class="uri">https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/DROP-TABLE.html</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DECLARE</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  v_n_table <span class="dt">NUMBER</span>;</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a><span class="cf">BEGIN</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Remove a _LOAD somente se ela existir</span></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">SELECT</span> <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">INTO</span> v_n_table</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">FROM</span> ALL_TABLES</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>  <span class="kw">WHERE</span> OWNER <span class="op">=</span> <span class="st">'BDQ'</span> <span class="kw">AND</span> TABLE_NAME <span class="op">=</span> <span class="st">'{{tag_table_name}}_LOAD'</span>;</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>  <span class="cf">IF</span> v_n_table <span class="op">&gt;</span> <span class="dv">0</span> <span class="cf">THEN</span></span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">EXECUTE</span> <span class="kw">IMMEDIATE</span> <span class="st">'DROP TABLE BDQ.{{tag_table_name}}_LOAD PURGE'</span>;</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>  <span class="cf">END</span> <span class="cf">IF</span>;</span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a><span class="cf">END</span>;</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-oracle-gather-table-stats" class="level3" data-number="12.2.7">
+<h3 data-number="12.2.7" class="anchored" data-anchor-id="sec-tpl-oracle-gather-table-stats"><span class="header-section-number">12.2.7</span> <code>oracle_gather_TABLE_STATS</code></h3>
+<p><em>Estatísticas da partição do mês ou da tabela</em></p>
+<p>Atualiza as estatísticas do otimizador para a partição carregada (<code>DATA_REFERENCIA</code>) ou para a tabela inteira (<code>PRIMARY_KEY</code>).</p>
+<p>Bloco PL/SQL único, executado por <code>DuckdbOracleExecute()</code> no passo <code>SEAL_TABLE</code>. Pode ser repetido.</p>
+<p>Tags: <code>tag_table_name</code> e <code>tag_partition_literal</code> (nome da partição entre aspas simples, ou <code>NULL</code> para a tabela inteira).</p>
+<p><strong>Referências</strong></p>
+<p>Oracle Database PL/SQL Packages and Types Reference 19c: DBMS_STATS. <a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/arpls/DBMS_STATS.html" class="uri">https://docs.oracle.com/en/database/oracle/oracle-database/19/arpls/DBMS_STATS.html</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="cf">BEGIN</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>  <span class="co">-- Estatisticas da particao do mes ou da tabela inteira</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>  DBMS_STATS.GATHER_TABLE_STATS(</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>    ownname <span class="op">=&gt;</span> <span class="st">'BDQ'</span>,</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>    tabname <span class="op">=&gt;</span> <span class="st">'{{tag_table_name}}'</span>,</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>    partname <span class="op">=&gt;</span> {{tag_partition_literal}}</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>  );</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a><span class="cf">END</span>;</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-oracle-insert-di-load-run" class="level3" data-number="12.2.8">
+<h3 data-number="12.2.8" class="anchored" data-anchor-id="sec-tpl-oracle-insert-di-load-run"><span class="header-section-number">12.2.8</span> <code>oracle_insert_DI_LOAD_RUN</code></h3>
+<p><em>Abertura da execução em DI_LOAD_RUN</em></p>
+<p>Insere a execução do mês com <code>RUN_STATE = 'RUNNING'</code>.</p>
+<p>Comando Oracle único, executado por <code>DuckdbOracleExecute()</code>. A unicidade de <code>DATA_REFERENCIA</code> na tabela impede duas execuções para o mesmo mês.</p>
+<p>Tags: <code>tag_run_id</code> (UUIDv7), <code>tag_data_reference_date</code> (<code>YYYY-MM-DD</code>), <code>tag_executed_by</code> (usuário do sistema) e <code>tag_host_name</code> (servidor).</p>
+<p><strong>Referências</strong></p>
+<p>OpenLineage, run states. <a href="https://openlineage.io/docs/spec/run-cycle/" class="uri">https://openlineage.io/docs/spec/run-cycle/</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="kw">INSERT</span> <span class="kw">INTO</span> BDQ.DI_LOAD_RUN (</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>  ID_DI_LOAD_RUN, JOB_NAME, DATA_REFERENCIA, RUN_STATE, STARTED_AT, EXECUTED_BY, HOST_NAME</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>) <span class="kw">VALUES</span> (</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">'{{tag_run_id}}'</span>, <span class="st">'gpc.ingestion'</span>, <span class="dt">DATE</span> <span class="st">'{{tag_data_reference_date}}'</span>, <span class="st">'RUNNING'</span>,</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">SYSTIMESTAMP</span>, <span class="st">'{{tag_executed_by}}'</span>, <span class="st">'{{tag_host_name}}'</span></span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-oracle-insert-table-data-referencia" class="level3" data-number="12.2.9">
+<h3 data-number="12.2.9" class="anchored" data-anchor-id="sec-tpl-oracle-insert-table-data-referencia"><span class="header-section-number">12.2.9</span> <code>oracle_insert_TABLE_DATA_REFERENCIA</code></h3>
+<p><em>Inserção DATA_REFERENCIA da _LOAD na tabela final</em></p>
+<p>Insere em direct path todas as linhas da <code>_LOAD</code> na tabela final; a partição do mês é criada pelo particionamento por intervalo.</p>
+<p>Hints: <code>APPEND</code> (direct path, como a carga antiga pelo SQL*Loader), <code>ENABLE_PARALLEL_DML</code> (habilita o DML paralelo no próprio comando, pois cada chamada do <code>oracle_execute</code> é independente) e <code>PARALLEL</code> com 8 processos.</p>
+<p>Comando Oracle único, executado por <code>DuckdbOracleExecute()</code> no passo <code>INSERT_TABLE</code>, somente quando a partição do mês está vazia. A extensão faz commit ao fim do comando.</p>
+<p>Tags: <code>tag_table_name</code> e <code>tag_column_names</code>.</p>
+<p><strong>Referências</strong></p>
+<p>Oracle Database SQL Language Reference 19c: INSERT e hints APPEND, PARALLEL e ENABLE_PARALLEL_DML. <a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/INSERT.html" class="uri">https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/INSERT.html</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="kw">INSERT</span> <span class="co">/*+ APPEND ENABLE_PARALLEL_DML PARALLEL({{tag_table_name}}, 8) */</span> <span class="kw">INTO</span> BDQ.{{tag_table_name}} ({{tag_column_names}})</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> {{tag_column_names}}</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> BDQ.{{tag_table_name}}_LOAD</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-oracle-insert-table-primary-key" class="level3" data-number="12.2.10">
+<h3 data-number="12.2.10" class="anchored" data-anchor-id="sec-tpl-oracle-insert-table-primary-key"><span class="header-section-number">12.2.10</span> <code>oracle_insert_TABLE_PRIMARY_KEY</code></h3>
+<p><em>Inserção PRIMARY_KEY da _LOAD na tabela final</em></p>
+<p>Insere em direct path só as linhas da <code>_LOAD</code> cuja chave primária ainda não existe na tabela final.</p>
+<p>Hints: <code>APPEND</code> (direct path, como a carga antiga pelo SQL*Loader), <code>ENABLE_PARALLEL_DML</code> (habilita o DML paralelo no próprio comando, pois cada chamada do <code>oracle_execute</code> é independente) e <code>PARALLEL</code> com 8 processos.</p>
+<p>Comando Oracle único, executado por <code>DuckdbOracleExecute()</code> no passo <code>INSERT_TABLE</code>. Os registros de origem nunca mudam, então a chave basta: nenhuma linha existente é comparada nem alterada. Repetir o comando não duplica dados.</p>
+<p>Tags: <code>tag_table_name</code>, <code>tag_column_names</code>, <code>tag_load_column_names</code> (colunas com o prefixo <code>l.</code>) e <code>tag_primary_key_join</code> (igualdade das colunas da PK entre <code>t</code> e <code>l</code>).</p>
+<p><strong>Referências</strong></p>
+<p>Oracle Database SQL Language Reference 19c: INSERT e hints APPEND, PARALLEL e ENABLE_PARALLEL_DML. <a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/INSERT.html" class="uri">https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/INSERT.html</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="kw">INSERT</span> <span class="co">/*+ APPEND ENABLE_PARALLEL_DML PARALLEL({{tag_table_name}}, 8) */</span> <span class="kw">INTO</span> BDQ.{{tag_table_name}} ({{tag_column_names}})</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> {{tag_load_column_names}}</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> BDQ.{{tag_table_name}}_LOAD l</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> <span class="kw">NOT</span> <span class="kw">EXISTS</span> (</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">SELECT</span> <span class="dv">1</span></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">FROM</span> BDQ.{{tag_table_name}} t</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>  <span class="kw">WHERE</span> {{tag_primary_key_join}}</span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-oracle-merge-di-load-manifest" class="level3" data-number="12.2.11">
+<h3 data-number="12.2.11" class="anchored" data-anchor-id="sec-tpl-oracle-merge-di-load-manifest"><span class="header-section-number">12.2.11</span> <code>oracle_merge_DI_LOAD_MANIFEST</code></h3>
+<p><em>Registro do início de um passo em DI_LOAD_MANIFEST</em></p>
+<p>Cria o manifesto da tabela na execução, ou o atualiza, com o passo corrente e <code>LOAD_STATUS = 'START'</code>.</p>
+<p>Comando Oracle único (<code>MERGE</code>), executado por <code>DuckdbOracleExecute()</code> no início de todo passo de tabela. O manifesto é único por (<code>ID_DI_LOAD_RUN</code>, <code>TABLE_CODE</code>); na reexecução, a mesma linha é reaproveitada e a mensagem de erro anterior é limpa. Manifesto já selado (<code>SEAL_TABLE</code> em <code>COMPLETE</code>) não é alterado: um passo refeito sem mudança de dados, por exemplo pela troca do ZIP do lote, não reabre a tabela.</p>
+<p>Tags: <code>tag_manifest_id</code> (UUIDv7, usado só na inserção), <code>tag_run_id</code>, <code>tag_table_code</code>, <code>tag_load_mode</code>, <code>tag_data_reference_date</code> e <code>tag_load_step</code>.</p>
+<p><strong>Referências</strong></p>
+<p>OpenLineage, run states. <a href="https://openlineage.io/docs/spec/run-cycle/" class="uri">https://openlineage.io/docs/spec/run-cycle/</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="kw">MERGE</span> <span class="kw">INTO</span> BDQ.DI_LOAD_MANIFEST m</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="kw">USING</span> (</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">SELECT</span> <span class="st">'{{tag_run_id}}'</span> <span class="kw">AS</span> ID_DI_LOAD_RUN, <span class="st">'{{tag_table_code}}'</span> <span class="kw">AS</span> TABLE_CODE <span class="kw">FROM</span> DUAL</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>) s</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a><span class="kw">ON</span> (m.ID_DI_LOAD_RUN <span class="op">=</span> s.ID_DI_LOAD_RUN <span class="kw">AND</span> m.TABLE_CODE <span class="op">=</span> s.TABLE_CODE)</span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a><span class="cf">WHEN</span> MATCHED <span class="cf">THEN</span> <span class="kw">UPDATE</span> <span class="kw">SET</span></span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a>  m.LOAD_STEP <span class="op">=</span> <span class="st">'{{tag_load_step}}'</span>,</span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a>  m.LOAD_STATUS <span class="op">=</span> <span class="st">'START'</span>,</span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a>  m.ERROR_MESSAGE <span class="op">=</span> <span class="kw">NULL</span>,</span>
+<span id="cb31-10"><a href="#cb31-10" aria-hidden="true" tabindex="-1"></a>  m.UPDATED_AT <span class="op">=</span> <span class="fu">SYSTIMESTAMP</span></span>
+<span id="cb31-11"><a href="#cb31-11" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> <span class="kw">NOT</span> (m.LOAD_STEP <span class="op">=</span> <span class="st">'SEAL_TABLE'</span> <span class="kw">AND</span> m.LOAD_STATUS <span class="op">=</span> <span class="st">'COMPLETE'</span>)</span>
+<span id="cb31-12"><a href="#cb31-12" aria-hidden="true" tabindex="-1"></a><span class="cf">WHEN</span> <span class="kw">NOT</span> MATCHED <span class="cf">THEN</span> <span class="kw">INSERT</span> (</span>
+<span id="cb31-13"><a href="#cb31-13" aria-hidden="true" tabindex="-1"></a>  ID_DI_LOAD_MANIFEST, ID_DI_LOAD_RUN, TABLE_CODE, LOAD_MODE, DATA_REFERENCIA,</span>
+<span id="cb31-14"><a href="#cb31-14" aria-hidden="true" tabindex="-1"></a>  LOAD_STEP, LOAD_STATUS</span>
+<span id="cb31-15"><a href="#cb31-15" aria-hidden="true" tabindex="-1"></a>) <span class="kw">VALUES</span> (</span>
+<span id="cb31-16"><a href="#cb31-16" aria-hidden="true" tabindex="-1"></a>  <span class="st">'{{tag_manifest_id}}'</span>, s.ID_DI_LOAD_RUN, s.TABLE_CODE, <span class="st">'{{tag_load_mode}}'</span>,</span>
+<span id="cb31-17"><a href="#cb31-17" aria-hidden="true" tabindex="-1"></a>  <span class="dt">DATE</span> <span class="st">'{{tag_data_reference_date}}'</span>, <span class="st">'{{tag_load_step}}'</span>, <span class="st">'START'</span></span>
+<span id="cb31-18"><a href="#cb31-18" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-oracle-select-table-checks" class="level3" data-number="12.2.12">
+<h3 data-number="12.2.12" class="anchored" data-anchor-id="sec-tpl-oracle-select-table-checks"><span class="header-section-number">12.2.12</span> <code>oracle_select_TABLE_CHECKS</code></h3>
+<p><em>CHECKs da tabela de destino no dicionário Oracle</em></p>
+<p>Lê do dicionário as constraints CHECK habilitadas da tabela, com o texto da condição.</p>
+<p>Consulta nativa, executada por <code>DuckdbOracleQuery()</code> no passo <code>READ_CONSTRAINTS</code>. Só as condições isoladas <code>"COLUNA" IS NOT NULL</code> ficam de fora, porque a nulidade é validada pela coluna <code>NULLABLE</code>; CHECKs compostos, ainda que contenham <code>IS NOT NULL</code>, são mantidos e avaliados por inteiro. A coluna <code>SEARCH_CONDITION_VC</code> traz a condição como texto (Oracle 12.1 ou superior).</p>
+<p>Tag: <code>tag_table_name</code>.</p>
+<p><strong>Referências</strong></p>
+<p>Oracle Database Reference 19c: ALL_CONSTRAINTS. <a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_CONSTRAINTS.html" class="uri">https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_CONSTRAINTS.html</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>  CONSTRAINT_NAME,</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>  SEARCH_CONDITION_VC <span class="kw">AS</span> SEARCH_CONDITION</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> ALL_CONSTRAINTS</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> OWNER <span class="op">=</span> <span class="st">'BDQ'</span></span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> TABLE_NAME <span class="op">=</span> <span class="st">'{{tag_table_name}}'</span></span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> CONSTRAINT_TYPE <span class="op">=</span> <span class="st">'C'</span></span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> STATUS <span class="op">=</span> <span class="st">'ENABLED'</span></span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> <span class="kw">NOT</span> <span class="fu">REGEXP_LIKE</span>(SEARCH_CONDITION_VC, <span class="st">'^\s*"?[A-Z][A-Z0-9_#$]*"?\s+IS\s+NOT\s+NULL\s*$'</span>, <span class="st">'i'</span>)</span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> CONSTRAINT_NAME</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-oracle-select-table-columns" class="level3" data-number="12.2.13">
+<h3 data-number="12.2.13" class="anchored" data-anchor-id="sec-tpl-oracle-select-table-columns"><span class="header-section-number">12.2.13</span> <code>oracle_select_TABLE_COLUMNS</code></h3>
+<p><em>Colunas da tabela de destino no dicionário Oracle</em></p>
+<p>Lê do dicionário as colunas reais da tabela, na ordem de <code>COLUMN_ID</code>, com tipo, precisão, escala, tamanho e nulidade, e o conjunto de caracteres do banco.</p>
+<p>Consulta nativa, executada por <code>DuckdbOracleQuery()</code> no passo <code>READ_CONSTRAINTS</code>. Colunas virtuais e ocultas ficam de fora, porque não recebem carga. <code>DATA_LENGTH</code> é o limite em bytes da coluna; com <code>CHARACTER_SET</code> = <code>AL32UTF8</code>, ele permite validar, nas colunas com semântica de caractere, também o teto em bytes.</p>
+<p>Tag: <code>tag_table_name</code>.</p>
+<p><strong>Referências</strong></p>
+<p>Oracle Database Reference 19c: ALL_TAB_COLS. <a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_TAB_COLS.html" class="uri">https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_TAB_COLS.html</a></p>
+<p>Oracle Database Reference 19c: NLS_DATABASE_PARAMETERS. <a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/NLS_DATABASE_PARAMETERS.html" class="uri">https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/NLS_DATABASE_PARAMETERS.html</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>  COLUMN_NAME,</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>  DATA_TYPE,</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>  DATA_PRECISION,</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>  DATA_SCALE,</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>  DATA_LENGTH,</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>  CHAR_LENGTH,</span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>  CHAR_USED,</span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a>  NULLABLE,</span>
+<span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a>  COLUMN_ID,</span>
+<span id="cb33-11"><a href="#cb33-11" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">SELECT</span> <span class="fu">VALUE</span> <span class="kw">FROM</span> NLS_DATABASE_PARAMETERS <span class="kw">WHERE</span> PARAMETER <span class="op">=</span> <span class="st">'NLS_CHARACTERSET'</span>) <span class="kw">AS</span> CHARACTER_SET</span>
+<span id="cb33-12"><a href="#cb33-12" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> ALL_TAB_COLS</span>
+<span id="cb33-13"><a href="#cb33-13" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> OWNER <span class="op">=</span> <span class="st">'BDQ'</span></span>
+<span id="cb33-14"><a href="#cb33-14" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> TABLE_NAME <span class="op">=</span> <span class="st">'{{tag_table_name}}'</span></span>
+<span id="cb33-15"><a href="#cb33-15" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> VIRTUAL_COLUMN <span class="op">=</span> <span class="st">'NO'</span></span>
+<span id="cb33-16"><a href="#cb33-16" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> HIDDEN_COLUMN <span class="op">=</span> <span class="st">'NO'</span></span>
+<span id="cb33-17"><a href="#cb33-17" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> COLUMN_ID</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-oracle-select-table-load-count" class="level3" data-number="12.2.14">
+<h3 data-number="12.2.14" class="anchored" data-anchor-id="sec-tpl-oracle-select-table-load-count"><span class="header-section-number">12.2.14</span> <code>oracle_select_TABLE_LOAD_COUNT</code></h3>
+<p><em>Contagem da tabela _LOAD</em></p>
+<p>Conta as linhas copiadas para <code>BDQ.&lt;TABELA&gt;_LOAD</code>.</p>
+<p>Consulta nativa, executada por <code>DuckdbOracleQuery()</code> no passo <code>COPY_LOAD</code>: a contagem precisa ser igual à da tabela conformada no <code>dk</code>.</p>
+<p>Tag: <code>tag_table_name</code>.</p>
+<p><strong>Referências</strong></p>
+<p>Plano de produção, seção 6 (passo <code>COPY_LOAD</code>).</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> N_LOAD</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> BDQ.{{tag_table_name}}_LOAD</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-oracle-select-table-load-missing" class="level3" data-number="12.2.15">
+<h3 data-number="12.2.15" class="anchored" data-anchor-id="sec-tpl-oracle-select-table-load-missing"><span class="header-section-number">12.2.15</span> <code>oracle_select_TABLE_LOAD_MISSING</code></h3>
+<p><em>Linhas da _LOAD ausentes na tabela final (R4)</em></p>
+<p>Conta as linhas da <code>_LOAD</code> cuja chave primária não está na tabela final.</p>
+<p>Consulta nativa, executada por <code>DuckdbOracleQuery()</code> no passo <code>RECONCILE_TABLE</code>. O resultado precisa ser zero: toda linha válida do arquivo está no destino.</p>
+<p>Tags: <code>tag_table_name</code> e <code>tag_primary_key_join</code>.</p>
+<p><strong>Referências</strong></p>
+<p>Basel Committee on Banking Supervision (2013). BCBS 239, princípio 3. <a href="https://www.bis.org/publ/bcbs239.pdf" class="uri">https://www.bis.org/publ/bcbs239.pdf</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> N_MISSING</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> BDQ.{{tag_table_name}}_LOAD l</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> <span class="kw">NOT</span> <span class="kw">EXISTS</span> (</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">SELECT</span> <span class="dv">1</span></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">FROM</span> BDQ.{{tag_table_name}} t</span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">WHERE</span> {{tag_primary_key_join}}</span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-oracle-select-table-primary-key" class="level3" data-number="12.2.16">
+<h3 data-number="12.2.16" class="anchored" data-anchor-id="sec-tpl-oracle-select-table-primary-key"><span class="header-section-number">12.2.16</span> <code>oracle_select_TABLE_PRIMARY_KEY</code></h3>
+<p><em>Chave primária da tabela de destino no dicionário Oracle</em></p>
+<p>Lê do dicionário o nome da PK e suas colunas, na ordem da chave.</p>
+<p>Consulta nativa, executada por <code>DuckdbOracleQuery()</code> no passo <code>READ_CONSTRAINTS</code>. Toda tabela do processo precisa de PK: ela valida duplicatas, guia a carga incremental e a reconciliação R4.</p>
+<p>Tag: <code>tag_table_name</code>.</p>
+<p><strong>Referências</strong></p>
+<p>Oracle Database Reference 19c: ALL_CONS_COLUMNS. <a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_CONS_COLUMNS.html" class="uri">https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_CONS_COLUMNS.html</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span></span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>  c.CONSTRAINT_NAME,</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>  cc.COLUMN_NAME,</span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>  cc.POSITION</span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> ALL_CONSTRAINTS c</span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a><span class="kw">JOIN</span> ALL_CONS_COLUMNS cc</span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a>  <span class="kw">ON</span> cc.OWNER <span class="op">=</span> c.OWNER</span>
+<span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a> <span class="kw">AND</span> cc.TABLE_NAME <span class="op">=</span> c.TABLE_NAME</span>
+<span id="cb36-9"><a href="#cb36-9" aria-hidden="true" tabindex="-1"></a> <span class="kw">AND</span> cc.CONSTRAINT_NAME <span class="op">=</span> c.CONSTRAINT_NAME</span>
+<span id="cb36-10"><a href="#cb36-10" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> c.OWNER <span class="op">=</span> <span class="st">'BDQ'</span></span>
+<span id="cb36-11"><a href="#cb36-11" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> c.TABLE_NAME <span class="op">=</span> <span class="st">'{{tag_table_name}}'</span></span>
+<span id="cb36-12"><a href="#cb36-12" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> c.CONSTRAINT_TYPE <span class="op">=</span> <span class="st">'P'</span></span>
+<span id="cb36-13"><a href="#cb36-13" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> cc.POSITION</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-oracle-select-table-reference-count" class="level3" data-number="12.2.17">
+<h3 data-number="12.2.17" class="anchored" data-anchor-id="sec-tpl-oracle-select-table-reference-count"><span class="header-section-number">12.2.17</span> <code>oracle_select_TABLE_REFERENCE_COUNT</code></h3>
+<p><em>Contagem das linhas do mês na tabela final</em></p>
+<p>Conta as linhas da tabela final com a <code>DATA_REFERENCIA</code> do mês.</p>
+<p>Consulta nativa, executada por <code>DuckdbOracleQuery()</code> no passo <code>INSERT_TABLE</code> das tabelas no modo <code>DATA_REFERENCIA</code>: zero linhas permite a inserção; a mesma contagem da <code>_LOAD</code> indica inserção já feita em uma execução anterior; outra contagem é erro.</p>
+<p>Tags: <code>tag_table_name</code> e <code>tag_data_reference_date</code> (<code>YYYY-MM-DD</code>).</p>
+<p><strong>Referências</strong></p>
+<p>Plano de produção, seção 7 (passos que podem ser repetidos).</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> N_ROWS</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> BDQ.{{tag_table_name}}</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> DATA_REFERENCIA <span class="op">=</span> <span class="dt">DATE</span> <span class="st">'{{tag_data_reference_date}}'</span></span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-oracle-update-di-load-manifest" class="level3" data-number="12.2.18">
+<h3 data-number="12.2.18" class="anchored" data-anchor-id="sec-tpl-oracle-update-di-load-manifest"><span class="header-section-number">12.2.18</span> <code>oracle_update_DI_LOAD_MANIFEST</code></h3>
+<p><em>Registro do fim de um passo em DI_LOAD_MANIFEST</em></p>
+<p>Grava o estado final do passo (<code>COMPLETE</code> ou <code>FAIL</code>) e as colunas devolvidas pelo passo, em uma única atualização.</p>
+<p>Comando Oracle único, executado por <code>DuckdbOracleExecute()</code>. A cláusula <code>SET</code> é montada por <code>IngestionRunStep()</code> com os valores já formatados como literais Oracle.</p>
+<p>Tags: <code>tag_set_clause</code> (pares <code>COLUNA = valor</code>), <code>tag_run_id</code>, <code>tag_table_code</code> e <code>tag_sealed_filter</code> (no fim com sucesso, condição que preserva o manifesto de tabela já selada; no registro de falha, vazio).</p>
+<p><strong>Referências</strong></p>
+<p>Plano de produção, seção 7 (erro e reexecução).</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="kw">UPDATE</span> BDQ.DI_LOAD_MANIFEST</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SET</span> {{tag_set_clause}},</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>    UPDATED_AT <span class="op">=</span> <span class="fu">SYSTIMESTAMP</span></span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> ID_DI_LOAD_RUN <span class="op">=</span> <span class="st">'{{tag_run_id}}'</span></span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> TABLE_CODE <span class="op">=</span> <span class="st">'{{tag_table_code}}'</span></span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>  {{tag_sealed_filter}}</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-oracle-update-di-load-run" class="level3" data-number="12.2.19">
+<h3 data-number="12.2.19" class="anchored" data-anchor-id="sec-tpl-oracle-update-di-load-run"><span class="header-section-number">12.2.19</span> <code>oracle_update_DI_LOAD_RUN</code></h3>
+<p><em>Fechamento da execução em DI_LOAD_RUN</em></p>
+<p>Marca a execução como <code>COMPLETE</code> e grava o instante de término.</p>
+<p>Comando Oracle único, executado por <code>DuckdbOracleExecute()</code> no passo <code>FINISH_RUN</code>, somente depois que todas as tabelas foram concluídas.</p>
+<p>Tag: <code>tag_run_id</code> (UUIDv7 da execução).</p>
+<p><strong>Referências</strong></p>
+<p>OpenLineage, run states. <a href="https://openlineage.io/docs/spec/run-cycle/" class="uri">https://openlineage.io/docs/spec/run-cycle/</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="kw">UPDATE</span> BDQ.DI_LOAD_RUN</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SET</span> RUN_STATE <span class="op">=</span> <span class="st">'COMPLETE'</span>,</span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>    ENDED_AT <span class="op">=</span> <span class="fu">SYSTIMESTAMP</span></span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> ID_DI_LOAD_RUN <span class="op">=</span> <span class="st">'{{tag_run_id}}'</span></span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const a = window.document.createElement('a');
+      a.classList.add('top-right');
+      a.classList.add('quarto-color-scheme-toggle');
+      a.href = "";
+      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      a.appendChild(i);
+      window.document.body.appendChild(a);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copiada");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copiada");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            // default icon
+            link.classList.add("external");
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../referencia/funcoes/LogNodeRun.html" class="pagination-link" aria-label="LogNodeRun">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">LogNodeRun</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../referencia/instalacao.html" class="pagination-link" aria-label="Instalação">
+        <span class="nav-page-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Instalação</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>gpc.ingestion · Tech Guide</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p>Construído com Quarto · funciona sem internet e sem servidor</p>
+</div>
+  </div>
+</footer>
+<script>
+/* Script local offline para ajuste automatico de altura dos iframes interativos.
+   O widget informa a altura do proprio conteudo via postMessage; o iframe recebe
+   exatamente essa altura, o que evita ciclos de crescimento. */
+window.addEventListener('message', function(event){
+  var data = event.data;
+  if(!data || typeof data.height !== 'number') return;
+  var id = null;
+  if(data.type === 'pf-widget-resize' && data.id) id = 'frame-' + data.id;
+  if(data.type === 'sby-conceptual-resize') id = 'frame-sby-conceptual';
+  if(data.type === 'sby-avx512-resize') id = 'frame-sby-avx512';
+  if(!id) return;
+  var el = document.getElementById(id);
+  if(!el) return;
+  var target = Math.ceil(data.height);
+  var current = el.getBoundingClientRect().height;
+  if(Math.abs(current - target) > 4){
+    el.style.minHeight = '0';
+    el.style.height = target + 'px';
+  }
+});
+</script>
+<script>
+/* Botao "Expandir conteudo": recolhe o indice da direita ("Nesta pagina") e libera a
+   largura do texto. A escolha do leitor e lembrada entre as paginas (localStorage). */
+(function(){
+  var chave = 'pf-conteudo-expandido';
+  function ler(){ try { return window.localStorage.getItem(chave) === '1'; } catch(e){ return false; } }
+  function gravar(v){ try { window.localStorage.setItem(chave, v ? '1' : '0'); } catch(e){} }
+  function aplicar(v, botao){
+    document.body.classList.toggle('pf-expandido', v);
+    if(botao){
+      botao.setAttribute('aria-pressed', v ? 'true' : 'false');
+      botao.title = v ? 'Mostrar o índice da página' : 'Expandir o conteúdo (ocultar o índice da página)';
+      botao.querySelector('i').className = v ? 'bi bi-layout-sidebar-inset-reverse' : 'bi bi-arrows-angle-expand';
+    }
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    var ferramentas = document.querySelector('.sidebar-tools-main') || document.querySelector('.quarto-navigation-tool') && document.querySelector('.quarto-navigation-tool').parentNode;
+    var botao = document.createElement('a');
+    botao.href = '#';
+    botao.className = 'quarto-navigation-tool px-1 pf-botao-expandir';
+    botao.setAttribute('role', 'button');
+    botao.setAttribute('aria-label', 'Expandir o conteúdo');
+    botao.innerHTML = '<i class="bi bi-arrows-angle-expand"></i>';
+    botao.addEventListener('click', function(ev){
+      ev.preventDefault();
+      var v = !document.body.classList.contains('pf-expandido');
+      gravar(v); aplicar(v, botao);
+    });
+    if(ferramentas) ferramentas.appendChild(botao);
+    aplicar(ler(), botao);
+  });
+})();
+</script>
+<script>
+/* Ampliacao dos diagramas Mermaid: o clique abre uma copia do SVG em uma janela
+   sobreposta, ajustada a area visivel; o clique fora do diagrama, o botao de fechar ou
+   a tecla Esc encerram a ampliacao. As imagens comuns ja usam o lightbox do Quarto. */
+(function(){
+  function fechar(){
+    var janela = document.querySelector('.pf-ampliado');
+    if(janela) janela.remove();
+    document.removeEventListener('keydown', teclaEsc);
+  }
+  function teclaEsc(ev){ if(ev.key === 'Escape') fechar(); }
+  function abrir(svg){
+    var janela = document.createElement('div');
+    janela.className = 'pf-ampliado';
+    janela.setAttribute('role', 'dialog');
+    janela.setAttribute('aria-label', 'Diagrama ampliado');
+    var quadro = document.createElement('div');
+    quadro.className = 'pf-ampliado-quadro';
+    var copia = svg.cloneNode(true);
+    copia.removeAttribute('style');
+    copia.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    quadro.appendChild(copia);
+    var botao = document.createElement('button');
+    botao.className = 'pf-ampliado-fechar';
+    botao.setAttribute('aria-label', 'Fechar');
+    botao.innerHTML = '&times;';
+    janela.appendChild(quadro);
+    janela.appendChild(botao);
+    janela.addEventListener('click', function(ev){ if(ev.target === janela || ev.target === botao) fechar(); });
+    document.body.appendChild(janela);
+    document.addEventListener('keydown', teclaEsc);
+    botao.focus();
+  }
+  /* O Mermaid desenha os diagramas apos o carregamento; o clique e tratado por delegacao */
+  document.addEventListener('click', function(ev){
+    if(document.querySelector('.pf-ampliado')) return;
+    var svg = ev.target.closest && ev.target.closest('.mermaid svg, .mermaid-js svg');
+    if(!svg || ev.target.closest('a')) return;
+    abrir(svg);
+  });
+})();
+</script>
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+<script src="../site_libs/quarto-contrib/glossario-1.0.0/glossario.js"></script>
+</body></html>

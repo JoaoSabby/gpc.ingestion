@@ -1,0 +1,66 @@
+---
+subtitle: "Registrar a telemetria de um passo do pipeline"
+---
+
+# LogNodeRun {.unnumbered}
+
+## Uso
+
+```r
+LogNodeRun(nodeCommand)
+```
+
+## Descrição
+
+Envolve o comando de um passo do `targets` com o registro de consumo de CPU e memória
+do `autometric`, em um arquivo por passo dentro do store.
+
+## Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `nodeCommand` | Comando do passo. É avaliado dentro da função (avaliação tardia do argumento), depois que o registro começa. |
+
+## Detalhes
+
+Aplicada a todos os passos por `tarchetypes::tar_hook_outer()`, no `_targets.R`; nenhuma
+outra função chama o `autometric`. O arquivo é
+`<store>/telemetry/<passo>_<AAAAMMDD_HHMMSS>.log`, com leitura a cada 1 segundo, e o
+nome do passo identifica o processo em cada linha. O registro é encerrado no
+`on.exit()`, inclusive quando o passo falha. Passos com menos de 1 segundo não geram
+linhas. Sem o pacote `autometric`, a função para com erro, para não rodar sem
+registro.
+
+## Fluxo lógico
+
+1. Confere a presença do `autometric`.
+1. Monta o caminho do arquivo com o nome do passo e o instante.
+1. Inicia o registro e agenda o encerramento no `on.exit()`.
+1. Avalia e devolve o comando do passo.
+
+## Funções chamadas
+
+`targets::tar_name()`, `targets::tar_path_store()`, `autometric::log_start()`,
+`autometric::log_stop()`.
+
+## Retorno
+
+O valor devolvido pelo comando do passo.
+
+## Exemplos
+
+```r
+tarchetypes::tar_hook_outer(hook = LogNodeRun(.x))
+```
+
+## Ver também
+
+- [tarchetypes::tar_hook_outer()]
+
+## Referências
+
+autometric: Background Resource Logging. <https://wlandau.github.io/autometric/>
+
+---
+
+*Gerado a partir de `LogNodeRun.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*

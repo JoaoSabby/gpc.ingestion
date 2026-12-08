@@ -1,0 +1,48 @@
+# Executar {#sec-executar}
+
+## Pré-requisitos {#sec-pre-requisitos}
+
+O servidor recebe o projeto só por `git clone`; a execução não instala nem baixa nada.
+
+| Item | Exigência |
+| --- | --- |
+| R | 4.6.1 com `targets`, `tarchetypes`, `autometric`, `duckdb`, `DBI`, `digest`, `zip` e `cli` |
+| DuckDB | 2.0.1 com as extensões `oracle`, `oraduck` e `encodings` |
+| Servidor quack | em funcionamento, com os catálogos `im`, `dk`, `ora` e `ora_bulk` (@sec-catalogos) |
+| `gpc.gerais` | `DuckdbConnection()`, `DuckdbExecute()`, `DuckdbGetQuery()`, `TemplateRead()` e `TemplateRender()` |
+| Templates | pasta `gpc.templates` em `R_DIR_TEMPLATE` |
+| Oracle | tabelas `DI_LOAD_*` criadas (@sec-instalacao) e tabelas de destino preparadas (@sec-preparacao) |
+
+: Pré-requisitos da execução {#tbl-pre-requisitos}
+
+## Execução mensal {#sec-execucao-mensal}
+
+Com os dois ZIPs do mês em `/soft/bdq/data/Entrada/extratoresantigos/`:
+
+```r
+source("_Main.R")
+```
+
+O `_Main.R` faz quatro coisas:
+
+1. Decide o mês (@sec-data-referencia) e confere se os dois ZIPs estão na entrada.
+1. Aponta o [store]{.gl} do `targets` para `/soft/bdq/data/ufrgs/gpc.ingestion/YYYYMM`.
+1. Executa o pipeline (`targets::tar_make()`).
+1. Informa a execução concluída ou lista as tabelas com falha, o passo e a mensagem.
+
+## Data de referência {#sec-data-referencia}
+
+O mês é decidido em `DI_LOAD_RUN`, sempre consecutivo:
+
+1. Execução em aberto (`RUNNING`): o mês dela. É uma reexecução.
+1. Senão, última execução `COMPLETE`: o mês seguinte.
+1. Senão (nenhum registro): o mês mais antigo com ZIPs na entrada.
+
+Se faltar algum dos dois ZIPs do mês, a execução para com aviso, sem abrir registro. ZIPs de
+meses posteriores ficam na entrada para as próximas execuções.
+
+## Quando uma tabela falha {#sec-quando-falha}
+
+A falha fica registrada no manifesto da tabela (`LOAD_STATUS = 'FAIL'`, com a mensagem) e
+as demais tabelas seguem. A execução fica em aberto. Depois de corrigir a causa, basta rodar
+o `_Main.R` de novo: cada tabela continua do passo em que parou (@sec-reexecucao).

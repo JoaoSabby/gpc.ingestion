@@ -1,0 +1,58 @@
+# Terminologia {#sec-terminologia}
+
+## Fases, etapas e passos {#sec-fases-etapas-passos}
+
+A execução do mês abre e fecha na fase **Orchestration**. Entre as duas, cada tabela passa
+pelas fases **Ingestion**, **Transformation** e **Serving**, cada uma com duas etapas de
+dois passos.
+
+```{mermaid}
+%%| eval: true
+%%| echo: false
+flowchart LR
+  subgraph O1[Orchestration]
+    R[START_RUN]
+  end
+  subgraph I[Ingestion]
+    X[Extracting] --> S[Staging]
+  end
+  subgraph T[Transformation]
+    C[Cleansing] --> F[Conforming]
+  end
+  subgraph V[Serving]
+    L[Loading] --> Q[Reconciling]
+  end
+  subgraph O2[Orchestration]
+    E[FINISH_RUN]
+  end
+  R --> X
+  S --> C
+  F --> L
+  Q --> E
+```
+
+O **passo** é a unidade de registro e de retomada: cada passo é um alvo do `targets` por
+tabela e uma função `Ingestion*`, e o seu código (`LOAD_STEP`) fica no [manifesto]{.gl key="manifest"} da tabela.
+A lista completa está em @sec-passos.
+
+## Estados {#sec-estados}
+
+| Objeto | Estados | Significado |
+| --- | --- | --- |
+| Passo (`LOAD_STATUS`) | `START`, `COMPLETE`, `FAIL` | em andamento, concluído, falhou |
+| Execução (`RUN_STATE`) | `RUNNING`, `COMPLETE` | em aberto, concluída |
+
+: Estados do passo e da execução {#tbl-estados}
+
+Uma tabela está **concluída** quando o seu manifesto tem `LOAD_STEP = 'SEAL_TABLE'` e
+`LOAD_STATUS = 'COMPLETE'`. A execução do mês só é concluída quando todas as tabelas estão.
+
+## Modos de carga {#sec-modos-termo}
+
+O modo de carga (`LOAD_MODE`) tem o nome do campo que decide o que é novo:
+
+- **`DATA_REFERENCIA`**: o retrato do mês entra numa partição nova da tabela.
+- **`PRIMARY_KEY`**: entram só as linhas cuja chave primária ainda não existe.
+
+A chave primária existe nos dois modos: ela valida duplicatas e a reconciliação R4. Os
+detalhes estão em @sec-modos-carga.

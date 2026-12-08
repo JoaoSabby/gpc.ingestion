@@ -1,0 +1,40 @@
+# Glossário do livro: cadastro único dos termos.
+#
+# Cada chave é o termo na denominação original (em inglês) e cada valor é a definição
+# em português. O apêndice é gerado em ordem alfabética.
+#
+# Para marcar uma ocorrência no texto:    [manifest]{.gl}
+# Forma flexionada do termo:              [manifests]{.gl key="manifest"}
+
+"direct path": >-
+  Modo de carga do Oracle que grava blocos completos acima da marca d'água da tabela, sem
+  passar pelo buffer cache; é o mecanismo do SQL*Loader com `direct=true`, do `oraduck` e do
+  hint `APPEND` [@oraclesqlref19].
+
+"layout": >-
+  Arquivo que acompanha cada TXT no ZIP e dá o nome de cada campo, na ordem em que aparece
+  no TXT. Ver @sec-layout.
+
+"manifest": >-
+  Registro de uma tabela em uma execução, em `DI_LOAD_MANIFEST`: arquivo de origem, hash,
+  contagens, passo corrente e estado. Ver @sec-tabelas-controle.
+
+"reconciliation": >-
+  Conferência de contagens entre etapas, que garante que nenhuma linha se perde sem
+  registro entre a origem e o destino [@bcbs239]. Ver @sec-reconciliacao.
+
+"seal": >-
+  Último passo de uma tabela: deixa a partição do mês, ou a tabela, em `READ ONLY` depois da
+  reconciliação aprovada. Ver @sec-modos-carga.
+
+"stage": >-
+  Tabela de trabalho que recebe o TXT sem transformação, uma linha física por registro e
+  todos os campos em texto, antes da padronização e da validação [@kimball2004].
+
+"store": >-
+  Pasta em que o `targets` guarda o resultado de cada alvo e decide o que precisa ser
+  refeito; no gpc.ingestion, um store por mês [@landau2021].
+
+"UUIDv7": >-
+  Identificador universal de 128 bits ordenável pelo tempo, com o instante de criação nos
+  primeiros 48 bits [@rfc9562].

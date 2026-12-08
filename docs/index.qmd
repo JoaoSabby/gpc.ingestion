@@ -1,0 +1,83 @@
+---
+engine: knitr
+toc: false
+number-sections: false
+---
+# gpc.ingestion {.unnumbered #gi-inicio}
+
+{{< include _capa.qmd >}}
+
+::: {.pf-resumo}
+{{< include _resumo.qmd >}}
+:::
+
+## Estrutura do documento
+
+::: {.pf-cards}
+
+::: {.pf-card}
+<i class="bi bi-book"></i>
+
+#### [Introdução](introducao/introducao.qmd)
+
+Problema, princípios do processo e escopo.
+:::
+
+::: {.pf-card}
+<i class="bi bi-diagram-3"></i>
+
+#### [Fundamentos](fundamentos/padroes-normas.qmd)
+
+Normas e padrões adotados e a terminologia de fases, etapas e passos.
+:::
+
+::: {.pf-card}
+<i class="bi bi-play-circle"></i>
+
+#### [Executar](implementacao/executar.qmd)
+
+Pré-requisitos, execução mensal e o que fazer quando uma tabela falha.
+:::
+
+::: {.pf-card}
+<i class="bi bi-gear-wide-connected"></i>
+
+#### [Arquitetura](implementacao/arquitetura.qmd)
+
+Catálogos do DuckDB, extensões Oracle, pipeline `targets` e fluxo completo.
+:::
+
+::: {.pf-card}
+<i class="bi bi-check2-square"></i>
+
+#### [Qualidade](implementacao/qualidade.qmd)
+
+Regras de validação, não conformidades e reconciliações R1 a R4.
+:::
+
+::: {.pf-card}
+<i class="bi bi-braces"></i>
+
+#### [Referências](referencia/index.qmd)
+
+Funções R, templates SQL e scripts de instalação, gerados dos cabeçalhos.
+:::
+
+:::
+
+::: {.callout-note appearance="simple"}
+## Execução sem internet
+
+O livro não depende de internet nem de servidor. Depois de `quarto render`, abra
+`_tech_guide/index.html` com dois cliques.
+:::
+
+::: {.pf-instituicoes}
+[![](images/logo-ea-ufrgs.jpg){fig-alt="Escola de Administração da UFRGS" width="64px"}](https://www.ufrgs.br/escoladeadministracao/)
+[Escola de Administração](https://www.ufrgs.br/escoladeadministracao/) ·
+[UFRGS](https://www.ufrgs.br/) · [Banrisul](https://www.banrisul.com.br/)
+:::
+
+::: {.pf-atualizacao}
+Atualizado em `r format(Sys.Date(), "%d/%m/%Y")`.
+:::

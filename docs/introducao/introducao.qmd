@@ -1,0 +1,40 @@
+# Introdução {#sec-introducao}
+
+## O problema {#sec-problema}
+
+Todo mês chegam dois arquivos ZIP, `bdqv01_YYYYMM01.zip` e `bdqv02_YYYYMM01.zip`, com um
+TXT e um layout para cada tabela do mês. O gpc.ingestion leva todas essas tabelas para o
+Oracle Database (schema `BDQ`), passando por [stage]{.gl}, padronização e validação no DuckDB
+[@raasveldt2019], orquestradas pelo pacote `targets` [@landau2021].
+
+## Princípios {#sec-principios}
+
+- **Processo enxuto e intuitivo**, organizado em fases, etapas e passos encadeados de forma
+  harmônica: o fluxo se explica sozinho.
+- **Robusto, seguro e eficiente**: importação rápida, preparada para interrupções e
+  reiniciável sem prejuízo.
+- **Uma regra para cada coisa.** Um template SQL por ação; o R só orquestra.
+- **Erro em uma tabela não para as outras.** É registrado no passo em que ocorreu.
+- **Reexecução sem retrabalho.** Cada tabela continua do passo em que parou; todo passo que
+  grava fora do store do `targets` pode ser repetido sem duplicar dados.
+- **A origem nunca muda.** Os registros das tabelas de origem nunca são alterados nem
+  apagados, só acrescentados: a carga só insere, e uma linha já carregada não é comparada
+  com a nova (a chave basta).
+
+## Escopo {#sec-escopo}
+
+O processo importa, mês a mês e em ordem, todas as tabelas dos dois ZIPs. Toda tabela
+carregada já existe no Oracle, com partição, compressão, constraints e PK definidas
+(@sec-preparacao).
+
+Ficam fora do escopo, com rotinas próprias: reprocessamento, carga ou recarga de uma tabela
+isolada, criação de tabelas, coluna nova no TXT, colunas derivadas, versionamento de tabela
+e exportação de linhagem.
+
+## Organização do livro {#sec-organizacao}
+
+A parte **Fundamentos** reúne as normas adotadas e a terminologia. A parte
+**Implementação** mostra como executar, a arquitetura, o que comanda a carga, os passos, a
+qualidade, os modos de carga, as tabelas de controle e a operação. A parte **Referências**
+traz uma página por função R, os templates SQL e os scripts de instalação, gerados dos
+próprios cabeçalhos do código.

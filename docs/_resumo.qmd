@@ -1,0 +1,6 @@
+O **gpc.ingestion** importa, todo mês, as tabelas contidas em dois arquivos ZIP para o
+Oracle Database (schema `BDQ`). Cada tabela passa por extração, stage, padronização e
+validação no DuckDB antes de ser carregada em direct path e reconciliada com a origem. O
+processo é organizado em fases, etapas e passos, registra cada passo em tabelas de controle
+e pode ser interrompido e reiniciado sem prejuízo: uma falha para só a tabela em que
+ocorreu, e a reexecução continua do passo em que ela parou.

@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="pt-BR" xml:lang="pt-BR"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.25">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Tech Guide do gpc.ingestion: importação mensal dos ZIPs para o Oracle BDQ, com stage, validação e reconciliação no DuckDB.">
+
+<title>13&nbsp; Instalação – gpc.ingestion</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../apendices/referencias.html" rel="next">
+<link href="../referencia/templates.html" rel="prev">
+<link href="../images/favicon.png" rel="icon" type="image/png">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-6e5c6edfba9864283ec8a15cfc66d8ec.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-97f77da94884e54ced2a3195b294afb5.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-6e5c6edfba9864283ec8a15cfc66d8ec.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-62eec835f3509a7632d32dc7b8fc8d08.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-0281eeb03b679b6adc6a573478ec9eee.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-62eec835f3509a7632d32dc7b8fc8d08.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/quarto-contrib/glossario-1.0.0/glossario.css" rel="stylesheet">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "language": {
+    "search-no-results-text": "Nenhum resultado",
+    "search-matching-documents-text": "documentos correspondentes",
+    "search-copy-link-title": "Copiar link para a busca",
+    "search-hide-matches-text": "Esconder correspondências adicionais",
+    "search-more-match-text": "mais correspondência neste documento",
+    "search-more-matches-text": "mais correspondências neste documento",
+    "search-clear-button-title": "Limpar",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancelar",
+    "search-submit-button-title": "Enviar",
+    "search-label": "Procurar"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<!--
+  Botão de acessibilidade do livro (local, sem internet).
+
+  Abre um painel com quatro ajustes, salvos no navegador e aplicados em todas as páginas:
+    - tamanho do texto (4 níveis);
+    - espaçamento ampliado entre linhas, letras e palavras;
+    - sublinhado em todos os links;
+    - redução de animações (também ativada quando o sistema pede menos movimento).
+  O tema claro/escuro continua no botão próprio do Quarto.
+  As preferências são aplicadas já no <head>, antes de a página aparecer, para evitar piscar.
+-->
+<style>
+  /* Ajustes aplicados à página inteira pelas classes do elemento <html> */
+  html.pf-a11y-espaco main p,
+  html.pf-a11y-espaco main li,
+  html.pf-a11y-espaco main td {
+    line-height: 1.9 !important;
+    letter-spacing: 0.04em !important;
+    word-spacing: 0.12em !important;
+  }
+  html.pf-a11y-links main a,
+  html.pf-a11y-links nav a {
+    text-decoration-line: underline !important;
+  }
+  html.pf-a11y-movimento,
+  html.pf-a11y-movimento *,
+  html.pf-a11y-movimento *::before,
+  html.pf-a11y-movimento *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html, html * { scroll-behavior: auto !important; }
+  }
+
+  /* Botão fixo no canto inferior direito */
+  .pf-a11y-botao {
+    position: fixed; right: 1rem; bottom: 1rem; z-index: 1050;
+    width: 2.75rem; height: 2.75rem; border-radius: 50%;
+    border: 2px solid currentColor; background: var(--bs-body-bg, #fff);
+    color: var(--bs-body-color, #212529); font-size: 1.4rem; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25); cursor: pointer;
+  }
+  .pf-a11y-botao:focus-visible { outline: 3px solid #0d9488; outline-offset: 3px; }
+
+  /* Painel de ajustes */
+  .pf-a11y-painel {
+    position: fixed; right: 1rem; bottom: 4.25rem; z-index: 1050; width: 17rem;
+    max-width: calc(100vw - 2rem); max-height: calc(100vh - 5.5rem); overflow-y: auto;
+    padding: 0.85rem 1rem; border-radius: 0.5rem;
+    background: var(--bs-body-bg, #fff); color: var(--bs-body-color, #212529);
+    border: 1px solid var(--bs-border-color, #ccc); box-shadow: 0 4px 16px rgba(0,0,0,.25);
+    font-size: 0.95rem;
+  }
+  .pf-a11y-painel[hidden] { display: none; }
+  .pf-a11y-painel h2 { font-size: 1rem; margin: 0 0 0.6rem; border: 0; padding: 0; }
+  .pf-a11y-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 0.5rem; margin-bottom: 0.5rem; }
+  .pf-a11y-painel button.pf-a11y-opcao {
+    border: 1px solid var(--bs-border-color, #999); background: transparent; color: inherit;
+    border-radius: 0.35rem; padding: 0.2rem 0.55rem; min-width: 2.4rem; cursor: pointer;
+  }
+  .pf-a11y-painel button.pf-a11y-opcao[aria-pressed="true"] {
+    background: #0d9488; border-color: #0d9488; color: #fff;
+  }
+  .pf-a11y-painel button:focus-visible { outline: 2px solid #0d9488; outline-offset: 2px; }
+  @media print { .pf-a11y-botao, .pf-a11y-painel { display: none !important; } }
+</style>
+
+<script>
+(function(){
+  var CHAVE = "pf-acessibilidade";
+  var TAMANHOS = [100, 115, 130, 150];
+  var raiz = document.documentElement;
+
+  // Preferências salvas (o armazenamento pode estar bloqueado: usa o padrão)
+  function ler(){
+    try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch(e){ return {}; }
+  }
+  function gravar(p){ try { localStorage.setItem(CHAVE, JSON.stringify(p)); } catch(e){} }
+
+  // Aplica as preferências ao elemento <html>
+  function aplicar(p){
+    raiz.style.fontSize = p.tamanho && p.tamanho !== 100 ? p.tamanho + "%" : "";
+    raiz.classList.toggle("pf-a11y-espaco", !!p.espaco);
+    raiz.classList.toggle("pf-a11y-links", !!p.links);
+    raiz.classList.toggle("pf-a11y-movimento", !!p.movimento);
+  }
+
+  var prefs = ler();
+  aplicar(prefs);
+
+  // Monta o botão e o painel depois que o corpo da página existir
+  document.addEventListener("DOMContentLoaded", function(){
+    var botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "pf-a11y-botao";
+    botao.setAttribute("aria-label", "Acessibilidade");
+    botao.setAttribute("aria-expanded", "false");
+    botao.setAttribute("aria-controls", "pf-a11y-painel");
+    botao.title = "Acessibilidade";
+    botao.innerHTML = '<i class="bi bi-universal-access-circle" aria-hidden="true"></i>';
+
+    var painel = document.createElement("div");
+    painel.id = "pf-a11y-painel";
+    painel.className = "pf-a11y-painel";
+    painel.setAttribute("role", "dialog");
+    painel.setAttribute("aria-label", "Ajustes de acessibilidade");
+    painel.hidden = true;
+    painel.innerHTML =
+      '<h2>Acessibilidade</h2>' +
+      '<div class="pf-a11y-linha"><span id="pf-a11y-rotulo-tamanho">Tamanho do texto</span>' +
+      '<span role="group" aria-labelledby="pf-a11y-rotulo-tamanho">' +
+      '<button type="button" class="pf-a11y-opcao" data-acao="menor" aria-label="Diminuir texto">A−</button> ' +
+      '<button type="button" class="pf-a11y-opcao" data-acao="maior" aria-label="Aumentar texto">A+</button>' +
+      '</span></div>' +
+      '<div class="pf-a11y-linha"><span id="pf-a11y-rotulo-espaco">Espaçamento ampliado</span>' +
+      '<button type="button" class="pf-a11y-opcao" data-opcao="espaco" aria-pressed="false" aria-labelledby="pf-a11y-rotulo-espaco">Não</button></div>' +
+      '<div class="pf-a11y-linha"><span id="pf-a11y-rotulo-links">Sublinhar links</span>' +
+      '<button type="button" class="pf-a11y-opcao" data-opcao="links" aria-pressed="false" aria-labelledby="pf-a11y-rotulo-links">Não</button></div>' +
+      '<div class="pf-a11y-linha"><span id="pf-a11y-rotulo-movimento">Reduzir animações</span>' +
+      '<button type="button" class="pf-a11y-opcao" data-opcao="movimento" aria-pressed="false" aria-labelledby="pf-a11y-rotulo-movimento">Não</button></div>' +
+      '<div class="pf-a11y-linha"><span></span>' +
+      '<button type="button" class="pf-a11y-opcao" data-acao="padrao">Restaurar padrão</button></div>';
+
+    document.body.appendChild(painel);
+    document.body.appendChild(botao);
+
+    // Atualiza o estado visual dos botões de opção
+    function sincronizar(){
+      painel.querySelectorAll("[data-opcao]").forEach(function(b){
+        var ativo = !!prefs[b.getAttribute("data-opcao")];
+        b.setAttribute("aria-pressed", ativo ? "true" : "false");
+        b.textContent = ativo ? "Sim" : "Não";
+      });
+    }
+    sincronizar();
+
+    // Abre e fecha o painel; Esc fecha e devolve o foco ao botão
+    function abrir(sim){
+      painel.hidden = !sim;
+      botao.setAttribute("aria-expanded", sim ? "true" : "false");
+      if(sim){ painel.querySelector("button").focus(); }
+    }
+    botao.addEventListener("click", function(){ abrir(painel.hidden); });
+    document.addEventListener("keydown", function(ev){
+      if(ev.key === "Escape" && !painel.hidden){ abrir(false); botao.focus(); }
+    });
+    document.addEventListener("click", function(ev){
+      if(!painel.hidden && !painel.contains(ev.target) && !botao.contains(ev.target)){ abrir(false); }
+    });
+
+    // Ações do painel
+    painel.addEventListener("click", function(ev){
+      var b = ev.target.closest("button");
+      if(!b) return;
+      var opcao = b.getAttribute("data-opcao");
+      var acao = b.getAttribute("data-acao");
+      var i = TAMANHOS.indexOf(prefs.tamanho || 100);
+      if(opcao){ prefs[opcao] = !prefs[opcao]; }
+      if(acao === "maior"){ prefs.tamanho = TAMANHOS[Math.min(i + 1, TAMANHOS.length - 1)]; }
+      if(acao === "menor"){ prefs.tamanho = TAMANHOS[Math.max(i - 1, 0)]; }
+      if(acao === "padrao"){ prefs = {}; }
+      aplicar(prefs);
+      gravar(prefs);
+      sincronizar();
+    });
+  });
+})();
+</script>
+<meta name="robots" content="noindex, nofollow">
+
+
+<link rel="stylesheet" href="../estilo/pf.css">
+<link rel="stylesheet" href="../estilo/gi.css">
+<link rel="stylesheet" href="../recursos/fontawesome/css/all.min.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light"><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+      // Hack to workaround the fact that safari doesn't
+      // properly recolor the scrollbar when toggling (#1455)
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        window.scrollTo(0, 1);
+        setTimeout(() => {
+          window.scrollTo(0, 0);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const queryPrefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const darkModeDefault = queryPrefersDark.matches;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    queryPrefersDark.addEventListener("change", e => {
+      if(window.localStorage.getItem("quarto-color-scheme") !== null)
+        return;
+      const alternate = e.matches
+      toggleColorMode(alternate);
+      localAlternateSentinel = e.matches ? 'alternate' : 'default'; // this is used alongside local storage!
+      toggleGiscusIfUsed(alternate, darkModeDefault);
+    });
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Alternar barra lateral" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../referencia/index.html">Referências</a></li><li class="breadcrumb-item"><a href="../referencia/instalacao.html"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Instalação</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Alternar barra lateral" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Procurar" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header sidebar-header-stacked">
+      <a href="../index.html" class="sidebar-logo-link">
+      <img src="../images/logo-banrisul-ufrgs.png" alt="Banrisul e UFRGS: página inicial do gpc.ingestion" class="sidebar-logo light-content py-0 d-lg-inline d-none">
+      <img src="../images/logo-banrisul-ufrgs.png" alt="Banrisul e UFRGS: página inicial do gpc.ingestion" class="sidebar-logo dark-content py-0 d-lg-inline d-none">
+      </a>
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">gpc.ingestion</a> 
+        <div class="sidebar-tools-main tools-wide">
+    <a href="../tech_guide.pdf" title="Baixar o PDF" class="quarto-navigation-tool px-1" aria-label="Baixar o PDF"><i class="bi bi-file-earmark-pdf"></i></a>
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Alternar modo escuro"><i class="bi"></i></a>
+  <a href="" class="quarto-reader-toggle quarto-navigation-tool px-1" onclick="window.quartoToggleReader(); return false;" title="Alternar modo de leitor">
+  <div class="quarto-reader-toggle-btn">
+  <i class="bi"></i>
+  </div>
+</a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Procurar"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">gpc.ingestion</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../equipes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Equipes</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../introducao/introducao.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Introdução</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">Fundamentos</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Alternar seção">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../fundamentos/padroes-normas.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Padrões e normas</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../fundamentos/terminologia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Terminologia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">Implementação</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Alternar seção">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../implementacao/executar.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Executar</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../implementacao/arquitetura.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Arquitetura</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../implementacao/comando-carga.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">O que comanda a carga</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../implementacao/passos.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Passo a passo</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../implementacao/qualidade.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Qualidade e reconciliação</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../implementacao/modos-carga.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Modos de carga</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../implementacao/tabelas-controle.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Tabelas de controle</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../implementacao/operacao.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Operação</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../referencia/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Referências</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Alternar seção">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionFindReferenceDate.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionFindReferenceDate</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionGetPaths.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionGetPaths</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionNameZipFile.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionNameZipFile</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionStartRun.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionStartRun</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionRunStep.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionRunStep</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionExtractZipEntry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionExtractZipEntry</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionExtractTxt.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionExtractTxt</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionExtractLayout.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionExtractLayout</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionReadLayout.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionReadLayout</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionStageTxt.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionStageTxt</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionCleanseStage.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionCleanseStage</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionReadConstraints.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionReadConstraints</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionValidateStage.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionValidateStage</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionConformTable.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionConformTable</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionCopyLoad.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionCopyLoad</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionInsertTable.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionInsertTable</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionReconcileTable.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionReconcileTable</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionSealTable.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionSealTable</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/IngestionFinishRun.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">IngestionFinishRun</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/DuckdbOracleExecute.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">DuckdbOracleExecute</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/DuckdbOracleQuery.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">DuckdbOracleQuery</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/FileSha256.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">FileSha256</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/funcoes/LogNodeRun.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">LogNodeRun</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/templates.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Templates SQL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../referencia/instalacao.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Instalação</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false">
+ <span class="menu-text">Apêndices</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Alternar seção">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../apendices/referencias.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">Bibliografia</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../apendices/glossario.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">B</span>&nbsp; <span class="chapter-title">Glossário</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../apendices/licencas.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">C</span>&nbsp; <span class="chapter-title">Licenças</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+        
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../referencia/index.html">Referências</a></li><li class="breadcrumb-item"><a href="../referencia/instalacao.html"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Instalação</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-instalacao" class="quarto-section-identifier"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Instalação</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>O script <code>instalacao/oracle_create_DI_LOAD_TABLES.sql</code> cria as quatro tabelas de controle, seus índices e suas constraints. É executado uma vez pelo responsável do banco, fora do pipeline. O cabeçalho do script descreve o armazenamento de cada tabela e as regras garantidas pelo banco.</p>
+<!-- Gerado por scripts/templates.R a partir de ../instalacao. -->
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">/*</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co">#' @title Criação das tabelas de controle DI_LOAD_*</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co">#' @description</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co">#' Cria no schema `BDQ` as quatro tabelas de controle da importação mensal</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co">#' (`DI_LOAD_MAPPING`, `DI_LOAD_RUN`, `DI_LOAD_MANIFEST` e `DI_LOAD_AUDIT`), seus</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co">#' índices e suas constraints.</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co">#' @details</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="co">#' Script de instalação, executado uma vez pelo responsável do banco, fora do pipeline</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="co">#' (por exemplo, no SQL*Plus ou no SQLcl). Não é lido por `TemplateRead()`. A cláusula</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="co">#' `ANNOTATIONS` exige um release com suporte a ela, como o Oracle 19.32 do ambiente.</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="co">#' Ordem: cada tabela é criada com colunas, `NOT NULL` e CHECKs; em seguida vêm os</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="co">#' índices e, por fim, as PKs e UKs, que usam esses índices (`USING INDEX`), e as FKs.</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="co">#' Armazenamento, conforme o uso de cada tabela:</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="co">#' | Tabela | Uso | `PCTFREE` / `INITRANS` | Compressão |</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="co">#' | --- | --- | --- | --- |</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a><span class="co">#' | `DI_LOAD_MAPPING` | leitura, `UPDATE` manual eventual | 5 / 5 | não |</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a><span class="co">#' | `DI_LOAD_RUN` | uma linha por mês, um `UPDATE` no fechamento | 5 / 5 | não |</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="co">#' | `DI_LOAD_MANIFEST` | um `UPDATE` no início e outro no fim de cada passo; a linha cresce | 10 / 5 | não |</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="co">#' | `DI_LOAD_AUDIT` | só `INSERT` e `DELETE` | 0 / 1 | `ROW STORE COMPRESS ADVANCED` |</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a><span class="co">#' Tabelas com `UPDATE` frequente ficam sem compressão. Nos índices, `COMPRESS ADVANCED</span></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="co">#' HIGH` só onde as primeiras colunas se repetem (UK do manifesto, PK da auditoria e</span></span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a><span class="co">#' índice de `TABLE_CODE`); chaves de uma só coluna com valor único ficam `NOCOMPRESS`.</span></span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="co">#' Todas as tabelas e índices são `LOGGING`, por serem registros de controle e</span></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a><span class="co">#' auditoria, e `NOPARALLEL`, por serem pequenos.</span></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a><span class="co">#' Regras garantidas pelo banco:</span></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a><span class="co">#' 1. Uma execução por mês (`UK_DI_LOAD_RUN_DATA_REFERENCIA`) e só uma em aberto</span></span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a><span class="co">#'     (`UK_DI_LOAD_RUN_RUN_STATE`, índice único sobre as linhas `RUNNING`).</span></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a><span class="co">#' 1. Um manifesto por tabela e execução</span></span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a><span class="co">#'     (`UK_DI_LOAD_MANIFEST_ID_DI_LOAD_RUN_TABLE_CODE`).</span></span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a><span class="co">#' 1. Reconciliações R2 (lidas = válidas + rejeitadas) e R3 (válidas = inseridas +</span></span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a><span class="co">#'     existentes, com existentes = 0 no modo `DATA_REFERENCIA`), avaliadas quando os</span></span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a><span class="co">#'     valores estão preenchidos.</span></span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a><span class="co">#' 1. Tabela selada (`SEAL_TABLE` em `COMPLETE`) com origem, hash, tamanho,</span></span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a><span class="co">#'     codificação e todas as contagens preenchidos. As colunas não são `NOT NULL`</span></span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a><span class="co">#'     porque o manifesto nasce no início do primeiro passo e cada passo preenche as</span></span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a><span class="co">#'     suas; a reexecução do `STAGE_TXT` limpa as contagens seguintes.</span></span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a><span class="co">#' 1. `FAIL` exige `ERROR_MESSAGE`.</span></span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a><span class="co">#' 1. Domínios fechados: modo de carga, estados, passos, codificação do arquivo, tipo e</span></span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a><span class="co">#'     severidade da auditoria (`WARNING` só para coluna extra, na linha 0), UUIDv7 em</span></span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a><span class="co">#'     minúsculas, SHA-256 em hexadecimal, `DATA_REFERENCIA` no primeiro dia do mês,</span></span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a><span class="co">#'     contagens não negativas e `ENDED_AT` preenchido só na execução concluída.</span></span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a><span class="co">#' Instantes em `TIMESTAMP WITH TIME ZONE` (RFC 3339) e identificadores UUIDv7 em</span></span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a><span class="co">#' `VARCHAR2(36 BYTE)` (RFC 9562). Todo `VARCHAR2` declara o tamanho em `BYTE`.</span></span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a><span class="co">#' @references</span></span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a><span class="co">#' Oracle Database SQL Language Reference 19c: CREATE TABLE, CREATE INDEX e</span></span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a><span class="co">#' constraint. \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/}</span></span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a><span class="co">#' Davis, K., Peabody, B. e Leach, P. (2024). RFC 9562: Universally Unique IDentifiers</span></span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a><span class="co">#' (UUIDs). \url{https://www.rfc-editor.org/rfc/rfc9562}</span></span>
+<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a><span class="co">#' OpenLineage, run states. \url{https://openlineage.io/docs/spec/run-cycle/}</span></span>
+<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a><span class="co">#' Basel Committee on Banking Supervision (2013). BCBS 239, princípio 3.</span></span>
+<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a><span class="co">#' \url{https://www.bis.org/publ/bcbs239.pdf}</span></span>
+<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a><span class="co">#' @md</span></span>
+<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a><span class="co">#'</span></span>
+<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a><span class="co">#' @author</span></span>
+<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a><span class="co">#' {{&lt; include /docs/authors.qmd &gt;}}</span></span>
+<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a><span class="co">*/</span></span>
+<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a><span class="co">-- ============================================================================</span></span>
+<span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1"></a><span class="co">-- DI_LOAD_MAPPING: tabelas do processo e modo de carga</span></span>
+<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a><span class="co">-- ============================================================================</span></span>
+<span id="cb1-75"><a href="#cb1-75" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TABLE</span> BDQ.DI_LOAD_MAPPING (</span>
+<span id="cb1-76"><a href="#cb1-76" aria-hidden="true" tabindex="-1"></a>    TABLE_CODE                         <span class="dt">VARCHAR2</span>(<span class="dv">30</span> BYTE)  <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-77"><a href="#cb1-77" aria-hidden="true" tabindex="-1"></a>    TABLE_NAME                         <span class="dt">VARCHAR2</span>(<span class="dv">128</span> BYTE) <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-78"><a href="#cb1-78" aria-hidden="true" tabindex="-1"></a>    BATCH_NUM                          <span class="dt">NUMBER</span>(<span class="dv">1</span>)          <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-79"><a href="#cb1-79" aria-hidden="true" tabindex="-1"></a>    LOAD_MODE                          <span class="dt">VARCHAR2</span>(<span class="dv">15</span> BYTE)  <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-80"><a href="#cb1-80" aria-hidden="true" tabindex="-1"></a>    LIFECYCLE_STAGE                    <span class="dt">VARCHAR2</span>(<span class="dv">30</span> BYTE)  <span class="kw">DEFAULT</span> <span class="st">'QUALIFIED'</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-81"><a href="#cb1-81" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_MAPPING_BATCH_NUM <span class="kw">CHECK</span> (BATCH_NUM <span class="kw">IN</span> (<span class="dv">1</span>, <span class="dv">2</span>)) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-82"><a href="#cb1-82" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_MAPPING_LOAD_MODE</span>
+<span id="cb1-83"><a href="#cb1-83" aria-hidden="true" tabindex="-1"></a>      <span class="kw">CHECK</span> (LOAD_MODE <span class="kw">IN</span> (<span class="st">'DATA_REFERENCIA'</span>, <span class="st">'PRIMARY_KEY'</span>)) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-84"><a href="#cb1-84" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_MAPPING_TABLE_NAME <span class="kw">CHECK</span> (TABLE_NAME <span class="op">=</span> <span class="fu">UPPER</span>(TABLE_NAME)) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span></span>
+<span id="cb1-85"><a href="#cb1-85" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-86"><a href="#cb1-86" aria-hidden="true" tabindex="-1"></a><span class="kw">SEGMENT</span> CREATION <span class="kw">DEFERRED</span></span>
+<span id="cb1-87"><a href="#cb1-87" aria-hidden="true" tabindex="-1"></a><span class="kw">ORGANIZATION</span> <span class="kw">HEAP</span></span>
+<span id="cb1-88"><a href="#cb1-88" aria-hidden="true" tabindex="-1"></a><span class="kw">TABLESPACE</span> BDQ_001_DUUD</span>
+<span id="cb1-89"><a href="#cb1-89" aria-hidden="true" tabindex="-1"></a><span class="kw">PCTFREE</span> <span class="dv">5</span></span>
+<span id="cb1-90"><a href="#cb1-90" aria-hidden="true" tabindex="-1"></a><span class="kw">INITRANS</span> <span class="dv">5</span></span>
+<span id="cb1-91"><a href="#cb1-91" aria-hidden="true" tabindex="-1"></a><span class="kw">STORAGE</span> (</span>
+<span id="cb1-92"><a href="#cb1-92" aria-hidden="true" tabindex="-1"></a>    <span class="kw">BUFFER_POOL</span> <span class="kw">DEFAULT</span></span>
+<span id="cb1-93"><a href="#cb1-93" aria-hidden="true" tabindex="-1"></a>    FLASH_CACHE <span class="kw">DEFAULT</span></span>
+<span id="cb1-94"><a href="#cb1-94" aria-hidden="true" tabindex="-1"></a>    CELL_FLASH_CACHE <span class="kw">DEFAULT</span></span>
+<span id="cb1-95"><a href="#cb1-95" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-96"><a href="#cb1-96" aria-hidden="true" tabindex="-1"></a><span class="kw">LOGGING</span></span>
+<span id="cb1-97"><a href="#cb1-97" aria-hidden="true" tabindex="-1"></a><span class="kw">NOCOMPRESS</span></span>
+<span id="cb1-98"><a href="#cb1-98" aria-hidden="true" tabindex="-1"></a><span class="kw">NO</span> INMEMORY</span>
+<span id="cb1-99"><a href="#cb1-99" aria-hidden="true" tabindex="-1"></a>ANNOTATIONS (</span>
+<span id="cb1-100"><a href="#cb1-100" aria-hidden="true" tabindex="-1"></a>    TABLE_ORIGIN    <span class="st">'GPC_INGESTION'</span>,</span>
+<span id="cb1-101"><a href="#cb1-101" aria-hidden="true" tabindex="-1"></a>    TABLE_INGESTION <span class="st">'CONTROL'</span>,</span>
+<span id="cb1-102"><a href="#cb1-102" aria-hidden="true" tabindex="-1"></a>    TABLE_LIFECYCLE <span class="st">'ACTIVE'</span></span>
+<span id="cb1-103"><a href="#cb1-103" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-104"><a href="#cb1-104" aria-hidden="true" tabindex="-1"></a><span class="kw">READ</span> <span class="kw">WRITE</span></span>
+<span id="cb1-105"><a href="#cb1-105" aria-hidden="true" tabindex="-1"></a>INDEXING <span class="kw">ON</span></span>
+<span id="cb1-106"><a href="#cb1-106" aria-hidden="true" tabindex="-1"></a><span class="kw">NOCACHE</span></span>
+<span id="cb1-107"><a href="#cb1-107" aria-hidden="true" tabindex="-1"></a>RESULT_CACHE (<span class="kw">MODE</span> <span class="kw">DEFAULT</span>)</span>
+<span id="cb1-108"><a href="#cb1-108" aria-hidden="true" tabindex="-1"></a><span class="kw">NOPARALLEL</span></span>
+<span id="cb1-109"><a href="#cb1-109" aria-hidden="true" tabindex="-1"></a><span class="kw">NO</span> <span class="kw">ROW</span> ARCHIVAL</span>
+<span id="cb1-110"><a href="#cb1-110" aria-hidden="true" tabindex="-1"></a>NOROWDEPENDENCIES</span>
+<span id="cb1-111"><a href="#cb1-111" aria-hidden="true" tabindex="-1"></a><span class="kw">DISABLE</span> <span class="kw">ROW</span> <span class="kw">MOVEMENT</span>;</span>
+<span id="cb1-112"><a href="#cb1-112" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-113"><a href="#cb1-113" aria-hidden="true" tabindex="-1"></a><span class="co">-- Indice da PK</span></span>
+<span id="cb1-114"><a href="#cb1-114" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">UNIQUE</span> <span class="kw">INDEX</span> BDQ.PK_DI_LOAD_MAPPING <span class="kw">ON</span> BDQ.DI_LOAD_MAPPING (</span>
+<span id="cb1-115"><a href="#cb1-115" aria-hidden="true" tabindex="-1"></a>    TABLE_CODE</span>
+<span id="cb1-116"><a href="#cb1-116" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-117"><a href="#cb1-117" aria-hidden="true" tabindex="-1"></a><span class="kw">TABLESPACE</span> BDQ_001_IUUB</span>
+<span id="cb1-118"><a href="#cb1-118" aria-hidden="true" tabindex="-1"></a><span class="kw">PCTFREE</span> <span class="dv">0</span></span>
+<span id="cb1-119"><a href="#cb1-119" aria-hidden="true" tabindex="-1"></a><span class="kw">INITRANS</span> <span class="dv">2</span></span>
+<span id="cb1-120"><a href="#cb1-120" aria-hidden="true" tabindex="-1"></a><span class="kw">LOGGING</span></span>
+<span id="cb1-121"><a href="#cb1-121" aria-hidden="true" tabindex="-1"></a><span class="kw">NOPARALLEL</span></span>
+<span id="cb1-122"><a href="#cb1-122" aria-hidden="true" tabindex="-1"></a><span class="kw">NOCOMPRESS</span>;</span>
+<span id="cb1-123"><a href="#cb1-123" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-124"><a href="#cb1-124" aria-hidden="true" tabindex="-1"></a><span class="co">-- Indice da UK do nome da tabela</span></span>
+<span id="cb1-125"><a href="#cb1-125" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">UNIQUE</span> <span class="kw">INDEX</span> BDQ.UK_DI_LOAD_MAPPING_TABLE_NAME <span class="kw">ON</span> BDQ.DI_LOAD_MAPPING (</span>
+<span id="cb1-126"><a href="#cb1-126" aria-hidden="true" tabindex="-1"></a>    TABLE_NAME</span>
+<span id="cb1-127"><a href="#cb1-127" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-128"><a href="#cb1-128" aria-hidden="true" tabindex="-1"></a><span class="kw">TABLESPACE</span> BDQ_001_IUUB</span>
+<span id="cb1-129"><a href="#cb1-129" aria-hidden="true" tabindex="-1"></a><span class="kw">PCTFREE</span> <span class="dv">0</span></span>
+<span id="cb1-130"><a href="#cb1-130" aria-hidden="true" tabindex="-1"></a><span class="kw">INITRANS</span> <span class="dv">2</span></span>
+<span id="cb1-131"><a href="#cb1-131" aria-hidden="true" tabindex="-1"></a><span class="kw">LOGGING</span></span>
+<span id="cb1-132"><a href="#cb1-132" aria-hidden="true" tabindex="-1"></a><span class="kw">NOPARALLEL</span></span>
+<span id="cb1-133"><a href="#cb1-133" aria-hidden="true" tabindex="-1"></a><span class="kw">NOCOMPRESS</span>;</span>
+<span id="cb1-134"><a href="#cb1-134" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-135"><a href="#cb1-135" aria-hidden="true" tabindex="-1"></a><span class="co">-- PK e UK sobre os indices criados</span></span>
+<span id="cb1-136"><a href="#cb1-136" aria-hidden="true" tabindex="-1"></a><span class="kw">ALTER</span> <span class="kw">TABLE</span> BDQ.DI_LOAD_MAPPING <span class="kw">ADD</span> (</span>
+<span id="cb1-137"><a href="#cb1-137" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> PK_DI_LOAD_MAPPING <span class="kw">PRIMARY</span> <span class="kw">KEY</span> (TABLE_CODE)</span>
+<span id="cb1-138"><a href="#cb1-138" aria-hidden="true" tabindex="-1"></a>      <span class="kw">USING</span> <span class="kw">INDEX</span> BDQ.PK_DI_LOAD_MAPPING <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-139"><a href="#cb1-139" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> UK_DI_LOAD_MAPPING_TABLE_NAME <span class="kw">UNIQUE</span> (TABLE_NAME)</span>
+<span id="cb1-140"><a href="#cb1-140" aria-hidden="true" tabindex="-1"></a>      <span class="kw">USING</span> <span class="kw">INDEX</span> BDQ.UK_DI_LOAD_MAPPING_TABLE_NAME <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span></span>
+<span id="cb1-141"><a href="#cb1-141" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb1-142"><a href="#cb1-142" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-143"><a href="#cb1-143" aria-hidden="true" tabindex="-1"></a><span class="co">-- ============================================================================</span></span>
+<span id="cb1-144"><a href="#cb1-144" aria-hidden="true" tabindex="-1"></a><span class="co">-- DI_LOAD_RUN: uma execucao por mes de referencia</span></span>
+<span id="cb1-145"><a href="#cb1-145" aria-hidden="true" tabindex="-1"></a><span class="co">-- ============================================================================</span></span>
+<span id="cb1-146"><a href="#cb1-146" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TABLE</span> BDQ.DI_LOAD_RUN (</span>
+<span id="cb1-147"><a href="#cb1-147" aria-hidden="true" tabindex="-1"></a>    ID_DI_LOAD_RUN                     <span class="dt">VARCHAR2</span>(<span class="dv">36</span> BYTE)  <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-148"><a href="#cb1-148" aria-hidden="true" tabindex="-1"></a>    JOB_NAME                           <span class="dt">VARCHAR2</span>(<span class="dv">128</span> BYTE) <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-149"><a href="#cb1-149" aria-hidden="true" tabindex="-1"></a>    DATA_REFERENCIA                    <span class="dt">DATE</span>               <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-150"><a href="#cb1-150" aria-hidden="true" tabindex="-1"></a>    RUN_STATE                          <span class="dt">VARCHAR2</span>(<span class="dv">8</span> BYTE)   <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-151"><a href="#cb1-151" aria-hidden="true" tabindex="-1"></a>    STARTED_AT                         <span class="dt">TIMESTAMP</span> <span class="kw">WITH</span> <span class="dt">TIME</span> <span class="dt">ZONE</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-152"><a href="#cb1-152" aria-hidden="true" tabindex="-1"></a>    ENDED_AT                           <span class="dt">TIMESTAMP</span> <span class="kw">WITH</span> <span class="dt">TIME</span> <span class="dt">ZONE</span>,</span>
+<span id="cb1-153"><a href="#cb1-153" aria-hidden="true" tabindex="-1"></a>    EXECUTED_BY                        <span class="dt">VARCHAR2</span>(<span class="dv">128</span> BYTE),</span>
+<span id="cb1-154"><a href="#cb1-154" aria-hidden="true" tabindex="-1"></a>    HOST_NAME                          <span class="dt">VARCHAR2</span>(<span class="dv">255</span> BYTE),</span>
+<span id="cb1-155"><a href="#cb1-155" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_RUN_ID_DI_LOAD_RUN <span class="kw">CHECK</span> (</span>
+<span id="cb1-156"><a href="#cb1-156" aria-hidden="true" tabindex="-1"></a>      <span class="fu">REGEXP_LIKE</span>(ID_DI_LOAD_RUN, <span class="st">'^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'</span>)</span>
+<span id="cb1-157"><a href="#cb1-157" aria-hidden="true" tabindex="-1"></a>    ) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-158"><a href="#cb1-158" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_RUN_DATA_REFERENCIA</span>
+<span id="cb1-159"><a href="#cb1-159" aria-hidden="true" tabindex="-1"></a>      <span class="kw">CHECK</span> (DATA_REFERENCIA <span class="op">=</span> <span class="fu">TRUNC</span>(DATA_REFERENCIA, <span class="st">'MM'</span>)) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-160"><a href="#cb1-160" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_RUN_RUN_STATE <span class="kw">CHECK</span> (RUN_STATE <span class="kw">IN</span> (<span class="st">'RUNNING'</span>, <span class="st">'COMPLETE'</span>)) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-161"><a href="#cb1-161" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_RUN_ENDED_AT <span class="kw">CHECK</span> (</span>
+<span id="cb1-162"><a href="#cb1-162" aria-hidden="true" tabindex="-1"></a>      (RUN_STATE <span class="op">=</span> <span class="st">'RUNNING'</span> <span class="kw">AND</span> ENDED_AT <span class="kw">IS</span> <span class="kw">NULL</span>)</span>
+<span id="cb1-163"><a href="#cb1-163" aria-hidden="true" tabindex="-1"></a>      <span class="kw">OR</span> (RUN_STATE <span class="op">=</span> <span class="st">'COMPLETE'</span> <span class="kw">AND</span> ENDED_AT <span class="op">&gt;=</span> STARTED_AT)</span>
+<span id="cb1-164"><a href="#cb1-164" aria-hidden="true" tabindex="-1"></a>    ) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span></span>
+<span id="cb1-165"><a href="#cb1-165" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-166"><a href="#cb1-166" aria-hidden="true" tabindex="-1"></a><span class="kw">SEGMENT</span> CREATION <span class="kw">DEFERRED</span></span>
+<span id="cb1-167"><a href="#cb1-167" aria-hidden="true" tabindex="-1"></a><span class="kw">ORGANIZATION</span> <span class="kw">HEAP</span></span>
+<span id="cb1-168"><a href="#cb1-168" aria-hidden="true" tabindex="-1"></a><span class="kw">TABLESPACE</span> BDQ_001_DUUD</span>
+<span id="cb1-169"><a href="#cb1-169" aria-hidden="true" tabindex="-1"></a><span class="kw">PCTFREE</span> <span class="dv">5</span></span>
+<span id="cb1-170"><a href="#cb1-170" aria-hidden="true" tabindex="-1"></a><span class="kw">INITRANS</span> <span class="dv">5</span></span>
+<span id="cb1-171"><a href="#cb1-171" aria-hidden="true" tabindex="-1"></a><span class="kw">STORAGE</span> (</span>
+<span id="cb1-172"><a href="#cb1-172" aria-hidden="true" tabindex="-1"></a>    <span class="kw">BUFFER_POOL</span> <span class="kw">DEFAULT</span></span>
+<span id="cb1-173"><a href="#cb1-173" aria-hidden="true" tabindex="-1"></a>    FLASH_CACHE <span class="kw">DEFAULT</span></span>
+<span id="cb1-174"><a href="#cb1-174" aria-hidden="true" tabindex="-1"></a>    CELL_FLASH_CACHE <span class="kw">DEFAULT</span></span>
+<span id="cb1-175"><a href="#cb1-175" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-176"><a href="#cb1-176" aria-hidden="true" tabindex="-1"></a><span class="kw">LOGGING</span></span>
+<span id="cb1-177"><a href="#cb1-177" aria-hidden="true" tabindex="-1"></a><span class="kw">NOCOMPRESS</span></span>
+<span id="cb1-178"><a href="#cb1-178" aria-hidden="true" tabindex="-1"></a><span class="kw">NO</span> INMEMORY</span>
+<span id="cb1-179"><a href="#cb1-179" aria-hidden="true" tabindex="-1"></a>ANNOTATIONS (</span>
+<span id="cb1-180"><a href="#cb1-180" aria-hidden="true" tabindex="-1"></a>    TABLE_ORIGIN    <span class="st">'GPC_INGESTION'</span>,</span>
+<span id="cb1-181"><a href="#cb1-181" aria-hidden="true" tabindex="-1"></a>    TABLE_INGESTION <span class="st">'CONTROL'</span>,</span>
+<span id="cb1-182"><a href="#cb1-182" aria-hidden="true" tabindex="-1"></a>    TABLE_LIFECYCLE <span class="st">'ACTIVE'</span></span>
+<span id="cb1-183"><a href="#cb1-183" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-184"><a href="#cb1-184" aria-hidden="true" tabindex="-1"></a><span class="kw">READ</span> <span class="kw">WRITE</span></span>
+<span id="cb1-185"><a href="#cb1-185" aria-hidden="true" tabindex="-1"></a>INDEXING <span class="kw">ON</span></span>
+<span id="cb1-186"><a href="#cb1-186" aria-hidden="true" tabindex="-1"></a><span class="kw">NOCACHE</span></span>
+<span id="cb1-187"><a href="#cb1-187" aria-hidden="true" tabindex="-1"></a>RESULT_CACHE (<span class="kw">MODE</span> <span class="kw">DEFAULT</span>)</span>
+<span id="cb1-188"><a href="#cb1-188" aria-hidden="true" tabindex="-1"></a><span class="kw">NOPARALLEL</span></span>
+<span id="cb1-189"><a href="#cb1-189" aria-hidden="true" tabindex="-1"></a><span class="kw">NO</span> <span class="kw">ROW</span> ARCHIVAL</span>
+<span id="cb1-190"><a href="#cb1-190" aria-hidden="true" tabindex="-1"></a>NOROWDEPENDENCIES</span>
+<span id="cb1-191"><a href="#cb1-191" aria-hidden="true" tabindex="-1"></a><span class="kw">DISABLE</span> <span class="kw">ROW</span> <span class="kw">MOVEMENT</span>;</span>
+<span id="cb1-192"><a href="#cb1-192" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-193"><a href="#cb1-193" aria-hidden="true" tabindex="-1"></a><span class="co">-- Indice da PK</span></span>
+<span id="cb1-194"><a href="#cb1-194" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">UNIQUE</span> <span class="kw">INDEX</span> BDQ.PK_DI_LOAD_RUN <span class="kw">ON</span> BDQ.DI_LOAD_RUN (</span>
+<span id="cb1-195"><a href="#cb1-195" aria-hidden="true" tabindex="-1"></a>    ID_DI_LOAD_RUN</span>
+<span id="cb1-196"><a href="#cb1-196" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-197"><a href="#cb1-197" aria-hidden="true" tabindex="-1"></a><span class="kw">TABLESPACE</span> BDQ_001_IUUB</span>
+<span id="cb1-198"><a href="#cb1-198" aria-hidden="true" tabindex="-1"></a><span class="kw">PCTFREE</span> <span class="dv">0</span></span>
+<span id="cb1-199"><a href="#cb1-199" aria-hidden="true" tabindex="-1"></a><span class="kw">INITRANS</span> <span class="dv">2</span></span>
+<span id="cb1-200"><a href="#cb1-200" aria-hidden="true" tabindex="-1"></a><span class="kw">LOGGING</span></span>
+<span id="cb1-201"><a href="#cb1-201" aria-hidden="true" tabindex="-1"></a><span class="kw">NOPARALLEL</span></span>
+<span id="cb1-202"><a href="#cb1-202" aria-hidden="true" tabindex="-1"></a><span class="kw">NOCOMPRESS</span>;</span>
+<span id="cb1-203"><a href="#cb1-203" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-204"><a href="#cb1-204" aria-hidden="true" tabindex="-1"></a><span class="co">-- Indice da UK do mes de referencia</span></span>
+<span id="cb1-205"><a href="#cb1-205" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">UNIQUE</span> <span class="kw">INDEX</span> BDQ.UK_DI_LOAD_RUN_DATA_REFERENCIA <span class="kw">ON</span> BDQ.DI_LOAD_RUN (</span>
+<span id="cb1-206"><a href="#cb1-206" aria-hidden="true" tabindex="-1"></a>    DATA_REFERENCIA</span>
+<span id="cb1-207"><a href="#cb1-207" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-208"><a href="#cb1-208" aria-hidden="true" tabindex="-1"></a><span class="kw">TABLESPACE</span> BDQ_001_IUUB</span>
+<span id="cb1-209"><a href="#cb1-209" aria-hidden="true" tabindex="-1"></a><span class="kw">PCTFREE</span> <span class="dv">0</span></span>
+<span id="cb1-210"><a href="#cb1-210" aria-hidden="true" tabindex="-1"></a><span class="kw">INITRANS</span> <span class="dv">2</span></span>
+<span id="cb1-211"><a href="#cb1-211" aria-hidden="true" tabindex="-1"></a><span class="kw">LOGGING</span></span>
+<span id="cb1-212"><a href="#cb1-212" aria-hidden="true" tabindex="-1"></a><span class="kw">NOPARALLEL</span></span>
+<span id="cb1-213"><a href="#cb1-213" aria-hidden="true" tabindex="-1"></a><span class="kw">NOCOMPRESS</span>;</span>
+<span id="cb1-214"><a href="#cb1-214" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-215"><a href="#cb1-215" aria-hidden="true" tabindex="-1"></a><span class="co">-- Somente uma execucao em aberto: indice unico sobre as linhas RUNNING; a entrada</span></span>
+<span id="cb1-216"><a href="#cb1-216" aria-hidden="true" tabindex="-1"></a><span class="co">-- sai do indice no fechamento, por isso PCTFREE e INITRANS de tabela com UPDATE</span></span>
+<span id="cb1-217"><a href="#cb1-217" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">UNIQUE</span> <span class="kw">INDEX</span> BDQ.UK_DI_LOAD_RUN_RUN_STATE <span class="kw">ON</span> BDQ.DI_LOAD_RUN (</span>
+<span id="cb1-218"><a href="#cb1-218" aria-hidden="true" tabindex="-1"></a>    <span class="cf">CASE</span> <span class="cf">WHEN</span> RUN_STATE <span class="op">=</span> <span class="st">'RUNNING'</span> <span class="cf">THEN</span> <span class="dv">1</span> <span class="cf">END</span></span>
+<span id="cb1-219"><a href="#cb1-219" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-220"><a href="#cb1-220" aria-hidden="true" tabindex="-1"></a><span class="kw">TABLESPACE</span> BDQ_001_IUUB</span>
+<span id="cb1-221"><a href="#cb1-221" aria-hidden="true" tabindex="-1"></a><span class="kw">PCTFREE</span> <span class="dv">5</span></span>
+<span id="cb1-222"><a href="#cb1-222" aria-hidden="true" tabindex="-1"></a><span class="kw">INITRANS</span> <span class="dv">5</span></span>
+<span id="cb1-223"><a href="#cb1-223" aria-hidden="true" tabindex="-1"></a><span class="kw">LOGGING</span></span>
+<span id="cb1-224"><a href="#cb1-224" aria-hidden="true" tabindex="-1"></a><span class="kw">NOPARALLEL</span></span>
+<span id="cb1-225"><a href="#cb1-225" aria-hidden="true" tabindex="-1"></a><span class="kw">NOCOMPRESS</span>;</span>
+<span id="cb1-226"><a href="#cb1-226" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-227"><a href="#cb1-227" aria-hidden="true" tabindex="-1"></a><span class="co">-- PK e UK sobre os indices criados</span></span>
+<span id="cb1-228"><a href="#cb1-228" aria-hidden="true" tabindex="-1"></a><span class="kw">ALTER</span> <span class="kw">TABLE</span> BDQ.DI_LOAD_RUN <span class="kw">ADD</span> (</span>
+<span id="cb1-229"><a href="#cb1-229" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> PK_DI_LOAD_RUN <span class="kw">PRIMARY</span> <span class="kw">KEY</span> (ID_DI_LOAD_RUN)</span>
+<span id="cb1-230"><a href="#cb1-230" aria-hidden="true" tabindex="-1"></a>      <span class="kw">USING</span> <span class="kw">INDEX</span> BDQ.PK_DI_LOAD_RUN <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-231"><a href="#cb1-231" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> UK_DI_LOAD_RUN_DATA_REFERENCIA <span class="kw">UNIQUE</span> (DATA_REFERENCIA)</span>
+<span id="cb1-232"><a href="#cb1-232" aria-hidden="true" tabindex="-1"></a>      <span class="kw">USING</span> <span class="kw">INDEX</span> BDQ.UK_DI_LOAD_RUN_DATA_REFERENCIA <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span></span>
+<span id="cb1-233"><a href="#cb1-233" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb1-234"><a href="#cb1-234" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-235"><a href="#cb1-235" aria-hidden="true" tabindex="-1"></a><span class="co">-- ============================================================================</span></span>
+<span id="cb1-236"><a href="#cb1-236" aria-hidden="true" tabindex="-1"></a><span class="co">-- DI_LOAD_MANIFEST: estado e contagens de cada tabela em cada execucao</span></span>
+<span id="cb1-237"><a href="#cb1-237" aria-hidden="true" tabindex="-1"></a><span class="co">-- ============================================================================</span></span>
+<span id="cb1-238"><a href="#cb1-238" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TABLE</span> BDQ.DI_LOAD_MANIFEST (</span>
+<span id="cb1-239"><a href="#cb1-239" aria-hidden="true" tabindex="-1"></a>    ID_DI_LOAD_MANIFEST                <span class="dt">VARCHAR2</span>(<span class="dv">36</span> BYTE)   <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-240"><a href="#cb1-240" aria-hidden="true" tabindex="-1"></a>    ID_DI_LOAD_RUN                     <span class="dt">VARCHAR2</span>(<span class="dv">36</span> BYTE)   <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-241"><a href="#cb1-241" aria-hidden="true" tabindex="-1"></a>    TABLE_CODE                         <span class="dt">VARCHAR2</span>(<span class="dv">30</span> BYTE)   <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-242"><a href="#cb1-242" aria-hidden="true" tabindex="-1"></a>    LOAD_MODE                          <span class="dt">VARCHAR2</span>(<span class="dv">15</span> BYTE)   <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-243"><a href="#cb1-243" aria-hidden="true" tabindex="-1"></a>    DATA_REFERENCIA                    <span class="dt">DATE</span>                <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-244"><a href="#cb1-244" aria-hidden="true" tabindex="-1"></a>    SOURCE_ZIP                         <span class="dt">VARCHAR2</span>(<span class="dv">255</span> BYTE),</span>
+<span id="cb1-245"><a href="#cb1-245" aria-hidden="true" tabindex="-1"></a>    SOURCE_FILE                        <span class="dt">VARCHAR2</span>(<span class="dv">255</span> BYTE),</span>
+<span id="cb1-246"><a href="#cb1-246" aria-hidden="true" tabindex="-1"></a>    FILE_SHA256                        <span class="dt">VARCHAR2</span>(<span class="dv">64</span> BYTE),</span>
+<span id="cb1-247"><a href="#cb1-247" aria-hidden="true" tabindex="-1"></a>    FILE_SIZE_BYTES                    <span class="dt">NUMBER</span>(<span class="dv">19</span>),</span>
+<span id="cb1-248"><a href="#cb1-248" aria-hidden="true" tabindex="-1"></a>    FILE_ENCODING                      <span class="dt">VARCHAR2</span>(<span class="dv">10</span> BYTE),</span>
+<span id="cb1-249"><a href="#cb1-249" aria-hidden="true" tabindex="-1"></a>    TOTAL_ROW_COUNT                    <span class="dt">NUMBER</span>(<span class="dv">19</span>),</span>
+<span id="cb1-250"><a href="#cb1-250" aria-hidden="true" tabindex="-1"></a>    VALID_ROW_COUNT                    <span class="dt">NUMBER</span>(<span class="dv">19</span>),</span>
+<span id="cb1-251"><a href="#cb1-251" aria-hidden="true" tabindex="-1"></a>    REJECTED_ROW_COUNT                 <span class="dt">NUMBER</span>(<span class="dv">19</span>),</span>
+<span id="cb1-252"><a href="#cb1-252" aria-hidden="true" tabindex="-1"></a>    INSERTED_ROW_COUNT                 <span class="dt">NUMBER</span>(<span class="dv">19</span>),</span>
+<span id="cb1-253"><a href="#cb1-253" aria-hidden="true" tabindex="-1"></a>    EXISTING_ROW_COUNT                 <span class="dt">NUMBER</span>(<span class="dv">19</span>),</span>
+<span id="cb1-254"><a href="#cb1-254" aria-hidden="true" tabindex="-1"></a>    LOAD_STEP                          <span class="dt">VARCHAR2</span>(<span class="dv">30</span> BYTE)   <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-255"><a href="#cb1-255" aria-hidden="true" tabindex="-1"></a>    LOAD_STATUS                        <span class="dt">VARCHAR2</span>(<span class="dv">8</span> BYTE)    <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-256"><a href="#cb1-256" aria-hidden="true" tabindex="-1"></a>    ERROR_MESSAGE                      <span class="dt">VARCHAR2</span>(<span class="dv">4000</span> BYTE),</span>
+<span id="cb1-257"><a href="#cb1-257" aria-hidden="true" tabindex="-1"></a>    CREATED_AT                         <span class="dt">TIMESTAMP</span> <span class="kw">WITH</span> <span class="dt">TIME</span> <span class="dt">ZONE</span> <span class="kw">DEFAULT</span> <span class="fu">SYSTIMESTAMP</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-258"><a href="#cb1-258" aria-hidden="true" tabindex="-1"></a>    UPDATED_AT                         <span class="dt">TIMESTAMP</span> <span class="kw">WITH</span> <span class="dt">TIME</span> <span class="dt">ZONE</span> <span class="kw">DEFAULT</span> <span class="fu">SYSTIMESTAMP</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-259"><a href="#cb1-259" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_MANIFEST_ID_DI_LOAD_MANIFEST <span class="kw">CHECK</span> (</span>
+<span id="cb1-260"><a href="#cb1-260" aria-hidden="true" tabindex="-1"></a>      <span class="fu">REGEXP_LIKE</span>(ID_DI_LOAD_MANIFEST, <span class="st">'^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'</span>)</span>
+<span id="cb1-261"><a href="#cb1-261" aria-hidden="true" tabindex="-1"></a>    ) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-262"><a href="#cb1-262" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_MANIFEST_DATA_REFERENCIA</span>
+<span id="cb1-263"><a href="#cb1-263" aria-hidden="true" tabindex="-1"></a>      <span class="kw">CHECK</span> (DATA_REFERENCIA <span class="op">=</span> <span class="fu">TRUNC</span>(DATA_REFERENCIA, <span class="st">'MM'</span>)) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-264"><a href="#cb1-264" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_MANIFEST_LOAD_MODE</span>
+<span id="cb1-265"><a href="#cb1-265" aria-hidden="true" tabindex="-1"></a>      <span class="kw">CHECK</span> (LOAD_MODE <span class="kw">IN</span> (<span class="st">'DATA_REFERENCIA'</span>, <span class="st">'PRIMARY_KEY'</span>)) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-266"><a href="#cb1-266" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_MANIFEST_LOAD_STEP <span class="kw">CHECK</span> (LOAD_STEP <span class="kw">IN</span> (</span>
+<span id="cb1-267"><a href="#cb1-267" aria-hidden="true" tabindex="-1"></a>      <span class="st">'EXTRACT_TXT'</span>, <span class="st">'EXTRACT_LAYOUT'</span>, <span class="st">'READ_LAYOUT'</span>, <span class="st">'STAGE_TXT'</span>, <span class="st">'CLEANSE_STAGE'</span>,</span>
+<span id="cb1-268"><a href="#cb1-268" aria-hidden="true" tabindex="-1"></a>      <span class="st">'READ_CONSTRAINTS'</span>, <span class="st">'VALIDATE_STAGE'</span>, <span class="st">'CONFORM_TABLE'</span>, <span class="st">'COPY_LOAD'</span>, <span class="st">'INSERT_TABLE'</span>,</span>
+<span id="cb1-269"><a href="#cb1-269" aria-hidden="true" tabindex="-1"></a>      <span class="st">'RECONCILE_TABLE'</span>, <span class="st">'SEAL_TABLE'</span></span>
+<span id="cb1-270"><a href="#cb1-270" aria-hidden="true" tabindex="-1"></a>    )) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-271"><a href="#cb1-271" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_MANIFEST_LOAD_STATUS</span>
+<span id="cb1-272"><a href="#cb1-272" aria-hidden="true" tabindex="-1"></a>      <span class="kw">CHECK</span> (LOAD_STATUS <span class="kw">IN</span> (<span class="st">'START'</span>, <span class="st">'COMPLETE'</span>, <span class="st">'FAIL'</span>)) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-273"><a href="#cb1-273" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_MANIFEST_ERROR_MESSAGE</span>
+<span id="cb1-274"><a href="#cb1-274" aria-hidden="true" tabindex="-1"></a>      <span class="kw">CHECK</span> (LOAD_STATUS <span class="op">&lt;&gt;</span> <span class="st">'FAIL'</span> <span class="kw">OR</span> ERROR_MESSAGE <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span>) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-275"><a href="#cb1-275" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_MANIFEST_FILE_SHA256</span>
+<span id="cb1-276"><a href="#cb1-276" aria-hidden="true" tabindex="-1"></a>      <span class="kw">CHECK</span> (<span class="fu">REGEXP_LIKE</span>(FILE_SHA256, <span class="st">'^[0-9a-f]{64}$'</span>)) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-277"><a href="#cb1-277" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_MANIFEST_FILE_ENCODING</span>
+<span id="cb1-278"><a href="#cb1-278" aria-hidden="true" tabindex="-1"></a>      <span class="kw">CHECK</span> (FILE_ENCODING <span class="kw">IN</span> (<span class="st">'UTF-8'</span>, <span class="st">'CP1252'</span>)) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-279"><a href="#cb1-279" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_MANIFEST_ROW_COUNT <span class="kw">CHECK</span> (</span>
+<span id="cb1-280"><a href="#cb1-280" aria-hidden="true" tabindex="-1"></a>      FILE_SIZE_BYTES <span class="op">&gt;=</span> <span class="dv">0</span> <span class="kw">AND</span> TOTAL_ROW_COUNT <span class="op">&gt;</span> <span class="dv">0</span> <span class="kw">AND</span> VALID_ROW_COUNT <span class="op">&gt;=</span> <span class="dv">0</span></span>
+<span id="cb1-281"><a href="#cb1-281" aria-hidden="true" tabindex="-1"></a>      <span class="kw">AND</span> REJECTED_ROW_COUNT <span class="op">&gt;=</span> <span class="dv">0</span> <span class="kw">AND</span> INSERTED_ROW_COUNT <span class="op">&gt;=</span> <span class="dv">0</span> <span class="kw">AND</span> EXISTING_ROW_COUNT <span class="op">&gt;=</span> <span class="dv">0</span></span>
+<span id="cb1-282"><a href="#cb1-282" aria-hidden="true" tabindex="-1"></a>    ) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-283"><a href="#cb1-283" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_MANIFEST_TOTAL_ROW_COUNT <span class="kw">CHECK</span> (</span>
+<span id="cb1-284"><a href="#cb1-284" aria-hidden="true" tabindex="-1"></a>      TOTAL_ROW_COUNT <span class="kw">IS</span> <span class="kw">NULL</span> <span class="kw">OR</span> VALID_ROW_COUNT <span class="kw">IS</span> <span class="kw">NULL</span> <span class="kw">OR</span> REJECTED_ROW_COUNT <span class="kw">IS</span> <span class="kw">NULL</span></span>
+<span id="cb1-285"><a href="#cb1-285" aria-hidden="true" tabindex="-1"></a>      <span class="kw">OR</span> TOTAL_ROW_COUNT <span class="op">=</span> VALID_ROW_COUNT <span class="op">+</span> REJECTED_ROW_COUNT</span>
+<span id="cb1-286"><a href="#cb1-286" aria-hidden="true" tabindex="-1"></a>    ) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-287"><a href="#cb1-287" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_MANIFEST_VALID_ROW_COUNT <span class="kw">CHECK</span> (</span>
+<span id="cb1-288"><a href="#cb1-288" aria-hidden="true" tabindex="-1"></a>      VALID_ROW_COUNT <span class="kw">IS</span> <span class="kw">NULL</span> <span class="kw">OR</span> INSERTED_ROW_COUNT <span class="kw">IS</span> <span class="kw">NULL</span> <span class="kw">OR</span> EXISTING_ROW_COUNT <span class="kw">IS</span> <span class="kw">NULL</span></span>
+<span id="cb1-289"><a href="#cb1-289" aria-hidden="true" tabindex="-1"></a>      <span class="kw">OR</span> VALID_ROW_COUNT <span class="op">=</span> INSERTED_ROW_COUNT <span class="op">+</span> EXISTING_ROW_COUNT</span>
+<span id="cb1-290"><a href="#cb1-290" aria-hidden="true" tabindex="-1"></a>    ) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-291"><a href="#cb1-291" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_MANIFEST_EXISTING_ROW_COUNT <span class="kw">CHECK</span> (</span>
+<span id="cb1-292"><a href="#cb1-292" aria-hidden="true" tabindex="-1"></a>      LOAD_MODE <span class="op">&lt;&gt;</span> <span class="st">'DATA_REFERENCIA'</span> <span class="kw">OR</span> EXISTING_ROW_COUNT <span class="kw">IS</span> <span class="kw">NULL</span> <span class="kw">OR</span> EXISTING_ROW_COUNT <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb1-293"><a href="#cb1-293" aria-hidden="true" tabindex="-1"></a>    ) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-294"><a href="#cb1-294" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_MANIFEST_SEAL_TABLE <span class="kw">CHECK</span> (</span>
+<span id="cb1-295"><a href="#cb1-295" aria-hidden="true" tabindex="-1"></a>      LOAD_STEP <span class="op">&lt;&gt;</span> <span class="st">'SEAL_TABLE'</span> <span class="kw">OR</span> LOAD_STATUS <span class="op">&lt;&gt;</span> <span class="st">'COMPLETE'</span> <span class="kw">OR</span> (</span>
+<span id="cb1-296"><a href="#cb1-296" aria-hidden="true" tabindex="-1"></a>        SOURCE_ZIP <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">AND</span> SOURCE_FILE <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">AND</span> FILE_SHA256 <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span></span>
+<span id="cb1-297"><a href="#cb1-297" aria-hidden="true" tabindex="-1"></a>        <span class="kw">AND</span> FILE_SIZE_BYTES <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">AND</span> FILE_ENCODING <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span></span>
+<span id="cb1-298"><a href="#cb1-298" aria-hidden="true" tabindex="-1"></a>        <span class="kw">AND</span> TOTAL_ROW_COUNT <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">AND</span> VALID_ROW_COUNT <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span></span>
+<span id="cb1-299"><a href="#cb1-299" aria-hidden="true" tabindex="-1"></a>        <span class="kw">AND</span> REJECTED_ROW_COUNT <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">AND</span> INSERTED_ROW_COUNT <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span></span>
+<span id="cb1-300"><a href="#cb1-300" aria-hidden="true" tabindex="-1"></a>        <span class="kw">AND</span> EXISTING_ROW_COUNT <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span></span>
+<span id="cb1-301"><a href="#cb1-301" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb1-302"><a href="#cb1-302" aria-hidden="true" tabindex="-1"></a>    ) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span></span>
+<span id="cb1-303"><a href="#cb1-303" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-304"><a href="#cb1-304" aria-hidden="true" tabindex="-1"></a><span class="kw">SEGMENT</span> CREATION <span class="kw">DEFERRED</span></span>
+<span id="cb1-305"><a href="#cb1-305" aria-hidden="true" tabindex="-1"></a><span class="kw">ORGANIZATION</span> <span class="kw">HEAP</span></span>
+<span id="cb1-306"><a href="#cb1-306" aria-hidden="true" tabindex="-1"></a><span class="kw">TABLESPACE</span> BDQ_001_DUUD</span>
+<span id="cb1-307"><a href="#cb1-307" aria-hidden="true" tabindex="-1"></a><span class="kw">PCTFREE</span> <span class="dv">10</span></span>
+<span id="cb1-308"><a href="#cb1-308" aria-hidden="true" tabindex="-1"></a><span class="kw">INITRANS</span> <span class="dv">5</span></span>
+<span id="cb1-309"><a href="#cb1-309" aria-hidden="true" tabindex="-1"></a><span class="kw">STORAGE</span> (</span>
+<span id="cb1-310"><a href="#cb1-310" aria-hidden="true" tabindex="-1"></a>    <span class="kw">BUFFER_POOL</span> <span class="kw">DEFAULT</span></span>
+<span id="cb1-311"><a href="#cb1-311" aria-hidden="true" tabindex="-1"></a>    FLASH_CACHE <span class="kw">DEFAULT</span></span>
+<span id="cb1-312"><a href="#cb1-312" aria-hidden="true" tabindex="-1"></a>    CELL_FLASH_CACHE <span class="kw">DEFAULT</span></span>
+<span id="cb1-313"><a href="#cb1-313" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-314"><a href="#cb1-314" aria-hidden="true" tabindex="-1"></a><span class="kw">LOGGING</span></span>
+<span id="cb1-315"><a href="#cb1-315" aria-hidden="true" tabindex="-1"></a><span class="kw">NOCOMPRESS</span></span>
+<span id="cb1-316"><a href="#cb1-316" aria-hidden="true" tabindex="-1"></a><span class="kw">NO</span> INMEMORY</span>
+<span id="cb1-317"><a href="#cb1-317" aria-hidden="true" tabindex="-1"></a>ANNOTATIONS (</span>
+<span id="cb1-318"><a href="#cb1-318" aria-hidden="true" tabindex="-1"></a>    TABLE_ORIGIN    <span class="st">'GPC_INGESTION'</span>,</span>
+<span id="cb1-319"><a href="#cb1-319" aria-hidden="true" tabindex="-1"></a>    TABLE_INGESTION <span class="st">'CONTROL'</span>,</span>
+<span id="cb1-320"><a href="#cb1-320" aria-hidden="true" tabindex="-1"></a>    TABLE_LIFECYCLE <span class="st">'ACTIVE'</span></span>
+<span id="cb1-321"><a href="#cb1-321" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-322"><a href="#cb1-322" aria-hidden="true" tabindex="-1"></a><span class="kw">READ</span> <span class="kw">WRITE</span></span>
+<span id="cb1-323"><a href="#cb1-323" aria-hidden="true" tabindex="-1"></a>INDEXING <span class="kw">ON</span></span>
+<span id="cb1-324"><a href="#cb1-324" aria-hidden="true" tabindex="-1"></a><span class="kw">NOCACHE</span></span>
+<span id="cb1-325"><a href="#cb1-325" aria-hidden="true" tabindex="-1"></a>RESULT_CACHE (<span class="kw">MODE</span> <span class="kw">DEFAULT</span>)</span>
+<span id="cb1-326"><a href="#cb1-326" aria-hidden="true" tabindex="-1"></a><span class="kw">NOPARALLEL</span></span>
+<span id="cb1-327"><a href="#cb1-327" aria-hidden="true" tabindex="-1"></a><span class="kw">NO</span> <span class="kw">ROW</span> ARCHIVAL</span>
+<span id="cb1-328"><a href="#cb1-328" aria-hidden="true" tabindex="-1"></a>NOROWDEPENDENCIES</span>
+<span id="cb1-329"><a href="#cb1-329" aria-hidden="true" tabindex="-1"></a><span class="kw">DISABLE</span> <span class="kw">ROW</span> <span class="kw">MOVEMENT</span>;</span>
+<span id="cb1-330"><a href="#cb1-330" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-331"><a href="#cb1-331" aria-hidden="true" tabindex="-1"></a><span class="co">-- Indice da PK</span></span>
+<span id="cb1-332"><a href="#cb1-332" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">UNIQUE</span> <span class="kw">INDEX</span> BDQ.PK_DI_LOAD_MANIFEST <span class="kw">ON</span> BDQ.DI_LOAD_MANIFEST (</span>
+<span id="cb1-333"><a href="#cb1-333" aria-hidden="true" tabindex="-1"></a>    ID_DI_LOAD_MANIFEST</span>
+<span id="cb1-334"><a href="#cb1-334" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-335"><a href="#cb1-335" aria-hidden="true" tabindex="-1"></a><span class="kw">TABLESPACE</span> BDQ_001_IUUB</span>
+<span id="cb1-336"><a href="#cb1-336" aria-hidden="true" tabindex="-1"></a><span class="kw">PCTFREE</span> <span class="dv">0</span></span>
+<span id="cb1-337"><a href="#cb1-337" aria-hidden="true" tabindex="-1"></a><span class="kw">INITRANS</span> <span class="dv">2</span></span>
+<span id="cb1-338"><a href="#cb1-338" aria-hidden="true" tabindex="-1"></a><span class="kw">LOGGING</span></span>
+<span id="cb1-339"><a href="#cb1-339" aria-hidden="true" tabindex="-1"></a><span class="kw">NOPARALLEL</span></span>
+<span id="cb1-340"><a href="#cb1-340" aria-hidden="true" tabindex="-1"></a><span class="kw">NOCOMPRESS</span>;</span>
+<span id="cb1-341"><a href="#cb1-341" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-342"><a href="#cb1-342" aria-hidden="true" tabindex="-1"></a><span class="co">-- Indice da UK execucao e tabela; a execucao se repete em todas as tabelas do mes</span></span>
+<span id="cb1-343"><a href="#cb1-343" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">UNIQUE</span> <span class="kw">INDEX</span> BDQ.UK_DI_LOAD_MANIFEST_ID_DI_LOAD_RUN_TABLE_CODE <span class="kw">ON</span> BDQ.DI_LOAD_MANIFEST (</span>
+<span id="cb1-344"><a href="#cb1-344" aria-hidden="true" tabindex="-1"></a>    ID_DI_LOAD_RUN,</span>
+<span id="cb1-345"><a href="#cb1-345" aria-hidden="true" tabindex="-1"></a>    TABLE_CODE</span>
+<span id="cb1-346"><a href="#cb1-346" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-347"><a href="#cb1-347" aria-hidden="true" tabindex="-1"></a><span class="kw">TABLESPACE</span> BDQ_001_IUUB</span>
+<span id="cb1-348"><a href="#cb1-348" aria-hidden="true" tabindex="-1"></a><span class="kw">PCTFREE</span> <span class="dv">0</span></span>
+<span id="cb1-349"><a href="#cb1-349" aria-hidden="true" tabindex="-1"></a><span class="kw">INITRANS</span> <span class="dv">2</span></span>
+<span id="cb1-350"><a href="#cb1-350" aria-hidden="true" tabindex="-1"></a><span class="kw">LOGGING</span></span>
+<span id="cb1-351"><a href="#cb1-351" aria-hidden="true" tabindex="-1"></a><span class="kw">NOPARALLEL</span></span>
+<span id="cb1-352"><a href="#cb1-352" aria-hidden="true" tabindex="-1"></a><span class="kw">COMPRESS</span> ADVANCED HIGH;</span>
+<span id="cb1-353"><a href="#cb1-353" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-354"><a href="#cb1-354" aria-hidden="true" tabindex="-1"></a><span class="co">-- Indice da FK para DI_LOAD_MAPPING; o codigo se repete em todos os meses</span></span>
+<span id="cb1-355"><a href="#cb1-355" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">INDEX</span> BDQ.IX_DI_LOAD_MANIFEST_TABLE_CODE <span class="kw">ON</span> BDQ.DI_LOAD_MANIFEST (</span>
+<span id="cb1-356"><a href="#cb1-356" aria-hidden="true" tabindex="-1"></a>    TABLE_CODE</span>
+<span id="cb1-357"><a href="#cb1-357" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-358"><a href="#cb1-358" aria-hidden="true" tabindex="-1"></a><span class="kw">TABLESPACE</span> BDQ_001_IUUB</span>
+<span id="cb1-359"><a href="#cb1-359" aria-hidden="true" tabindex="-1"></a><span class="kw">PCTFREE</span> <span class="dv">0</span></span>
+<span id="cb1-360"><a href="#cb1-360" aria-hidden="true" tabindex="-1"></a><span class="kw">INITRANS</span> <span class="dv">2</span></span>
+<span id="cb1-361"><a href="#cb1-361" aria-hidden="true" tabindex="-1"></a><span class="kw">LOGGING</span></span>
+<span id="cb1-362"><a href="#cb1-362" aria-hidden="true" tabindex="-1"></a><span class="kw">NOPARALLEL</span></span>
+<span id="cb1-363"><a href="#cb1-363" aria-hidden="true" tabindex="-1"></a><span class="kw">COMPRESS</span> ADVANCED HIGH;</span>
+<span id="cb1-364"><a href="#cb1-364" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-365"><a href="#cb1-365" aria-hidden="true" tabindex="-1"></a><span class="co">-- Busca do hash do arquivo em cargas anteriores; o hash e gravado por UPDATE</span></span>
+<span id="cb1-366"><a href="#cb1-366" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">INDEX</span> BDQ.IX_DI_LOAD_MANIFEST_FILE_SHA256 <span class="kw">ON</span> BDQ.DI_LOAD_MANIFEST (</span>
+<span id="cb1-367"><a href="#cb1-367" aria-hidden="true" tabindex="-1"></a>    FILE_SHA256</span>
+<span id="cb1-368"><a href="#cb1-368" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-369"><a href="#cb1-369" aria-hidden="true" tabindex="-1"></a><span class="kw">TABLESPACE</span> BDQ_001_IUUB</span>
+<span id="cb1-370"><a href="#cb1-370" aria-hidden="true" tabindex="-1"></a><span class="kw">PCTFREE</span> <span class="dv">5</span></span>
+<span id="cb1-371"><a href="#cb1-371" aria-hidden="true" tabindex="-1"></a><span class="kw">INITRANS</span> <span class="dv">5</span></span>
+<span id="cb1-372"><a href="#cb1-372" aria-hidden="true" tabindex="-1"></a><span class="kw">LOGGING</span></span>
+<span id="cb1-373"><a href="#cb1-373" aria-hidden="true" tabindex="-1"></a><span class="kw">NOPARALLEL</span></span>
+<span id="cb1-374"><a href="#cb1-374" aria-hidden="true" tabindex="-1"></a><span class="kw">NOCOMPRESS</span>;</span>
+<span id="cb1-375"><a href="#cb1-375" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-376"><a href="#cb1-376" aria-hidden="true" tabindex="-1"></a><span class="co">-- PK, UK e FKs sobre os indices criados</span></span>
+<span id="cb1-377"><a href="#cb1-377" aria-hidden="true" tabindex="-1"></a><span class="kw">ALTER</span> <span class="kw">TABLE</span> BDQ.DI_LOAD_MANIFEST <span class="kw">ADD</span> (</span>
+<span id="cb1-378"><a href="#cb1-378" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> PK_DI_LOAD_MANIFEST <span class="kw">PRIMARY</span> <span class="kw">KEY</span> (ID_DI_LOAD_MANIFEST)</span>
+<span id="cb1-379"><a href="#cb1-379" aria-hidden="true" tabindex="-1"></a>      <span class="kw">USING</span> <span class="kw">INDEX</span> BDQ.PK_DI_LOAD_MANIFEST <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-380"><a href="#cb1-380" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> UK_DI_LOAD_MANIFEST_ID_DI_LOAD_RUN_TABLE_CODE <span class="kw">UNIQUE</span> (ID_DI_LOAD_RUN, TABLE_CODE)</span>
+<span id="cb1-381"><a href="#cb1-381" aria-hidden="true" tabindex="-1"></a>      <span class="kw">USING</span> <span class="kw">INDEX</span> BDQ.UK_DI_LOAD_MANIFEST_ID_DI_LOAD_RUN_TABLE_CODE <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-382"><a href="#cb1-382" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> FK_DI_LOAD_MANIFEST_ID_DI_LOAD_RUN <span class="kw">FOREIGN</span> <span class="kw">KEY</span> (ID_DI_LOAD_RUN)</span>
+<span id="cb1-383"><a href="#cb1-383" aria-hidden="true" tabindex="-1"></a>      <span class="kw">REFERENCES</span> BDQ.DI_LOAD_RUN (ID_DI_LOAD_RUN) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-384"><a href="#cb1-384" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> FK_DI_LOAD_MANIFEST_TABLE_CODE <span class="kw">FOREIGN</span> <span class="kw">KEY</span> (TABLE_CODE)</span>
+<span id="cb1-385"><a href="#cb1-385" aria-hidden="true" tabindex="-1"></a>      <span class="kw">REFERENCES</span> BDQ.DI_LOAD_MAPPING (TABLE_CODE) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span></span>
+<span id="cb1-386"><a href="#cb1-386" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb1-387"><a href="#cb1-387" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-388"><a href="#cb1-388" aria-hidden="true" tabindex="-1"></a><span class="co">-- ============================================================================</span></span>
+<span id="cb1-389"><a href="#cb1-389" aria-hidden="true" tabindex="-1"></a><span class="co">-- DI_LOAD_AUDIT: nao conformidades por linha do arquivo</span></span>
+<span id="cb1-390"><a href="#cb1-390" aria-hidden="true" tabindex="-1"></a><span class="co">-- ============================================================================</span></span>
+<span id="cb1-391"><a href="#cb1-391" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TABLE</span> BDQ.DI_LOAD_AUDIT (</span>
+<span id="cb1-392"><a href="#cb1-392" aria-hidden="true" tabindex="-1"></a>    ID_DI_LOAD_MANIFEST                <span class="dt">VARCHAR2</span>(<span class="dv">36</span> BYTE)   <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-393"><a href="#cb1-393" aria-hidden="true" tabindex="-1"></a>    LINE_NUMBER                        <span class="dt">NUMBER</span>(<span class="dv">19</span>)          <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-394"><a href="#cb1-394" aria-hidden="true" tabindex="-1"></a>    CONSTRAINT_NAME                    <span class="dt">VARCHAR2</span>(<span class="dv">128</span> BYTE)  <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-395"><a href="#cb1-395" aria-hidden="true" tabindex="-1"></a>    CONSTRAINT_TYPE                    <span class="dt">VARCHAR2</span>(<span class="dv">30</span> BYTE)   <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-396"><a href="#cb1-396" aria-hidden="true" tabindex="-1"></a>    SEVERITY                           <span class="dt">VARCHAR2</span>(<span class="dv">7</span> BYTE)    <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-397"><a href="#cb1-397" aria-hidden="true" tabindex="-1"></a>    COLUMN_NAME                        <span class="dt">VARCHAR2</span>(<span class="dv">128</span> BYTE),</span>
+<span id="cb1-398"><a href="#cb1-398" aria-hidden="true" tabindex="-1"></a>    OBSERVED_VALUE                     <span class="dt">VARCHAR2</span>(<span class="dv">4000</span> BYTE),</span>
+<span id="cb1-399"><a href="#cb1-399" aria-hidden="true" tabindex="-1"></a>    AUDITED_AT                         <span class="dt">TIMESTAMP</span> <span class="kw">WITH</span> <span class="dt">TIME</span> <span class="dt">ZONE</span> <span class="kw">DEFAULT</span> <span class="fu">SYSTIMESTAMP</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-400"><a href="#cb1-400" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_AUDIT_LINE_NUMBER <span class="kw">CHECK</span> (LINE_NUMBER <span class="op">&gt;=</span> <span class="dv">0</span>) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-401"><a href="#cb1-401" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_AUDIT_CONSTRAINT_TYPE <span class="kw">CHECK</span> (CONSTRAINT_TYPE <span class="kw">IN</span> (</span>
+<span id="cb1-402"><a href="#cb1-402" aria-hidden="true" tabindex="-1"></a>      <span class="st">'FIELD_COUNT'</span>, <span class="st">'NOT_NULL'</span>, <span class="st">'DATA_TYPE'</span>, <span class="st">'MAX_LENGTH'</span>, <span class="st">'CHECK'</span>, <span class="st">'PRIMARY_KEY'</span>, <span class="st">'EXTRA_COLUMN'</span></span>
+<span id="cb1-403"><a href="#cb1-403" aria-hidden="true" tabindex="-1"></a>    )) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-404"><a href="#cb1-404" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_AUDIT_SEVERITY <span class="kw">CHECK</span> (SEVERITY <span class="kw">IN</span> (<span class="st">'ERROR'</span>, <span class="st">'WARNING'</span>)) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-405"><a href="#cb1-405" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> CK_DI_LOAD_AUDIT_SEVERITY_LINE_NUMBER <span class="kw">CHECK</span> (</span>
+<span id="cb1-406"><a href="#cb1-406" aria-hidden="true" tabindex="-1"></a>      (SEVERITY <span class="op">=</span> <span class="st">'WARNING'</span> <span class="kw">AND</span> CONSTRAINT_TYPE <span class="op">=</span> <span class="st">'EXTRA_COLUMN'</span> <span class="kw">AND</span> LINE_NUMBER <span class="op">=</span> <span class="dv">0</span>)</span>
+<span id="cb1-407"><a href="#cb1-407" aria-hidden="true" tabindex="-1"></a>      <span class="kw">OR</span> (SEVERITY <span class="op">=</span> <span class="st">'ERROR'</span> <span class="kw">AND</span> CONSTRAINT_TYPE <span class="op">&lt;&gt;</span> <span class="st">'EXTRA_COLUMN'</span> <span class="kw">AND</span> LINE_NUMBER <span class="op">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb1-408"><a href="#cb1-408" aria-hidden="true" tabindex="-1"></a>    ) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span></span>
+<span id="cb1-409"><a href="#cb1-409" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-410"><a href="#cb1-410" aria-hidden="true" tabindex="-1"></a><span class="kw">SEGMENT</span> CREATION <span class="kw">DEFERRED</span></span>
+<span id="cb1-411"><a href="#cb1-411" aria-hidden="true" tabindex="-1"></a><span class="kw">ORGANIZATION</span> <span class="kw">HEAP</span></span>
+<span id="cb1-412"><a href="#cb1-412" aria-hidden="true" tabindex="-1"></a><span class="kw">TABLESPACE</span> BDQ_001_DUUD</span>
+<span id="cb1-413"><a href="#cb1-413" aria-hidden="true" tabindex="-1"></a><span class="kw">PCTFREE</span> <span class="dv">0</span></span>
+<span id="cb1-414"><a href="#cb1-414" aria-hidden="true" tabindex="-1"></a><span class="kw">INITRANS</span> <span class="dv">1</span></span>
+<span id="cb1-415"><a href="#cb1-415" aria-hidden="true" tabindex="-1"></a><span class="kw">STORAGE</span> (</span>
+<span id="cb1-416"><a href="#cb1-416" aria-hidden="true" tabindex="-1"></a>    <span class="kw">BUFFER_POOL</span> <span class="kw">DEFAULT</span></span>
+<span id="cb1-417"><a href="#cb1-417" aria-hidden="true" tabindex="-1"></a>    FLASH_CACHE <span class="kw">DEFAULT</span></span>
+<span id="cb1-418"><a href="#cb1-418" aria-hidden="true" tabindex="-1"></a>    CELL_FLASH_CACHE <span class="kw">DEFAULT</span></span>
+<span id="cb1-419"><a href="#cb1-419" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-420"><a href="#cb1-420" aria-hidden="true" tabindex="-1"></a><span class="kw">LOGGING</span></span>
+<span id="cb1-421"><a href="#cb1-421" aria-hidden="true" tabindex="-1"></a><span class="kw">ROW</span> <span class="kw">STORE</span> <span class="kw">COMPRESS</span> ADVANCED</span>
+<span id="cb1-422"><a href="#cb1-422" aria-hidden="true" tabindex="-1"></a><span class="kw">NO</span> INMEMORY</span>
+<span id="cb1-423"><a href="#cb1-423" aria-hidden="true" tabindex="-1"></a>ANNOTATIONS (</span>
+<span id="cb1-424"><a href="#cb1-424" aria-hidden="true" tabindex="-1"></a>    TABLE_ORIGIN    <span class="st">'GPC_INGESTION'</span>,</span>
+<span id="cb1-425"><a href="#cb1-425" aria-hidden="true" tabindex="-1"></a>    TABLE_INGESTION <span class="st">'CONTROL'</span>,</span>
+<span id="cb1-426"><a href="#cb1-426" aria-hidden="true" tabindex="-1"></a>    TABLE_LIFECYCLE <span class="st">'ACTIVE'</span></span>
+<span id="cb1-427"><a href="#cb1-427" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-428"><a href="#cb1-428" aria-hidden="true" tabindex="-1"></a><span class="kw">READ</span> <span class="kw">WRITE</span></span>
+<span id="cb1-429"><a href="#cb1-429" aria-hidden="true" tabindex="-1"></a>INDEXING <span class="kw">ON</span></span>
+<span id="cb1-430"><a href="#cb1-430" aria-hidden="true" tabindex="-1"></a><span class="kw">NOCACHE</span></span>
+<span id="cb1-431"><a href="#cb1-431" aria-hidden="true" tabindex="-1"></a>RESULT_CACHE (<span class="kw">MODE</span> <span class="kw">DEFAULT</span>)</span>
+<span id="cb1-432"><a href="#cb1-432" aria-hidden="true" tabindex="-1"></a><span class="kw">NOPARALLEL</span></span>
+<span id="cb1-433"><a href="#cb1-433" aria-hidden="true" tabindex="-1"></a><span class="kw">NO</span> <span class="kw">ROW</span> ARCHIVAL</span>
+<span id="cb1-434"><a href="#cb1-434" aria-hidden="true" tabindex="-1"></a>NOROWDEPENDENCIES</span>
+<span id="cb1-435"><a href="#cb1-435" aria-hidden="true" tabindex="-1"></a><span class="kw">DISABLE</span> <span class="kw">ROW</span> <span class="kw">MOVEMENT</span>;</span>
+<span id="cb1-436"><a href="#cb1-436" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-437"><a href="#cb1-437" aria-hidden="true" tabindex="-1"></a><span class="co">-- Indice da PK; o manifesto se repete em todas as nao conformidades do arquivo</span></span>
+<span id="cb1-438"><a href="#cb1-438" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">UNIQUE</span> <span class="kw">INDEX</span> BDQ.PK_DI_LOAD_AUDIT <span class="kw">ON</span> BDQ.DI_LOAD_AUDIT (</span>
+<span id="cb1-439"><a href="#cb1-439" aria-hidden="true" tabindex="-1"></a>    ID_DI_LOAD_MANIFEST,</span>
+<span id="cb1-440"><a href="#cb1-440" aria-hidden="true" tabindex="-1"></a>    LINE_NUMBER,</span>
+<span id="cb1-441"><a href="#cb1-441" aria-hidden="true" tabindex="-1"></a>    CONSTRAINT_NAME</span>
+<span id="cb1-442"><a href="#cb1-442" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-443"><a href="#cb1-443" aria-hidden="true" tabindex="-1"></a><span class="kw">TABLESPACE</span> BDQ_001_IUUB</span>
+<span id="cb1-444"><a href="#cb1-444" aria-hidden="true" tabindex="-1"></a><span class="kw">PCTFREE</span> <span class="dv">0</span></span>
+<span id="cb1-445"><a href="#cb1-445" aria-hidden="true" tabindex="-1"></a><span class="kw">INITRANS</span> <span class="dv">2</span></span>
+<span id="cb1-446"><a href="#cb1-446" aria-hidden="true" tabindex="-1"></a><span class="kw">LOGGING</span></span>
+<span id="cb1-447"><a href="#cb1-447" aria-hidden="true" tabindex="-1"></a><span class="kw">NOPARALLEL</span></span>
+<span id="cb1-448"><a href="#cb1-448" aria-hidden="true" tabindex="-1"></a><span class="kw">COMPRESS</span> ADVANCED HIGH;</span>
+<span id="cb1-449"><a href="#cb1-449" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-450"><a href="#cb1-450" aria-hidden="true" tabindex="-1"></a><span class="co">-- PK e FK; a FK usa a primeira coluna do indice da PK</span></span>
+<span id="cb1-451"><a href="#cb1-451" aria-hidden="true" tabindex="-1"></a><span class="kw">ALTER</span> <span class="kw">TABLE</span> BDQ.DI_LOAD_AUDIT <span class="kw">ADD</span> (</span>
+<span id="cb1-452"><a href="#cb1-452" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> PK_DI_LOAD_AUDIT <span class="kw">PRIMARY</span> <span class="kw">KEY</span> (ID_DI_LOAD_MANIFEST, LINE_NUMBER, CONSTRAINT_NAME)</span>
+<span id="cb1-453"><a href="#cb1-453" aria-hidden="true" tabindex="-1"></a>      <span class="kw">USING</span> <span class="kw">INDEX</span> BDQ.PK_DI_LOAD_AUDIT <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span>,</span>
+<span id="cb1-454"><a href="#cb1-454" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CONSTRAINT</span> FK_DI_LOAD_AUDIT_ID_DI_LOAD_MANIFEST <span class="kw">FOREIGN</span> <span class="kw">KEY</span> (ID_DI_LOAD_MANIFEST)</span>
+<span id="cb1-455"><a href="#cb1-455" aria-hidden="true" tabindex="-1"></a>      <span class="kw">REFERENCES</span> BDQ.DI_LOAD_MANIFEST (ID_DI_LOAD_MANIFEST) <span class="kw">ENABLE</span> <span class="kw">VALIDATE</span></span>
+<span id="cb1-456"><a href="#cb1-456" aria-hidden="true" tabindex="-1"></a>);</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+
+
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const a = window.document.createElement('a');
+      a.classList.add('top-right');
+      a.classList.add('quarto-color-scheme-toggle');
+      a.href = "";
+      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      a.appendChild(i);
+      window.document.body.appendChild(a);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copiada");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copiada");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            // default icon
+            link.classList.add("external");
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../referencia/templates.html" class="pagination-link" aria-label="Templates SQL">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Templates SQL</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../apendices/referencias.html" class="pagination-link" aria-label="Bibliografia">
+        <span class="nav-page-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">Bibliografia</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>gpc.ingestion · Tech Guide</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p>Construído com Quarto · funciona sem internet e sem servidor</p>
+</div>
+  </div>
+</footer>
+<script>
+/* Script local offline para ajuste automatico de altura dos iframes interativos.
+   O widget informa a altura do proprio conteudo via postMessage; o iframe recebe
+   exatamente essa altura, o que evita ciclos de crescimento. */
+window.addEventListener('message', function(event){
+  var data = event.data;
+  if(!data || typeof data.height !== 'number') return;
+  var id = null;
+  if(data.type === 'pf-widget-resize' && data.id) id = 'frame-' + data.id;
+  if(data.type === 'sby-conceptual-resize') id = 'frame-sby-conceptual';
+  if(data.type === 'sby-avx512-resize') id = 'frame-sby-avx512';
+  if(!id) return;
+  var el = document.getElementById(id);
+  if(!el) return;
+  var target = Math.ceil(data.height);
+  var current = el.getBoundingClientRect().height;
+  if(Math.abs(current - target) > 4){
+    el.style.minHeight = '0';
+    el.style.height = target + 'px';
+  }
+});
+</script>
+<script>
+/* Botao "Expandir conteudo": recolhe o indice da direita ("Nesta pagina") e libera a
+   largura do texto. A escolha do leitor e lembrada entre as paginas (localStorage). */
+(function(){
+  var chave = 'pf-conteudo-expandido';
+  function ler(){ try { return window.localStorage.getItem(chave) === '1'; } catch(e){ return false; } }
+  function gravar(v){ try { window.localStorage.setItem(chave, v ? '1' : '0'); } catch(e){} }
+  function aplicar(v, botao){
+    document.body.classList.toggle('pf-expandido', v);
+    if(botao){
+      botao.setAttribute('aria-pressed', v ? 'true' : 'false');
+      botao.title = v ? 'Mostrar o índice da página' : 'Expandir o conteúdo (ocultar o índice da página)';
+      botao.querySelector('i').className = v ? 'bi bi-layout-sidebar-inset-reverse' : 'bi bi-arrows-angle-expand';
+    }
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    var ferramentas = document.querySelector('.sidebar-tools-main') || document.querySelector('.quarto-navigation-tool') && document.querySelector('.quarto-navigation-tool').parentNode;
+    var botao = document.createElement('a');
+    botao.href = '#';
+    botao.className = 'quarto-navigation-tool px-1 pf-botao-expandir';
+    botao.setAttribute('role', 'button');
+    botao.setAttribute('aria-label', 'Expandir o conteúdo');
+    botao.innerHTML = '<i class="bi bi-arrows-angle-expand"></i>';
+    botao.addEventListener('click', function(ev){
+      ev.preventDefault();
+      var v = !document.body.classList.contains('pf-expandido');
+      gravar(v); aplicar(v, botao);
+    });
+    if(ferramentas) ferramentas.appendChild(botao);
+    aplicar(ler(), botao);
+  });
+})();
+</script>
+<script>
+/* Ampliacao dos diagramas Mermaid: o clique abre uma copia do SVG em uma janela
+   sobreposta, ajustada a area visivel; o clique fora do diagrama, o botao de fechar ou
+   a tecla Esc encerram a ampliacao. As imagens comuns ja usam o lightbox do Quarto. */
+(function(){
+  function fechar(){
+    var janela = document.querySelector('.pf-ampliado');
+    if(janela) janela.remove();
+    document.removeEventListener('keydown', teclaEsc);
+  }
+  function teclaEsc(ev){ if(ev.key === 'Escape') fechar(); }
+  function abrir(svg){
+    var janela = document.createElement('div');
+    janela.className = 'pf-ampliado';
+    janela.setAttribute('role', 'dialog');
+    janela.setAttribute('aria-label', 'Diagrama ampliado');
+    var quadro = document.createElement('div');
+    quadro.className = 'pf-ampliado-quadro';
+    var copia = svg.cloneNode(true);
+    copia.removeAttribute('style');
+    copia.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    quadro.appendChild(copia);
+    var botao = document.createElement('button');
+    botao.className = 'pf-ampliado-fechar';
+    botao.setAttribute('aria-label', 'Fechar');
+    botao.innerHTML = '&times;';
+    janela.appendChild(quadro);
+    janela.appendChild(botao);
+    janela.addEventListener('click', function(ev){ if(ev.target === janela || ev.target === botao) fechar(); });
+    document.body.appendChild(janela);
+    document.addEventListener('keydown', teclaEsc);
+    botao.focus();
+  }
+  /* O Mermaid desenha os diagramas apos o carregamento; o clique e tratado por delegacao */
+  document.addEventListener('click', function(ev){
+    if(document.querySelector('.pf-ampliado')) return;
+    var svg = ev.target.closest && ev.target.closest('.mermaid svg, .mermaid-js svg');
+    if(!svg || ev.target.closest('a')) return;
+    abrir(svg);
+  });
+})();
+</script>
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+<script src="../site_libs/quarto-contrib/glossario-1.0.0/glossario.js"></script>
+</body></html>

@@ -1,0 +1,52 @@
+# O que comanda a carga {#sec-comando-carga}
+
+Três fontes decidem tudo o que acontece com uma tabela. Nenhuma regra fica escrita no
+código para uma tabela específica.
+
+## DI_LOAD_MAPPING {#sec-mapping}
+
+Lista as tabelas do processo. Incluir uma tabela é inserir uma linha, com a tabela já
+existente no Oracle e o TXT e o layout no ZIP do lote.
+
+| Coluna | Uso |
+| --- | --- |
+| `TABLE_CODE` | nome do TXT e início do nome do layout no ZIP |
+| `TABLE_NAME` | tabela de destino no schema `BDQ` |
+| `BATCH_NUM` | lote do ZIP (1 = `bdqv01`, 2 = `bdqv02`) |
+| `LOAD_MODE` | `DATA_REFERENCIA` ou `PRIMARY_KEY` (@sec-modos-carga) |
+| `LIFECYCLE_STAGE` | só as tabelas `QUALIFIED` entram no pipeline |
+
+: Colunas de DI_LOAD_MAPPING {#tbl-mapping}
+
+## Layout e TXT {#sec-layout}
+
+| Arquivo no ZIP | Regra |
+| --- | --- |
+| TXT | `<TABLE_CODE>.txt`, campos separados por `;`, sem cabeçalho; UTF-8 ou CP1252 |
+| Layout | nome iniciado por `<TABLE_CODE>` e contendo `layout`, com cabeçalho; a primeira coluna traz o nome de cada campo, na ordem do TXT |
+
+: Arquivos de cada tabela no ZIP {#tbl-arquivos}
+
+O [layout]{.gl} dá os nomes das colunas do TXT. Coluna do layout que não existe no Oracle é
+descartada, com aviso na auditoria. Coluna do Oracle ausente do layout entra como `NULL`,
+exceto `DATA_REFERENCIA`, que recebe a data do mês.
+
+## Dicionário Oracle {#sec-dicionario}
+
+O passo `READ_CONSTRAINTS` lê do dicionário os tipos, tamanhos, `NOT NULL`, CHECKs e a PK
+da tabela de destino [@oraclesqlref19]. É deles que saem as regras de validação
+(@sec-regras) e o tipo de cada coluna na tabela conformada:
+
+| Oracle | DuckDB |
+| --- | --- |
+| `VARCHAR2`, `NVARCHAR2`, `CHAR`, `NCHAR` | `VARCHAR` |
+| `NUMBER(p,s)` | `DECIMAL(p,s)` |
+| `NUMBER` sem precisão, `FLOAT(126)` | `DECIMAL(38,0)` com escala 0; senão `DECIMAL(38,10)`, com mais de 10 casas rejeitado |
+| `BINARY_FLOAT`, `BINARY_DOUBLE` | `DOUBLE`, o `BINARY_FLOAT` na precisão de 32 bits |
+| `DATE`, `TIMESTAMP` (sem fuso) | `TIMESTAMP`, entre os anos 0001 e 9999 |
+
+: Conversão de tipos {#tbl-tipos}
+
+Outros tipos (`CLOB`, `BLOB`, `RAW`, `TIMESTAMP` com fuso, `FLOAT(p)` com `p` < 126) param a
+tabela em `READ_CONSTRAINTS`, porque o `COPY` não os aceita ou porque o Oracle arredondaria o
+valor de um jeito que a validação não reproduz.

@@ -1,0 +1,19 @@
+# Glossário {#glossario}
+
+Termos técnicos mantidos na denominação original, com a definição em português, em ordem
+alfabética.
+
+::: {.content-visible when-format="html"}
+No texto, os termos marcados aparecem com sublinhado pontilhado. Ao passar o mouse ou
+posicionar o foco do teclado sobre eles, a definição aparece em uma dica; o clique abre o
+verbete correspondente.
+:::
+
+::: {.content-visible unless-format="html"}
+No texto, os termos marcados remetem ao verbete correspondente deste glossário.
+:::
+
+<!-- Os verbetes são gerados a partir de glossario.yaml (filtro _extensions/glossario). -->
+
+::: {#glossario-verbetes}
+:::

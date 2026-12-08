@@ -1,0 +1,62 @@
+---
+subtitle: "Higienizar e padronizar o stage"
+---
+
+# IngestionCleanseStage {.unnumbered}
+
+## Uso
+
+```r
+IngestionCleanseStage(tableInfo, layoutColumns, stageRows)
+```
+
+## Descrição
+
+Passo `CLEANSE_STAGE` (fase Transformation, etapa Cleansing). Grava
+`dk.main.<TABELA>_CLEAN` com cada campo do layout higienizado, ainda em `VARCHAR`.
+
+## Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
+| `layoutColumns` | Vetor de caracteres com os nomes das colunas do layout. |
+| `stageRows` | Número de linhas do stage, devolvido por `IngestionStageTxt()`; liga este passo ao anterior no pipeline e é devolvido sem alteração. |
+
+## Detalhes
+
+Em cada campo: remove caracteres de controle (`[[:cntrl:]]`), apara espaços nas pontas
+e converte texto vazio em `NULL`. Nenhum valor é convertido de tipo nesta etapa.
+
+## Fluxo lógico
+
+1. Monta a expressão de higienização de cada coluna.
+1. Grava a tabela higienizada.
+
+## Funções chamadas
+
+`DuckdbExecute()`, `TemplateRender()`.
+
+## Retorno
+
+Lista com `value` (`stageRows`) e `manifest` vazio.
+
+## Exemplos
+
+```r
+IngestionCleanseStage(tableInfo, c("COD", "NOME"), 1000)
+```
+
+## Ver também
+
+- [IngestionStageTxt()]
+- [IngestionValidateStage()]
+
+## Referências
+
+Kimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (data
+cleansing system).
+
+---
+
+*Gerado a partir de `IngestionCleanseStage.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*

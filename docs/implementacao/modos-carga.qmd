@@ -1,0 +1,35 @@
+# Modos de carga {#sec-modos-carga}
+
+## DATA_REFERENCIA {#sec-modo-data-referencia}
+
+O retrato do mês entra numa partição nova. A tabela é particionada por intervalo mensal em
+`DATA_REFERENCIA` [@oraclevldb19]; a partição do mês é criada pela própria inserção.
+
+1. `INSERT_TABLE` conta as linhas do mês: zero, insere; a mesma contagem da `_LOAD`, trata
+   como feito (reexecução); outra contagem, falha.
+1. `SEAL_TABLE` renomeia a partição para `P_<TABELA>_DATA_REFERENCIA_YYYYMMDD`, deixa-a em
+   `READ ONLY` e atualiza as estatísticas da partição.
+1. Um TXT idêntico (mesmo SHA-256) ao de outro mês já carregado é recusado em `EXTRACT_TXT`.
+
+Se todas as linhas do arquivo forem rejeitadas, a partição não é criada e não há o que
+[selar]{.gl key="seal"}; as rejeições ficam na auditoria.
+
+## PRIMARY_KEY {#sec-modo-primary-key}
+
+Entram só as chaves novas. A tabela fica em `READ ONLY` entre as cargas.
+
+1. `INSERT_TABLE` abre a tabela para escrita e insere as linhas da `_LOAD` cuja PK ainda não
+   existe; as demais contam como existentes.
+1. `SEAL_TABLE` devolve a tabela a `READ ONLY` e atualiza as estatísticas da tabela.
+
+## Inserção {#sec-insercao}
+
+Os dois modos inserem com `INSERT /*+ APPEND ENABLE_PARALLEL_DML PARALLEL(<T>, 8) */`:
+direct path, como a carga antiga pelo SQL*Loader, com DML paralelo de 8 processos habilitado
+no próprio comando.
+
+## Preparação das tabelas {#sec-preparacao}
+
+Toda tabela precisa ter PK; no modo DATA_REFERENCIA, também a coluna `DATA_REFERENCIA` e o
+particionamento mensal. Sem isso, `READ_CONSTRAINTS` para a tabela com a causa. A partição
+inicial das tabelas particionadas se chama `P_<TABELA>_DATA_REFERENCIA_LEGACY`.

@@ -1,0 +1,29 @@
+# Licenças {#sec-licencas}
+
+As licenças dos pacotes R e das aplicações usados pelo gpc.ingestion foram verificadas no
+campo `License` do arquivo `DESCRIPTION` de cada pacote e no repositório oficial de cada
+aplicação. A relação tem caráter informativo e não substitui o texto integral de cada
+licença.
+
+| Componente | Uso | Licença |
+|:---|:---|:---|
+| R | linguagem do processo | [GPL-2.0-or-later](https://spdx.org/licenses/GPL-2.0-or-later.html) |
+| `targets`, `tarchetypes` | pipeline | [MIT](https://spdx.org/licenses/MIT.html) |
+| `autometric` | telemetria | [MIT](https://spdx.org/licenses/MIT.html) |
+| `duckdb` | conexão com o DuckDB | [MIT](https://spdx.org/licenses/MIT.html) |
+| `DBI` | interface de banco | [LGPL-2.1-or-later](https://spdx.org/licenses/LGPL-2.1-or-later.html) |
+| `cli` | mensagens | [MIT](https://spdx.org/licenses/MIT.html) |
+| `zip` | leitura dos ZIPs | [MIT](https://spdx.org/licenses/MIT.html) |
+| `digest` | SHA-256 dos arquivos | [GPL-2.0-or-later](https://spdx.org/licenses/GPL-2.0-or-later.html) |
+| DuckDB | motor de stage e validação | [MIT](https://spdx.org/licenses/MIT.html) |
+| Extensão `oracle` | catálogo `ora` | [MIT](https://spdx.org/licenses/MIT.html) |
+| `oraduck` | carga em direct path | [MIT](https://spdx.org/licenses/MIT.html) |
+| Oracle Database 19c Enterprise Edition | destino | comercial, licenciada pela instituição |
+| Quarto | este livro | [MIT](https://spdx.org/licenses/MIT.html) |
+| Font Awesome Free | ícones do livro | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) (ícones), [OFL-1.1](https://spdx.org/licenses/OFL-1.1.html) (fontes), [MIT](https://spdx.org/licenses/MIT.html) (código) |
+
+: Licenças dos componentes {#tbl-licencas}
+
+As licenças GPL e LGPL permitem uso interno e comercial; as obrigações de copyleft surgem
+apenas na distribuição do software a terceiros, o que não ocorre no projeto. O Font Awesome
+Free exige atribuição, cumprida por este apêndice.
