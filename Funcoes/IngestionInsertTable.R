@@ -29,6 +29,7 @@
 #' **R3:** válidas = inseridas + existentes, com existentes = 0 em DATA_REFERENCIA.
 #'
 #' @section Fluxo lógico:
+#' 1. Valida o modo de carga e as contagens do `COPY_LOAD`.
 #' 1. DATA_REFERENCIA: conta a partição do mês; insere se vazia; aceita se já completa.
 #' 1. PRIMARY_KEY: abre a tabela e insere as chaves novas; sem inserção, confere se a
 #'     `_LOAD` inteira já está na tabela final.
@@ -64,12 +65,26 @@
 #' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/INSERT.html}
 #'
 #' @importFrom cli cli_abort
+#' @importFrom rlang caller_env
 #' @export
 IngestionInsertTable <- function(run, tableInfo, tableConstraints, loadCounts) {
 
   # Valida o modo de carga
   if (!tableInfo$LOAD_MODE %in% c("DATA_REFERENCIA", "PRIMARY_KEY")) {
     cli::cli_abort("Modo de carga inválido: {.val {tableInfo$LOAD_MODE}}.")
+  }
+
+  # Valida as contagens do COPY_LOAD antes de qualquer operacao no banco
+  countsValid <- is.list(loadCounts) &&
+    all(vapply(loadCounts[c("load_rows", "existing_rows")], function(countValue) {
+      is.numeric(countValue) && length(countValue) == 1L && is.finite(countValue) && countValue >= 0
+    }, logical(1))) &&
+    loadCounts$existing_rows <= loadCounts$load_rows
+  if (!isTRUE(countsValid)) {
+    cli::cli_abort(
+      "{.arg loadCounts} deve trazer {.field load_rows} e {.field existing_rows}: contagens não negativas, com existentes até o total.",
+      call = rlang::caller_env()
+    )
   }
 
   # Tags comuns da tabela e de suas colunas

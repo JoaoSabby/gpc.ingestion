@@ -2661,7 +2661,7 @@ window.__pfSearchData = [
     "href": "referencia/funcoes/IngestionInsertTable.html#fluxo-lógico",
     "title": "IngestionInsertTable",
     "section": "Fluxo lógico",
-    "text": "Fluxo lógico\n\nDATA_REFERENCIA: conta a partição do mês; insere se vazia; aceita se já completa.\nPRIMARY_KEY: abre a tabela e insere as chaves novas; sem inserção, confere se a _LOAD inteira já está na tabela final.\nConfere R3.",
+    "text": "Fluxo lógico\n\nValida o modo de carga e as contagens do COPY_LOAD.\nDATA_REFERENCIA: conta a partição do mês; insere se vazia; aceita se já completa.\nPRIMARY_KEY: abre a tabela e insere as chaves novas; sem inserção, confere se a _LOAD inteira já está na tabela final.\nConfere R3.",
     "crumbs": [
       "Referências",
       "IngestionInsertTable"

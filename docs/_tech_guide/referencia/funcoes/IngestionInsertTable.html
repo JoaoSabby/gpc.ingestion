@@ -901,6 +901,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="fluxo-lógico" class="level2">
 <h2 class="anchored" data-anchor-id="fluxo-lógico">Fluxo lógico</h2>
 <ol type="1">
+<li>Valida o modo de carga e as contagens do <code>COPY_LOAD</code>.</li>
 <li>DATA_REFERENCIA: conta a partição do mês; insere se vazia; aceita se já completa.</li>
 <li>PRIMARY_KEY: abre a tabela e insere as chaves novas; sem inserção, confere se a <code>_LOAD</code> inteira já está na tabela final.</li>
 <li>Confere R3.</li>

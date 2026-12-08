@@ -41,6 +41,7 @@ por uma execução que caiu antes de registrar o passo, e as esperadas são regi
 
 ## Fluxo lógico
 
+1. Valida o modo de carga e as contagens do `COPY_LOAD`.
 1. DATA_REFERENCIA: conta a partição do mês; insere se vazia; aceita se já completa.
 1. PRIMARY_KEY: abre a tabela e insere as chaves novas; sem inserção, confere se a
     `_LOAD` inteira já está na tabela final.
