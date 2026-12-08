@@ -1,0 +1,59 @@
+# Arquitetura {#sec-arquitetura}
+
+## Catálogos do DuckDB {#sec-catalogos}
+
+Todo SQL roda pela `DuckdbConnection()`, ligada ao servidor quack [@duckdbquack]. Todo nome
+de tabela leva o catálogo (`dk.main.TABELA`, `ora.BDQ.TABELA`).
+
+| Catálogo | O que é | Uso |
+| --- | --- | --- |
+| `im` | em memória; catálogo em que a conexão abre | nenhum |
+| `dk` | DuckDB nativo (`dk.main`) | tabelas de trabalho e tabela conformada |
+| `ora` | Oracle pela extensão `oracle` [@duckdboracle] | tabelas `DI_*`, dicionário e comandos |
+| `ora_bulk` | Oracle pelo `oraduck` [@oraduck] | `COPY` em direct path para a `_LOAD` |
+
+: Catálogos usados pelo processo {#tbl-catalogos}
+
+## Extensões Oracle {#sec-extensoes}
+
+- `oracle_execute('ora', …)` roda um comando ou bloco PL/SQL e faz commit a cada chamada;
+  recusa `SELECT`. `oracle_query('ora', …)` roda um `SELECT` nativo. Pelo catálogo, só
+  `SELECT` e `INSERT` funcionam; por isso as atualizações usam `oracle_execute`.
+- O `COPY … (FORMAT ORADUCK, CONNECTION 'ora_bulk')` carrega em [direct path]{.gl} numa tabela sem
+  índice. Uma linha inválida derruba o `COPY` inteiro: por isso a validação vem antes, no
+  DuckDB.
+
+## Pipeline {#sec-pipeline}
+
+O `_targets.R` lê `DI_LOAD_MAPPING` e monta, com `tar_map()` [@tarchetypes], um ramo por
+tabela com os doze passos em sequência [@targets]. Com `error = "trim"`, a falha de uma
+tabela não interrompe as outras. Cada passo roda dentro de `IngestionRunStep()`, que
+registra o início, o fim e a falha no manifesto, e é envolvido por `LogNodeRun()`, que grava
+a telemetria de CPU e memória [@autometric].
+
+```{mermaid}
+%%| eval: true
+%%| echo: false
+flowchart LR
+  R[start_run] --> X1[extract_txt] --> X2[extract_layout] --> X3[read_layout] --> X4[stage_txt]
+  X4 --> V1[cleanse_stage] --> V2[read_constraints] --> V3[validate_stage] --> V4[conform_table]
+  V4 --> C1[copy_load] --> C2[insert_table] --> C3[reconcile_table] --> C4[seal_table]
+  C4 --> F[finish_run]
+```
+
+Os passos entre `start_run` e `finish_run` se repetem por tabela. O ZIP do lote é um alvo de
+arquivo (`input_zip`): trocar o ZIP, o TXT ou o layout refaz a cadeia da tabela, pois as
+tabelas de trabalho ficam fora do controle do `targets`.
+
+## Caminhos {#sec-caminhos}
+
+| Item | Caminho |
+| --- | --- |
+| ZIPs de entrada | `/soft/bdq/data/Entrada/extratoresantigos/bdqvNN_YYYYMM01.zip` |
+| Store do `targets` | `/soft/bdq/data/ufrgs/gpc.ingestion/YYYYMM` |
+| Arquivos extraídos | `<store>/extract/` |
+| Telemetria | `<store>/telemetry/` |
+| Backup dos ZIPs | `/soft/bdq/backup/csv/YYYYMM01/` |
+| Templates | `R_DIR_TEMPLATE` |
+
+: Caminhos do processo {#tbl-caminhos}

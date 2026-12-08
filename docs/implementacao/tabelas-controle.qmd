@@ -1,0 +1,48 @@
+# Tabelas de controle {#sec-tabelas-controle}
+
+Quatro tabelas `DI_LOAD_*` no Oracle guardam o histórico completo das cargas. O DDL está em
+@sec-instalacao.
+
+```{mermaid}
+%%| eval: true
+%%| echo: false
+erDiagram
+  DI_LOAD_MAPPING ||--o{ DI_LOAD_MANIFEST : "TABLE_CODE"
+  DI_LOAD_RUN ||--o{ DI_LOAD_MANIFEST : "uma por tabela"
+  DI_LOAD_MANIFEST ||--o{ DI_LOAD_AUDIT : "zero ou mais por linha"
+```
+
+| Tabela | Guarda |
+| --- | --- |
+| `DI_LOAD_MAPPING` | as tabelas do processo e o modo de carga (@sec-mapping) |
+| `DI_LOAD_RUN` | uma execução por mês: estado, início, fim, usuário e servidor |
+| `DI_LOAD_MANIFEST` | uma linha por tabela e execução: arquivo de origem, hash, codificação, contagens, passo corrente e estado |
+| `DI_LOAD_AUDIT` | as não conformidades de cada linha do arquivo (@sec-nao-conformidades) |
+
+: Tabelas de controle {#tbl-tabelas-controle}
+
+## Regras garantidas pelo banco {#sec-regras-banco}
+
+As constraints das tabelas de controle validam no próprio Oracle tudo o que é possível:
+
+- uma execução por mês e só uma em aberto;
+- um manifesto por tabela e execução;
+- domínios fechados: modo de carga, estados, passos, codificação, tipo e severidade da
+  auditoria;
+- formatos: UUIDv7 em minúsculas, SHA-256 em hexadecimal, `DATA_REFERENCIA` no primeiro dia
+  do mês;
+- contagens não negativas e reconciliações R2 e R3;
+- tabela selada com origem, hash, tamanho, codificação e todas as contagens preenchidos;
+- falha sempre com mensagem.
+
+## Acompanhamento {#sec-acompanhamento}
+
+Situação de cada tabela no mês:
+
+```sql
+SELECT TABLE_CODE, LOAD_STEP, LOAD_STATUS, TOTAL_ROW_COUNT, VALID_ROW_COUNT,
+       REJECTED_ROW_COUNT, INSERTED_ROW_COUNT, EXISTING_ROW_COUNT, ERROR_MESSAGE
+FROM BDQ.DI_LOAD_MANIFEST
+WHERE DATA_REFERENCIA = DATE '2026-09-01'
+ORDER BY TABLE_CODE;
+```

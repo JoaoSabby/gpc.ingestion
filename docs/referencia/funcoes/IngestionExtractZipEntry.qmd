@@ -1,0 +1,64 @@
+---
+subtitle: "Extrair um arquivo do ZIP mensal"
+---
+
+# IngestionExtractZipEntry {.unnumbered}
+
+## Uso
+
+```r
+IngestionExtractZipEntry(zipPath, entryPattern, pathExtract)
+```
+
+## Descrição
+
+Localiza no ZIP o único arquivo cujo nome atende ao padrão informado e o extrai para
+a pasta de trabalho.
+
+## Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `zipPath` | Texto com o caminho do ZIP. |
+| `entryPattern` | Texto com a expressão regular aplicada, sem distinção entre maiúsculas e minúsculas, ao nome do arquivo dentro do ZIP (sem pastas). |
+| `pathExtract` | Texto com a pasta de destino; é criada se não existir. |
+
+## Detalhes
+
+Usa o pacote `zip`, que lê ZIPs grandes (ZIP64). Nenhum ou mais de um arquivo
+compatível com o padrão é erro, assim como um ZIP corrompido; o erro é registrado no
+passo que chamou a função. Arquivos já extraídos são sobrescritos, o que permite
+repetir o passo.
+
+## Fluxo lógico
+
+1. Confere a existência do ZIP.
+1. Lista o conteúdo e localiza o arquivo pelo padrão.
+1. Extrai o arquivo sem a estrutura de pastas.
+
+## Funções chamadas
+
+`zip::zip_list()`, `zip::unzip()`.
+
+## Retorno
+
+Texto com o caminho do arquivo extraído.
+
+## Exemplos
+
+```r
+IngestionExtractZipEntry("/tmp/bdqv01_20260901.zip", "^tstv01\\\\.txt$", "/tmp/extract")
+```
+
+## Ver também
+
+- [IngestionExtractTxt()]
+- [IngestionExtractLayout()]
+
+## Referências
+
+zip: Cross-Platform 'zip' Compression. <https://r-lib.github.io/zip/>
+
+---
+
+*Gerado a partir de `IngestionExtractZipEntry.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*

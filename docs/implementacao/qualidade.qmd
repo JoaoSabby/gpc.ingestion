@@ -1,0 +1,55 @@
+# Qualidade e reconciliação {#sec-qualidade}
+
+## Regras de validação {#sec-regras}
+
+O passo `VALIDATE_STAGE` cria uma view com o texto de origem e o valor tipado de cada coluna
+e aplica as regras abaixo. Uma linha com alguma regra de severidade `ERROR` é rejeitada e
+não segue para a carga.
+
+| Código | Tipo | Viola quando |
+| --- | --- | --- |
+| `FC_<T>` | `FIELD_COUNT` | a linha não tem a quantidade de campos do layout |
+| `NN_<T>_<C>` | `NOT_NULL` | coluna obrigatória vazia |
+| `DT_<T>_<C>` | `DATA_TYPE` | o texto não converte para o tipo, ou o valor mudaria ao ser gravado (casas decimais, fração de segundo, faixa de datas) |
+| `ML_<T>_<C>` | `MAX_LENGTH` | texto maior que o tamanho da coluna, em caracteres ou em bytes |
+| nome da constraint | `CHECK` | a condição CHECK do Oracle é falsa |
+| `DR_<T>` | `CHECK` | `DATA_REFERENCIA` do arquivo diferente do mês |
+| nome da PK | `PRIMARY_KEY` | chave repetida no arquivo: a primeira ocorrência entra, as seguintes são rejeitadas |
+| `EX_<T>_<C>` | `EXTRA_COLUMN` | coluna do layout que não existe no Oracle (`WARNING`, linha 0) |
+
+: Regras de validação {#tbl-regras}
+
+O valor tipado já reflete o que o Oracle vai gravar: em coluna `DATE`, a fração de segundo é
+descartada; em `BINARY_FLOAT`, o número passa pela precisão de 32 bits. Assim, a PK e os
+CHECKs são conferidos sobre o valor final, e o `COPY` não recebe linha que o Oracle recusaria.
+
+## Não conformidades {#sec-nao-conformidades}
+
+Cada regra violada vira uma linha em `DI_LOAD_AUDIT`, com o manifesto, o número da linha no
+TXT, a regra, a coluna e o valor observado. Para ver as rejeições de uma tabela no mês:
+
+```sql
+SELECT a.LINE_NUMBER, a.CONSTRAINT_NAME, a.COLUMN_NAME, a.OBSERVED_VALUE
+FROM BDQ.DI_LOAD_AUDIT a
+JOIN BDQ.DI_LOAD_MANIFEST m ON m.ID_DI_LOAD_MANIFEST = a.ID_DI_LOAD_MANIFEST
+WHERE m.TABLE_CODE = :table_code
+  AND m.DATA_REFERENCIA = DATE '2026-09-01'
+ORDER BY a.LINE_NUMBER, a.CONSTRAINT_NAME;
+```
+
+## Reconciliação {#sec-reconciliacao}
+
+Quatro conferências ([reconciliação]{.gl key="reconciliation"}) garantem que nenhuma linha se perde sem registro [@bcbs239]. Cada passo
+confere a sua e falha com a diferença.
+
+| Regra | Passo | Confere |
+| --- | --- | --- |
+| R1 | `STAGE_TXT` | linhas lidas consecutivas, de 1 até a última, e arquivo não vazio |
+| R2 | `CONFORM_TABLE` | lidas = válidas + rejeitadas |
+| R3 | `INSERT_TABLE` | válidas = inseridas + existentes (existentes = 0 no modo DATA_REFERENCIA) |
+| R4 | `RECONCILE_TABLE` | nenhuma linha da `_LOAD` falta na tabela final, pela PK |
+
+: Reconciliações {#tbl-reconciliacao}
+
+R2 e R3 também são CHECKs de `DI_LOAD_MANIFEST`, e o banco não aceita uma tabela selada com
+qualquer contagem em branco (@sec-tabelas-controle).

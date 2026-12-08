@@ -1,0 +1,68 @@
+---
+subtitle: "Gravar a tabela conformada no dk"
+---
+
+# IngestionConformTable {.unnumbered}
+
+## Uso
+
+```r
+IngestionConformTable(tableInfo, tableConstraints, rejectedRows)
+```
+
+## Descrição
+
+Passo `CONFORM_TABLE` (fase Transformation, etapa Conforming). Grava
+`dk.main.<TABELA>` só com as linhas sem não conformidade `ERROR`, com os tipos e a
+ordem de colunas do Oracle, e confere R2.
+
+## Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
+| `tableConstraints` | Lista devolvida por `IngestionReadConstraints()` em `value`. |
+| `rejectedRows` | Número de linhas rejeitadas, devolvido por `IngestionValidateStage()`. |
+
+## Detalhes
+
+**R2:** linhas lidas = linhas válidas + linhas rejeitadas. As três contagens vêm de
+tabelas diferentes (stage, conformada e auditoria), o que torna a conferência
+independente. A tabela conformada é a origem do `COPY` para o Oracle.
+
+Como a tabela conformada foi refeita, as contagens da carga são limpas no manifesto.
+
+## Fluxo lógico
+
+1. Grava a tabela conformada.
+1. Conta linhas válidas e lidas.
+1. Confere R2.
+
+## Funções chamadas
+
+`DuckdbExecute()`, `DuckdbGetQuery()`, `TemplateRender()`.
+
+## Retorno
+
+Lista com `value` (número de linhas válidas) e `manifest`
+(`VALID_ROW_COUNT` e as contagens da carga como `NULL`).
+
+## Exemplos
+
+```r
+IngestionConformTable(tableInfo, tableConstraints, 3)
+```
+
+## Ver também
+
+- [IngestionValidateStage()]
+- [IngestionCopyLoad()]
+
+## Referências
+
+Basel Committee on Banking Supervision (2013). BCBS 239, princípio 3.
+<https://www.bis.org/publ/bcbs239.pdf>
+
+---
+
+*Gerado a partir de `IngestionConformTable.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*

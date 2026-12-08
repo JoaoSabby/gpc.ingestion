@@ -1,0 +1,7 @@
+title: Glossário
+author: gpc.ingestion
+version: 1.0.0
+quarto-required: ">=1.5.0"
+contributes:
+  filters:
+    - glossario.lua

@@ -1,0 +1,33 @@
+<script>
+/* Botao "Expandir conteudo": recolhe o indice da direita ("Nesta pagina") e libera a
+   largura do texto. A escolha do leitor e lembrada entre as paginas (localStorage). */
+(function(){
+  var chave = 'pf-conteudo-expandido';
+  function ler(){ try { return window.localStorage.getItem(chave) === '1'; } catch(e){ return false; } }
+  function gravar(v){ try { window.localStorage.setItem(chave, v ? '1' : '0'); } catch(e){} }
+  function aplicar(v, botao){
+    document.body.classList.toggle('pf-expandido', v);
+    if(botao){
+      botao.setAttribute('aria-pressed', v ? 'true' : 'false');
+      botao.title = v ? 'Mostrar o índice da página' : 'Expandir o conteúdo (ocultar o índice da página)';
+      botao.querySelector('i').className = v ? 'bi bi-layout-sidebar-inset-reverse' : 'bi bi-arrows-angle-expand';
+    }
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    var ferramentas = document.querySelector('.sidebar-tools-main') || document.querySelector('.quarto-navigation-tool') && document.querySelector('.quarto-navigation-tool').parentNode;
+    var botao = document.createElement('a');
+    botao.href = '#';
+    botao.className = 'quarto-navigation-tool px-1 pf-botao-expandir';
+    botao.setAttribute('role', 'button');
+    botao.setAttribute('aria-label', 'Expandir o conteúdo');
+    botao.innerHTML = '<i class="bi bi-arrows-angle-expand"></i>';
+    botao.addEventListener('click', function(ev){
+      ev.preventDefault();
+      var v = !document.body.classList.contains('pf-expandido');
+      gravar(v); aplicar(v, botao);
+    });
+    if(ferramentas) ferramentas.appendChild(botao);
+    aplicar(ler(), botao);
+  });
+})();
+</script>

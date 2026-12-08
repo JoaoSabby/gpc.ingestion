@@ -1,0 +1,152 @@
+---
+title: "gpc.ingestion"
+subtitle: "Tech Guide"
+author:
+  - "BRITO, João B. G. (UFRGS)"
+  - "PERES, Renan (Banrisul)"
+  - "SILVEIRA, Cleo S. (UFRGS)"
+  - "BUCCO, Guilherme B. (UFRGS)"
+  - "MULLER, Gláucio (Banrisul)"
+  - "HELDT, Rodrigo (UFRGS)"
+  - "BECKER, João L. (FGV EAESP)"
+  - "LUCE, Fernando B. (UFRGS)"
+  - "ZABALA, Filipe J. (UFRGS)"
+date: today
+lang: pt-BR
+bibliography: referencias.bib
+csl: abnt.csl
+link-citations: true
+# Glossario: o PDF nao herda os filtros do _quarto.yml
+filters:
+  - glossario
+glossario:
+  arquivo: glossario.yaml
+  pagina: apendices/glossario.qmd
+toc: true
+toc-depth: 2
+number-sections: true
+format:
+  pdf:
+    documentclass: scrreprt
+    papersize: a4
+    pdf-engine: xelatex
+    latex-auto-install: false
+    mainfont: IBM Plex Sans
+    mainfontoptions:
+      - Path=estilo/fontes/ttf/
+      - Extension=.ttf
+      - UprightFont=IBMPlexSans-Regular
+      - ItalicFont=IBMPlexSans-Italic
+      - BoldFont=IBMPlexSans-Bold
+      - BoldItalicFont=IBMPlexSans-BoldItalic
+    sansfont: IBM Plex Sans
+    sansfontoptions:
+      - Path=estilo/fontes/ttf/
+      - Extension=.ttf
+      - UprightFont=IBMPlexSans-Regular
+      - ItalicFont=IBMPlexSans-Italic
+      - BoldFont=IBMPlexSans-Bold
+      - BoldItalicFont=IBMPlexSans-BoldItalic
+    monofont: IBM Plex Mono
+    monofontoptions:
+      - Path=estilo/fontes/ttf/
+      - Extension=.ttf
+      - UprightFont=IBMPlexMono-Regular
+      - ItalicFont=IBMPlexMono-Italic
+      - BoldFont=IBMPlexMono-Bold
+      - Scale=MatchLowercase
+    fontsize: 11pt
+    colorlinks: true
+    linkcolor: pfazulescuro
+    urlcolor: pfazul
+    citecolor: pfturquesa
+    filecolor: pfazul
+    geometry:
+      - top=30mm
+      - left=30mm
+      - bottom=20mm
+      - right=20mm
+    include-in-header:
+      text: |
+        \usepackage{fvextra}
+        % Cores da identidade visual: Azul escuro para links internos, Azul derivado para
+        % enderecos externos e Turquesa derivada para citacoes (contraste AA sobre o branco)
+        \definecolor{pfazulescuro}{HTML}{000050}
+        \definecolor{pfazul}{HTML}{0067B2}
+        \definecolor{pfturquesa}{HTML}{0E6C65}
+        % Limita figuras e diagramas a area util da pagina, preservando a proporcao
+        \usepackage[export]{adjustbox}
+        \let\pfIncludeGraphics\includegraphics
+        \renewcommand{\includegraphics}[2][]{\pfIncludeGraphics[#1,max width=\linewidth,max totalheight=0.75\textheight]{#2}}
+        \titlehead{\centering\includegraphics[width=4cm]{images/logo-banrisul-ufrgs.png}}
+        \DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},breaklines,breakanywhere,fontsize=\footnotesize}
+        \setlength{\emergencystretch}{3em}
+        % Tabelas: corpo menor e quebra de linha permitida tambem na primeira palavra da celula
+        \usepackage{etoolbox}
+        \AtBeginEnvironment{longtable}{\footnotesize\sloppy\setlength{\parskip}{0pt}}
+        \renewcommand{\arraybackslash}{\let\\\tabularnewline\leavevmode\nobreak\hspace{0pt}}
+---
+
+<!-- Ordem dos capitulos no PDF. A capa interativa fica apenas no site. -->
+
+# Resumo {.unnumbered}
+
+{{< include _resumo.qmd >}}
+
+{{< include equipes.qmd >}}
+
+{{< include introducao/introducao.qmd >}}
+
+```{=latex}
+\part{Fundamentos}
+```
+
+{{< include fundamentos/padroes-normas.qmd >}}
+
+{{< include fundamentos/terminologia.qmd >}}
+
+```{=latex}
+\part{Implementação}
+```
+
+{{< include implementacao/executar.qmd >}}
+
+{{< include implementacao/arquitetura.qmd >}}
+
+{{< include implementacao/comando-carga.qmd >}}
+
+{{< include implementacao/passos.qmd >}}
+
+{{< include implementacao/qualidade.qmd >}}
+
+{{< include implementacao/modos-carga.qmd >}}
+
+{{< include implementacao/tabelas-controle.qmd >}}
+
+{{< include implementacao/operacao.qmd >}}
+
+# Referências {#referencia-de-funcoes-pdf}
+
+{{< include _referencia-pdf.qmd >}}
+
+# Templates SQL {#sec-templates}
+
+{{< include referencia/_templates.qmd >}}
+
+# Instalação {#sec-instalacao}
+
+{{< include referencia/_instalacao.qmd >}}
+
+```{=latex}
+\part{Apêndices}
+\appendix
+```
+
+# Bibliografia {.unnumbered}
+
+::: {#refs}
+:::
+
+{{< include apendices/glossario.qmd >}}
+
+{{< include apendices/licencas.qmd >}}

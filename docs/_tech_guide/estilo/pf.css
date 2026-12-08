@@ -1,0 +1,420 @@
+/* Tipografia da documentacao: IBM Plex Sans e IBM Plex Mono, servidas localmente (uso offline) */
+@font-face { font-family: 'IBM Plex Sans'; src: url('fontes/IBMPlexSans-Regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'IBM Plex Sans'; src: url('fontes/IBMPlexSans-Italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'IBM Plex Sans'; src: url('fontes/IBMPlexSans-Medium.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'IBM Plex Sans'; src: url('fontes/IBMPlexSans-SemiBold.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'IBM Plex Sans'; src: url('fontes/IBMPlexSans-Bold.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'IBM Plex Sans'; src: url('fontes/IBMPlexSans-BoldItalic.woff2') format('woff2'); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'IBM Plex Mono'; src: url('fontes/IBMPlexMono-Regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'IBM Plex Mono'; src: url('fontes/IBMPlexMono-Italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'IBM Plex Mono'; src: url('fontes/IBMPlexMono-Medium.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'IBM Plex Mono'; src: url('fontes/IBMPlexMono-Bold.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+/* Algarismos tabulares nas tabelas, para alinhar valores em coluna */
+table { font-variant-numeric: tabular-nums; }
+
+/* Estilos comuns aos temas claro e escuro */
+
+/* Titulos com respiro e ancoras discretas */
+h1, h2, h3 { letter-spacing: -.015em; scroll-margin-top: 5rem; }
+h2 { margin-top: 2.2rem; padding-bottom: .25rem; border-bottom: 1px solid rgba(127,127,127,.18); }
+
+/* Iframes dos widgets: altura ajustada por widgets/iframe-resize.js */
+.pf-frame {
+  display: block;
+  width: 100%;
+  min-height: 420px;
+  border: 1px solid;
+  box-sizing: content-box;
+  border-radius: 10px;
+  background: #181a20;
+  margin: 1rem 0 1.5rem;
+}
+
+/* Shields gerados por scripts/badges.R */
+.pf-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: .4rem 0 .8rem; }
+.pf-badges img { height: 20px; }
+
+/* Subtitulo das paginas de funcoes geradas por scripts/funcoes.R */
+.pf-fn-title { font-size: 1.15rem; opacity: .8; margin: -.5rem 0 1.25rem; }
+
+/* Bloco de proposito ou resumo no inicio do capitulo */
+.pf-resumo {
+  border-left: 4px solid var(--bs-primary);
+  background: rgba(0,107,112,.06);
+  padding: .9rem 1.2rem;
+  border-radius: 0 .35rem .35rem 0;
+  margin: 1.25rem 0;
+}
+
+/* Espaco reservado para figuras e conteudos futuros */
+.pf-placeholder {
+  border: 2px dashed rgba(127,127,127,.45);
+  border-radius: 8px;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  opacity: .75;
+  margin: 1.5rem 0;
+}
+
+/* Widget embutido diretamente na pagina, sem iframe */
+.pf-inline {
+  border: 1px solid rgba(127,127,127,.3);
+  border-radius: 8px;
+  padding: 1.1rem 1.25rem;
+  margin: 1.25rem 0;
+}
+.pf-inline label { display: block; margin-bottom: .7rem; }
+.pf-inline input[type="range"] { width: 100%; max-width: 480px; display: block; accent-color: var(--bs-primary); }
+.pf-inline output { font-size: 1.35rem; font-weight: 700; color: var(--bs-primary); }
+
+/* Cartoes em grade para indices e paginas iniciais */
+.pf-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin: 1.25rem 0; }
+.pf-card {
+  border: 1px solid rgba(127,127,127,.25);
+  border-radius: 10px;
+  padding: 1rem 1.1rem;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.pf-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.12); }
+.pf-card .bi { font-size: 1.5rem; color: var(--bs-primary); }
+.pf-card h4 { margin: .5rem 0 .35rem; font-size: 1.05rem; }
+.pf-card h4 a { text-decoration: none; }
+.pf-card h4 a:hover { text-decoration: underline; }
+.pf-card p { margin: 0; font-size: .92rem; opacity: .85; }
+
+/* Tabelas mais leves */
+table { font-size: .94rem; }
+td, th { vertical-align: top; }
+
+@media print {
+  .pf-frame, .pf-inline { display: none; }
+}
+
+/* ---------- Capa: pipeline interativo (_capa.qmd) ---------- */
+.pf-capa { margin: 1.5rem 0 2.5rem; padding-top: 10px; }
+.pf-capa-etapas {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+.pf-capa-etapas li { position: relative; display: flex; justify-content: center; }
+/* trilho entre etapas */
+.pf-capa-etapas li + li::before {
+  content: ""; position: absolute; top: 32px; right: calc(50% + 40px); left: calc(-50% + 40px);
+  height: 2px; border-radius: 2px;
+  background: rgba(127,127,127,.28);
+}
+.pf-capa-etapas li.feita::before,
+.pf-capa-etapas li.ativa::before { background: var(--bs-primary); }
+/* ponto que percorre o trilho ate a etapa ativa */
+.pf-capa-etapas li.ativa::after {
+  content: ""; position: absolute; top: 29px; left: calc(-50% + 40px);
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--bs-primary); box-shadow: 0 0 0 4px rgba(42,157,143,.18);
+  animation: pf-fluxo 1.1s ease-out forwards;
+}
+.pf-capa-etapas li:first-child.ativa::after { display: none; }
+@keyframes pf-fluxo {
+  from { left: calc(-50% + 40px); opacity: 0; }
+  20% { opacity: 1; }
+  85% { opacity: 1; }
+  to { left: calc(50% - 48px); opacity: 0; }
+}
+
+.pf-etapa {
+  all: unset; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: .55rem;
+  text-align: center; padding: 0 .25rem; border-radius: 12px;
+}
+.pf-etapa:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 6px; }
+.pf-etapa-icone {
+  width: 64px; height: 64px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 1.55rem;
+  border: 2px solid rgba(127,127,127,.35);
+  background: var(--bs-body-bg); color: rgba(127,127,127,.95);
+  transition: all .35s ease;
+}
+.pf-etapa-nome { font-size: .9rem; font-weight: 600; opacity: .7; transition: opacity .3s ease; }
+.pf-capa-etapas li.feita .pf-etapa-icone { border-color: var(--bs-primary); color: var(--bs-primary); }
+.pf-capa-etapas li.ativa .pf-etapa-icone {
+  border-color: var(--bs-primary); background: var(--bs-primary); color: #fff;
+  transform: scale(1.08); box-shadow: 0 8px 24px rgba(0,107,112,.28);
+}
+.pf-capa-etapas li.ativa .pf-etapa-nome { opacity: 1; }
+.pf-etapa:hover .pf-etapa-icone { border-color: var(--bs-primary); }
+
+.pf-capa-detalhe {
+  max-width: 640px; margin: 1.8rem auto 0; text-align: center; min-height: 9.5rem;
+}
+.pf-capa-detalhe.entra { animation: pf-entra .45s ease; }
+@keyframes pf-entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.pf-capa-passo { font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
+.pf-capa-titulo { margin: .3rem 0 .5rem; border: 0; padding: 0; font-size: 1.45rem; }
+.pf-capa-texto { margin: 0 0 .8rem; opacity: .85; }
+.pf-capa-link { font-weight: 600; text-decoration: none; }
+.pf-capa-link:hover { text-decoration: underline; }
+
+@media (max-width: 760px) {
+  .pf-capa-etapas { grid-template-columns: 1fr; gap: 1.1rem; }
+  .pf-capa-etapas li { justify-content: flex-start; }
+  .pf-capa-etapas li + li::before { top: -1.1rem; bottom: calc(100% - 0px); left: 31px; right: auto; width: 2px; height: 1.1rem; }
+  .pf-capa-etapas li.ativa::after { display: none; }
+  .pf-etapa { flex-direction: row; gap: .9rem; }
+  .pf-etapa-icone { width: 52px; height: 52px; font-size: 1.25rem; }
+  .pf-capa-detalhe { text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-capa *, .pf-capa *::before, .pf-capa *::after { animation: none !important; transition: none !important; }
+}
+
+/* Arvore Audit: a chave sob as oito etapas desce do centro ate a raiz Audit, que abre um
+   no por atributo de qualidade, no mesmo nivel, no estilo das arvores do SuperTree. O SVG
+   tem a largura da fileira de etapas. Em telas estreitas, a arvore da lugar a etiquetas */
+.pf-capa-audit { margin: .6rem 0 0; }
+.pf-arvore { display: block; width: 100%; height: auto; overflow: visible; }
+.pf-arvore .pf-chave { fill: none; stroke: rgba(127,127,127,.55); stroke-width: 1.6; }
+.pf-arvore .pf-ramo {
+  fill: none; stroke: rgba(127,127,127,.55); stroke-width: 1.6;
+  transition: stroke .25s ease, stroke-width .25s ease;
+}
+.pf-arvore .pf-ramo.ativo { stroke: #0094FF; stroke-width: 3; }
+.pf-arvore .pf-raiz rect { fill: #000050; }
+.pf-arvore .pf-raiz text { fill: #fff; font-weight: 600; font-size: 17px; }
+.pf-arvore .pf-no { cursor: pointer; outline: none; }
+.pf-arvore .pf-no rect {
+  fill: var(--bs-body-bg, #fff); stroke: #1CD8CA; stroke-width: 1.6; transition: fill .25s ease;
+}
+.pf-arvore .pf-no text { fill: var(--bs-body-color, #1d2033); font-size: 14px; }
+.pf-arvore .pf-no:hover rect, .pf-arvore .pf-no.ativo rect { fill: #1CD8CA; }
+.pf-arvore .pf-no:hover text, .pf-arvore .pf-no.ativo text { fill: #000050; }
+.pf-arvore .pf-no:focus-visible rect { stroke: #0094FF; stroke-width: 3; }
+body.quarto-dark .pf-arvore .pf-raiz rect { fill: #141a3d; stroke: #59B9FF; stroke-width: 1.5; }
+/* Entrada: os ramos se desenham do Audit ate os atributos quando a arvore aparece */
+@media (prefers-reduced-motion: no-preference) {
+  .pf-arvore .pf-ramo { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .pf-arvore.visivel .pf-ramo {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset .8s ease-out, stroke .25s ease, stroke-width .25s ease;
+  }
+}
+.pf-capa-atributos { display: none; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.pf-capa-audit-rotulo { font-weight: 600; margin-right: .3rem; }
+.pf-atributo {
+  all: unset; cursor: pointer; font-size: .8rem; line-height: 1.2;
+  padding: .25rem .6rem; border-radius: 999px; border: 1px solid #1CD8CA;
+}
+.pf-atributo:hover, .pf-atributo.ativo { background: #1CD8CA; color: #000050; }
+.pf-atributo:focus-visible { outline: 2px solid #0094FF; outline-offset: 2px; }
+@media (max-width: 760px) {
+  .pf-arvore { display: none; }
+  .pf-capa-atributos { display: flex; }
+}
+
+/* Rodape da pagina inicial: verificacao das licencas e data de atualizacao */
+.pf-atualizacao { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--bs-border-color, #d0d7de); font-size: .9rem; opacity: .85; }
+.pf-atualizacao p { margin-bottom: .4rem; }
+
+/* Epigrafe da capa */
+.pf-epigrafe {
+  max-width: 40rem;
+  margin: 0.5rem 0 1.75rem auto;
+  padding-left: 1rem;
+  border-left: 2px solid var(--bs-border-color, #d0d7de);
+  font-style: italic;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: var(--bs-secondary-color, #57606a);
+}
+.pf-epigrafe p { margin-bottom: 0.35rem; }
+.pf-epigrafe-traducao { display: block; font-style: normal; font-size: 0.9rem; margin-top: 0.25rem; }
+.pf-epigrafe-fonte { display: block; text-align: right; font-style: normal; font-size: 0.85rem; }
+
+/* Linha do tempo das linguagens (implementacao/arquitetura.qmd) */
+.pf-tl-filtros { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0 1.25rem; }
+.pf-tl-filtros button {
+  font: inherit; font-size: .82rem; padding: .2rem .75rem; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--bs-border-color); background: transparent; color: var(--bs-body-color);
+}
+.pf-tl-filtros button.ativo { background: var(--bs-body-color); color: var(--bs-body-bg); }
+.pf-tl { position: relative; margin: 0 0 1.5rem; padding: 0; list-style: none; }
+.pf-tl::before {
+  content: ""; position: absolute; left: 4.6rem; top: .3rem; bottom: .3rem; width: 2px;
+  background: var(--bs-border-color);
+}
+.pf-tl li { position: relative; display: grid; grid-template-columns: 4rem 1fr; gap: 1.4rem; padding: .45rem 0; }
+.pf-tl li[hidden] { display: none; }
+.pf-tl .ano { font-family: "IBM Plex Mono", monospace; font-weight: 600; text-align: right; padding-top: .55rem; }
+.pf-tl li::before {
+  content: ""; position: absolute; left: 4.33rem; top: 1rem; width: .7rem; height: .7rem;
+  border-radius: 50%; background: var(--pf-cor); box-shadow: 0 0 0 3px var(--bs-body-bg);
+}
+.pf-tl .cartao {
+  border: 1px solid var(--bs-border-color); border-left: 4px solid var(--pf-cor);
+  border-radius: .4rem; padding: .5rem .85rem; transition: transform .15s ease, box-shadow .15s ease;
+}
+.pf-tl .cartao:hover { transform: translateX(3px); box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+.pf-tl .cartao strong { font-size: 1.02rem; }
+.pf-tl .cartao .tag { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--pf-cor); margin-left: .5rem; }
+.pf-tl .cartao p { margin: .25rem 0 0; font-size: .9rem; }
+/* Legado: contribuicao de cada linguagem para a geracao seguinte */
+.pf-tl .cartao p.legado { font-size: .84rem; opacity: .85; margin-top: .35rem; }
+/* Destaque: linguagens de maior contribuicao, com barra e titulo mais fortes */
+.pf-tl li.destaque .cartao { border-left-width: 7px; background: color-mix(in srgb, var(--pf-cor) 6%, transparent); }
+.pf-tl li.destaque .cartao strong { font-size: 1.15rem; }
+.pf-tl li.destaque::before { width: .95rem; height: .95rem; left: 4.2rem; top: .9rem; }
+.pf-tl [data-cat="sistemas"] { --pf-cor: #0094FF; }
+.pf-tl [data-cat="dados"] { --pf-cor: #13978D; }
+.pf-tl [data-cat="aplicacoes"] { --pf-cor: #000050; }
+.pf-tl [data-cat="novas"] { --pf-cor: #7558C8; }
+
+/* Grupos (subgraph) dos diagramas Mermaid: fundo claro e texto legivel.
+   O tema do Quarto pinta o grupo com a cor de texto mais clara, que fica escura. */
+svg g.cluster > rect {
+  fill: rgba(127, 140, 160, .07) !important;
+  stroke: var(--bs-border-color) !important;
+}
+svg g.cluster .cluster-label, svg g.cluster .cluster-label span, svg g.cluster text {
+  color: var(--bs-body-color) !important;
+  fill: var(--bs-body-color) !important;
+  font-weight: 600;
+}
+
+/* Tabelas: codigo longo quebra dentro da celula em vez de estourar a pagina */
+main table td code, main table th code { white-space: normal; overflow-wrap: break-word; }
+main .table-responsive, main table { max-width: 100%; }
+
+/* Conteudo expandido: indice da direita oculto e texto ocupando a largura livre */
+body.pf-expandido #quarto-margin-sidebar { display: none !important; }
+@media (min-width: 992px) {
+  body.pf-expandido main.content {
+    grid-column: body-content-start / screen-end-inset !important;
+    max-width: none;
+  }
+}
+
+/* Autores: linha da capa, cartoes da pagina Autores e rodape institucional */
+.pf-autores-capa { text-align: center; font-size: .95rem; line-height: 1.9; margin: .4rem auto 1.6rem; max-width: 760px; }
+.pf-autores-capa .pf-autor-nome { font-weight: 600; letter-spacing: .01em; }
+.pf-autores-capa .pf-autor-inst { font-size: .75rem; color: var(--bs-secondary-color, #6c757d); vertical-align: super; }
+.pf-autores-capa p:last-child a { font-size: .85rem; }
+.pf-autores { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1rem; margin: 1rem 0 2rem; }
+.pf-autor {
+  border: 1px solid var(--bs-border-color); border-top: 3px solid var(--bs-primary);
+  border-radius: .5rem; padding: .9rem 1.1rem;
+}
+.pf-autor h4 { margin: 0 0 .3rem; font-size: 1.05rem; }
+.pf-autor .pf-autor-papel { display: block; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--bs-primary); font-weight: 600; }
+.pf-autor .pf-autor-filiacao { display: block; font-size: .85rem; color: var(--bs-secondary-color, #6c757d); margin-bottom: .45rem; }
+.pf-autor p { font-size: .9rem; margin-bottom: .4rem; }
+.pf-autores-apoio .pf-autor { border-top-color: var(--bs-border-color); }
+.pf-instituicoes { text-align: center; font-size: .85rem; color: var(--bs-secondary-color, #6c757d); margin: 2.5rem 0 1rem; }
+.pf-instituicoes img { display: block; margin: 0 auto .5rem; opacity: .9; }
+/* Notas das instituicoes da pagina Equipes, no estilo de nota de rodape */
+.pf-instituicoes-notas { margin-top: 2rem; padding-top: .75rem; border-top: 1px solid var(--bs-border-color); font-size: .8rem; color: var(--bs-secondary-color, #6c757d); }
+.pf-instituicoes-notas ol { padding-left: 1.6rem; margin-bottom: 0; }
+.pf-instituicoes-notas li { margin-bottom: .15rem; }
+.pf-instituicoes-notas li:has(:target) { background: var(--bs-warning-bg-subtle, #fff3cd); }
+.pf-autor sup a { text-decoration: none; }
+/* Icone que antecede o link do Curriculo Lattes */
+.pf-lattes { margin-right: .3rem; color: var(--bs-primary); }
+
+/* Guia sob cada componente interativo: como usar e como interpretar */
+.pf-guia-interativo {
+  font-size: .86rem; line-height: 1.5; color: var(--bs-secondary-color, #4b5563);
+  border-left: 3px solid var(--bs-primary); background: rgba(127, 140, 160, .06);
+  padding: .55rem .9rem; margin: -.4rem 0 1.4rem; border-radius: 0 .35rem .35rem 0;
+}
+.pf-guia-interativo p { margin: .2rem 0; }
+.pf-guia-interativo strong { color: var(--bs-body-color); }
+
+/* Identidade visual: uma cor da marca para cada tipo de link (secao Cores e identidade
+   visual do capitulo de padroes). As cores vem das variaveis definidas nos temas claro e
+   escuro; o roxo nao e usado em links, pois lembra link ja visitado. */
+main.content a:not(.termo-glossario):not(.quarto-xref):not([role="doc-biblioref"]):not(.anchorjs-link) {
+  text-decoration-line: underline;
+  text-underline-offset: 0.16em;
+}
+/* Links externos (Azul da marca), identificados pelo endereco absoluto */
+main.content a[href^="http"]:not(.termo-glossario):not([role="doc-biblioref"]) {
+  color: var(--pf-link-externo);
+}
+/* Citacoes da bibliografia (Turquesa da marca), sem sublinhado */
+main.content a[role="doc-biblioref"], main.content .citation a {
+  color: var(--pf-link-referencia);
+  text-decoration: none;
+}
+/* Glossario: texto na cor do corpo e sublinhado pontilhado no Azul oficial */
+:root:root { --gl-cor: #0094FF; }
+body.quarto-dark.quarto-dark { --gl-cor: #0094FF; }
+
+/* Marcador de lista em hexagono (elemento de apoio do manual da marca), com a altura
+   aproximada da letra maiuscula; aplicado apenas as listas do texto */
+main.content ul:not([class]) > li { list-style: none; position: relative; }
+main.content ul:not([class]) > li::before {
+  content: ""; position: absolute; left: -1.05em; top: 0.42em;
+  width: 0.62em; height: 0.7em; background: var(--pf-hexagono);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26'%3E%3Cpolygon points='12,2 22,7.5 22,18.5 12,24 2,18.5 2,7.5' fill='none' stroke='black' stroke-width='3'/%3E%3C/svg%3E") no-repeat center / contain;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26'%3E%3Cpolygon points='12,2 22,7.5 22,18.5 12,24 2,18.5 2,7.5' fill='none' stroke='black' stroke-width='3'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+
+/* Ampliacao dos diagramas Mermaid: o diagrama indica que pode ser ampliado e, ao clique,
+   abre em uma janela sobreposta (recursos/ampliar-diagramas.html) */
+.cell-output-display .mermaid, pre.mermaid, div.mermaid { cursor: zoom-in; }
+.pf-ampliado {
+  position: fixed; inset: 0; z-index: 2000; background: rgba(0, 0, 40, 0.82);
+  display: flex; align-items: center; justify-content: center; cursor: zoom-out;
+}
+.pf-ampliado .pf-ampliado-quadro {
+  background: var(--bs-body-bg, #fff); border-radius: .5rem; padding: 1.25rem;
+  width: 94vw; height: 90vh; overflow: auto; cursor: default;
+}
+.pf-ampliado .pf-ampliado-quadro svg { width: 100% !important; height: 100% !important; max-width: none !important; }
+.pf-ampliado .pf-ampliado-fechar {
+  position: absolute; top: 1rem; right: 1.25rem; color: #fff; font-size: 2rem;
+  background: none; border: 0; line-height: 1; cursor: pointer;
+}
+
+/* Cartao de demonstracao das cores (secao Cores e identidade visual): os dois temas sao
+   exibidos lado a lado com cores fixas, independentes do tema ativo na pagina */
+.pf-cartao-cores { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; margin: 1rem 0 1.5rem; }
+.pf-cartao-tema { border-radius: .5rem; padding: 1rem 1.25rem; border: 1px solid rgba(0,0,80,.15); font-size: .95rem; }
+.pf-cartao-tema p { margin-bottom: .6rem; }
+.pf-cartao-titulo { font-weight: 600; margin-bottom: .5rem; }
+.pf-cartao-claro { background: #fff; color: #1d2033; }
+.pf-cartao-claro .pf-cartao-titulo, .pf-cartao-claro .pf-ex-interno { color: #000050; }
+.pf-cartao-claro .pf-ex-externo { color: #0067B2; }
+.pf-cartao-claro .pf-ex-referencia { color: #0E6C65; }
+.pf-cartao-escuro { background: #0B0D1F; color: #e6e8f2; }
+.pf-cartao-escuro .pf-cartao-titulo { color: #fff; }
+.pf-cartao-escuro .pf-ex-interno { color: #A5A5C1; }
+.pf-cartao-escuro .pf-ex-externo { color: #59B9FF; }
+.pf-cartao-escuro .pf-ex-referencia { color: #1CD8CA; }
+.pf-cartao-tema a { cursor: default; }
+.pf-ex-interno { text-decoration: underline; text-underline-offset: .16em; }
+.pf-ex-externo { text-decoration: underline; text-underline-offset: .16em; }
+.pf-ex-externo::after { content: " \2197"; font-size: .8em; }
+.pf-ex-referencia { text-decoration: none; }
+.pf-ex-glossario { text-decoration: underline dotted #0094FF; text-decoration-thickness: 2px; text-underline-offset: .2em; }
+.pf-cartao-tema ul.pf-ex-lista { padding-left: 1.4em; margin-bottom: .6rem; }
+.pf-cartao-tema ul.pf-ex-lista > li { list-style: none; position: relative; }
+.pf-cartao-tema ul.pf-ex-lista > li::before {
+  content: ""; position: absolute; left: -1.05em; top: 0.42em; width: 0.62em; height: 0.7em;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26'%3E%3Cpolygon points='12,2 22,7.5 22,18.5 12,24 2,18.5 2,7.5' fill='none' stroke='black' stroke-width='3'/%3E%3C/svg%3E") no-repeat center / contain;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26'%3E%3Cpolygon points='12,2 22,7.5 22,18.5 12,24 2,18.5 2,7.5' fill='none' stroke='black' stroke-width='3'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+.pf-cartao-claro ul.pf-ex-lista > li::before { background: #0094FF; }
+.pf-cartao-escuro ul.pf-ex-lista > li::before { background: #1CD8CA; }
+.pf-ex-callouts { display: flex; gap: .5rem; flex-wrap: wrap; }
+.pf-ex-callouts span { border-left: 4px solid var(--c); padding: .15rem .6rem; border-radius: .25rem; background: color-mix(in srgb, var(--c) 14%, transparent); font-size: .85rem; }
+
+/* Dica dos verbetes do glossario: fundo amarelo claro, distinto do fundo da pagina, com
+   borda no Azul da marca; o texto mantem contraste alto nos dois temas */
+.tippy-box[data-theme~="pf-glossario"] {
+  background: #FFF8DC; color: #1d2033; border: 1px solid #0094FF; border-left-width: 4px;
+  border-radius: 0 .35rem .35rem 0; box-shadow: 0 4px 14px rgba(0,0,80,.12);
+}
+.tippy-box[data-theme~="pf-glossario"] .tippy-arrow { color: #0094FF; }
+body.quarto-dark .tippy-box[data-theme~="pf-glossario"] { background: #2b2614; color: #f1ead2; border-color: #59B9FF; }
+
+/* Pagina inicial: o titulo ja aparece no bloco de titulo do livro; o H1 do arquivo fica
+   oculto para nao repetir o nome, mas continua definindo a pagina como nao numerada */
+#pf-inicio > h1 { display: none; }

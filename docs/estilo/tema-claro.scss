@@ -1,0 +1,33 @@
+/*-- scss:defaults --*/
+$web-font-path: false; // sem fontes remotas (uso offline)
+// Identidade visual do Banrisul (manual da marca, cores digitais): Azul #0094FF,
+// Turquesa #1CD8CA, Roxo #936FFA e Azul escuro #000050. Em texto sobre fundo branco sao
+// usados tons derivados do mesmo matiz, com contraste minimo de 4,5:1 (WCAG 2.1 AA)
+$primary: #0067B2;            // Azul da marca escurecido (5,9:1)
+$link-color: #000050;         // links internos: Azul escuro (18,8:1), com sublinhado
+$body-bg: #ffffff;
+$body-color: #1d2033;
+$headings-color: #000050;
+$font-family-sans-serif: "IBM Plex Sans", system-ui, "Segoe UI", Arial, sans-serif;
+$font-family-monospace: "IBM Plex Mono", Consolas, "DejaVu Sans Mono", monospace;
+$headings-font-weight: 650;
+$border-radius: .35rem;
+$code-color: #423170;         // Roxo da marca escurecido (11,0:1); roxo nunca e link
+// Callouts: nota no Azul, dica no Turquesa e importante no Roxo da marca
+$callout-color-note: #0094FF;
+$callout-color-tip: #1CD8CA;
+$callout-color-important: #936FFA;
+// Diagramas Mermaid nas cores da marca
+$mermaid-node-bg-color: #e8f4ff;
+$mermaid-node-fg-color: #000050;
+$mermaid-edge-color: #0067B2;
+$mermaid-label-bg-color: #ffffff;
+$mermaid-label-fg-color: #000050;
+
+/*-- scss:rules --*/
+.pf-frame { border-color: #c7d9dd; }
+:root {
+  --pf-link-externo: #0067B2;   // Azul da marca escurecido (5,9:1)
+  --pf-link-referencia: #0E6C65; // Turquesa da marca escurecido (6,3:1)
+  --pf-hexagono: #0094FF;       // marcador de lista no Azul oficial
+}

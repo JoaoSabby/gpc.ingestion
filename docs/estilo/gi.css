@@ -1,0 +1,23 @@
+/*
+#' @title Ajustes de estilo do Tech Guide do gpc.ingestion
+#'
+#' @description
+#' Complementa o `pf.css`, comum aos guias, com o que é próprio deste livro.
+#'
+#' @details
+#' A capa do gpc.ingestion tem seis etapas, e não oito: a fileira passa a ter seis colunas
+#' nas telas largas. Em telas estreitas vale a regra do `pf.css` (uma coluna).
+#'
+#' @references
+#' Nenhuma referência verificável identificada.
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+
+/* Capa: seis etapas por linha nas telas largas */
+@media (min-width: 761px) {
+  .pf-capa-etapas { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}

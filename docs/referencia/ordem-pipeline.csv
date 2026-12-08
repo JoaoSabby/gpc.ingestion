@@ -1,0 +1,24 @@
+grupo,funcao
+Orquestração,IngestionFindReferenceDate
+Orquestração,IngestionGetPaths
+Orquestração,IngestionNameZipFile
+Orquestração,IngestionStartRun
+Orquestração,IngestionRunStep
+Ingestion,IngestionExtractZipEntry
+Ingestion,IngestionExtractTxt
+Ingestion,IngestionExtractLayout
+Ingestion,IngestionReadLayout
+Ingestion,IngestionStageTxt
+Transformation,IngestionCleanseStage
+Transformation,IngestionReadConstraints
+Transformation,IngestionValidateStage
+Transformation,IngestionConformTable
+Serving,IngestionCopyLoad
+Serving,IngestionInsertTable
+Serving,IngestionReconcileTable
+Serving,IngestionSealTable
+Orquestração (fechamento),IngestionFinishRun
+Funções gerais,DuckdbOracleExecute
+Funções gerais,DuckdbOracleQuery
+Funções gerais,FileSha256
+Funções gerais,LogNodeRun

@@ -1,0 +1,61 @@
+---
+subtitle: "Executar consulta nativa no Oracle pela extensão oracle"
+---
+
+# DuckdbOracleQuery {.unnumbered}
+
+## Uso
+
+```r
+DuckdbOracleQuery(querySQL)
+```
+
+## Descrição
+
+Executa um `SELECT` nativo do Oracle pela função `oracle_query()` da extensão
+`oracle` e devolve o resultado como data frame.
+
+## Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `querySQL` | Vetor de caracteres de comprimento 1 com uma consulta Oracle sem `;` final. |
+
+## Detalhes
+
+Usada para consultas que precisam da sintaxe ou do dicionário do Oracle (por exemplo,
+`ALL_TAB_COLS`). A consulta vai como texto literal ao DuckDB; as aspas simples são
+dobradas antes do envio. Colunas `NUMBER` sem precisão chegam como `DOUBLE`.
+
+## Fluxo lógico
+
+1. Valida `querySQL`.
+1. Dobra as aspas simples e monta `SELECT * FROM oracle_query('ora', ...)`.
+1. Executa pela `DuckdbGetQuery()`.
+
+## Funções chamadas
+
+`DuckdbGetQuery()`.
+
+## Retorno
+
+Data frame com o resultado da consulta.
+
+## Exemplos
+
+```r
+DuckdbOracleQuery("SELECT COUNT(*) AS N FROM BDQ.TST_CONTA")
+```
+
+## Ver também
+
+- [DuckdbOracleExecute()]
+- [DuckdbGetQuery()]
+
+## Referências
+
+Extensão oracle para DuckDB. <https://github.com/cofin/duckdb-oracle>
+
+---
+
+*Gerado a partir de `DuckdbOracleQuery.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*

@@ -1,0 +1,195 @@
+<!-- Capa interativa do pipeline. Para editar: textos em data-titulo, data-texto e
+     data-link de cada etapa e de cada no da faixa Controle. Cores e espacamentos em
+     estilo/pf.css (secao "Capa") e estilo/gi.css. -->
+
+::: {.column-body-outset-right}
+```{=html}
+<section class="pf-capa" aria-label="Pipeline do gpc.ingestion">
+  <ol class="pf-capa-etapas">
+    <li><button type="button" class="pf-etapa"
+        data-titulo="Extracting"
+        data-texto="O TXT e o layout de cada tabela saem do ZIP do lote do mês; o hash SHA-256 e o tamanho do arquivo vão para o manifesto."
+        data-link="implementacao/passos.html#sec-passos-ingestion">
+      <span class="pf-etapa-icone"><i class="bi bi-file-earmark-zip"></i></span>
+      <span class="pf-etapa-nome">Extracting</span></button></li>
+    <li><button type="button" class="pf-etapa"
+        data-titulo="Staging"
+        data-texto="Cada linha física do TXT entra no DuckDB em texto, com o número da linha e a quantidade de campos; UTF-8 ou, com byte inválido, CP1252."
+        data-link="implementacao/passos.html#sec-passos-ingestion">
+      <span class="pf-etapa-icone"><i class="bi bi-layers"></i></span>
+      <span class="pf-etapa-nome">Staging</span></button></li>
+    <li><button type="button" class="pf-etapa"
+        data-titulo="Cleansing"
+        data-texto="Espaços, texto vazio e caracteres de controle são padronizados; tipos, NOT NULL, CHECKs e PK são lidos do dicionário Oracle."
+        data-link="implementacao/passos.html#sec-passos-transformation">
+      <span class="pf-etapa-icone"><i class="bi bi-stars"></i></span>
+      <span class="pf-etapa-nome">Cleansing</span></button></li>
+    <li><button type="button" class="pf-etapa"
+        data-titulo="Conforming"
+        data-texto="Cada linha é validada contra as regras da tabela de destino; as não conformidades vão para DI_LOAD_AUDIT e só as linhas válidas seguem."
+        data-link="implementacao/qualidade.html">
+      <span class="pf-etapa-icone"><i class="bi bi-check2-square"></i></span>
+      <span class="pf-etapa-nome">Conforming</span></button></li>
+    <li><button type="button" class="pf-etapa"
+        data-titulo="Loading"
+        data-texto="As linhas válidas seguem em direct path para a tabela _LOAD e, dela, para a tabela final: a partição do mês ou só as chaves novas."
+        data-link="implementacao/modos-carga.html">
+      <span class="pf-etapa-icone"><i class="bi bi-database-up"></i></span>
+      <span class="pf-etapa-nome">Loading</span></button></li>
+    <li><button type="button" class="pf-etapa"
+        data-titulo="Reconciling"
+        data-texto="As contagens fecham de ponta a ponta (R1 a R4); a partição ou a tabela é selada em READ ONLY e as estatísticas são atualizadas."
+        data-link="implementacao/qualidade.html#sec-reconciliacao">
+      <span class="pf-etapa-icone"><i class="bi bi-patch-check"></i></span>
+      <span class="pf-etapa-nome">Reconciling</span></button></li>
+  </ol>
+
+  <div class="pf-capa-audit" role="group" aria-label="Controle: registros comuns a todas as etapas">
+    <svg class="pf-arvore" viewBox="0 0 900 250" role="group" aria-label="Árvore Controle">
+      <!-- Chave sob as seis etapas e ligacao do seu centro ao no Controle -->
+      <path class="pf-chave" d="M75 0 V8 Q75 14 81 14 H819 Q825 14 825 8 V0 M450 14 V56"/>
+      <!-- Ramos do no Controle ate cada registro -->
+      <path class="pf-ramo" data-i="0" pathLength="1" d="M450 96 C 450 152, 150 136, 150 192"/>
+      <path class="pf-ramo" data-i="1" pathLength="1" d="M450 96 C 450 152, 350 136, 350 192"/>
+      <path class="pf-ramo" data-i="2" pathLength="1" d="M450 96 C 450 152, 550 136, 550 192"/>
+      <path class="pf-ramo" data-i="3" pathLength="1" d="M450 96 C 450 152, 750 136, 750 192"/>
+      <g class="pf-raiz">
+        <rect x="375" y="56" width="150" height="40" rx="8"/>
+        <text x="450" y="82" text-anchor="middle">Controle</text>
+      </g>
+      <g class="pf-no" data-i="0" tabindex="0" role="button" aria-label="Execução" data-titulo="Execução" data-texto="DI_LOAD_RUN guarda uma execução por mês, RUNNING enquanto houver tabela pendente e COMPLETE depois do backup dos ZIPs.">
+        <rect x="80" y="192" width="140" height="52" rx="6"/>
+        <text text-anchor="middle"><tspan x="150" y="214">Execução</tspan><tspan x="150" y="231">DI_LOAD_RUN</tspan></text>
+      </g>
+      <g class="pf-no" data-i="1" tabindex="0" role="button" aria-label="Manifesto" data-titulo="Manifesto" data-texto="DI_LOAD_MANIFEST guarda o passo corrente de cada tabela (START, COMPLETE ou FAIL), o arquivo de origem e as contagens.">
+        <rect x="280" y="192" width="140" height="52" rx="6"/>
+        <text text-anchor="middle"><tspan x="350" y="214">Manifesto</tspan><tspan x="350" y="231">DI_LOAD_MANIFEST</tspan></text>
+      </g>
+      <g class="pf-no" data-i="2" tabindex="0" role="button" aria-label="Auditoria" data-titulo="Auditoria" data-texto="DI_LOAD_AUDIT guarda cada não conformidade por linha do arquivo: a regra violada, a coluna e o valor observado.">
+        <rect x="480" y="192" width="140" height="52" rx="6"/>
+        <text text-anchor="middle"><tspan x="550" y="214">Auditoria</tspan><tspan x="550" y="231">DI_LOAD_AUDIT</tspan></text>
+      </g>
+      <g class="pf-no" data-i="3" tabindex="0" role="button" aria-label="Reexecução" data-titulo="Reexecução" data-texto="Uma falha para só a tabela em que ocorreu; rodar o _Main.R de novo retoma cada tabela do passo em que parou, sem refazer o que foi concluído.">
+        <rect x="680" y="192" width="140" height="52" rx="6"/>
+        <text text-anchor="middle"><tspan x="750" y="223">Reexecução</tspan></text>
+      </g>
+    </svg>
+    <div class="pf-capa-atributos">
+      <span class="pf-capa-audit-rotulo"><i class="bi bi-shield-check"></i> Controle</span>
+      <button type="button" class="pf-atributo" data-i="0">Execução</button>
+      <button type="button" class="pf-atributo" data-i="1">Manifesto</button>
+      <button type="button" class="pf-atributo" data-i="2">Auditoria</button>
+      <button type="button" class="pf-atributo" data-i="3">Reexecução</button>
+    </div>
+  </div>
+
+  <div class="pf-capa-detalhe" aria-live="polite">
+    <span class="pf-capa-passo"></span>
+    <h3 class="pf-capa-titulo"></h3>
+    <p class="pf-capa-texto"></p>
+    <a class="pf-capa-link" href="#">Abrir capítulo <i class="bi bi-arrow-right"></i></a>
+  </div>
+</section>
+
+<script>
+(function(){
+  const capa = document.querySelector(".pf-capa");
+  if(!capa) return;
+  const etapas = Array.from(capa.querySelectorAll(".pf-etapa"));
+  const nos = Array.from(capa.querySelectorAll(".pf-no"));
+  const ramos = Array.from(capa.querySelectorAll(".pf-ramo"));
+  /* Nos da arvore (desktop) e etiquetas (telas estreitas) compartilham o indice data-i */
+  const atributos = Array.from(capa.querySelectorAll(".pf-no, .pf-atributo"));
+  const detalhe = capa.querySelector(".pf-capa-detalhe");
+  const passo = capa.querySelector(".pf-capa-passo");
+  const titulo = capa.querySelector(".pf-capa-titulo");
+  const texto = capa.querySelector(".pf-capa-texto");
+  const link = capa.querySelector(".pf-capa-link");
+  const linkAudit = "implementacao/tabelas-controle.html";
+  const calmo = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let atual = 0, timer = null;
+
+  /* Reinicia a animacao de entrada do painel de detalhe */
+  function animar(){
+    detalhe.classList.remove("entra");
+    void capa.offsetWidth;
+    detalhe.classList.add("entra");
+  }
+
+  /* Ativa a etapa i e mostra o seu texto no painel */
+  function ativar(i){
+    atual = i;
+    atributos.concat(ramos).forEach(function(a){ a.classList.remove("ativo"); });
+    etapas.forEach(function(e, k){
+      e.parentElement.classList.toggle("ativa", k === i);
+      e.parentElement.classList.toggle("feita", k < i);
+      e.setAttribute("aria-current", k === i ? "step" : "false");
+    });
+    const e = etapas[i];
+    passo.textContent = "Etapa " + (i + 1) + " de " + etapas.length;
+    titulo.textContent = e.dataset.titulo;
+    texto.textContent = e.dataset.texto;
+    link.href = e.dataset.link;
+    link.firstChild.textContent = "Abrir capítulo ";
+    animar();
+  }
+
+  /* Mostra um registro da arvore Controle: destaca o no e o ramo de mesmo indice, marca todas
+     as etapas como cobertas e mostra no painel o que o registro guarda */
+  function mostrarAtributo(a){
+    const i = a.dataset.i;
+    const no = nos.find(function(n){ return n.dataset.i === i; });
+    atributos.concat(ramos).forEach(function(b){ b.classList.toggle("ativo", b.dataset.i === i); });
+    etapas.forEach(function(e){
+      e.parentElement.classList.remove("ativa");
+      e.parentElement.classList.add("feita");
+      e.setAttribute("aria-current", "false");
+    });
+    passo.textContent = "Controle · registrado em todas as etapas";
+    titulo.textContent = no.dataset.titulo;
+    texto.textContent = no.dataset.texto;
+    link.href = linkAudit;
+    link.firstChild.textContent = "Ver tabelas de controle ";
+    animar();
+  }
+
+  function parar(){ if(timer){ clearInterval(timer); timer = null; } }
+
+  etapas.forEach(function(e, i){
+    ["mouseenter", "focus", "click"].forEach(function(ev){
+      e.addEventListener(ev, function(){ parar(); ativar(i); });
+    });
+  });
+  atributos.forEach(function(a){
+    ["mouseenter", "focus", "click"].forEach(function(ev){
+      a.addEventListener(ev, function(){ parar(); mostrarAtributo(a); });
+    });
+    /* Teclado: Enter e espaco acionam os nos da arvore, que nao sao botoes nativos */
+    a.addEventListener("keydown", function(ev){
+      if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); parar(); mostrarAtributo(a); }
+    });
+  });
+
+  /* Desenha os ramos da arvore Controle quando ela aparece na tela; sem suporte a
+     IntersectionObserver, a arvore e exibida pronta */
+  const arvore = capa.querySelector(".pf-arvore");
+  if(arvore && "IntersectionObserver" in window){
+    const observador = new IntersectionObserver(function(entradas){
+      if(entradas.some(function(e){ return e.isIntersecting; })){
+        arvore.classList.add("visivel");
+        observador.disconnect();
+      }
+    }, { threshold: 0.3 });
+    observador.observe(arvore);
+  } else if(arvore){
+    arvore.classList.add("visivel");
+  }
+
+  ativar(0);
+  if(!calmo){
+    timer = setInterval(function(){ ativar((atual + 1) % etapas.length); }, 3200);
+  }
+})();
+</script>
+```
+:::

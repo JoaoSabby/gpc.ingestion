@@ -1,0 +1,39 @@
+# Padrões e normas {#sec-padroes-normas}
+
+Cada escolha de nome, de estado e de regra do processo segue uma referência reconhecida.
+
+| Conceito | Termo adotado | Referência |
+| --- | --- | --- |
+| Fase | estágio do ciclo de vida: Ingestion, Transformation, Serving; Orchestration para a execução | @reis2022 |
+| Etapa | componente de ETL no gerúndio: Extracting, Staging, Cleansing, Conforming, Loading, Reconciling | @kimball2004; @bcbs239 |
+| Passo | um alvo do `targets` por tabela, verbo + objeto em inglês e maiúsculas (`LOAD_STEP`) | @iso11179p5; @openlineage |
+| Estado do passo | `START`, `COMPLETE`, `FAIL` | @openlineage |
+| Estado da execução | `RUNNING` (em aberto), `COMPLETE` | @openlineage |
+| Nome das tabelas de controle | `DI_LOAD_*` (domínio + escopo + objeto) | @iso11179p5 |
+| Identificador | [UUIDv7]{.gl}, gerado pelo `uuidv7()` do DuckDB | @rfc9562 |
+| Data de referência | primeiro dia do mês (`YYYY-MM-01`) | @iso8601 |
+| Instantes | `TIMESTAMP WITH TIME ZONE` | @rfc3339 |
+| Linha rejeitada | não conformidade | @iso9000 |
+| Tipos de validação | completude, exatidão sintática e consistência | @iso25012 |
+| Conferência de contagens | reconciliação | @bcbs239 |
+
+: Termos e referências {#tbl-termos}
+
+## Ciclo de vida {#sec-ciclo-vida}
+
+@reis2022 dividem o ciclo de vida da engenharia de dados em geração, armazenamento,
+ingestão, transformação e serving, apoiados por subcorrentes como orquestração e gestão de
+dados. O gpc.ingestion usa três desses estágios como fases (Ingestion, Transformation e
+Serving) e a orquestração como a fase que abre e fecha a execução do mês.
+
+## Reconciliação {#sec-reconciliacao-norma}
+
+O princípio 3 do @bcbs239 pede dados completos e exatos, conciliados com a origem. As
+quatro reconciliações do processo (R1 a R4, @sec-reconciliacao) conferem, passo a passo,
+que nenhuma linha do arquivo se perde sem registro entre o TXT e a tabela final.
+
+## Qualidade de dados {#sec-qualidade-norma}
+
+A @iso25012 classifica as características de qualidade dos dados. As regras de validação
+(@sec-regras) cobrem completude (`NOT_NULL`), exatidão sintática (`DATA_TYPE`,
+`MAX_LENGTH`, `FIELD_COUNT`) e consistência (`CHECK`, `PRIMARY_KEY`).

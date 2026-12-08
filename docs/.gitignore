@@ -1,0 +1,5 @@
+/.quarto/
+*_files/
+tech_guide.tex
+tech_guide.log
+**/*.quarto_ipynb

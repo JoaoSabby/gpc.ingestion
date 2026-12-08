@@ -1,0 +1,251 @@
+# Equipes {.unnumbered #equipes}
+
+O gpc.ingestion, como a Predictive Factory, é resultado da cooperação entre a Universidade Federal do Rio Grande
+do Sul ([UFRGS](https://www.ufrgs.br/)), por meio da
+[Escola de Administração](https://www.ufrgs.br/escoladeadministracao/), e o
+[Banrisul](https://www.banrisul.com.br/).
+
+## Equipe UFRGS {.unnumbered}
+
+::: {.pf-autores}
+
+::: {.pf-autor}
+
+#### João Batista Gonçalves de Brito {.unnumbered}
+
+[Pesquisador UFRGS^[1](#inst-ufrgs)^/Ghent University^[2](#inst-ugent)^]{.pf-autor-filiacao}
+
+Pós-doutorando em Engenharia de Produção na UFRGS^[1](#inst-ufrgs)^ e
+pesquisador afiliado ao Data Analytics Research Group da Ghent
+University^[2](#inst-ugent)^ (Bélgica). Doutor em Engenharia de Produção pela
+UFRGS^[1](#inst-ufrgs)^ (programa com conceito CAPES 7), com período
+sanduíche na Ghent University^[2](#inst-ugent)^, mestre em Engenharia de
+Produção, especialista em Métodos Quantitativos e em Logística e Gestão da
+Cadeia de Suprimentos, e graduado em Ciência da Computação.
+
+[joaobatista.goncalvesdebrito@ugent.be](mailto:joaobatista.goncalvesdebrito@ugent.be)\
+[]{.bi .bi-person-vcard .pf-lattes aria-hidden="true"}
+[Currículo Lattes](http://lattes.cnpq.br/9295920412729605)
+
+:::
+
+::: {.pf-autor}
+
+#### Cleo Schmitt Silveira {.unnumbered}
+
+[Professora UFRGS^[1](#inst-ufrgs)^]{.pf-autor-filiacao}
+
+Doutorado em Administração de Empresas, UFRGS^[1](#inst-ufrgs)^\
+Mestrado em Administração de Empresas, UFRGS^[1](#inst-ufrgs)^\
+Graduação em Administração de Empresas, UFRGS^[1](#inst-ufrgs)^
+
+Atua em marketing estratégico, gestão de clientes, métricas de marketing, brand
+equity e customer equity, com artigos publicados em periódicos como ReMark,
+Journal of Business Research e Marketing Intelligence & Planning.
+
+[cleo.ssilveira@gmail.com](mailto:cleo.ssilveira@gmail.com)\
+[]{.bi .bi-person-vcard .pf-lattes aria-hidden="true"}
+[Currículo Lattes](http://lattes.cnpq.br/7600924352169389)
+
+:::
+
+::: {.pf-autor}
+
+#### Guilherme Brandelli Bucco {.unnumbered}
+
+[Professor UFRGS^[1](#inst-ufrgs)^]{.pf-autor-filiacao}
+
+Doutorado em Administração, UFRGS^[1](#inst-ufrgs)^\
+Mestrado em Administração, UFRGS^[1](#inst-ufrgs)^\
+Graduação em Administração, FURG^[3](#inst-furg)^\
+Graduação em Engenharia de Alimentos, FURG^[3](#inst-furg)^
+
+[gbbucco@gmail.com](mailto:gbbucco@gmail.com)\
+[]{.bi .bi-person-vcard .pf-lattes aria-hidden="true"}
+[Currículo Lattes](http://lattes.cnpq.br/7244331983707350)
+
+:::
+
+::: {.pf-autor}
+
+#### João Luiz Becker {.unnumbered}
+
+[Professor FGV^[4](#inst-fgv)^]{.pf-autor-filiacao}
+
+Pós-Doutorado, UPMF^[5](#inst-upmf)^\
+Doutorado em Management Science, UCLA^[6](#inst-ucla)^\
+Mestrado em Matemática Aplicada, IMPA^[7](#inst-impa)^\
+Graduação em Matemática, UFRGS^[1](#inst-ufrgs)^
+
+[beckerjoaoluiz@gmail.com](mailto:beckerjoaoluiz@gmail.com)\
+[]{.bi .bi-person-vcard .pf-lattes aria-hidden="true"}
+[Currículo Lattes](http://lattes.cnpq.br/4851172736404835)
+
+:::
+
+::: {.pf-autor}
+
+#### Fernando Bins Luce {.unnumbered}
+
+[Pesquisador Sênior UFRGS^[1](#inst-ufrgs)^]{.pf-autor-filiacao}
+
+Doutorado em Business Administration, MSU^[8](#inst-msu)^\
+Mestrado em Business Administration, MSU^[8](#inst-msu)^\
+Graduação em Administração de Empresas, UFRGS^[1](#inst-ufrgs)^
+
+[fbluce@gmail.com](mailto:fbluce@gmail.com)\
+[]{.bi .bi-person-vcard .pf-lattes aria-hidden="true"}
+[Currículo Lattes](http://lattes.cnpq.br/7597928710439425)
+
+:::
+
+::: {.pf-autor}
+
+#### Filipe Jaeger Zabala {.unnumbered}
+
+[Professor UFRGS^[1](#inst-ufrgs)^]{.pf-autor-filiacao}
+
+Doutorado em Psiquiatria e Ciências do Comportamento, UFRGS^[1](#inst-ufrgs)^\
+Mestrado em Estatística, USP^[9](#inst-usp)^\
+Bacharelado em Estatística, UFRGS^[1](#inst-ufrgs)^
+
+[filipezabala@gmail.com](mailto:filipezabala@gmail.com)\
+[]{.bi .bi-person-vcard .pf-lattes aria-hidden="true"}
+[Currículo Lattes](http://lattes.cnpq.br/4868582123450756)
+
+:::
+
+::: {.pf-autor}
+
+#### Rodrigo Heldt {.unnumbered}
+
+[Professor PUCRS^[10](#inst-pucrs)^]{.pf-autor-filiacao}
+
+Pós-Doutorado em Administração de Empresas, UFRGS^[1](#inst-ufrgs)^\
+Doutorado em Administração de Empresas, UFRGS^[1](#inst-ufrgs)^, com doutorado
+sanduíche na TCU^[11](#inst-tcu)^\
+Mestrado em Administração de Empresas, UFRGS^[1](#inst-ufrgs)^\
+Graduação em Administração de Empresas, UFRGS^[1](#inst-ufrgs)^
+
+[rodrigoheldt@gmail.com](mailto:rodrigoheldt@gmail.com)\
+[]{.bi .bi-person-vcard .pf-lattes aria-hidden="true"}
+[Currículo Lattes](http://lattes.cnpq.br/6077222285979602)
+
+:::
+
+:::
+
+## Equipe Banrisul {.unnumbered}
+
+::: {.pf-autores}
+
+::: {.pf-autor}
+
+#### Renan Peres {.unnumbered}
+
+[Banrisul · Gerência de Analytics · Unidade de Inteligência de Dados]{.pf-autor-filiacao}
+
+Doutor em Economia Regional pela Escola de Negócios da PUCRS^[10](#inst-pucrs)^,
+mestre em Economia pelo programa de Pós-Graduação em Organizações e Mercados da
+UFPel^[12](#inst-ufpel)^ e graduado em Ciências Econômicas pelo Departamento de
+Economia da UFPel^[12](#inst-ufpel)^. Atua como Cientista de Dados na Unidade de
+Inteligência de Dados do Banrisul.
+
+[Renan_Peres@banrisul.com.br](mailto:Renan_Peres@banrisul.com.br)
+
+:::
+
+::: {.pf-autor}
+
+#### Gláucio Muller {.unnumbered}
+
+[Banrisul · Gerência de Analytics · Unidade de Inteligência de Dados]{.pf-autor-filiacao}
+
+Pós-graduado em Gestão Bancária pela UFRGS^[1](#inst-ufrgs)^ e em Gestão
+Empresarial pelo IBGEN^[13](#inst-ibgen)^, graduado em Análise de Sistemas pela
+UNIJUÍ^[14](#inst-unijui)^. Atua como Gestor da área de Analytics na Unidade de
+Inteligência de Dados do Banrisul.
+
+[Glaucio_Muller@banrisul.com.br](mailto:Glaucio_Muller@banrisul.com.br)
+
+:::
+
+::: {.pf-autor}
+
+#### Geison Silva {.unnumbered}
+
+[Banrisul]{.pf-autor-filiacao}
+
+Atua como técnico bancário na Unidade de Inovação Financeira do Banrisul.
+
+[geison_silva@banrisul.com.br](mailto:geison_silva@banrisul.com.br)
+
+:::
+
+::: {.pf-autor}
+
+#### Marcos Leite {.unnumbered}
+
+[Banrisul]{.pf-autor-filiacao}
+
+Mestre em Engenharia de Software pela UFRGS^[1](#inst-ufrgs)^, pós-graduado em
+Matemática pela IERGS/UNIASSELVI^[15](#inst-uniasselvi)^, graduado em Matemática
+pela UFRGS^[1](#inst-ufrgs)^ e em Engenharia Elétrica pela
+PUCRS^[10](#inst-pucrs)^. Atua como Analista de Sistemas na Unidade de
+Arquitetura Computacional do Banrisul.
+
+[Marco_Leite@banrisul.com.br](mailto:Marco_Leite@banrisul.com.br)
+
+:::
+
+::: {.pf-autor}
+
+#### Greice Molin {.unnumbered}
+
+[Banrisul]{.pf-autor-filiacao}
+
+MBA em Gestão de Banco de Dados pelo Centro Universitário de Araraquara,
+graduada em Matemática pela UFRGS^[1](#inst-ufrgs)^ e em Análise e
+Desenvolvimento de Sistemas pela Universidade do Tocantins. Atua como DBA na
+Unidade de Desenvolvimento de Sistemas do Banrisul.
+
+[Greice_Molin@banrisul.com.br](mailto:Greice_Molin@banrisul.com.br)
+
+:::
+
+:::
+
+::: {.pf-instituicoes-notas}
+
+1. [UFRGS]{#inst-ufrgs}: Universidade Federal do Rio Grande do Sul, Porto
+   Alegre, Brasil.
+1. [Ghent University]{#inst-ugent}: Universiteit Gent, Gante, Bélgica.
+1. [FURG]{#inst-furg}: Universidade Federal do Rio Grande, Rio Grande, Brasil.
+1. [FGV]{#inst-fgv}: Fundação Getulio Vargas, Brasil.
+1. [UPMF]{#inst-upmf}: Université Pierre-Mendès-France - Grenoble II, Grenoble,
+   França.
+1. [UCLA]{#inst-ucla}: University of California, Los Angeles, Estados Unidos.
+1. [IMPA]{#inst-impa}: Instituto Nacional de Matemática Pura e Aplicada, Rio de
+   Janeiro, Brasil.
+1. [MSU]{#inst-msu}: Michigan State University, East Lansing, Estados Unidos.
+1. [USP]{#inst-usp}: Universidade de São Paulo, São Paulo, Brasil.
+1. [PUCRS]{#inst-pucrs}: Pontifícia Universidade Católica do Rio Grande do Sul,
+   Porto Alegre, Brasil.
+1. [TCU]{#inst-tcu}: Texas Christian University, Fort Worth, Estados Unidos.
+1. [UFPel]{#inst-ufpel}: Universidade Federal de Pelotas, Pelotas, Brasil.
+1. [IBGEN]{#inst-ibgen}: Instituto Brasileiro de Gestão de Negócios, Porto
+   Alegre, Brasil.
+1. [UNIJUÍ]{#inst-unijui}: Universidade Regional do Noroeste do Estado do Rio
+   Grande do Sul, Ijuí, Brasil.
+1. [UNIASSELVI]{#inst-uniasselvi}: Centro Universitário Leonardo da Vinci,
+   Brasil.
+
+:::
+
+::: {.pf-instituicoes}
+
+[![](images/logo-ea-ufrgs.jpg){fig-alt="Escola de Administração da UFRGS" width="72px"}](https://www.ufrgs.br/escoladeadministracao/)
+[Escola de Administração](https://www.ufrgs.br/escoladeadministracao/) ·
+[UFRGS](https://www.ufrgs.br/) · [Banrisul](https://www.banrisul.com.br/)
+
+:::

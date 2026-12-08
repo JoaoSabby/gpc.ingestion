@@ -1,0 +1,143 @@
+project:
+  type: book
+  output-dir: _tech_guide
+  resources:
+    - recursos/
+    - images/
+    - estilo/fontes/
+    - tech_guide.pdf
+  post-render:
+    - scripts/busca-offline.R
+    - scripts/icones-offline.R
+
+book:
+  title: "gpc.ingestion"
+  subtitle: "Tech Guide"
+  description: "Tech Guide do gpc.ingestion: importação mensal dos ZIPs para o Oracle BDQ, com stage, validação e reconciliação no DuckDB."
+  favicon: images/favicon.png
+  search:
+    location: sidebar
+    type: textbox
+  reader-mode: true
+  page-navigation: true
+  back-to-top-navigation: true
+  bread-crumbs: true
+  sidebar:
+    style: floating
+    logo: images/logo-banrisul-ufrgs.png
+    logo-alt: "Banrisul e UFRGS: página inicial do gpc.ingestion"
+    tools:
+      - icon: file-earmark-pdf
+        href: tech_guide.pdf
+        text: "Baixar o PDF"
+    collapse-level: 1
+  page-footer:
+    left: "gpc.ingestion · Tech Guide"
+    right: "Construído com Quarto · funciona sem internet e sem servidor"
+  chapters:
+    - index.qmd
+    - equipes.qmd
+    - introducao/introducao.qmd
+    - part: "Fundamentos"
+      chapters:
+        - fundamentos/padroes-normas.qmd
+        - fundamentos/terminologia.qmd
+    - part: "Implementação"
+      chapters:
+        - implementacao/executar.qmd
+        - implementacao/arquitetura.qmd
+        - implementacao/comando-carga.qmd
+        - implementacao/passos.qmd
+        - implementacao/qualidade.qmd
+        - implementacao/modos-carga.qmd
+        - implementacao/tabelas-controle.qmd
+        - implementacao/operacao.qmd
+    - part: referencia/index.qmd
+      chapters:
+        # >>> funcoes: lista gerada por scripts/funcoes.R
+        - referencia/funcoes/IngestionFindReferenceDate.qmd
+        - referencia/funcoes/IngestionGetPaths.qmd
+        - referencia/funcoes/IngestionNameZipFile.qmd
+        - referencia/funcoes/IngestionStartRun.qmd
+        - referencia/funcoes/IngestionRunStep.qmd
+        - referencia/funcoes/IngestionExtractZipEntry.qmd
+        - referencia/funcoes/IngestionExtractTxt.qmd
+        - referencia/funcoes/IngestionExtractLayout.qmd
+        - referencia/funcoes/IngestionReadLayout.qmd
+        - referencia/funcoes/IngestionStageTxt.qmd
+        - referencia/funcoes/IngestionCleanseStage.qmd
+        - referencia/funcoes/IngestionReadConstraints.qmd
+        - referencia/funcoes/IngestionValidateStage.qmd
+        - referencia/funcoes/IngestionConformTable.qmd
+        - referencia/funcoes/IngestionCopyLoad.qmd
+        - referencia/funcoes/IngestionInsertTable.qmd
+        - referencia/funcoes/IngestionReconcileTable.qmd
+        - referencia/funcoes/IngestionSealTable.qmd
+        - referencia/funcoes/IngestionFinishRun.qmd
+        - referencia/funcoes/DuckdbOracleExecute.qmd
+        - referencia/funcoes/DuckdbOracleQuery.qmd
+        - referencia/funcoes/FileSha256.qmd
+        - referencia/funcoes/LogNodeRun.qmd
+        # <<< funcoes
+        - referencia/templates.qmd
+        - referencia/instalacao.qmd
+  appendices:
+    - apendices/referencias.qmd
+    - apendices/glossario.qmd
+    - apendices/licencas.qmd
+
+format:
+  html:
+    theme:
+      light: [cosmo, estilo/tema-claro.scss]
+      dark: [cyborg, estilo/tema-escuro.scss]
+    respect-user-color-scheme: true
+    css:
+      - estilo/pf.css
+      - estilo/gi.css
+      - recursos/fontawesome/css/all.min.css
+    toc: true
+    toc-depth: 3
+    toc-expand: 2
+    toc-title: "Nesta página"
+    number-sections: true
+    # MathML: as formulas sao desenhadas pelo proprio navegador, sem MathJax e sem internet
+    html-math-method: mathml
+    code-copy: true
+    code-overflow: wrap
+    code-link: false
+    anchor-sections: true
+    smooth-scroll: true
+    citations-hover: true
+    footnotes-hover: true
+    lightbox: auto
+    link-external-newwindow: true
+    link-external-icon: true
+    include-in-header:
+      - file: recursos/acessibilidade.html
+      # Impede a indexacao das paginas por buscadores e coletores automatizados
+      - text: <meta name="robots" content="noindex, nofollow">
+    include-after-body:
+      - file: recursos/ajuste-iframes.html
+      - file: recursos/expandir-conteudo.html
+      - file: recursos/ampliar-diagramas.html
+
+# Glossario: termos cadastrados em glossario.yaml e marcados no texto com [termo]{.gl}
+filters:
+  - glossario
+glossario:
+  arquivo: glossario.yaml
+  pagina: apendices/glossario.qmd
+
+lang: pt-BR
+date-format: "DD/MM/YYYY"
+
+bibliography: referencias.bib
+csl: abnt.csl
+link-citations: true
+
+execute:
+  eval: false
+  echo: true
+  warning: false
+  message: false

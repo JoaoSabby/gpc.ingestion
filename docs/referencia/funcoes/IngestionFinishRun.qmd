@@ -1,0 +1,74 @@
+---
+subtitle: "Fechar a execução do mês"
+---
+
+# IngestionFinishRun {.unnumbered}
+
+## Uso
+
+```r
+IngestionFinishRun(run, tableNames, paths = IngestionGetPaths(),
+  pathExtract = file.path(targets::tar_path_store(), "extract"))
+```
+
+## Descrição
+
+Passo `FINISH_RUN` (fase Orchestration, etapa Running). Com todas as tabelas
+concluídas, copia os ZIPs do mês para o backup, fecha a execução como `COMPLETE`
+e só então remove os arquivos e tabelas de trabalho e os ZIPs da entrada.
+
+## Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `run` | Lista devolvida por `IngestionStartRun()`. |
+| `tableNames` | Vetor de caracteres com o `TABLE_NAME` de cada tabela concluída (valores de `SEAL_TABLE`). |
+| `paths` | Lista devolvida por `IngestionGetPaths()`. |
+| `pathExtract` | Texto com a pasta de trabalho dos arquivos extraídos. |
+
+## Detalhes
+
+No pipeline, este passo depende de todos os `SEAL_TABLE`; com alguma tabela em
+`FAIL`, ele não roda e a execução fica em aberto. A ordem das ações permite repetir o
+passo: cópia dos ZIPs para o backup, fechamento da execução e, por último, a limpeza
+do `dk`, de `extract/` e dos ZIPs da entrada. A execução só é fechada com os dois
+ZIPs conferidos no backup; uma falha no backup deixa a execução em aberto com os
+arquivos extraídos intactos, e a reexecução repete só este passo, sem refazer a
+extração nem reabrir o manifesto das tabelas. A cópia funciona também entre
+sistemas de arquivos diferentes. A tabela conformada `dk.main.<TABELA>` é mantida.
+
+## Fluxo lógico
+
+1. Copia os ZIPs para o backup do mês e confere os dois arquivos.
+1. Fecha a execução como `COMPLETE`.
+1. Remove as tabelas de trabalho do `dk` de cada tabela.
+1. Remove a pasta `extract/`.
+1. Apaga os ZIPs da entrada.
+
+## Funções chamadas
+
+`DuckdbExecute()`, `DuckdbOracleExecute()`, `TemplateRender()`,
+`IngestionNameZipFile()`.
+
+## Retorno
+
+Lista com `id` e `data_referencia` da execução fechada.
+
+## Exemplos
+
+```r
+IngestionFinishRun(run, c("TST_CONTA", "TST_CANAL"))
+```
+
+## Ver também
+
+- [IngestionStartRun()]
+- [IngestionSealTable()]
+
+## Referências
+
+OpenLineage, run states. <https://openlineage.io/docs/spec/run-cycle/>
+
+---
+
+*Gerado a partir de `IngestionFinishRun.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*

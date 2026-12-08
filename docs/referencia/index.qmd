@@ -1,0 +1,14 @@
+# Referências {#sec-referencias}
+
+Esta parte traz uma página por função R, os templates SQL e os scripts de instalação. As
+páginas são geradas dos cabeçalhos do próprio código (roxygen2 nas funções, roxy2 nos
+templates): para mudar o texto, edite o cabeçalho e gere o livro de novo.
+
+{{< include _indice-funcoes.qmd >}}
+
+## Templates e instalação
+
+| Página | Conteúdo |
+|---|---|
+| [Templates SQL](templates.qmd) | uma seção por template, com o cabeçalho e o SQL |
+| [Instalação](instalacao.qmd) | DDL das tabelas `DI_LOAD_*` |

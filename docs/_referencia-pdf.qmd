@@ -1,0 +1,1600 @@
+<!-- Gerado por scripts/funcoes.R a partir de referencia/ordem-pipeline.csv. -->
+
+## IngestionFindReferenceDate {#fn-IngestionFindReferenceDate .unnumbered}
+
+*Decidir o mês de referência da execução*
+
+
+### Uso
+
+```r
+IngestionFindReferenceDate(pathInput = IngestionGetPaths()$input)
+```
+
+### Descrição
+
+Decide o mês a carregar pela regra de consecutividade e confere se os dois ZIPs do mês
+estão na entrada.
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `pathInput` | Texto com a pasta dos ZIPs de entrada. |
+
+### Detalhes
+
+A decisão usa a última execução registrada em `DI_LOAD_RUN`:
+
+1. Execução em aberto (`RUNNING`): o mês dela. É uma reexecução.
+1. Última execução `COMPLETE`: o mês seguinte.
+1. Nenhum registro: o mês mais antigo com ZIP na entrada.
+
+Os dois ZIPs do mês escolhido (`bdqv01` e `bdqv02`) precisam estar na entrada; se
+faltar algum, a função para com aviso, antes de qualquer registro. ZIPs de meses
+posteriores ficam na entrada para as próximas execuções.
+
+### Fluxo lógico
+
+1. Lista os ZIPs da entrada e extrai a data do nome.
+1. Lê a última execução.
+1. Aplica a regra acima.
+1. Confere os dois ZIPs do mês.
+
+### Funções chamadas
+
+`DuckdbGetQuery()`, `TemplateRender()`, `IngestionNameZipFile()`.
+
+### Retorno
+
+Objeto `Date` com o primeiro dia do mês de referência.
+
+### Exemplos
+
+```r
+IngestionFindReferenceDate()
+```
+
+### Ver também
+
+- [IngestionStartRun()]
+- [IngestionNameZipFile()]
+
+### Referências
+
+Plano de produção, seção 5 (data de referência).
+
+---
+
+*Gerado a partir de `IngestionFindReferenceDate.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## IngestionGetPaths {#fn-IngestionGetPaths .unnumbered}
+
+*Obter os caminhos do processo de importação*
+
+
+### Uso
+
+```r
+IngestionGetPaths()
+```
+
+### Descrição
+
+Devolve, em um único lugar, as pastas de entrada dos ZIPs, de backup e do store do
+`targets` usadas pela importação mensal.
+
+### Detalhes
+
+Os caminhos são os do servidor de produção, definidos no plano de produção (seção
+4). Concentrá-los nesta função evita que o mesmo caminho seja escrito em mais de um
+arquivo.
+
+| Elemento | Caminho |
+| --- | --- |
+| `input` | `/soft/bdq/data/Entrada/extratoresantigos` |
+| `backup` | `/soft/bdq/backup/csv` |
+| `store` | `/soft/bdq/data/ufrgs/gpc.ingestion` |
+
+### Fluxo lógico
+
+1. Monta e devolve a lista de caminhos.
+
+### Funções chamadas
+
+Nenhuma.
+
+### Retorno
+
+Lista nomeada com os elementos `input`, `backup` e `store`, cada um um texto
+com o caminho absoluto da pasta.
+
+### Exemplos
+
+```r
+IngestionGetPaths()$input
+```
+
+### Ver também
+
+- [IngestionFindReferenceDate()]
+- [IngestionFinishRun()]
+
+### Referências
+
+Plano de produção, seção 4 (estrutura e caminhos).
+
+---
+
+*Gerado a partir de `IngestionGetPaths.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## IngestionNameZipFile {#fn-IngestionNameZipFile .unnumbered}
+
+*Montar o nome do ZIP mensal de um lote*
+
+
+### Uso
+
+```r
+IngestionNameZipFile(batchNum, dataReferencia)
+```
+
+### Descrição
+
+Monta o nome do arquivo ZIP de entrada no padrão `bdqvNN_YYYYMM01.zip`.
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `batchNum` | Inteiro (ou vetor de inteiros) com o lote: `1` ou `2`. |
+| `dataReferencia` | Objeto `Date` de comprimento 1 com o primeiro dia do mês. |
+
+### Detalhes
+
+É a única regra de nome dos ZIPs no projeto; todas as funções que procuram, extraem ou
+arquivam os ZIPs usam esta função. Vetorizada em `batchNum`.
+
+### Fluxo lógico
+
+1. Valida o lote e a data.
+1. Formata o nome com o lote em dois dígitos e a data em `YYYYMMDD`.
+
+### Funções chamadas
+
+Nenhuma.
+
+### Retorno
+
+Vetor de caracteres com um nome de arquivo por lote.
+
+### Exemplos
+
+```r
+IngestionNameZipFile(1:2, as.Date("2026-09-01"))
+```
+
+### Ver também
+
+- [IngestionFindReferenceDate()]
+- [IngestionExtractTxt()]
+
+### Referências
+
+Plano de produção, seção 4 (estrutura e caminhos).
+
+---
+
+*Gerado a partir de `IngestionNameZipFile.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## IngestionStartRun {#fn-IngestionStartRun .unnumbered}
+
+*Abrir ou reabrir a execução do mês*
+
+
+### Uso
+
+```r
+IngestionStartRun(dataReferencia)
+```
+
+### Descrição
+
+Passo `START_RUN` (fase Orchestration, etapa Running). Abre a execução do mês em
+`DI_LOAD_RUN` ou, na reexecução, devolve a execução que está em aberto.
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `dataReferencia` | Objeto `Date` de comprimento 1 com o primeiro dia do mês, como devolvido por `IngestionFindReferenceDate()`. |
+
+### Detalhes
+
+Só existe uma execução em aberto por vez, e uma execução por mês (restrições de
+`DI_LOAD_RUN`). Se a execução em aberto for de outro mês, a função para com erro.
+A nova execução recebe um UUIDv7 e o estado `RUNNING`.
+
+### Fluxo lógico
+
+1. Lê a última execução.
+1. Em aberto e do mesmo mês: devolve a execução existente.
+1. Em aberto e de outro mês: para com erro.
+1. Caso contrário: gera o identificador e insere a execução.
+
+### Funções chamadas
+
+`DuckdbGetQuery()`, `DuckdbOracleExecute()`, `TemplateRender()`.
+
+### Retorno
+
+Lista com `id` (texto, `ID_DI_LOAD_RUN`) e `data_referencia` (`Date`).
+
+### Exemplos
+
+```r
+run <- IngestionStartRun(as.Date("2026-09-01"))
+```
+
+### Ver também
+
+- [IngestionFinishRun()]
+- [IngestionFindReferenceDate()]
+
+### Referências
+
+OpenLineage, run states. <https://openlineage.io/docs/spec/run-cycle/>
+
+---
+
+*Gerado a partir de `IngestionStartRun.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## IngestionRunStep {#fn-IngestionRunStep .unnumbered}
+
+*Executar e registrar um passo de tabela*
+
+
+### Uso
+
+```r
+IngestionRunStep(loadStep, run, tableInfo, stepResult, afterStep = NULL)
+```
+
+### Descrição
+
+Envolve todo passo de tabela: registra o início no manifesto, executa o passo e
+registra o fim (`COMPLETE`, com as contagens do passo) ou a falha (`FAIL`, com a
+mensagem de erro).
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `loadStep` | Texto com o código do passo (`LOAD_STEP`), por exemplo `"EXTRACT_TXT"`. |
+| `run` | Lista devolvida por `IngestionStartRun()`, com `id` e `data_referencia`. |
+| `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE` da tabela. |
+| `stepResult` | Chamada da função do passo. É avaliada dentro desta função (avaliação tardia do argumento), depois do registro de início. A função do passo devolve uma lista com `value` (valor do `tar_target`) e `manifest` (lista nomeada de colunas do manifesto a gravar). |
+| `afterStep` | Valor (ou lista de valores) de passos anteriores, usado só para que o `targets` execute os passos da tabela em sequência e os refaça quando o TXT extraído mudar, já que as tabelas de trabalho ficam fora do controle do `targets`. Não é lido pela função. |
+
+### Detalhes
+
+Os passos de uma tabela formam uma sequência única: um passo só começa depois que o
+anterior terminou. Assim, o manifesto, que guarda o passo corrente da tabela, nunca
+tem uma falha sobrescrita por outro passo da mesma tabela.
+
+O manifesto é único por execução e tabela; o registro de início usa `MERGE` e serve
+tanto à primeira execução quanto à reexecução. O erro do passo é registrado e depois
+repassado ao `targets`, que, com `error = "trim"`, deixa as demais tabelas seguirem.
+Se o próprio registro da falha não puder ser gravado, a função emite um aviso e
+repassa o erro original, que nunca é engolido.
+
+Tabela já selada (`SEAL_TABLE` em `COMPLETE`) mantém o manifesto quando um passo é
+refeito com sucesso, como na nova extração causada pela troca do ZIP do lote: o
+início e o fim do passo não sobrescrevem o passo, o estado nem as contagens. Uma
+falha, ao contrário, é sempre registrada.
+
+Os valores do manifesto viram literais Oracle: texto entre aspas simples (com as
+aspas internas dobradas), número sem notação científica e `NULL` para valores
+ausentes. A mensagem de erro é limitada a 1000 caracteres, para caber em
+`ERROR_MESSAGE` mesmo com caracteres de vários bytes.
+
+### Fluxo lógico
+
+1. Valida os argumentos.
+1. Grava `LOAD_STEP` e `LOAD_STATUS = 'START'` no manifesto.
+1. Avalia o passo. Em erro: grava `FAIL` e a mensagem e repassa o erro.
+1. Em sucesso: grava `COMPLETE` e as colunas do passo em uma única atualização.
+1. Devolve `value`.
+
+### Funções chamadas
+
+`DuckdbGetQuery()`, `DuckdbOracleExecute()`, `TemplateRender()`.
+
+### Retorno
+
+O elemento `value` da lista devolvida pelo passo.
+
+### Exemplos
+
+```r
+IngestionRunStep("READ_LAYOUT", run, tableInfo, IngestionReadLayout(tableInfo, pathLayout))
+```
+
+### Ver também
+
+- [IngestionStartRun()]
+
+### Referências
+
+OpenLineage, run states. <https://openlineage.io/docs/spec/run-cycle/>
+
+Plano de produção, seção 7 (erro e reexecução).
+
+---
+
+*Gerado a partir de `IngestionRunStep.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## IngestionExtractZipEntry {#fn-IngestionExtractZipEntry .unnumbered}
+
+*Extrair um arquivo do ZIP mensal*
+
+
+### Uso
+
+```r
+IngestionExtractZipEntry(zipPath, entryPattern, pathExtract)
+```
+
+### Descrição
+
+Localiza no ZIP o único arquivo cujo nome atende ao padrão informado e o extrai para
+a pasta de trabalho.
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `zipPath` | Texto com o caminho do ZIP. |
+| `entryPattern` | Texto com a expressão regular aplicada, sem distinção entre maiúsculas e minúsculas, ao nome do arquivo dentro do ZIP (sem pastas). |
+| `pathExtract` | Texto com a pasta de destino; é criada se não existir. |
+
+### Detalhes
+
+Usa o pacote `zip`, que lê ZIPs grandes (ZIP64). Nenhum ou mais de um arquivo
+compatível com o padrão é erro, assim como um ZIP corrompido; o erro é registrado no
+passo que chamou a função. Arquivos já extraídos são sobrescritos, o que permite
+repetir o passo.
+
+### Fluxo lógico
+
+1. Confere a existência do ZIP.
+1. Lista o conteúdo e localiza o arquivo pelo padrão.
+1. Extrai o arquivo sem a estrutura de pastas.
+
+### Funções chamadas
+
+`zip::zip_list()`, `zip::unzip()`.
+
+### Retorno
+
+Texto com o caminho do arquivo extraído.
+
+### Exemplos
+
+```r
+IngestionExtractZipEntry("/tmp/bdqv01_20260901.zip", "^tstv01\\\\.txt$", "/tmp/extract")
+```
+
+### Ver também
+
+- [IngestionExtractTxt()]
+- [IngestionExtractLayout()]
+
+### Referências
+
+zip: Cross-Platform 'zip' Compression. <https://r-lib.github.io/zip/>
+
+---
+
+*Gerado a partir de `IngestionExtractZipEntry.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## IngestionExtractTxt {#fn-IngestionExtractTxt .unnumbered}
+
+*Extrair o TXT da tabela do ZIP do lote*
+
+
+### Uso
+
+```r
+IngestionExtractTxt(run, tableInfo, pathInput = IngestionGetPaths()$input,
+  pathExtract = file.path(targets::tar_path_store(), "extract"))
+```
+
+### Descrição
+
+Passo `EXTRACT_TXT` (fase Ingestion, etapa Extracting). Extrai `<TABLE_CODE>.txt` do
+ZIP do lote da tabela, calcula o hash e o tamanho e recusa, nas tabelas no modo `DATA_REFERENCIA`, um
+arquivo idêntico ao de outro mês já carregado.
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `run` | Lista devolvida por `IngestionStartRun()`. |
+| `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
+| `pathInput` | Texto com a pasta dos ZIPs de entrada. |
+| `pathExtract` | Texto com a pasta de trabalho dos arquivos extraídos, dentro do store do mês. |
+
+### Detalhes
+
+O TXT é localizado no ZIP pelo nome `<TABLE_CODE>.txt`, sem distinção entre
+maiúsculas e minúsculas. Um TXT idêntico (mesmo SHA-256) ao de uma carga no modo `DATA_REFERENCIA` já
+concluída em outro mês indica arquivo repetido pelo extrator e interrompe a tabela.
+Nas tabelas no modo `PRIMARY_KEY`, o mesmo arquivo é inofensivo, porque só chaves novas
+entram. No `_targets.R`, o passo usa `format = "file"`: se o arquivo extraído sumir,
+o passo é refeito.
+
+### Fluxo lógico
+
+1. Monta o caminho do ZIP do lote.
+1. Extrai o TXT.
+1. Calcula hash e tamanho.
+1. Nas tabelas no modo `DATA_REFERENCIA`, procura o hash em cargas concluídas de outros meses.
+
+### Funções chamadas
+
+`IngestionNameZipFile()`, `IngestionExtractZipEntry()`, `FileSha256()`,
+`DuckdbGetQuery()`, `TemplateRender()`.
+
+### Retorno
+
+Lista com `value` (caminho do TXT extraído) e `manifest` (`SOURCE_ZIP`,
+`SOURCE_FILE`, `FILE_SHA256`, `FILE_SIZE_BYTES`).
+
+### Exemplos
+
+```r
+IngestionExtractTxt(run, tableInfo)
+```
+
+### Ver também
+
+- [IngestionExtractLayout()]
+- [IngestionRunStep()]
+
+### Referências
+
+Kimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (Extracting).
+
+---
+
+*Gerado a partir de `IngestionExtractTxt.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## IngestionExtractLayout {#fn-IngestionExtractLayout .unnumbered}
+
+*Extrair o layout da tabela do ZIP do lote*
+
+
+### Uso
+
+```r
+IngestionExtractLayout(run, tableInfo, pathInput = IngestionGetPaths()$input,
+  pathExtract = file.path(targets::tar_path_store(), "extract"))
+```
+
+### Descrição
+
+Passo `EXTRACT_LAYOUT` (fase Ingestion, etapa Extracting). Extrai o arquivo de layout
+da tabela do ZIP do lote.
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `run` | Lista devolvida por `IngestionStartRun()`. |
+| `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
+| `pathInput` | Texto com a pasta dos ZIPs de entrada. |
+| `pathExtract` | Texto com a pasta de trabalho dos arquivos extraídos. |
+
+### Detalhes
+
+O layout é o único arquivo do ZIP cujo nome começa por `<TABLE_CODE>` e contém
+`layout`, sem distinção entre maiúsculas e minúsculas. No `_targets.R`, o passo usa
+`format = "file"`.
+
+### Fluxo lógico
+
+1. Monta o caminho do ZIP do lote.
+1. Extrai o layout.
+
+### Funções chamadas
+
+`IngestionNameZipFile()`, `IngestionExtractZipEntry()`.
+
+### Retorno
+
+Lista com `value` (caminho do layout extraído) e `manifest` vazio.
+
+### Exemplos
+
+```r
+IngestionExtractLayout(run, tableInfo)
+```
+
+### Ver também
+
+- [IngestionReadLayout()]
+- [IngestionRunStep()]
+
+### Referências
+
+Kimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (Extracting).
+
+---
+
+*Gerado a partir de `IngestionExtractLayout.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## IngestionReadLayout {#fn-IngestionReadLayout .unnumbered}
+
+*Ler os nomes das colunas do layout*
+
+
+### Uso
+
+```r
+IngestionReadLayout(layoutPath)
+```
+
+### Descrição
+
+Passo `READ_LAYOUT` (fase Ingestion, etapa Staging). Lê o layout extraído e devolve
+os nomes das colunas do TXT, na ordem do arquivo.
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `layoutPath` | Texto com o caminho do layout extraído. |
+
+### Detalhes
+
+O layout é lido pelo DuckDB com cabeçalho e delimitador detectado. A primeira coluna
+traz o nome de cada campo, um por linha, na ordem dos campos do TXT. Os nomes são
+aparados e convertidos para maiúsculas, para casar com o dicionário Oracle. Nomes
+vazios, repetidos ou fora do padrão de identificador Oracle são erro.
+
+### Fluxo lógico
+
+1. Lê o layout.
+1. Normaliza os nomes da primeira coluna.
+1. Valida vazio, repetição e formato.
+
+### Funções chamadas
+
+`DuckdbGetQuery()`, `TemplateRender()`.
+
+### Retorno
+
+Lista com `value` (vetor de caracteres com os nomes das colunas) e
+`manifest` vazio.
+
+### Exemplos
+
+```r
+IngestionReadLayout("/tmp/extract/tstv01_layout.txt")
+```
+
+### Ver também
+
+- [IngestionExtractLayout()]
+- [IngestionStageTxt()]
+
+### Referências
+
+DuckDB. CSV Import. <https://duckdb.org/docs/stable/data/csv/overview>
+
+---
+
+*Gerado a partir de `IngestionReadLayout.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## IngestionStageTxt {#fn-IngestionStageTxt .unnumbered}
+
+*Importar o TXT para o stage no dk*
+
+
+### Uso
+
+```r
+IngestionStageTxt(tableInfo, txtPath, layoutColumns)
+```
+
+### Descrição
+
+Passo `STAGE_TXT` (fase Ingestion, etapa Staging). Importa o TXT para
+`dk.main.<TABELA>_STAGE`, uma linha física por registro, com o número da linha, a
+quantidade de campos e as colunas do layout em `VARCHAR`, e confere R1.
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
+| `txtPath` | Texto com o caminho do TXT extraído. |
+| `layoutColumns` | Vetor de caracteres com os nomes das colunas, na ordem do TXT. |
+
+### Detalhes
+
+A leitura é feita primeiro em UTF-8. Se o DuckDB acusar byte inválido para UTF-8, o
+arquivo inteiro é relido em CP1252, e a codificação usada vai para o manifesto
+(`FILE_ENCODING`). Qualquer outro erro de leitura é repassado. Os campos são separados
+por `;`.
+
+**R1:** as linhas lidas precisam ser consecutivas, de 1 até a última, e o arquivo não
+pode estar vazio.
+
+Como o stage foi refeito, as contagens dos passos seguintes são limpas no manifesto.
+
+### Fluxo lógico
+
+1. Monta as expressões das colunas do layout.
+1. Lê em UTF-8; com erro de codificação, relê em CP1252.
+1. Conta as linhas e confere R1.
+
+### Funções chamadas
+
+`DuckdbExecute()`, `DuckdbGetQuery()`, `TemplateRender()`.
+
+### Retorno
+
+Lista com `value` (número de linhas lidas) e `manifest` (`TOTAL_ROW_COUNT`,
+`FILE_ENCODING` e as contagens seguintes como `NULL`).
+
+### Exemplos
+
+```r
+IngestionStageTxt(tableInfo, "/tmp/extract/tstv01.txt", c("COD", "NOME"))
+```
+
+### Ver também
+
+- [IngestionReadLayout()]
+- [IngestionCleanseStage()]
+
+### Referências
+
+DuckDB. CSV Import. <https://duckdb.org/docs/stable/data/csv/overview>
+
+Basel Committee on Banking Supervision (2013). BCBS 239, princípio 3.
+<https://www.bis.org/publ/bcbs239.pdf>
+
+---
+
+*Gerado a partir de `IngestionStageTxt.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## IngestionCleanseStage {#fn-IngestionCleanseStage .unnumbered}
+
+*Higienizar e padronizar o stage*
+
+
+### Uso
+
+```r
+IngestionCleanseStage(tableInfo, layoutColumns, stageRows)
+```
+
+### Descrição
+
+Passo `CLEANSE_STAGE` (fase Transformation, etapa Cleansing). Grava
+`dk.main.<TABELA>_CLEAN` com cada campo do layout higienizado, ainda em `VARCHAR`.
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
+| `layoutColumns` | Vetor de caracteres com os nomes das colunas do layout. |
+| `stageRows` | Número de linhas do stage, devolvido por `IngestionStageTxt()`; liga este passo ao anterior no pipeline e é devolvido sem alteração. |
+
+### Detalhes
+
+Em cada campo: remove caracteres de controle (`[[:cntrl:]]`), apara espaços nas pontas
+e converte texto vazio em `NULL`. Nenhum valor é convertido de tipo nesta etapa.
+
+### Fluxo lógico
+
+1. Monta a expressão de higienização de cada coluna.
+1. Grava a tabela higienizada.
+
+### Funções chamadas
+
+`DuckdbExecute()`, `TemplateRender()`.
+
+### Retorno
+
+Lista com `value` (`stageRows`) e `manifest` vazio.
+
+### Exemplos
+
+```r
+IngestionCleanseStage(tableInfo, c("COD", "NOME"), 1000)
+```
+
+### Ver também
+
+- [IngestionStageTxt()]
+- [IngestionValidateStage()]
+
+### Referências
+
+Kimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (data
+cleansing system).
+
+---
+
+*Gerado a partir de `IngestionCleanseStage.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## IngestionReadConstraints {#fn-IngestionReadConstraints .unnumbered}
+
+*Ler as regras da tabela de destino no dicionário Oracle*
+
+
+### Uso
+
+```r
+IngestionReadConstraints(tableInfo)
+```
+
+### Descrição
+
+Passo `READ_CONSTRAINTS` (fase Transformation, etapa Cleansing). Lê do dicionário
+Oracle as colunas, tipos, tamanhos, nulidade, CHECKs e a chave primária da tabela de
+destino e define o tipo DuckDB de cada coluna.
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
+
+### Detalhes
+
+Cada tipo Oracle recebe um tipo DuckDB aceito pelo `COPY` do oraduck e uma família,
+usada na conversão e na validação:
+
+| Oracle | DuckDB | Família |
+| --- | --- | --- |
+| `VARCHAR2`, `NVARCHAR2`, `CHAR`, `NCHAR` | `VARCHAR` | `TEXT` |
+| `NUMBER(p,s)` | `DECIMAL(p,s)`, com p limitado a 38 | `NUMBER` |
+| `NUMBER` sem precisão e escala 0 | `DECIMAL(38,0)` | `NUMBER` |
+| `NUMBER` sem precisão e sem escala, `FLOAT` (= `FLOAT(126)`) | `DECIMAL(38,10)` | `NUMBER` |
+| `BINARY_FLOAT`, `BINARY_DOUBLE` | `DOUBLE` (o `BINARY_FLOAT` é convertido antes em `FLOAT`) | `NUMBER` |
+| `DATE`, `TIMESTAMP` (sem fuso) | `TIMESTAMP` | `DATETIME` |
+
+A coluna `MAX_SCALE` vale 10 no `NUMBER` sem precisão e sem escala e no `FLOAT` (subtipo
+decimal de `NUMBER`, com até 38 dígitos): a validação rejeita
+valor com mais casas decimais, em vez de arredondá-lo, e o `DECIMAL` evita a perda de
+dígitos que o `DOUBLE` causaria acima de 15 algarismos.
+A coluna `TIME_PRECISION` guarda as casas de fração de segundo do destino (0 em
+`DATE`; `p` em `TIMESTAMP(p)`), usadas na validação das datas.
+
+Outros tipos (`CLOB`, `BLOB`, `RAW`, `TIMESTAMP` com fuso, `FLOAT(p)` com `p` < 126 e
+afins) são erro, pois o `COPY` do oraduck não os aceita ou o Oracle arredondaria o
+valor a uma precisão que a validação não reproduz. Também é erro o `NUMBER(p,s)` com
+escala negativa ou maior que a precisão, que o DuckDB não representa. A tabela
+precisa existir e ter chave primária: a PK valida duplicatas, guia a carga `PRIMARY_KEY` e a reconciliação
+R4. Tabelas no modo `DATA_REFERENCIA` precisam da coluna `DATA_REFERENCIA`.
+
+### Fluxo lógico
+
+1. Lê colunas, CHECKs e PK do dicionário.
+1. Valida existência da tabela, PK e `DATA_REFERENCIA` nas tabelas no modo `DATA_REFERENCIA`.
+1. Define tipo DuckDB e família de cada coluna; tipo não suportado é erro.
+
+### Funções chamadas
+
+`DuckdbOracleQuery()`, `TemplateRender()`.
+
+### Retorno
+
+Lista com `value` e `manifest` vazio. `value` é uma lista com `columns`
+(data frame com `COLUMN_NAME`, `DATA_TYPE`, `DATA_LENGTH`, `CHAR_LENGTH`, `CHAR_USED`,
+`NULLABLE`, `CHARACTER_SET`, `MAX_SCALE`, `TIME_PRECISION`,
+`DUCKDB_TYPE` e `TYPE_FAMILY`), `checks` (data frame com `CONSTRAINT_NAME` e
+`SEARCH_CONDITION`), `primary_key` (vetor de colunas) e `primary_key_name`.
+
+### Exemplos
+
+```r
+IngestionReadConstraints(tableInfo)$value$primary_key
+```
+
+### Ver também
+
+- [IngestionValidateStage()]
+
+### Referências
+
+Oracle Database Reference 19c: ALL_TAB_COLS, ALL_CONSTRAINTS e ALL_CONS_COLUMNS.
+<https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/>
+
+OraDuck: tipos aceitos no COPY. <https://github.com/hugues31/oraduck>
+
+---
+
+*Gerado a partir de `IngestionReadConstraints.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## IngestionValidateStage {#fn-IngestionValidateStage .unnumbered}
+
+*Validar o stage contra as regras da tabela Oracle*
+
+
+### Uso
+
+```r
+IngestionValidateStage(run, tableInfo, layoutColumns, tableConstraints, cleanRows)
+```
+
+### Descrição
+
+Passo `VALIDATE_STAGE` (fase Transformation, etapa Conforming). Converte o stage
+higienizado para os tipos do Oracle, aplica as regras de qualidade, grava as não
+conformidades em `dk.main.<TABELA>_AUDIT` e em `DI_LOAD_AUDIT` e conta as linhas
+rejeitadas.
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `run` | Lista devolvida por `IngestionStartRun()`. |
+| `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
+| `layoutColumns` | Vetor de caracteres com os nomes das colunas do layout. |
+| `tableConstraints` | Lista devolvida por `IngestionReadConstraints()` em `value`. |
+| `cleanRows` | Número de linhas higienizadas; liga este passo ao anterior. |
+
+### Detalhes
+
+**Conversão.** A view `<TABELA>_TYPED` traz cada coluna do Oracle como texto de
+origem (`"COLUNA__SOURCE"`) e como valor tipado (`"COLUNA"`). Números aceitam vírgula
+decimal, sem separador de milhar. Datas aceitam `AAAA-MM-DD` (com ou sem hora),
+`DD/MM/AAAA` (com ou sem hora) e `AAAAMMDD`. Colunas do Oracle ausentes do layout
+entram como `NULL`, exceto `DATA_REFERENCIA`, que recebe a data do mês. Em destino `DATE`, a
+fração de segundo é descartada já na conversão, como no Oracle, para que a chave
+primária e os CHECKs sejam avaliados sobre o valor que de fato será gravado.
+Em destino `BINARY_FLOAT`, o número passa pela precisão de 32 bits (`FLOAT`) antes
+de voltar a `DOUBLE`, pelo mesmo motivo.
+
+**Regras** (severidade `ERROR`, exceto quando indicado):
+
+| Código | Tipo | Viola quando |
+| --- | --- | --- |
+| `FC_<T>` | `FIELD_COUNT` | a linha não tem a quantidade de campos do layout |
+| `NN_<T>_<C>` | `NOT_NULL` | coluna obrigatória vazia |
+| `DT_<T>_<C>` | `DATA_TYPE` | texto preenchido que não converte para o tipo, mais de 10 casas decimais em `NUMBER` sem precisão ou `FLOAT`, data fora dos anos 0001 a 9999 (inclusive `infinity`), ou fração de segundo além da precisão de `TIMESTAMP(p)` ou além de 6 casas, limite do DuckDB |
+| `ML_<T>_<C>` | `MAX_LENGTH` | texto maior que o tamanho da coluna; com semântica de caractere em banco `AL32UTF8`, também acima do limite em bytes (`DATA_LENGTH`) |
+| nome da constraint | `CHECK` | a condição CHECK do Oracle é falsa |
+| `DR_<T>` | `CHECK` | `DATA_REFERENCIA` do arquivo diferente do mês (dia 1, 00:00:00) |
+| nome da PK | `PRIMARY_KEY` | a chave repete uma linha anterior |
+| `EX_<T>_<C>` | `EXTRA_COLUMN` (`WARNING`) | coluna do layout ausente no Oracle |
+
+A condição CHECK do Oracle é avaliada no DuckDB sobre os valores tipados; uma
+condição com sintaxe exclusiva do Oracle faz o passo falhar com a mensagem do DuckDB.
+O tamanho usa bytes (`strlen`) quando a coluna Oracle é medida em bytes e caracteres
+(`length`) quando é medida em caracteres.
+
+**Gravação.** As regras são unidas em uma única consulta. A auditoria anterior do
+manifesto é apagada antes da cópia para `DI_LOAD_AUDIT`, o que permite repetir o
+passo.
+
+### Fluxo lógico
+
+1. Monta e cria a view tipada.
+1. Monta a tabela de regras e a seleção de cada regra.
+1. Grava `<TABELA>_AUDIT` com todas as regras.
+1. Substitui a auditoria do manifesto em `DI_LOAD_AUDIT`.
+1. Conta as linhas rejeitadas.
+
+### Funções chamadas
+
+`DuckdbExecute()`, `DuckdbGetQuery()`, `DuckdbOracleExecute()`, `TemplateRender()`.
+
+### Retorno
+
+Lista com `value` (número de linhas rejeitadas) e `manifest`
+(`REJECTED_ROW_COUNT` e as contagens seguintes como `NULL`).
+
+### Exemplos
+
+```r
+IngestionValidateStage(run, tableInfo, c("COD", "NOME"), tableConstraints, 1000)
+```
+
+### Ver também
+
+- [IngestionReadConstraints()]
+- [IngestionConformTable()]
+
+### Referências
+
+ISO/IEC 25012:2008. Software engineering: Data quality model.
+
+ISO 9000:2015. Quality management systems: Fundamentals and vocabulary
+(não conformidade).
+
+DuckDB. Casting e funções de data.
+<https://duckdb.org/docs/stable/sql/expressions/cast>
+
+---
+
+*Gerado a partir de `IngestionValidateStage.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## IngestionConformTable {#fn-IngestionConformTable .unnumbered}
+
+*Gravar a tabela conformada no dk*
+
+
+### Uso
+
+```r
+IngestionConformTable(tableInfo, tableConstraints, rejectedRows)
+```
+
+### Descrição
+
+Passo `CONFORM_TABLE` (fase Transformation, etapa Conforming). Grava
+`dk.main.<TABELA>` só com as linhas sem não conformidade `ERROR`, com os tipos e a
+ordem de colunas do Oracle, e confere R2.
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
+| `tableConstraints` | Lista devolvida por `IngestionReadConstraints()` em `value`. |
+| `rejectedRows` | Número de linhas rejeitadas, devolvido por `IngestionValidateStage()`. |
+
+### Detalhes
+
+**R2:** linhas lidas = linhas válidas + linhas rejeitadas. As três contagens vêm de
+tabelas diferentes (stage, conformada e auditoria), o que torna a conferência
+independente. A tabela conformada é a origem do `COPY` para o Oracle.
+
+Como a tabela conformada foi refeita, as contagens da carga são limpas no manifesto.
+
+### Fluxo lógico
+
+1. Grava a tabela conformada.
+1. Conta linhas válidas e lidas.
+1. Confere R2.
+
+### Funções chamadas
+
+`DuckdbExecute()`, `DuckdbGetQuery()`, `TemplateRender()`.
+
+### Retorno
+
+Lista com `value` (número de linhas válidas) e `manifest`
+(`VALID_ROW_COUNT` e as contagens da carga como `NULL`).
+
+### Exemplos
+
+```r
+IngestionConformTable(tableInfo, tableConstraints, 3)
+```
+
+### Ver também
+
+- [IngestionValidateStage()]
+- [IngestionCopyLoad()]
+
+### Referências
+
+Basel Committee on Banking Supervision (2013). BCBS 239, princípio 3.
+<https://www.bis.org/publ/bcbs239.pdf>
+
+---
+
+*Gerado a partir de `IngestionConformTable.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## IngestionCopyLoad {#fn-IngestionCopyLoad .unnumbered}
+
+*Copiar a tabela conformada para a _LOAD no Oracle*
+
+
+### Uso
+
+```r
+IngestionCopyLoad(tableInfo, tableConstraints, validRows)
+```
+
+### Descrição
+
+Passo `COPY_LOAD` (fase Serving, etapa Loading). Recria `BDQ.<TABELA>_LOAD` vazia e
+sem índices, copia a tabela conformada em direct path pelo oraduck e confere a
+contagem copiada.
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
+| `tableConstraints` | Lista devolvida por `IngestionReadConstraints()` em `value`. |
+| `validRows` | Número de linhas válidas, devolvido por `IngestionConformTable()`. |
+
+### Detalhes
+
+A `_LOAD` é recriada a cada execução do passo, com a estrutura atual da tabela final,
+o que permite repetir o passo sem duplicar linhas. O `COPY` do oraduck é atômico:
+uma linha inválida derruba a cópia inteira e nada fica visível antes do fim. A
+contagem da `_LOAD` precisa ser igual à da tabela conformada.
+
+### Fluxo lógico
+
+1. Recria a `_LOAD`.
+1. Copia a tabela conformada.
+1. Confere a contagem da `_LOAD`.
+
+### Funções chamadas
+
+`DuckdbOracleExecute()`, `DuckdbOracleQuery()`, `DuckdbExecute()`,
+`TemplateRender()`.
+
+### Retorno
+
+Lista com `value` (número de linhas na `_LOAD`) e `manifest` vazio.
+
+### Exemplos
+
+```r
+IngestionCopyLoad(tableInfo, tableConstraints, 997)
+```
+
+### Ver também
+
+- [IngestionConformTable()]
+- [IngestionInsertTable()]
+
+### Referências
+
+OraDuck: DuckDB extension for Oracle direct path load.
+<https://github.com/hugues31/oraduck>
+
+---
+
+*Gerado a partir de `IngestionCopyLoad.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## IngestionInsertTable {#fn-IngestionInsertTable .unnumbered}
+
+*Inserir a _LOAD na tabela final*
+
+
+### Uso
+
+```r
+IngestionInsertTable(run, tableInfo, tableConstraints, loadRows)
+```
+
+### Descrição
+
+Passo `INSERT_TABLE` (fase Serving, etapa Loading). Insere as linhas da `_LOAD` na
+tabela final conforme o modo de carga e confere R3.
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `run` | Lista devolvida por `IngestionStartRun()`. |
+| `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
+| `tableConstraints` | Lista devolvida por `IngestionReadConstraints()` em `value`. |
+| `loadRows` | Número de linhas na `_LOAD`, devolvido por `IngestionCopyLoad()`. |
+
+### Detalhes
+
+**DATA_REFERENCIA:** a partição do mês precisa estar vazia. Se ela já tiver exatamente as
+linhas da `_LOAD`, a inserção foi feita em uma execução anterior e é tratada como
+feita; outra contagem é erro.
+
+**PRIMARY_KEY:** a tabela é aberta para escrita e recebe só as chaves ausentes. Os
+registros de origem nunca mudam, então a chave basta e nada é atualizado. Repetir a
+inserção não duplica dados.
+
+**R3:** válidas = inseridas + existentes, com existentes = 0 em DATA_REFERENCIA.
+
+### Fluxo lógico
+
+1. DATA_REFERENCIA: conta a partição do mês; insere se vazia; aceita se já completa.
+1. PRIMARY_KEY: abre a tabela e insere as chaves novas.
+1. Confere R3.
+
+### Funções chamadas
+
+`DuckdbOracleExecute()`, `DuckdbOracleQuery()`, `TemplateRender()`.
+
+### Retorno
+
+Lista com `value` (número de linhas inseridas) e `manifest`
+(`INSERTED_ROW_COUNT` e `EXISTING_ROW_COUNT`).
+
+### Exemplos
+
+```r
+IngestionInsertTable(run, tableInfo, tableConstraints, 997)
+```
+
+### Ver também
+
+- [IngestionCopyLoad()]
+- [IngestionReconcileTable()]
+
+### Referências
+
+Oracle Database SQL Language Reference 19c: INSERT (hint APPEND).
+<https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/INSERT.html>
+
+---
+
+*Gerado a partir de `IngestionInsertTable.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## IngestionReconcileTable {#fn-IngestionReconcileTable .unnumbered}
+
+*Reconciliar a carga com a tabela final (R4)*
+
+
+### Uso
+
+```r
+IngestionReconcileTable(tableInfo, tableConstraints, insertedRows)
+```
+
+### Descrição
+
+Passo `RECONCILE_TABLE` (fase Serving, etapa Reconciling). Confere que toda linha da
+`_LOAD` está na tabela final, pela chave primária.
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
+| `tableConstraints` | Lista devolvida por `IngestionReadConstraints()` em `value`. |
+| `insertedRows` | Número de linhas inseridas, devolvido por `IngestionInsertTable()`; liga este passo ao anterior. |
+
+### Detalhes
+
+**R4:** nenhuma linha da `_LOAD` pode faltar na tabela final. A conferência vale para
+os dois modos de carga: no modo DATA_REFERENCIA confirma a inserção do mês; no modo PRIMARY_KEY confirma
+que as chaves novas entraram e as existentes já estavam lá. A `_LOAD` só é removida
+depois, em `SEAL_TABLE`; se a R4 falhar, a tabela continua aberta para correção.
+
+### Fluxo lógico
+
+1. Conta as linhas da `_LOAD` ausentes na tabela final.
+1. Confere que a contagem é zero.
+
+### Funções chamadas
+
+`DuckdbOracleQuery()`, `TemplateRender()`.
+
+### Retorno
+
+Lista com `value` (`insertedRows`) e `manifest` vazio.
+
+### Exemplos
+
+```r
+IngestionReconcileTable(tableInfo, tableConstraints, 997)
+```
+
+### Ver também
+
+- [IngestionInsertTable()]
+- [IngestionSealTable()]
+
+### Referências
+
+Basel Committee on Banking Supervision (2013). BCBS 239, princípio 3.
+<https://www.bis.org/publ/bcbs239.pdf>
+
+---
+
+*Gerado a partir de `IngestionReconcileTable.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## IngestionSealTable {#fn-IngestionSealTable .unnumbered}
+
+*Selar a tabela carregada*
+
+
+### Uso
+
+```r
+IngestionSealTable(run, tableInfo, reconciledRows)
+```
+
+### Descrição
+
+Passo `SEAL_TABLE` (fase Serving, etapa Reconciling). Com a reconciliação aprovada,
+sela o que foi carregado (`READ ONLY`), atualiza as estatísticas e remove a `_LOAD`.
+É o último passo da tabela: com ele em `COMPLETE`, a tabela está concluída.
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `run` | Lista devolvida por `IngestionStartRun()`. |
+| `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
+| `reconciledRows` | Número de linhas inseridas, devolvido por `IngestionReconcileTable()`; zero em uma tabela no modo DATA_REFERENCIA indica que a partição do mês não foi criada. |
+
+### Detalhes
+
+**DATA_REFERENCIA:** a partição do mês é renomeada para
+`P_<TABELA>_DATA_REFERENCIA_YYYYMMDD` e colocada em `READ ONLY`; as estatísticas são
+da partição. **PRIMARY_KEY:** a tabela volta a `READ ONLY` e as estatísticas são da
+tabela inteira. Todos os comandos conferem o dicionário antes de agir e podem ser
+repetidos.
+
+Quando todas as linhas do arquivo de tabela no modo DATA_REFERENCIA foram rejeitadas, nenhuma linha foi
+inserida e a partição do mês não existe (a partição por intervalo só é criada pela
+inserção). Nesse caso não há partição a renomear nem estatística a atualizar; o
+passo só remove a `_LOAD`, e as rejeições ficam em `DI_LOAD_AUDIT`.
+
+### Fluxo lógico
+
+1. Sela a partição (DATA_REFERENCIA) ou a tabela (PRIMARY_KEY).
+1. Atualiza as estatísticas.
+1. Remove a `_LOAD`.
+
+### Funções chamadas
+
+`DuckdbOracleExecute()`, `TemplateRender()`.
+
+### Retorno
+
+Lista com `value` (`TABLE_NAME`, usado no fechamento da execução) e
+`manifest` vazio.
+
+### Exemplos
+
+```r
+IngestionSealTable(run, tableInfo, 997)
+```
+
+### Ver também
+
+- [IngestionReconcileTable()]
+- [IngestionFinishRun()]
+
+### Referências
+
+Oracle Database PL/SQL Packages and Types Reference 19c: DBMS_STATS.
+<https://docs.oracle.com/en/database/oracle/oracle-database/19/arpls/DBMS_STATS.html>
+
+---
+
+*Gerado a partir de `IngestionSealTable.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## IngestionFinishRun {#fn-IngestionFinishRun .unnumbered}
+
+*Fechar a execução do mês*
+
+
+### Uso
+
+```r
+IngestionFinishRun(run, tableNames, paths = IngestionGetPaths(),
+  pathExtract = file.path(targets::tar_path_store(), "extract"))
+```
+
+### Descrição
+
+Passo `FINISH_RUN` (fase Orchestration, etapa Running). Com todas as tabelas
+concluídas, copia os ZIPs do mês para o backup, fecha a execução como `COMPLETE`
+e só então remove os arquivos e tabelas de trabalho e os ZIPs da entrada.
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `run` | Lista devolvida por `IngestionStartRun()`. |
+| `tableNames` | Vetor de caracteres com o `TABLE_NAME` de cada tabela concluída (valores de `SEAL_TABLE`). |
+| `paths` | Lista devolvida por `IngestionGetPaths()`. |
+| `pathExtract` | Texto com a pasta de trabalho dos arquivos extraídos. |
+
+### Detalhes
+
+No pipeline, este passo depende de todos os `SEAL_TABLE`; com alguma tabela em
+`FAIL`, ele não roda e a execução fica em aberto. A ordem das ações permite repetir o
+passo: cópia dos ZIPs para o backup, fechamento da execução e, por último, a limpeza
+do `dk`, de `extract/` e dos ZIPs da entrada. A execução só é fechada com os dois
+ZIPs conferidos no backup; uma falha no backup deixa a execução em aberto com os
+arquivos extraídos intactos, e a reexecução repete só este passo, sem refazer a
+extração nem reabrir o manifesto das tabelas. A cópia funciona também entre
+sistemas de arquivos diferentes. A tabela conformada `dk.main.<TABELA>` é mantida.
+
+### Fluxo lógico
+
+1. Copia os ZIPs para o backup do mês e confere os dois arquivos.
+1. Fecha a execução como `COMPLETE`.
+1. Remove as tabelas de trabalho do `dk` de cada tabela.
+1. Remove a pasta `extract/`.
+1. Apaga os ZIPs da entrada.
+
+### Funções chamadas
+
+`DuckdbExecute()`, `DuckdbOracleExecute()`, `TemplateRender()`,
+`IngestionNameZipFile()`.
+
+### Retorno
+
+Lista com `id` e `data_referencia` da execução fechada.
+
+### Exemplos
+
+```r
+IngestionFinishRun(run, c("TST_CONTA", "TST_CANAL"))
+```
+
+### Ver também
+
+- [IngestionStartRun()]
+- [IngestionSealTable()]
+
+### Referências
+
+OpenLineage, run states. <https://openlineage.io/docs/spec/run-cycle/>
+
+---
+
+*Gerado a partir de `IngestionFinishRun.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## DuckdbOracleExecute {#fn-DuckdbOracleExecute .unnumbered}
+
+*Executar comando nativo no Oracle pela extensão oracle*
+
+
+### Uso
+
+```r
+DuckdbOracleExecute(querySQL)
+```
+
+### Descrição
+
+Envia ao Oracle um comando ou um bloco PL/SQL pela função `oracle_execute()` da
+extensão `oracle`, usando a conexão devolvida por `DuckdbConnection()` e o catálogo
+`ora`.
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `querySQL` | Vetor de caracteres de comprimento 1 com um único comando Oracle sem `;` final, ou um único bloco PL/SQL terminado em `END;`. Não pode ser `SELECT`. |
+
+### Detalhes
+
+O comando é passado como texto literal ao DuckDB; por isso as aspas simples do
+comando são dobradas antes do envio. A extensão executa o comando em sessão própria
+e faz commit ao final de cada chamada; não há transação entre chamadas. Depois de
+DDL, a extensão limpa o cache do catálogo `ora`.
+
+A extensão devolve uma mensagem de texto; quando ela informa linhas afetadas
+(`INSERT`, `UPDATE`, `DELETE`, `MERGE`), o número é extraído e devolvido.
+
+### Fluxo lógico
+
+1. Valida `querySQL`.
+1. Dobra as aspas simples e monta `SELECT oracle_execute('ora', ...)`.
+1. Executa pela `DuckdbGetQuery()`.
+1. Extrai o número de linhas afetadas da mensagem.
+
+### Funções chamadas
+
+`DuckdbGetQuery()`.
+
+### Retorno
+
+Número (`double`, sem o limite de 32 bits do inteiro do R) com as linhas
+afetadas; `0` para DDL e blocos PL/SQL.
+
+### Exemplos
+
+```r
+DuckdbOracleExecute("TRUNCATE TABLE BDQ.TST_CONTA_LOAD")
+```
+
+### Ver também
+
+- [DuckdbOracleQuery()]
+- [DuckdbGetQuery()]
+
+### Referências
+
+Extensão oracle para DuckDB. <https://github.com/cofin/duckdb-oracle>
+
+---
+
+*Gerado a partir de `DuckdbOracleExecute.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## DuckdbOracleQuery {#fn-DuckdbOracleQuery .unnumbered}
+
+*Executar consulta nativa no Oracle pela extensão oracle*
+
+
+### Uso
+
+```r
+DuckdbOracleQuery(querySQL)
+```
+
+### Descrição
+
+Executa um `SELECT` nativo do Oracle pela função `oracle_query()` da extensão
+`oracle` e devolve o resultado como data frame.
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `querySQL` | Vetor de caracteres de comprimento 1 com uma consulta Oracle sem `;` final. |
+
+### Detalhes
+
+Usada para consultas que precisam da sintaxe ou do dicionário do Oracle (por exemplo,
+`ALL_TAB_COLS`). A consulta vai como texto literal ao DuckDB; as aspas simples são
+dobradas antes do envio. Colunas `NUMBER` sem precisão chegam como `DOUBLE`.
+
+### Fluxo lógico
+
+1. Valida `querySQL`.
+1. Dobra as aspas simples e monta `SELECT * FROM oracle_query('ora', ...)`.
+1. Executa pela `DuckdbGetQuery()`.
+
+### Funções chamadas
+
+`DuckdbGetQuery()`.
+
+### Retorno
+
+Data frame com o resultado da consulta.
+
+### Exemplos
+
+```r
+DuckdbOracleQuery("SELECT COUNT(*) AS N FROM BDQ.TST_CONTA")
+```
+
+### Ver também
+
+- [DuckdbOracleExecute()]
+- [DuckdbGetQuery()]
+
+### Referências
+
+Extensão oracle para DuckDB. <https://github.com/cofin/duckdb-oracle>
+
+---
+
+*Gerado a partir de `DuckdbOracleQuery.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## FileSha256 {#fn-FileSha256 .unnumbered}
+
+*Calcular o SHA-256 de um arquivo*
+
+
+### Uso
+
+```r
+FileSha256(filePath)
+```
+
+### Descrição
+
+Calcula o resumo SHA-256 do conteúdo de um arquivo, lido em fluxo, sem carregar o
+arquivo inteiro na memória.
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `filePath` | Vetor de caracteres de comprimento 1 com o caminho de um arquivo existente. |
+
+### Detalhes
+
+O resumo identifica o conteúdo do arquivo independentemente do nome e permite
+reconhecer um mesmo arquivo entregue em meses diferentes.
+
+### Fluxo lógico
+
+1. Valida que o arquivo existe.
+1. Calcula o SHA-256 com `digest::digest(file = ...)`.
+
+### Funções chamadas
+
+`digest::digest()`.
+
+### Retorno
+
+Texto de 64 caracteres hexadecimais em minúsculas.
+
+### Exemplos
+
+```r
+FileSha256("/tmp/tstv01.txt")
+```
+
+### Ver também
+
+- [digest::digest()]
+
+### Referências
+
+National Institute of Standards and Technology (2015). FIPS 180-4: Secure Hash
+Standard. <https://doi.org/10.6028/NIST.FIPS.180-4>
+
+---
+
+*Gerado a partir de `FileSha256.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+
+## LogNodeRun {#fn-LogNodeRun .unnumbered}
+
+*Registrar a telemetria de um passo do pipeline*
+
+
+### Uso
+
+```r
+LogNodeRun(nodeCommand)
+```
+
+### Descrição
+
+Envolve o comando de um passo do `targets` com o registro de consumo de CPU e memória
+do `autometric`, em um arquivo por passo dentro do store.
+
+### Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `nodeCommand` | Comando do passo. É avaliado dentro da função (avaliação tardia do argumento), depois que o registro começa. |
+
+### Detalhes
+
+Aplicada a todos os passos por `tarchetypes::tar_hook_outer()`, no `_targets.R`; nenhuma
+outra função chama o `autometric`. O arquivo é
+`<store>/telemetry/<passo>_<AAAAMMDD_HHMMSS>.log`, com leitura a cada 1 segundo, e o
+nome do passo identifica o processo em cada linha. O registro é encerrado no
+`on.exit()`, inclusive quando o passo falha. Passos com menos de 1 segundo não geram
+linhas. Sem o pacote `autometric`, a função para com erro, para não rodar sem
+registro.
+
+### Fluxo lógico
+
+1. Confere a presença do `autometric`.
+1. Monta o caminho do arquivo com o nome do passo e o instante.
+1. Inicia o registro e agenda o encerramento no `on.exit()`.
+1. Avalia e devolve o comando do passo.
+
+### Funções chamadas
+
+`targets::tar_name()`, `targets::tar_path_store()`, `autometric::log_start()`,
+`autometric::log_stop()`.
+
+### Retorno
+
+O valor devolvido pelo comando do passo.
+
+### Exemplos
+
+```r
+tarchetypes::tar_hook_outer(hook = LogNodeRun(.x))
+```
+
+### Ver também
+
+- [tarchetypes::tar_hook_outer()]
+
+### Referências
+
+autometric: Background Resource Logging. <https://wlandau.github.io/autometric/>
+
+---
+
+*Gerado a partir de `LogNodeRun.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*

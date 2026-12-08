@@ -1,0 +1,172 @@
+<!--
+  Botão de acessibilidade do livro (local, sem internet).
+
+  Abre um painel com quatro ajustes, salvos no navegador e aplicados em todas as páginas:
+    - tamanho do texto (4 níveis);
+    - espaçamento ampliado entre linhas, letras e palavras;
+    - sublinhado em todos os links;
+    - redução de animações (também ativada quando o sistema pede menos movimento).
+  O tema claro/escuro continua no botão próprio do Quarto.
+  As preferências são aplicadas já no <head>, antes de a página aparecer, para evitar piscar.
+-->
+<style>
+  /* Ajustes aplicados à página inteira pelas classes do elemento <html> */
+  html.pf-a11y-espaco main p,
+  html.pf-a11y-espaco main li,
+  html.pf-a11y-espaco main td {
+    line-height: 1.9 !important;
+    letter-spacing: 0.04em !important;
+    word-spacing: 0.12em !important;
+  }
+  html.pf-a11y-links main a,
+  html.pf-a11y-links nav a {
+    text-decoration-line: underline !important;
+  }
+  html.pf-a11y-movimento,
+  html.pf-a11y-movimento *,
+  html.pf-a11y-movimento *::before,
+  html.pf-a11y-movimento *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html, html * { scroll-behavior: auto !important; }
+  }
+
+  /* Botão fixo no canto inferior direito */
+  .pf-a11y-botao {
+    position: fixed; right: 1rem; bottom: 1rem; z-index: 1050;
+    width: 2.75rem; height: 2.75rem; border-radius: 50%;
+    border: 2px solid currentColor; background: var(--bs-body-bg, #fff);
+    color: var(--bs-body-color, #212529); font-size: 1.4rem; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25); cursor: pointer;
+  }
+  .pf-a11y-botao:focus-visible { outline: 3px solid #0d9488; outline-offset: 3px; }
+
+  /* Painel de ajustes */
+  .pf-a11y-painel {
+    position: fixed; right: 1rem; bottom: 4.25rem; z-index: 1050; width: 17rem;
+    max-width: calc(100vw - 2rem); max-height: calc(100vh - 5.5rem); overflow-y: auto;
+    padding: 0.85rem 1rem; border-radius: 0.5rem;
+    background: var(--bs-body-bg, #fff); color: var(--bs-body-color, #212529);
+    border: 1px solid var(--bs-border-color, #ccc); box-shadow: 0 4px 16px rgba(0,0,0,.25);
+    font-size: 0.95rem;
+  }
+  .pf-a11y-painel[hidden] { display: none; }
+  .pf-a11y-painel h2 { font-size: 1rem; margin: 0 0 0.6rem; border: 0; padding: 0; }
+  .pf-a11y-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 0.5rem; margin-bottom: 0.5rem; }
+  .pf-a11y-painel button.pf-a11y-opcao {
+    border: 1px solid var(--bs-border-color, #999); background: transparent; color: inherit;
+    border-radius: 0.35rem; padding: 0.2rem 0.55rem; min-width: 2.4rem; cursor: pointer;
+  }
+  .pf-a11y-painel button.pf-a11y-opcao[aria-pressed="true"] {
+    background: #0d9488; border-color: #0d9488; color: #fff;
+  }
+  .pf-a11y-painel button:focus-visible { outline: 2px solid #0d9488; outline-offset: 2px; }
+  @media print { .pf-a11y-botao, .pf-a11y-painel { display: none !important; } }
+</style>
+
+<script>
+(function(){
+  var CHAVE = "pf-acessibilidade";
+  var TAMANHOS = [100, 115, 130, 150];
+  var raiz = document.documentElement;
+
+  // Preferências salvas (o armazenamento pode estar bloqueado: usa o padrão)
+  function ler(){
+    try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch(e){ return {}; }
+  }
+  function gravar(p){ try { localStorage.setItem(CHAVE, JSON.stringify(p)); } catch(e){} }
+
+  // Aplica as preferências ao elemento <html>
+  function aplicar(p){
+    raiz.style.fontSize = p.tamanho && p.tamanho !== 100 ? p.tamanho + "%" : "";
+    raiz.classList.toggle("pf-a11y-espaco", !!p.espaco);
+    raiz.classList.toggle("pf-a11y-links", !!p.links);
+    raiz.classList.toggle("pf-a11y-movimento", !!p.movimento);
+  }
+
+  var prefs = ler();
+  aplicar(prefs);
+
+  // Monta o botão e o painel depois que o corpo da página existir
+  document.addEventListener("DOMContentLoaded", function(){
+    var botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "pf-a11y-botao";
+    botao.setAttribute("aria-label", "Acessibilidade");
+    botao.setAttribute("aria-expanded", "false");
+    botao.setAttribute("aria-controls", "pf-a11y-painel");
+    botao.title = "Acessibilidade";
+    botao.innerHTML = '<i class="bi bi-universal-access-circle" aria-hidden="true"></i>';
+
+    var painel = document.createElement("div");
+    painel.id = "pf-a11y-painel";
+    painel.className = "pf-a11y-painel";
+    painel.setAttribute("role", "dialog");
+    painel.setAttribute("aria-label", "Ajustes de acessibilidade");
+    painel.hidden = true;
+    painel.innerHTML =
+      '<h2>Acessibilidade</h2>' +
+      '<div class="pf-a11y-linha"><span id="pf-a11y-rotulo-tamanho">Tamanho do texto</span>' +
+      '<span role="group" aria-labelledby="pf-a11y-rotulo-tamanho">' +
+      '<button type="button" class="pf-a11y-opcao" data-acao="menor" aria-label="Diminuir texto">A−</button> ' +
+      '<button type="button" class="pf-a11y-opcao" data-acao="maior" aria-label="Aumentar texto">A+</button>' +
+      '</span></div>' +
+      '<div class="pf-a11y-linha"><span id="pf-a11y-rotulo-espaco">Espaçamento ampliado</span>' +
+      '<button type="button" class="pf-a11y-opcao" data-opcao="espaco" aria-pressed="false" aria-labelledby="pf-a11y-rotulo-espaco">Não</button></div>' +
+      '<div class="pf-a11y-linha"><span id="pf-a11y-rotulo-links">Sublinhar links</span>' +
+      '<button type="button" class="pf-a11y-opcao" data-opcao="links" aria-pressed="false" aria-labelledby="pf-a11y-rotulo-links">Não</button></div>' +
+      '<div class="pf-a11y-linha"><span id="pf-a11y-rotulo-movimento">Reduzir animações</span>' +
+      '<button type="button" class="pf-a11y-opcao" data-opcao="movimento" aria-pressed="false" aria-labelledby="pf-a11y-rotulo-movimento">Não</button></div>' +
+      '<div class="pf-a11y-linha"><span></span>' +
+      '<button type="button" class="pf-a11y-opcao" data-acao="padrao">Restaurar padrão</button></div>';
+
+    document.body.appendChild(painel);
+    document.body.appendChild(botao);
+
+    // Atualiza o estado visual dos botões de opção
+    function sincronizar(){
+      painel.querySelectorAll("[data-opcao]").forEach(function(b){
+        var ativo = !!prefs[b.getAttribute("data-opcao")];
+        b.setAttribute("aria-pressed", ativo ? "true" : "false");
+        b.textContent = ativo ? "Sim" : "Não";
+      });
+    }
+    sincronizar();
+
+    // Abre e fecha o painel; Esc fecha e devolve o foco ao botão
+    function abrir(sim){
+      painel.hidden = !sim;
+      botao.setAttribute("aria-expanded", sim ? "true" : "false");
+      if(sim){ painel.querySelector("button").focus(); }
+    }
+    botao.addEventListener("click", function(){ abrir(painel.hidden); });
+    document.addEventListener("keydown", function(ev){
+      if(ev.key === "Escape" && !painel.hidden){ abrir(false); botao.focus(); }
+    });
+    document.addEventListener("click", function(ev){
+      if(!painel.hidden && !painel.contains(ev.target) && !botao.contains(ev.target)){ abrir(false); }
+    });
+
+    // Ações do painel
+    painel.addEventListener("click", function(ev){
+      var b = ev.target.closest("button");
+      if(!b) return;
+      var opcao = b.getAttribute("data-opcao");
+      var acao = b.getAttribute("data-acao");
+      var i = TAMANHOS.indexOf(prefs.tamanho || 100);
+      if(opcao){ prefs[opcao] = !prefs[opcao]; }
+      if(acao === "maior"){ prefs.tamanho = TAMANHOS[Math.min(i + 1, TAMANHOS.length - 1)]; }
+      if(acao === "menor"){ prefs.tamanho = TAMANHOS[Math.max(i - 1, 0)]; }
+      if(acao === "padrao"){ prefs = {}; }
+      aplicar(prefs);
+      gravar(prefs);
+      sincronizar();
+    });
+  });
+})();
+</script>

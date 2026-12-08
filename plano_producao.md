@@ -78,7 +78,7 @@ Todo nome de tabela no SQL leva o catálogo (`dk.main.TABELA`, `ora.BDQ.TABELA`)
 │   ├── gpc.gerais/Funcoes/ # funcoes gerais novas, a levar para gpc.gerais
 │   ├── gpc.templates/      # templates SQL do ingestion, a levar para gpc.templates
 │   ├── instalacao/         # DDL das tabelas DI_*, executado uma vez
-│   └── docs/               # fluxograma e checklist de implementacao
+│   └── docs/               # Tech Guide (Quarto), fluxograma e checklist de implementacao
 ├── gpc.gerais/Funcoes/     # funcoes reutilizaveis por todos os projetos
 └── gpc.templates/          # templates SQL (*.sql.template), lidos por TemplateRead()
 ```

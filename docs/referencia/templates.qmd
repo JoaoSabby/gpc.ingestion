@@ -1,0 +1,7 @@
+# Templates SQL {#sec-templates}
+
+Cada template faz uma ação. `TemplateRender()` lê o arquivo e troca as tags (`tag_*`, entre chaves duplas)
+pelos valores do passo. Os templates `duckdb_*` rodam no DuckDB, com o catálogo no nome das
+tabelas; os `oracle_*` são SQL nativo do Oracle, com um único comando ou bloco PL/SQL.
+
+{{< include _templates.qmd >}}

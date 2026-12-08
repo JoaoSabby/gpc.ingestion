@@ -1,0 +1,72 @@
+---
+subtitle: "Extrair o TXT da tabela do ZIP do lote"
+---
+
+# IngestionExtractTxt {.unnumbered}
+
+## Uso
+
+```r
+IngestionExtractTxt(run, tableInfo, pathInput = IngestionGetPaths()$input,
+  pathExtract = file.path(targets::tar_path_store(), "extract"))
+```
+
+## Descrição
+
+Passo `EXTRACT_TXT` (fase Ingestion, etapa Extracting). Extrai `<TABLE_CODE>.txt` do
+ZIP do lote da tabela, calcula o hash e o tamanho e recusa, nas tabelas no modo `DATA_REFERENCIA`, um
+arquivo idêntico ao de outro mês já carregado.
+
+## Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `run` | Lista devolvida por `IngestionStartRun()`. |
+| `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
+| `pathInput` | Texto com a pasta dos ZIPs de entrada. |
+| `pathExtract` | Texto com a pasta de trabalho dos arquivos extraídos, dentro do store do mês. |
+
+## Detalhes
+
+O TXT é localizado no ZIP pelo nome `<TABLE_CODE>.txt`, sem distinção entre
+maiúsculas e minúsculas. Um TXT idêntico (mesmo SHA-256) ao de uma carga no modo `DATA_REFERENCIA` já
+concluída em outro mês indica arquivo repetido pelo extrator e interrompe a tabela.
+Nas tabelas no modo `PRIMARY_KEY`, o mesmo arquivo é inofensivo, porque só chaves novas
+entram. No `_targets.R`, o passo usa `format = "file"`: se o arquivo extraído sumir,
+o passo é refeito.
+
+## Fluxo lógico
+
+1. Monta o caminho do ZIP do lote.
+1. Extrai o TXT.
+1. Calcula hash e tamanho.
+1. Nas tabelas no modo `DATA_REFERENCIA`, procura o hash em cargas concluídas de outros meses.
+
+## Funções chamadas
+
+`IngestionNameZipFile()`, `IngestionExtractZipEntry()`, `FileSha256()`,
+`DuckdbGetQuery()`, `TemplateRender()`.
+
+## Retorno
+
+Lista com `value` (caminho do TXT extraído) e `manifest` (`SOURCE_ZIP`,
+`SOURCE_FILE`, `FILE_SHA256`, `FILE_SIZE_BYTES`).
+
+## Exemplos
+
+```r
+IngestionExtractTxt(run, tableInfo)
+```
+
+## Ver também
+
+- [IngestionExtractLayout()]
+- [IngestionRunStep()]
+
+## Referências
+
+Kimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (Extracting).
+
+---
+
+*Gerado a partir de `IngestionExtractTxt.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*

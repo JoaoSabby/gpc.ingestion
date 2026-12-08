@@ -1,0 +1,36 @@
+# Operação {#sec-operacao}
+
+## Reexecução {#sec-reexecucao}
+
+Basta rodar o `_Main.R` de novo. Com a execução em aberto, o mês e o store são os mesmos; o
+`targets` pula os passos concluídos e começa cada tabela pelo passo que falhou. Todo passo
+que grava fora do store pode ser repetido sem duplicar dados:
+
+| Passo | Por que a repetição é segura |
+| --- | --- |
+| `EXTRACT_*`, `STAGE_TXT`, `CLEANSE_STAGE`, `CONFORM_TABLE` | sobrescrevem o arquivo ou a tabela de trabalho |
+| `VALIDATE_STAGE` | apaga a auditoria do manifesto antes de gravar |
+| `COPY_LOAD` | recria a `_LOAD` vazia antes do `COPY` |
+| `INSERT_TABLE` | DATA_REFERENCIA: partição já completa é tratada como feita; PRIMARY_KEY: só insere chaves ausentes |
+| `SEAL_TABLE` | renomeia só se preciso; `READ ONLY` e estatísticas podem ser repetidos |
+
+: Passos que podem ser repetidos {#tbl-repeticao}
+
+## Troca de arquivos no meio do mês {#sec-troca-arquivos}
+
+Se o ZIP do lote for substituído, por exemplo com um layout ou um TXT corrigido, a
+reexecução refaz a extração e toda a cadeia da tabela afetada. Uma tabela já selada no mesmo
+ZIP não é reaberta: seu manifesto, suas contagens e seus dados permanecem como estão.
+
+## Backup e limpeza {#sec-backup}
+
+O `FINISH_RUN` copia os dois ZIPs para `/soft/bdq/backup/csv/YYYYMM01/` e confere os
+tamanhos; só então fecha a execução e remove as tabelas de trabalho, a pasta `extract/` e os
+ZIPs da entrada. Uma falha no backup deixa a execução em aberto, e a reexecução repete só
+esse passo.
+
+## Telemetria {#sec-telemetria}
+
+Cada passo grava um arquivo em `<store>/telemetry/<passo>_<AAAAMMDD_HHMMSS>.log`, com o
+consumo de CPU e memória a cada segundo [@autometric]. O registro é gravado mesmo se o passo
+falhar.

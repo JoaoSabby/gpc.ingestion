@@ -1,0 +1,68 @@
+---
+subtitle: "Executar comando nativo no Oracle pela extensão oracle"
+---
+
+# DuckdbOracleExecute {.unnumbered}
+
+## Uso
+
+```r
+DuckdbOracleExecute(querySQL)
+```
+
+## Descrição
+
+Envia ao Oracle um comando ou um bloco PL/SQL pela função `oracle_execute()` da
+extensão `oracle`, usando a conexão devolvida por `DuckdbConnection()` e o catálogo
+`ora`.
+
+## Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `querySQL` | Vetor de caracteres de comprimento 1 com um único comando Oracle sem `;` final, ou um único bloco PL/SQL terminado em `END;`. Não pode ser `SELECT`. |
+
+## Detalhes
+
+O comando é passado como texto literal ao DuckDB; por isso as aspas simples do
+comando são dobradas antes do envio. A extensão executa o comando em sessão própria
+e faz commit ao final de cada chamada; não há transação entre chamadas. Depois de
+DDL, a extensão limpa o cache do catálogo `ora`.
+
+A extensão devolve uma mensagem de texto; quando ela informa linhas afetadas
+(`INSERT`, `UPDATE`, `DELETE`, `MERGE`), o número é extraído e devolvido.
+
+## Fluxo lógico
+
+1. Valida `querySQL`.
+1. Dobra as aspas simples e monta `SELECT oracle_execute('ora', ...)`.
+1. Executa pela `DuckdbGetQuery()`.
+1. Extrai o número de linhas afetadas da mensagem.
+
+## Funções chamadas
+
+`DuckdbGetQuery()`.
+
+## Retorno
+
+Número (`double`, sem o limite de 32 bits do inteiro do R) com as linhas
+afetadas; `0` para DDL e blocos PL/SQL.
+
+## Exemplos
+
+```r
+DuckdbOracleExecute("TRUNCATE TABLE BDQ.TST_CONTA_LOAD")
+```
+
+## Ver também
+
+- [DuckdbOracleQuery()]
+- [DuckdbGetQuery()]
+
+## Referências
+
+Extensão oracle para DuckDB. <https://github.com/cofin/duckdb-oracle>
+
+---
+
+*Gerado a partir de `DuckdbOracleExecute.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
