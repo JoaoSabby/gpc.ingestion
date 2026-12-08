@@ -74,7 +74,8 @@ tableValues <- data.frame(
 # Passos de cada tabela, na ordem do fluxo. As tabelas de trabalho ficam fora do
 # targets; por isso a extracao depende do ZIP de entrada (input_zip, format = "file")
 # e os passos depois do STAGE_TXT dependem tambem do extract_txt (afterStep): um ZIP
-# ou TXT com conteudo novo invalida toda a cadeia da tabela
+# ou TXT com conteudo novo invalida toda a cadeia da tabela. Do CONFORM_TABLE em
+# diante, os passos dependem tambem do read_layout, pois um layout novo muda a leitura
 tableTargets <- tarchetypes::tar_map(
   values = tableValues,
   names = "table_code",
@@ -138,7 +139,7 @@ tableTargets <- tarchetypes::tar_map(
     conform_table,
     IngestionRunStep("CONFORM_TABLE", start_run, table_info,
       IngestionConformTable(table_info, read_constraints, validate_stage),
-      afterStep = extract_txt
+      afterStep = list(extract_txt, read_layout)
     )
   ),
   # Serving: Loading
@@ -146,14 +147,14 @@ tableTargets <- tarchetypes::tar_map(
     copy_load,
     IngestionRunStep("COPY_LOAD", start_run, table_info,
       IngestionCopyLoad(table_info, read_constraints, conform_table),
-      afterStep = extract_txt
+      afterStep = list(extract_txt, read_layout)
     )
   ),
   targets::tar_target(
     insert_table,
     IngestionRunStep("INSERT_TABLE", start_run, table_info,
       IngestionInsertTable(start_run, table_info, read_constraints, copy_load),
-      afterStep = extract_txt
+      afterStep = list(extract_txt, read_layout)
     )
   ),
   # Serving: Reconciling
@@ -161,14 +162,14 @@ tableTargets <- tarchetypes::tar_map(
     reconcile_table,
     IngestionRunStep("RECONCILE_TABLE", start_run, table_info,
       IngestionReconcileTable(table_info, read_constraints, insert_table),
-      afterStep = extract_txt
+      afterStep = list(extract_txt, read_layout)
     )
   ),
   targets::tar_target(
     seal_table,
     IngestionRunStep("SEAL_TABLE", start_run, table_info,
       IngestionSealTable(start_run, table_info, reconcile_table),
-      afterStep = extract_txt
+      afterStep = list(extract_txt, read_layout)
     )
   )
 )

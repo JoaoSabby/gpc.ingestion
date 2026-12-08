@@ -30,7 +30,7 @@
 #' | --- | --- | --- |
 #' | `FC_<T>` | `FIELD_COUNT` | a linha não tem a quantidade de campos do layout |
 #' | `NN_<T>_<C>` | `NOT_NULL` | coluna obrigatória vazia |
-#' | `DT_<T>_<C>` | `DATA_TYPE` | texto preenchido que não converte para o tipo, `NaN` e infinito com destino `FLOAT`, mais de 10 casas decimais em `NUMBER` sem precisão, ou data fora dos anos 0001 a 9999 (inclusive `infinity`) |
+#' | `DT_<T>_<C>` | `DATA_TYPE` | texto preenchido que não converte para o tipo, `NaN` e infinito com destino `FLOAT`, mais de 10 casas decimais em `NUMBER` sem precisão, data fora dos anos 0001 a 9999 (inclusive `infinity`), ou fração de segundo além da precisão de `TIMESTAMP(p)` |
 #' | `ML_<T>_<C>` | `MAX_LENGTH` | texto maior que o tamanho da coluna; com semântica de caractere em banco `AL32UTF8`, também acima do limite em bytes (`DATA_LENGTH`) |
 #' | nome da constraint | `CHECK` | a condição CHECK do Oracle é falsa |
 #' | `DR_<T>` | `CHECK` | `DATA_REFERENCIA` do arquivo diferente do mês (dia 1, 00:00:00) |
@@ -158,9 +158,14 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
           ifelse(
             oracleColumns$TYPE_FAMILY[isTyped] == "DATETIME",
             sprintf(
-              paste0('"%1$s__SOURCE" IS NOT NULL AND ("%1$s" IS NULL OR NOT ("%1$s" BETWEEN ',
-                'TIMESTAMP \'0001-01-01 00:00:00\' AND TIMESTAMP \'9999-12-31 23:59:59.999999\'))'),
-              columnNames[isTyped]
+              paste0('"%1$s__SOURCE" IS NOT NULL AND ("%1$s" IS NULL OR CASE WHEN "%1$s" BETWEEN ',
+                'TIMESTAMP \'0001-01-01 00:00:00\' AND TIMESTAMP \'9999-12-31 23:59:59.999999\' ',
+                'THEN epoch_us("%1$s") %% %2$s <> 0 ELSE TRUE END)'),
+              columnNames[isTyped],
+              ifelse(
+                oracleColumns$DATA_TYPE[isTyped] != "DATE" & oracleColumns$TIME_PRECISION[isTyped] %in% 0:5,
+                format(10^(6 - oracleColumns$TIME_PRECISION[isTyped]), scientific = FALSE), "1"
+              )
             ),
             sprintf('"%1$s__SOURCE" IS NOT NULL AND "%1$s" IS NULL', columnNames[isTyped])
           ),

@@ -27,6 +27,8 @@
 #' A coluna `MAX_SCALE` vale 10 no `NUMBER` sem precisão e sem escala: a validação rejeita
 #' valor com mais casas decimais, em vez de arredondá-lo, e o `DECIMAL` evita a perda de
 #' dígitos que o `DOUBLE` causaria acima de 15 algarismos.
+#' A coluna `TIME_PRECISION` guarda as casas de fração de segundo do destino (0 em
+#' `DATE`; `p` em `TIMESTAMP(p)`), usadas na validação das datas.
 #'
 #' Outros tipos (`CLOB`, `BLOB`, `RAW`, `TIMESTAMP` com fuso e afins) são erro, pois o
 #' `COPY` do oraduck não os aceita, assim como `NUMBER(p,s)` com
@@ -44,7 +46,7 @@
 #'
 #' @returns Lista com `value` e `manifest` vazio. `value` é uma lista com `columns`
 #'   (data frame com `COLUMN_NAME`, `DATA_TYPE`, `DATA_LENGTH`, `CHAR_LENGTH`, `CHAR_USED`,
-#'   `NULLABLE`, `CHARACTER_SET`, `FINITE_ONLY`, `MAX_SCALE`,
+#'   `NULLABLE`, `CHARACTER_SET`, `FINITE_ONLY`, `MAX_SCALE`, `TIME_PRECISION`,
 #'   `DUCKDB_TYPE` e `TYPE_FAMILY`), `checks` (data frame com `CONSTRAINT_NAME` e
 #'   `SEARCH_CONDITION`), `primary_key` (vetor de colunas) e `primary_key_name`.
 #'
@@ -120,6 +122,10 @@ IngestionReadConstraints <- function(tableInfo) {
   oracleColumns$TYPE_FAMILY <- ifelse(isText, "TEXT", ifelse(isDatetime, "DATETIME", "NUMBER"))
   oracleColumns$FINITE_ONLY <- oracleColumns$DATA_TYPE == "FLOAT"
   oracleColumns$MAX_SCALE <- ifelse(isUnbounded, 10L, NA_integer_)
+  oracleColumns$TIME_PRECISION <- ifelse(
+    oracleColumns$DATA_TYPE == "DATE", 0L,
+    suppressWarnings(as.integer(sub("^TIMESTAMP\\(([0-9])\\)$", "\\1", oracleColumns$DATA_TYPE)))
+  )
 
   list(
     value = list(
