@@ -33,6 +33,11 @@
 #' Se o próprio registro da falha não puder ser gravado, a função emite um aviso e
 #' repassa o erro original, que nunca é engolido.
 #'
+#' Tabela já selada (`SEAL_TABLE` em `COMPLETE`) mantém o manifesto quando um passo é
+#' refeito com sucesso, como na nova extração causada pela troca do ZIP do lote: o
+#' início e o fim do passo não sobrescrevem o passo, o estado nem as contagens. Uma
+#' falha, ao contrário, é sempre registrada.
+#'
 #' Os valores do manifesto viram literais Oracle: texto entre aspas simples (com as
 #' aspas internas dobradas), número sem notação científica e `NULL` para valores
 #' ausentes. A mensagem de erro é limitada a 1000 caracteres, para caber em
@@ -104,7 +109,8 @@ IngestionRunStep <- function(loadStep, run, tableInfo, stepResult, afterStep = N
         DuckdbOracleExecute(TemplateRender(
           fileTemplate = "oracle_update_DI_LOAD_MANIFEST.sql.template",
           tagsTemplate = c(manifestKey, list(
-            tag_set_clause = sprintf("LOAD_STATUS = 'FAIL', ERROR_MESSAGE = '%s'", errorText)
+            tag_set_clause = sprintf("LOAD_STATUS = 'FAIL', ERROR_MESSAGE = '%s'", errorText),
+            tag_sealed_filter = ""
           ))
         )),
         error = function(recordError) {
@@ -139,7 +145,10 @@ IngestionRunStep <- function(loadStep, run, tableInfo, stepResult, afterStep = N
   # Registra o fim do passo e as contagens em uma unica atualizacao
   DuckdbOracleExecute(TemplateRender(
     fileTemplate = "oracle_update_DI_LOAD_MANIFEST.sql.template",
-    tagsTemplate = c(manifestKey, list(tag_set_clause = setClause))
+    tagsTemplate = c(manifestKey, list(
+      tag_set_clause = setClause,
+      tag_sealed_filter = "AND NOT (LOAD_STEP = 'SEAL_TABLE' AND LOAD_STATUS = 'COMPLETE')"
+    ))
   ))
 
   stepOutput$value

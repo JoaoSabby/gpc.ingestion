@@ -20,7 +20,9 @@
 #' origem (`"COLUNA__SOURCE"`) e como valor tipado (`"COLUNA"`). Números aceitam vírgula
 #' decimal, sem separador de milhar. Datas aceitam `AAAA-MM-DD` (com ou sem hora),
 #' `DD/MM/AAAA` (com ou sem hora) e `AAAAMMDD`. Colunas do Oracle ausentes do layout
-#' entram como `NULL`, exceto `DATA_REFERENCIA`, que recebe a data do mês.
+#' entram como `NULL`, exceto `DATA_REFERENCIA`, que recebe a data do mês. Em destino `DATE`, a
+#' fração de segundo é descartada já na conversão, como no Oracle, para que a chave
+#' primária e os CHECKs sejam avaliados sobre o valor que de fato será gravado.
 #'
 #' **Regras** (severidade `ERROR`, exceto quando indicado):
 #'
@@ -97,8 +99,9 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
       oracleColumns$TYPE_FAMILY == "NUMBER",
       sprintf("TRY_CAST(replace(%s, ',', '.') AS %s)", sourceExpressions, oracleColumns$DUCKDB_TYPE),
       sprintf(paste0(
+        ifelse(oracleColumns$DATA_TYPE == "DATE", "date_trunc('second', ", "("),
         "coalesce(TRY_CAST(%1$s AS TIMESTAMP), try_strptime(%1$s, '%%d/%%m/%%Y'), ",
-        "try_strptime(%1$s, '%%d/%%m/%%Y %%H:%%M:%%S'), try_strptime(%1$s, '%%Y%%m%%d'))"
+        "try_strptime(%1$s, '%%d/%%m/%%Y %%H:%%M:%%S'), try_strptime(%1$s, '%%Y%%m%%d')))"
       ), sourceExpressions)
     )
   )
