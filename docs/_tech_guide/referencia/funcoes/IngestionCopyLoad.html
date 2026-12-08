@@ -857,7 +857,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="descrição" class="level2">
 <h2 class="anchored" data-anchor-id="descrição">Descrição</h2>
-<p>Passo <code>COPY_LOAD</code> (fase Serving, etapa Loading). Recria <code>BDQ.&lt;TABELA&gt;_LOAD</code> vazia e sem índices, copia a tabela conformada em direct path pelo oraduck e confere a contagem copiada.</p>
+<p>Passo <code>COPY_LOAD</code> (fase Serving, etapa Loading). Recria <code>BDQ.&lt;TABELA&gt;_LOAD</code> vazia e sem índices, copia a tabela conformada em direct path pelo oraduck, confere a contagem copiada e, no modo <code>PRIMARY_KEY</code>, conta as chaves que já existem na tabela final.</p>
 </section>
 <section id="parâmetros" class="level2">
 <h2 class="anchored" data-anchor-id="parâmetros">Parâmetros</h2>
@@ -891,6 +891,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="detalhes" class="level2">
 <h2 class="anchored" data-anchor-id="detalhes">Detalhes</h2>
 <p>A <code>_LOAD</code> é recriada a cada execução do passo, com a estrutura atual da tabela final, o que permite repetir o passo sem duplicar linhas. O <code>COPY</code> do oraduck é atômico: uma linha inválida derruba a cópia inteira e nada fica visível antes do fim. A contagem da <code>_LOAD</code> precisa ser igual à da tabela conformada.</p>
+<p>No modo <code>PRIMARY_KEY</code>, as linhas da <code>_LOAD</code> cuja chave já está na tabela final são contadas aqui, antes do <code>INSERT_TABLE</code>, e a contagem fica guardada no resultado do passo. Assim, se o processo cair depois do <code>INSERT</code> e antes do registro do passo, a repetição do <code>INSERT_TABLE</code> ainda registra as inseridas e as existentes corretas. No modo <code>DATA_REFERENCIA</code>, a contagem é zero.</p>
 </section>
 <section id="fluxo-lógico" class="level2">
 <h2 class="anchored" data-anchor-id="fluxo-lógico">Fluxo lógico</h2>
@@ -898,6 +899,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>Recria a <code>_LOAD</code>.</li>
 <li>Copia a tabela conformada.</li>
 <li>Confere a contagem da <code>_LOAD</code>.</li>
+<li>No modo <code>PRIMARY_KEY</code>, conta as chaves da <code>_LOAD</code> que já existem na tabela final.</li>
 </ol>
 </section>
 <section id="estrutura-da-função" class="level2">
@@ -910,7 +912,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="retorno" class="level2">
 <h2 class="anchored" data-anchor-id="retorno">Retorno</h2>
-<p>Lista com <code>value</code> (número de linhas na <code>_LOAD</code>) e <code>manifest</code> vazio.</p>
+<p>Lista com <code>value</code> e <code>manifest</code> vazio. <code>value</code> é uma lista com <code>load_rows</code> (linhas na <code>_LOAD</code>) e <code>existing_rows</code> (linhas cuja chave já estava na tabela final; zero no modo <code>DATA_REFERENCIA</code>).</p>
 </section>
 <section id="exemplos" class="level2">
 <h2 class="anchored" data-anchor-id="exemplos">Exemplos</h2>

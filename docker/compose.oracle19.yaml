@@ -1,0 +1,68 @@
+#' @title Oracle Database 19c Enterprise Edition no teste integrado
+#'
+#' @description
+#' Complemento do `docker/compose.yaml` que troca o Oracle Free 23 pela imagem oficial do
+#' Oracle Database 19c Enterprise Edition, a mesma versão principal do ambiente.
+#'
+#' @details
+#' A imagem fica no Oracle Container Registry e exige, uma única vez, aceitar os termos do
+#' repositório `database/enterprise` no site do registro e entrar com a conta Oracle:
+#'
+#' ```bash
+#' docker login container-registry.oracle.com
+#' docker compose -f compose.yaml -f compose.oracle19.yaml up -d --build
+#' docker compose -f compose.yaml -f compose.oracle19.yaml exec ludu Rscript docker/teste/preparar_teste.R
+#' docker compose -f compose.yaml -f compose.oracle19.yaml exec ludu Rscript _Main.R
+#' ```
+#'
+#' | Item | Valor |
+#' | --- | --- |
+#' | Imagem padrão | `container-registry.oracle.com/database/enterprise:19.3.0.0` |
+#' | Imagem com Release Update | variável `GI_ORACLE19_IMAGE`, por exemplo uma tag do repositório `database/enterprise_ru` (termos do repositório CPU) |
+#' | Banco plugável | `ORCLPDB1` |
+#' | Usuário | `BDQ`, senha de teste `BdqTeste_2026`, criado por `docker/oracle19/01_criar_usuario_BDQ.sql` |
+#' | Dados | volume `oracle19_data`, separado do volume do Oracle Free |
+#'
+#' A primeira subida cria o banco e leva de 15 a 30 minutos; o serviço `ludu` espera o
+#' Oracle ficar saudável. Nas subidas seguintes, o banco do volume é reaproveitado.
+#'
+#' @references
+#' Oracle Container Registry: database/enterprise.
+#' \url{https://container-registry.oracle.com/ords/ocr/ba/database/enterprise}
+#'
+#' Oracle Docker Images: Oracle Database single instance.
+#' \url{https://github.com/oracle/docker-images/tree/main/OracleDatabase/SingleInstance}
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+
+services:
+
+  # Oracle Database 19c Enterprise Edition, imagem oficial
+  oracle:
+    image: ${GI_ORACLE19_IMAGE:-container-registry.oracle.com/database/enterprise:19.3.0.0}
+    environment:
+      ORACLE_PWD: ${GI_ORACLE_PASSWORD:-GiTeste_2026}
+      ORACLE_SID: ORCLCDB
+      ORACLE_PDB: ORCLPDB1
+      ORACLE_CHARACTERSET: AL32UTF8
+    volumes:
+      - oracle19_data:/opt/oracle/oradata
+      - ./oracle19:/opt/oracle/scripts/setup:ro
+    healthcheck:
+      test: ["CMD", "/opt/oracle/checkDBStatus.sh"]
+      interval: 30s
+      timeout: 30s
+      retries: 120
+      start_period: 40m
+
+  # Processamento apontado para o banco plugavel do 19c
+  ludu:
+    environment:
+      ORACLE_SERVICE: ORCLPDB1
+      ORACLE_PASSWORD: BdqTeste_2026
+
+volumes:
+  oracle19_data:

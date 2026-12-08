@@ -137,7 +137,7 @@ A execução abre e fecha na fase Orchestration. Entre as duas, cada tabela pass
 | Transformation | Cleansing | `READ_CONSTRAINTS` | `IngestionReadConstraints()` | Ler do dicionário Oracle os tipos, tamanhos, NOT NULL, CHECKs e a PK | store |
 | Transformation | Conforming | `VALIDATE_STAGE` | `IngestionValidateStage()` | Aplicar as regras sobre a view tipada; gravar as não conformidades; conferir R2 | `dk.main.<T>_AUDIT`, `DI_LOAD_AUDIT` |
 | Transformation | Conforming | `CONFORM_TABLE` | `IngestionConformTable()` | Gravar só as linhas sem `ERROR`, já com os tipos do Oracle | `dk.main.<T>` |
-| Serving | Loading | `COPY_LOAD` | `IngestionCopyLoad()` | Recriar a `_LOAD` vazia e sem índices, copiar as linhas válidas em direct path (oraduck) e conferir a contagem | `BDQ.<T>_LOAD` |
+| Serving | Loading | `COPY_LOAD` | `IngestionCopyLoad()` | Recriar a `_LOAD` vazia e sem índices, copiar as linhas válidas em direct path (oraduck) e conferir a contagem. PRIMARY_KEY: contar as chaves que já existem na tabela final | `BDQ.<T>_LOAD` |
 | Serving | Loading | `INSERT_TABLE` | `IngestionInsertTable()` | DATA_REFERENCIA: inserir se a partição do mês estiver vazia. PRIMARY_KEY: abrir a tabela para escrita e inserir só as chaves novas. Conferir R3 | `BDQ.<T>` |
 | Serving | Reconciling | `RECONCILE_TABLE` | `IngestionReconcileTable()` | Conferir R4: nenhuma linha da `_LOAD` falta na tabela final, pela PK | `DI_LOAD_MANIFEST` |
 | Serving | Reconciling | `SEAL_TABLE` | `IngestionSealTable()` | Com a reconciliação aprovada: DATA_REFERENCIA, renomear a partição e deixá-la `READ ONLY`; PRIMARY_KEY, tabela `READ ONLY`. Atualizar estatísticas; remover a `_LOAD`; tabela concluída | `BDQ.<T>` |
@@ -167,7 +167,7 @@ A execução abre e fecha na fase Orchestration. Entre as duas, cada tabela pass
 | `EXTRACT_*`, `STAGE_TXT`, `CLEANSE_STAGE`, `CONFORM_TABLE` | sobrescrevem o arquivo ou a tabela de trabalho (`CREATE OR REPLACE`) |
 | `VALIDATE_STAGE` | apaga a auditoria do manifesto antes de gravar |
 | `COPY_LOAD` | recria a `_LOAD` vazia antes do `COPY` |
-| `INSERT_TABLE` | DATA_REFERENCIA: partição do mês já com as linhas válidas é tratada como feita; com outra contagem, é erro. PRIMARY_KEY: só insere chaves ausentes |
+| `INSERT_TABLE` | DATA_REFERENCIA: partição do mês já com as linhas válidas é tratada como feita; com outra contagem, é erro. PRIMARY_KEY: só insere chaves ausentes; as existentes vêm do `COPY_LOAD`, contadas antes do `INSERT`, e um `INSERT` sem linhas com a `_LOAD` inteira já no destino é tratado como feito |
 | `SEAL_TABLE` | renomeia a partição só se ainda não tiver o nome final; `READ ONLY` e estatísticas podem ser repetidos |
 
 ## 8. Modelo de controle
@@ -249,11 +249,12 @@ Cada template faz uma ação, com cabeçalho roxy2 entre `/*` e `*/` (removido p
 | `oracle_create_TABLE_LOAD` | `COPY_LOAD` | bloco PL/SQL: recria a `_LOAD` vazia e sem índices |
 | `duckdb_copy_TABLE_LOAD` | `COPY_LOAD` | `COPY … (FORMAT ORADUCK, CONNECTION 'ora_bulk')` |
 | `oracle_select_TABLE_LOAD_COUNT` | `COPY_LOAD` | conta a `_LOAD` |
+| `oracle_select_TABLE_LOAD_EXISTING` | `COPY_LOAD` | PRIMARY_KEY: conta as linhas da `_LOAD` cuja chave já está na tabela final |
 | `oracle_select_TABLE_REFERENCE_COUNT` | `INSERT_TABLE` | DATA_REFERENCIA: conta as linhas do mês |
 | `oracle_alter_TABLE_READ_WRITE` | `INSERT_TABLE` | PRIMARY_KEY: bloco PL/SQL que abre a tabela se estiver fechada |
 | `oracle_insert_TABLE_DATA_REFERENCIA` | `INSERT_TABLE` | `INSERT /*+ APPEND ENABLE_PARALLEL_DML PARALLEL(<T>, 8) */` da `_LOAD` |
 | `oracle_insert_TABLE_PRIMARY_KEY` | `INSERT_TABLE` | `INSERT /*+ APPEND ENABLE_PARALLEL_DML PARALLEL(<T>, 8) */ … WHERE NOT EXISTS` pela PK |
-| `oracle_select_TABLE_LOAD_MISSING` | `RECONCILE_TABLE` | R4: linhas da `_LOAD` ausentes na tabela final |
+| `oracle_select_TABLE_LOAD_MISSING` | `INSERT_TABLE`, `RECONCILE_TABLE` | R4: linhas da `_LOAD` ausentes na tabela final; no `INSERT_TABLE`, confere um `INSERT` sem linhas |
 | `oracle_alter_PARTITION_READ_ONLY` | `SEAL_TABLE` | bloco PL/SQL: renomeia a partição do mês se preciso e a fecha |
 | `oracle_alter_TABLE_READ_ONLY` | `SEAL_TABLE` | PRIMARY_KEY: bloco PL/SQL que fecha a tabela se estiver aberta |
 | `oracle_gather_TABLE_STATS` | `SEAL_TABLE` | bloco PL/SQL de estatísticas da partição ou da tabela |

@@ -18,8 +18,12 @@ Se todas as linhas do arquivo forem rejeitadas, a partição não é criada e n�
 
 Entram só as chaves novas. A tabela fica em `READ ONLY` entre as cargas.
 
+1. `COPY_LOAD` conta, antes da inserção, as linhas da `_LOAD` cuja PK já existe na tabela
+   final: são as existentes.
 1. `INSERT_TABLE` abre a tabela para escrita e insere as linhas da `_LOAD` cuja PK ainda não
-   existe; as demais contam como existentes.
+   existe. Se o processo cair depois da inserção e antes do registro do passo, a repetição
+   não insere nada, confere que a `_LOAD` inteira está no destino e registra as contagens
+   guardadas pelo `COPY_LOAD`.
 1. `SEAL_TABLE` devolve a tabela a `READ ONLY` e atualiza as estatísticas da tabela.
 
 ## Inserção {#sec-insercao}

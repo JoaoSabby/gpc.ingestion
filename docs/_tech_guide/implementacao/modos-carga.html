@@ -839,7 +839,8 @@ div.csl-indent {
 <h2 data-number="9.2" class="anchored" data-anchor-id="sec-modo-primary-key"><span class="header-section-number">9.2</span> PRIMARY_KEY</h2>
 <p>Entram só as chaves novas. A tabela fica em <code>READ ONLY</code> entre as cargas.</p>
 <ol type="1">
-<li><code>INSERT_TABLE</code> abre a tabela para escrita e insere as linhas da <code>_LOAD</code> cuja PK ainda não existe; as demais contam como existentes.</li>
+<li><code>COPY_LOAD</code> conta, antes da inserção, as linhas da <code>_LOAD</code> cuja PK já existe na tabela final: são as existentes.</li>
+<li><code>INSERT_TABLE</code> abre a tabela para escrita e insere as linhas da <code>_LOAD</code> cuja PK ainda não existe. Se o processo cair depois da inserção e antes do registro do passo, a repetição não insere nada, confere que a <code>_LOAD</code> inteira está no destino e registra as contagens guardadas pelo <code>COPY_LOAD</code>.</li>
 <li><code>SEAL_TABLE</code> devolve a tabela a <code>READ ONLY</code> e atualiza as estatísticas da tabela.</li>
 </ol>
 </section>
