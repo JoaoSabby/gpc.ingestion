@@ -141,7 +141,7 @@ A execução abre e fecha na fase Orchestration. Entre as duas, cada tabela pass
 | Serving | Loading | `INSERT_TABLE` | `IngestionInsertTable()` | PARTITION: inserir se a partição do mês estiver vazia. NEW_KEY: abrir a tabela para escrita e inserir só as chaves novas. Conferir R3 | `BDQ.<T>` |
 | Serving | Reconciling | `RECONCILE_TABLE` | `IngestionReconcileTable()` | Conferir R4: nenhuma linha da `_LOAD` falta na tabela final, pela PK | `DI_LOAD_MANIFEST` |
 | Serving | Reconciling | `SEAL_TABLE` | `IngestionSealTable()` | Com a reconciliação aprovada: PARTITION, renomear a partição e deixá-la `READ ONLY`; NEW_KEY, tabela `READ ONLY`. Atualizar estatísticas; remover a `_LOAD`; tabela concluída | `BDQ.<T>` |
-| Orchestration | Running | `FINISH_RUN` | `IngestionFinishRun()` | Com todas as tabelas concluídas: fechar a execução como `COMPLETE`, mover os ZIPs para o backup, remover `extract/` e as tabelas de trabalho do `dk` | `DI_LOAD_RUN` |
+| Orchestration | Running | `FINISH_RUN` | `IngestionFinishRun()` | Com todas as tabelas concluídas: copiar e conferir os ZIPs no backup, fechar a execução como `COMPLETE` e só então remover as tabelas de trabalho do `dk`, `extract/` e os ZIPs da entrada | `DI_LOAD_RUN` |
 
 `<T>` é o `TABLE_NAME`. Os passos de uma tabela formam uma sequência única, na ordem da tabela: um passo só começa depois do anterior. Assim, o manifesto guarda sempre o passo corrente, e uma falha nunca é sobrescrita por outro passo da mesma tabela. As tabelas seguem em paralelo entre si. `SEAL_TABLE` vem depois de `RECONCILE_TABLE`: se a R4 falhar, a partição continua aberta para correção.
 
@@ -208,9 +208,9 @@ erDiagram
 | `NUMBER(p,s)` | `DECIMAL(p,s)`, com p até 38 |
 | `NUMBER` sem precisão | `DECIMAL(38,0)` se a escala for 0; sem escala, `DECIMAL(38,10)`, com mais de 10 casas decimais rejeitado |
 | `FLOAT`, `BINARY_*` | `DOUBLE` |
-| `DATE`, `TIMESTAMP` | `TIMESTAMP` |
+| `DATE`, `TIMESTAMP` (sem fuso) | `TIMESTAMP`, aceito entre os anos 0001 e 9999 |
 
-Outros tipos (`CLOB`, `BLOB`, `RAW`) interrompem a tabela em `READ_CONSTRAINTS`. Nas tabelas `DI_*`, identificadores são `VARCHAR2(36)` e instantes `TIMESTAMP WITH TIME ZONE`.
+Outros tipos (`CLOB`, `BLOB`, `RAW`, `TIMESTAMP` com fuso) interrompem a tabela em `READ_CONSTRAINTS`. Nas tabelas `DI_*`, identificadores são `VARCHAR2(36)` e instantes `TIMESTAMP WITH TIME ZONE`.
 
 ## 9. Templates SQL (`gpc.templates`)
 

@@ -29,7 +29,8 @@
 #' @section Funções chamadas:
 #' `DuckdbGetQuery()`.
 #'
-#' @returns Número inteiro com as linhas afetadas; `0` para DDL e blocos PL/SQL.
+#' @returns Número (`double`, sem o limite de 32 bits do inteiro do R) com as linhas
+#'   afetadas; `0` para DDL e blocos PL/SQL.
 #'
 #' @examples
 #' \dontrun{
@@ -60,9 +61,9 @@ DuckdbOracleExecute <- function(querySQL) {
   # Extrai as linhas afetadas da mensagem; comandos sem contagem devolvem zero
   rowsText <- regmatches(resultMessage, regexpr("[0-9]+(?= rows affected)", resultMessage, perl = TRUE))
   if (length(rowsText) == 0L) {
-    return(0L)
+    return(0)
   }
-  as.integer(rowsText)
+  as.numeric(rowsText)
 }
 ####
 ## Fim

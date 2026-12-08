@@ -21,14 +21,15 @@
 #' | `NUMBER` sem precisão e escala 0 | `DECIMAL(38,0)` | `NUMBER` |
 #' | `NUMBER` sem precisão e sem escala | `DECIMAL(38,10)` | `NUMBER` |
 #' | `FLOAT`, `BINARY_FLOAT`, `BINARY_DOUBLE` | `DOUBLE` | `NUMBER` |
-#' | `DATE`, `TIMESTAMP` (com ou sem fuso) | `TIMESTAMP` | `DATETIME` |
+#' | `DATE`, `TIMESTAMP` (sem fuso) | `TIMESTAMP` | `DATETIME` |
 #'
 #' A coluna `FINITE_ONLY` marca as colunas `FLOAT`, que não aceitam `NaN` nem infinito.
 #' A coluna `MAX_SCALE` vale 10 no `NUMBER` sem precisão e sem escala: a validação rejeita
 #' valor com mais casas decimais, em vez de arredondá-lo, e o `DECIMAL` evita a perda de
 #' dígitos que o `DOUBLE` causaria acima de 15 algarismos.
 #'
-#' Outros tipos (`CLOB`, `BLOB`, `RAW` e afins) são erro, assim como `NUMBER(p,s)` com
+#' Outros tipos (`CLOB`, `BLOB`, `RAW`, `TIMESTAMP` com fuso e afins) são erro, pois o
+#' `COPY` do oraduck não os aceita, assim como `NUMBER(p,s)` com
 #' escala negativa ou maior que a precisão, que o DuckDB não representa. A tabela precisa existir e ter
 #' chave primária: a PK valida duplicatas, guia a carga `NEW_KEY` e a reconciliação
 #' R4. Tabelas `PARTITION` precisam da coluna `DATA_REFERENCIA`.
@@ -42,7 +43,8 @@
 #' `DuckdbOracleQuery()`, `TemplateRender()`.
 #'
 #' @returns Lista com `value` e `manifest` vazio. `value` é uma lista com `columns`
-#'   (data frame com `COLUMN_NAME`, `DATA_TYPE`, `CHAR_LENGTH`, `CHAR_USED`, `NULLABLE`,
+#'   (data frame com `COLUMN_NAME`, `DATA_TYPE`, `DATA_LENGTH`, `CHAR_LENGTH`, `CHAR_USED`,
+#'   `NULLABLE`, `CHARACTER_SET`, `FINITE_ONLY`, `MAX_SCALE`,
 #'   `DUCKDB_TYPE` e `TYPE_FAMILY`), `checks` (data frame com `CONSTRAINT_NAME` e
 #'   `SEARCH_CONDITION`), `primary_key` (vetor de colunas) e `primary_key_name`.
 #'
@@ -98,7 +100,8 @@ IngestionReadConstraints <- function(tableInfo) {
   isUnbounded <- oracleColumns$DATA_TYPE == "NUMBER" & is.na(oracleColumns$DATA_PRECISION) &
     is.na(oracleColumns$DATA_SCALE)
   isDouble <- oracleColumns$DATA_TYPE %in% c("FLOAT", "BINARY_FLOAT", "BINARY_DOUBLE")
-  isDatetime <- oracleColumns$DATA_TYPE == "DATE" | startsWith(oracleColumns$DATA_TYPE, "TIMESTAMP")
+  isDatetime <- oracleColumns$DATA_TYPE == "DATE" |
+    (startsWith(oracleColumns$DATA_TYPE, "TIMESTAMP") & !grepl("TIME ZONE", oracleColumns$DATA_TYPE, fixed = TRUE))
 
   # Tipos fora da tabela de conversao interrompem a tabela
   unsupportedColumns <- oracleColumns$COLUMN_NAME[!(isText | isDecimal | isInteger | isUnbounded | isDouble | isDatetime)]

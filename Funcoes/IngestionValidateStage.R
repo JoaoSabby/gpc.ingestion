@@ -28,8 +28,8 @@
 #' | --- | --- | --- |
 #' | `FC_<T>` | `FIELD_COUNT` | a linha não tem a quantidade de campos do layout |
 #' | `NN_<T>_<C>` | `NOT_NULL` | coluna obrigatória vazia |
-#' | `DT_<T>_<C>` | `DATA_TYPE` | texto preenchido que não converte para o tipo, `NaN` e infinito com destino `FLOAT`, ou mais de 10 casas decimais em `NUMBER` sem precisão |
-#' | `ML_<T>_<C>` | `MAX_LENGTH` | texto maior que o tamanho da coluna |
+#' | `DT_<T>_<C>` | `DATA_TYPE` | texto preenchido que não converte para o tipo, `NaN` e infinito com destino `FLOAT`, mais de 10 casas decimais em `NUMBER` sem precisão, ou data fora dos anos 0001 a 9999 (inclusive `infinity`) |
+#' | `ML_<T>_<C>` | `MAX_LENGTH` | texto maior que o tamanho da coluna; com semântica de caractere em banco `AL32UTF8`, também acima do limite em bytes (`DATA_LENGTH`) |
 #' | nome da constraint | `CHECK` | a condição CHECK do Oracle é falsa |
 #' | `DR_<T>` | `CHECK` | `DATA_REFERENCIA` do arquivo diferente do mês (dia 1, 00:00:00) |
 #' | nome da PK | `PRIMARY_KEY` | a chave repete uma linha anterior |
@@ -120,6 +120,13 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
   isTyped <- oracleColumns$TYPE_FAMILY != "TEXT"
   isText <- oracleColumns$TYPE_FAMILY == "TEXT" & !is.na(oracleColumns$CHAR_LENGTH)
   lengthFunctions <- ifelse(oracleColumns$CHAR_USED %in% "B", "strlen", "length")
+  # Teto em bytes das colunas VARCHAR2 e CHAR com semantica de caractere em banco
+  # AL32UTF8, onde o tamanho em UTF-8 do DuckDB coincide com o do Oracle
+  byteLimits <- ifelse(
+    oracleColumns$CHAR_USED %in% "C" & oracleColumns$DATA_TYPE %in% c("VARCHAR2", "CHAR") &
+      oracleColumns$CHARACTER_SET %in% "AL32UTF8",
+    oracleColumns$DATA_LENGTH, NA
+  )
   extraColumns <- setdiff(layoutColumns, columnNames)
   hasReferenceColumn <- "DATA_REFERENCIA" %in% intersect(columnNames, layoutColumns)
 
@@ -145,7 +152,15 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
         sprintf('"%1$s__SOURCE" IS NOT NULL AND ("%1$s" IS NULL OR NOT isfinite("%1$s"))', columnNames[isTyped]),
         ifelse(
           is.na(oracleColumns$MAX_SCALE[isTyped]),
-          sprintf('"%1$s__SOURCE" IS NOT NULL AND "%1$s" IS NULL', columnNames[isTyped]),
+          ifelse(
+            oracleColumns$TYPE_FAMILY[isTyped] == "DATETIME",
+            sprintf(
+              paste0('"%1$s__SOURCE" IS NOT NULL AND ("%1$s" IS NULL OR NOT ("%1$s" BETWEEN ',
+                'TIMESTAMP \'0001-01-01 00:00:00\' AND TIMESTAMP \'9999-12-31 23:59:59.999999\'))'),
+              columnNames[isTyped]
+            ),
+            sprintf('"%1$s__SOURCE" IS NOT NULL AND "%1$s" IS NULL', columnNames[isTyped])
+          ),
           sprintf(
             paste0('"%1$s__SOURCE" IS NOT NULL AND ("%1$s" IS NULL OR ',
               'NOT regexp_full_match("%1$s__SOURCE", \'[+-]?[0-9]*([.,][0-9]{0,%2$d}0*)?\'))'),
@@ -158,8 +173,14 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
       line = rep("LINE_NUMBER", sum(isText)), name = sprintf("ML_%s_%s", tableName, columnNames[isText]),
       type = rep("MAX_LENGTH", sum(isText)), severity = rep("ERROR", sum(isText)),
       column = columnNames[isText], observed = sprintf('"%s__SOURCE"', columnNames[isText]),
-      condition = sprintf('%s("%s__SOURCE") > %d', lengthFunctions[isText], columnNames[isText],
-                          as.integer(oracleColumns$CHAR_LENGTH[isText]))
+      condition = paste0(
+        sprintf('%s("%s__SOURCE") > %d', lengthFunctions[isText], columnNames[isText],
+                as.integer(oracleColumns$CHAR_LENGTH[isText])),
+        ifelse(
+          is.na(byteLimits[isText]), "",
+          sprintf(' OR strlen("%s__SOURCE") > %d', columnNames[isText], as.integer(byteLimits[isText]))
+        )
+      )
     ),
     data.frame(
       line = rep("LINE_NUMBER", nrow(tableConstraints$checks)), name = tableConstraints$checks$CONSTRAINT_NAME,

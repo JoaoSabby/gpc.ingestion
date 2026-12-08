@@ -3,17 +3,22 @@
 #'
 #' @description
 #' Lê do dicionário as colunas reais da tabela, na ordem de `COLUMN_ID`, com tipo,
-#' precisão, escala, tamanho e nulidade.
+#' precisão, escala, tamanho e nulidade, e o conjunto de caracteres do banco.
 #'
 #' @details
 #' Consulta nativa, executada por `DuckdbOracleQuery()` no passo `READ_CONSTRAINTS`.
 #' Colunas virtuais e ocultas ficam de fora, porque não recebem carga.
+#' `DATA_LENGTH` é o limite em bytes da coluna; com `CHARACTER_SET` = `AL32UTF8`, ele
+#' permite validar, nas colunas com semântica de caractere, também o teto em bytes.
 #'
 #' Tag: `tag_table_name`.
 #'
 #' @references
 #' Oracle Database Reference 19c: ALL_TAB_COLS.
 #' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_TAB_COLS.html}
+#'
+#' Oracle Database Reference 19c: NLS_DATABASE_PARAMETERS.
+#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/NLS_DATABASE_PARAMETERS.html}
 #'
 #' @md
 #'
@@ -25,10 +30,12 @@ SELECT
   DATA_TYPE,
   DATA_PRECISION,
   DATA_SCALE,
+  DATA_LENGTH,
   CHAR_LENGTH,
   CHAR_USED,
   NULLABLE,
-  COLUMN_ID
+  COLUMN_ID,
+  (SELECT VALUE FROM NLS_DATABASE_PARAMETERS WHERE PARAMETER = 'NLS_CHARACTERSET') AS CHARACTER_SET
 FROM ALL_TAB_COLS
 WHERE OWNER = 'BDQ'
   AND TABLE_NAME = '{{tag_table_name}}'
