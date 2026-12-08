@@ -26,7 +26,9 @@
 #'
 #' @section Fluxo lógico:
 #' 1. Devolve a conexão guardada, se ainda for válida.
-#' 1. Abre o DuckDB em memória com a pasta de extensões da imagem.
+#' 1. Abre o DuckDB em memória com a pasta de extensões da imagem; se a inicialização
+#'     falhar, a conexão nova é fechada.
+#' 1. Lê as variáveis de ambiente, com as aspas simples dobradas, e valida a porta.
 #' 1. Carrega as extensões, cria os secrets e anexa os quatro catálogos.
 #' 1. Define `im` como catálogo padrão e guarda a conexão.
 #'
@@ -49,7 +51,8 @@
 #'
 #' OraDuck. \url{https://github.com/hugues31/oraduck}
 #'
-#' @importFrom DBI dbConnect dbExecute dbIsValid
+#' @importFrom DBI dbConnect dbDisconnect dbExecute dbIsValid
+#' @importFrom cli cli_abort
 #' @importFrom duckdb duckdb
 #' @export
 DuckdbConnection <- function() {
@@ -72,10 +75,25 @@ DuckdbConnection <- function() {
     timezone_out = "America/Sao_Paulo"
   )
 
+  # Fecha a conexao nova se a inicializacao falhar antes de ela ser guardada
+  isReady <- FALSE
+  on.exit(if (!isReady) DBI::dbDisconnect(duckdbConnection, shutdown = TRUE), add = TRUE)
+
+  # Valores do ambiente, com as aspas simples dobradas para uso em literais SQL
+  envValues <- vapply(
+    c("ORACLE_HOST", "ORACLE_PORT", "ORACLE_SERVICE", "ORACLE_USER", "ORACLE_PASSWORD",
+      "QUACK_SERVER_TOKEN"),
+    function(envName) gsub("'", "''", Sys.getenv(envName), fixed = TRUE),
+    character(1)
+  )
+  if (!grepl("^[0-9]+$", envValues[["ORACLE_PORT"]])) {
+    cli::cli_abort("{.envvar ORACLE_PORT} deve ser um número de porta.", call = rlang::caller_env())
+  }
+
   # Endereco do Oracle no formato usado pelo oraduck
   oracleDsn <- sprintf(
     "%s:%s/%s",
-    Sys.getenv("ORACLE_HOST"), Sys.getenv("ORACLE_PORT"), Sys.getenv("ORACLE_SERVICE")
+    envValues[["ORACLE_HOST"]], envValues[["ORACLE_PORT"]], envValues[["ORACLE_SERVICE"]]
   )
 
   # Extensoes, secrets e catalogos, na ordem do script de inicializacao do servidor
@@ -84,18 +102,18 @@ DuckdbConnection <- function() {
     "LOAD oracle",
     "LOAD oraduck",
     "LOAD encodings",
-    sprintf("CREATE SECRET quack_local (TYPE quack, TOKEN '%s')", Sys.getenv("QUACK_SERVER_TOKEN")),
+    sprintf("CREATE SECRET quack_local (TYPE quack, TOKEN '%s')", envValues[["QUACK_SERVER_TOKEN"]]),
     "ATTACH 'quack:localhost:9494' AS im",
     "ATTACH 'quack:localhost:9495' AS dk",
     sprintf(
       "CREATE SECRET ora_secret (TYPE oracle, HOST '%s', PORT %s, SERVICE '%s', USER '%s', PASSWORD '%s')",
-      Sys.getenv("ORACLE_HOST"), Sys.getenv("ORACLE_PORT"), Sys.getenv("ORACLE_SERVICE"),
-      Sys.getenv("ORACLE_USER"), Sys.getenv("ORACLE_PASSWORD")
+      envValues[["ORACLE_HOST"]], envValues[["ORACLE_PORT"]], envValues[["ORACLE_SERVICE"]],
+      envValues[["ORACLE_USER"]], envValues[["ORACLE_PASSWORD"]]
     ),
     "ATTACH '' AS ora (TYPE oracle, SECRET ora_secret)",
     sprintf(
       "CREATE SECRET ora_bulk (TYPE oraduck, USER '%s', PASSWORD '%s', DSN '%s')",
-      Sys.getenv("ORACLE_USER"), Sys.getenv("ORACLE_PASSWORD"), oracleDsn
+      envValues[["ORACLE_USER"]], envValues[["ORACLE_PASSWORD"]], oracleDsn
     ),
     "USE im"
   )
@@ -103,6 +121,7 @@ DuckdbConnection <- function() {
 
   # Guarda a conexao para as chamadas seguintes
   options(gi.duckdb_connection = duckdbConnection)
+  isReady <- TRUE
   duckdbConnection
 }
 ####

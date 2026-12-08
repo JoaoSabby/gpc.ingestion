@@ -10,8 +10,7 @@
 #'
 #' ```bash
 #' docker compose up -d --build
-#' docker compose exec oracle bash /opt/gi/teste/preparar_oracle.sh
-#' docker compose exec ludu Rscript docker/teste/gerar_zips_teste.R
+#' docker compose exec ludu Rscript docker/teste/preparar_teste.R
 #' docker compose exec ludu Rscript _Main.R
 #' ```
 #'
@@ -54,8 +53,6 @@ services:
     volumes:
       - oracle_data:/opt/oracle/oradata
       - ./oracle:/container-entrypoint-initdb.d:ro
-      - ./teste:/opt/gi/teste:ro
-      - ../instalacao:/opt/gi/instalacao:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh"]
       interval: 10s

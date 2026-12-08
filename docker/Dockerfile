@@ -87,11 +87,8 @@ RUN --mount=type=secret,id=ca_extra,required=false \
 RUN mkdir -p /soft/bdq/link/ufrgs /soft/bdq/data/Entrada/extratoresantigos \
       /soft/bdq/data/ufrgs/gpc.ingestion /soft/bdq/backup/csv /soft/bdq/quack
 
-# Inicializacao dos servidores quack antes do comando do conteiner
-COPY quack/quack_serve.R /opt/gi/quack_serve.R
-COPY iniciar_ludu.sh /opt/gi/iniciar_ludu.sh
-RUN chmod +x /opt/gi/iniciar_ludu.sh
+# Inicializacao dos servidores quack, que mantem o conteiner ativo
+COPY quack/quack_serve.R quack/iniciar_ludu.R /opt/gi/
 
 WORKDIR /soft/bdq/link/ufrgs/gpc.ingestion
-ENTRYPOINT ["/opt/gi/iniciar_ludu.sh"]
-CMD ["sleep", "infinity"]
+ENTRYPOINT ["Rscript", "/opt/gi/iniciar_ludu.R"]

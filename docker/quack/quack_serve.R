@@ -6,7 +6,7 @@
 #' processamento.
 #'
 #' @details
-#' Chamado pelo `docker/iniciar_ludu.sh`, uma vez por catálogo, em segundo plano. Lê as
+#' Chamado pelo `docker/quack/iniciar_ludu.R`, uma vez por catálogo, em segundo plano. Lê as
 #' variáveis de ambiente:
 #'
 #' | Variável | Conteúdo |
@@ -40,11 +40,11 @@ quackConnection <- DBI::dbConnect(duckdb::duckdb(
 # Extensoes usadas pelo SQL que pode ser executado no servidor
 invisible(lapply(c("LOAD quack", "LOAD encodings"), function(sqlLoad) DBI::dbExecute(quackConnection, sqlLoad)))
 
-# Publica a instancia na porta local, com o token dos clientes
+# Publica a instancia na porta local, com o token dos clientes em literal SQL
 DBI::dbGetQuery(quackConnection, sprintf(
   "CALL quack_serve('quack:localhost:%s', token = '%s')",
   Sys.getenv("QUACK_PORT"),
-  Sys.getenv("QUACK_SERVER_TOKEN")
+  gsub("'", "''", Sys.getenv("QUACK_SERVER_TOKEN"), fixed = TRUE)
 ))
 message(sprintf("Servidor quack ativo na porta %s.", Sys.getenv("QUACK_PORT")))
 

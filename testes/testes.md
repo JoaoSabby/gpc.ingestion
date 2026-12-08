@@ -12,7 +12,7 @@ Estes scripts cobrem os itens do Passo 0 (seção 13 do plano). O item 2 (DDL e 
 
 **Funções de conexão:** os scripts usam `DuckdbConnection()`, `DuckdbExecute()` e `DuckdbGetQuery()` da pasta `gpc.gerais/Funcoes`. Essa pasta fica em `R_DIR_GERAIS`, por padrão `/soft/bdq/link/ufrgs/gpc.gerais/Funcoes`.
 
-**Tabelas no Oracle de teste** (criadas uma vez pelo DBA, no schema BDQ; no ambiente de `docker/compose.yaml`, o `docker/teste/preparar_oracle.sh` já as cria):
+**Tabelas no Oracle de teste** (criadas uma vez pelo DBA, no schema BDQ; no ambiente de `docker/compose.yaml`, o `docker/teste/preparar_teste.R` já as cria):
 
 ```sql
 CREATE TABLE BDQ.TST_BLOB_DESTINO (

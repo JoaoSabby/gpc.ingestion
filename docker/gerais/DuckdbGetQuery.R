@@ -40,7 +40,7 @@ DuckdbGetQuery <- function(querySQL) {
 
   # Valida o comando recebido
   if (length(querySQL) != 1L || is.na(querySQL) || !nzchar(trimws(querySQL))) {
-    cli::cli_abort("{.arg querySQL} deve ser um texto com um comando SQL.")
+    cli::cli_abort("{.arg querySQL} deve ser um texto com um comando SQL.", call = rlang::caller_env())
   }
 
   # Executa a consulta na conexao ativa

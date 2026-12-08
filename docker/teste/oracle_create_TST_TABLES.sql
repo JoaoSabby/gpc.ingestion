@@ -7,7 +7,7 @@
 #' `testes/`.
 #'
 #' @details
-#' Executado pelo `docker/teste/preparar_oracle.sh`, depois do
+#' Executado pelo `docker/teste/preparar_teste.R`, depois do
 #' `instalacao/oracle_create_DI_LOAD_TABLES.sql`. As tabelas cobrem os dois modos de
 #' carga:
 #'

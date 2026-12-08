@@ -41,10 +41,9 @@ O `docker/compose.yaml` sobe um Oracle de teste e um contêiner com R 4.6.1, Duc
 
 ```bash
 docker compose up -d --build
-docker compose exec oracle bash /opt/gi/teste/preparar_oracle.sh
-docker compose exec ludu Rscript docker/teste/gerar_zips_teste.R
+docker compose exec ludu Rscript docker/teste/preparar_teste.R
 docker compose exec ludu Rscript _Main.R
 ```
 
-O primeiro `_Main.R` carrega setembro de 2026; o segundo, outubro. Os scripts de `testes/` rodam no mesmo contêiner (`docker compose exec ludu Rscript testes/01_oracle_blob.R`). As funções de `docker/gerais/` substituem as de `gpc.gerais` só nesse ambiente.
+O primeiro `_Main.R` carrega setembro de 2026; o segundo, outubro. O `preparar_teste.R` recomeça o teste do zero: recria as tabelas no Oracle, esvazia a entrada, o backup e os stores e grava os ZIPs. Os scripts de `testes/` rodam no mesmo contêiner (`docker compose exec ludu Rscript testes/01_oracle_blob.R`). As funções de `docker/gerais/` substituem as de `gpc.gerais` só nesse ambiente.
 
