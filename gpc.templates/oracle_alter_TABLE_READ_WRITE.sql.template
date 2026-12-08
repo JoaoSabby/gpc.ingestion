@@ -6,7 +6,7 @@
 #'
 #' @details
 #' Bloco PL/SQL único, executado por `DuckdbOracleExecute()` no passo `INSERT_TABLE`
-#' das tabelas `NEW_KEY`. A conferência em `ALL_TABLES` permite repetir o passo.
+#' das tabelas no modo `PRIMARY_KEY`. A conferência em `ALL_TABLES` permite repetir o passo.
 #'
 #' Tag: `tag_table_name`.
 #'

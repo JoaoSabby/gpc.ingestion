@@ -6,7 +6,7 @@
 #' `FILE_SHA256`.
 #'
 #' @details
-#' Usado no passo `EXTRACT_TXT` das tabelas `PARTITION`: um TXT idêntico ao de outro mês
+#' Usado no passo `EXTRACT_TXT` das tabelas no modo `DATA_REFERENCIA`: um TXT idêntico ao de outro mês
 #' indica arquivo repetido pelo extrator. Uma tabela concluída tem `LOAD_STEP =
 #' 'SEAL_TABLE'` e `LOAD_STATUS = 'COMPLETE'`.
 #'

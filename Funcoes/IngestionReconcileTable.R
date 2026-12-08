@@ -14,7 +14,7 @@
 #'
 #' @details
 #' **R4:** nenhuma linha da `_LOAD` pode faltar na tabela final. A conferência vale para
-#' os dois modos de carga: no PARTITION confirma a inserção do mês; no NEW_KEY confirma
+#' os dois modos de carga: no modo DATA_REFERENCIA confirma a inserção do mês; no modo PRIMARY_KEY confirma
 #' que as chaves novas entraram e as existentes já estavam lá. A `_LOAD` só é removida
 #' depois, em `SEAL_TABLE`; se a R4 falhar, a tabela continua aberta para correção.
 #'

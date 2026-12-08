@@ -6,7 +6,7 @@
 #'
 #' @details
 #' Consulta nativa, executada por `DuckdbOracleQuery()` no passo `INSERT_TABLE` das
-#' tabelas `PARTITION`: zero linhas permite a inserção; a mesma contagem da `_LOAD` indica
+#' tabelas no modo `DATA_REFERENCIA`: zero linhas permite a inserção; a mesma contagem da `_LOAD` indica
 #' inserção já feita em uma execução anterior; outra contagem é erro.
 #'
 #' Tags: `tag_table_name` e `tag_data_reference_date` (`YYYY-MM-DD`).

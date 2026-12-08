@@ -7,7 +7,7 @@
 #'
 #' @details
 #' Bloco PL/SQL único, executado por `DuckdbOracleExecute()` no passo `SEAL_TABLE` das
-#' tabelas `PARTITION`. As duas ações conferem o dicionário antes, para que o passo possa
+#' tabelas no modo `DATA_REFERENCIA`. As duas ações conferem o dicionário antes, para que o passo possa
 #' ser repetido. Partição somente leitura exige Oracle 12.2 ou superior.
 #'
 #' Tags: `tag_table_name`, `tag_partition_name` e `tag_data_reference_date`

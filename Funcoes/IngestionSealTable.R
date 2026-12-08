@@ -11,23 +11,23 @@
 #' @param run Lista devolvida por `IngestionStartRun()`.
 #' @param tableInfo Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`.
 #' @param reconciledRows Número de linhas inseridas, devolvido por
-#'   `IngestionReconcileTable()`; zero em uma tabela PARTITION indica que a partição do
+#'   `IngestionReconcileTable()`; zero em uma tabela no modo DATA_REFERENCIA indica que a partição do
 #'   mês não foi criada.
 #'
 #' @details
-#' **PARTITION:** a partição do mês é renomeada para
+#' **DATA_REFERENCIA:** a partição do mês é renomeada para
 #' `P_<TABELA>_DATA_REFERENCIA_YYYYMMDD` e colocada em `READ ONLY`; as estatísticas são
-#' da partição. **NEW_KEY:** a tabela volta a `READ ONLY` e as estatísticas são da
+#' da partição. **PRIMARY_KEY:** a tabela volta a `READ ONLY` e as estatísticas são da
 #' tabela inteira. Todos os comandos conferem o dicionário antes de agir e podem ser
 #' repetidos.
 #'
-#' Quando todas as linhas do arquivo PARTITION foram rejeitadas, nenhuma linha foi
+#' Quando todas as linhas do arquivo de tabela no modo DATA_REFERENCIA foram rejeitadas, nenhuma linha foi
 #' inserida e a partição do mês não existe (a partição por intervalo só é criada pela
 #' inserção). Nesse caso não há partição a renomear nem estatística a atualizar; o
 #' passo só remove a `_LOAD`, e as rejeições ficam em `DI_LOAD_AUDIT`.
 #'
 #' @section Fluxo lógico:
-#' 1. Sela a partição (PARTITION) ou a tabela (NEW_KEY).
+#' 1. Sela a partição (DATA_REFERENCIA) ou a tabela (PRIMARY_KEY).
 #' 1. Atualiza as estatísticas.
 #' 1. Remove a `_LOAD`.
 #'
@@ -56,12 +56,12 @@ IngestionSealTable <- function(run, tableInfo, reconciledRows) {
   partitionName <- sprintf(
     "P_%s_DATA_REFERENCIA_%s", tableInfo$TABLE_NAME, format(run$data_referencia, "%Y%m%d")
   )
-  isPartition <- identical(tableInfo$LOAD_MODE, "PARTITION")
+  isDataReferencia <- identical(tableInfo$LOAD_MODE, "DATA_REFERENCIA")
 
-  # PARTITION sem linha inserida nao cria a particao do mes: nada a selar
-  hasPartition <- isPartition && reconciledRows > 0
+  # DATA_REFERENCIA sem linha inserida nao cria a particao do mes: nada a selar
+  hasPartition <- isDataReferencia && reconciledRows > 0
 
-  # PARTITION sela a particao do mes; NEW_KEY sela a tabela
+  # DATA_REFERENCIA sela a particao do mes; PRIMARY_KEY sela a tabela
   if (hasPartition) {
     DuckdbOracleExecute(TemplateRender(
       fileTemplate = "oracle_alter_PARTITION_READ_ONLY.sql.template",
@@ -71,14 +71,14 @@ IngestionSealTable <- function(run, tableInfo, reconciledRows) {
       ))
     ))
   }
-  if (!isPartition) {
+  if (!isDataReferencia) {
     DuckdbOracleExecute(TemplateRender(
       fileTemplate = "oracle_alter_TABLE_READ_ONLY.sql.template", tagsTemplate = tableTags
     ))
   }
 
-  # Estatisticas da particao do mes ou da tabela inteira; PARTITION vazio nao muda a tabela
-  if (hasPartition || !isPartition) {
+  # Estatisticas da particao do mes ou da tabela inteira; DATA_REFERENCIA vazio nao muda a tabela
+  if (hasPartition || !isDataReferencia) {
     DuckdbOracleExecute(TemplateRender(
       fileTemplate = "oracle_gather_TABLE_STATS.sql.template",
       tagsTemplate = c(tableTags, list(

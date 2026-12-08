@@ -30,7 +30,7 @@ flowchart TD
 
   subgraph S["Serving (por tabela)"]
     V4 --> C1["Loading · COPY_LOAD<br/>BDQ.T_LOAD (oraduck), contagem"]
-    C1 --> C2["Loading · INSERT_TABLE<br/>PARTITION ou NEW_KEY, R3"]
+    C1 --> C2["Loading · INSERT_TABLE<br/>DATA_REFERENCIA ou PRIMARY_KEY, R3"]
     C2 --> C3["Reconciling · RECONCILE_TABLE<br/>R4: nada falta no destino"]
     C3 --> C4["Reconciling · SEAL_TABLE<br/>READ ONLY, estatísticas<br/>tabela COMPLETE"]
   end

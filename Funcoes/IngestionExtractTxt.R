@@ -6,7 +6,7 @@
 #'
 #' @description
 #' Passo `EXTRACT_TXT` (fase Ingestion, etapa Extracting). Extrai `<TABLE_CODE>.txt` do
-#' ZIP do lote da tabela, calcula o hash e o tamanho e recusa, nas tabelas `PARTITION`, um
+#' ZIP do lote da tabela, calcula o hash e o tamanho e recusa, nas tabelas no modo `DATA_REFERENCIA`, um
 #' arquivo idêntico ao de outro mês já carregado.
 #'
 #' @param run Lista devolvida por `IngestionStartRun()`.
@@ -17,9 +17,9 @@
 #'
 #' @details
 #' O TXT é localizado no ZIP pelo nome `<TABLE_CODE>.txt`, sem distinção entre
-#' maiúsculas e minúsculas. Um TXT idêntico (mesmo SHA-256) ao de uma carga `PARTITION` já
+#' maiúsculas e minúsculas. Um TXT idêntico (mesmo SHA-256) ao de uma carga no modo `DATA_REFERENCIA` já
 #' concluída em outro mês indica arquivo repetido pelo extrator e interrompe a tabela.
-#' Nas tabelas `NEW_KEY`, o mesmo arquivo é inofensivo, porque só chaves novas
+#' Nas tabelas no modo `PRIMARY_KEY`, o mesmo arquivo é inofensivo, porque só chaves novas
 #' entram. No `_targets.R`, o passo usa `format = "file"`: se o arquivo extraído sumir,
 #' o passo é refeito.
 #'
@@ -27,7 +27,7 @@
 #' 1. Monta o caminho do ZIP do lote.
 #' 1. Extrai o TXT.
 #' 1. Calcula hash e tamanho.
-#' 1. Nas tabelas `PARTITION`, procura o hash em cargas concluídas de outros meses.
+#' 1. Nas tabelas no modo `DATA_REFERENCIA`, procura o hash em cargas concluídas de outros meses.
 #'
 #' @section Funções chamadas:
 #' `IngestionNameZipFile()`, `IngestionExtractZipEntry()`, `FileSha256()`,
@@ -62,8 +62,8 @@ IngestionExtractTxt <- function(run, tableInfo, pathInput = IngestionGetPaths()$
   )
   fileSha256 <- FileSha256(txtPath)
 
-  # PARTITION: o mesmo arquivo ja carregado em outro mes e erro
-  if (identical(tableInfo$LOAD_MODE, "PARTITION")) {
+  # DATA_REFERENCIA: o mesmo arquivo ja carregado em outro mes e erro
+  if (identical(tableInfo$LOAD_MODE, "DATA_REFERENCIA")) {
     nLoaded <- as.numeric(DuckdbGetQuery(TemplateRender(
       fileTemplate = "duckdb_select_DI_LOAD_MANIFEST_HASH.sql.template",
       tagsTemplate = list(

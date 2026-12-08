@@ -2,8 +2,8 @@
 #' @title Estatísticas da partição do mês ou da tabela
 #'
 #' @description
-#' Atualiza as estatísticas do otimizador para a partição carregada (`PARTITION`) ou para a
-#' tabela inteira (`NEW_KEY`).
+#' Atualiza as estatísticas do otimizador para a partição carregada (`DATA_REFERENCIA`) ou para a
+#' tabela inteira (`PRIMARY_KEY`).
 #'
 #' @details
 #' Bloco PL/SQL único, executado por `DuckdbOracleExecute()` no passo `SEAL_TABLE`.

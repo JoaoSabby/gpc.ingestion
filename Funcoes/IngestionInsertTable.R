@@ -13,19 +13,19 @@
 #' @param loadRows Número de linhas na `_LOAD`, devolvido por `IngestionCopyLoad()`.
 #'
 #' @details
-#' **PARTITION:** a partição do mês precisa estar vazia. Se ela já tiver exatamente as
+#' **DATA_REFERENCIA:** a partição do mês precisa estar vazia. Se ela já tiver exatamente as
 #' linhas da `_LOAD`, a inserção foi feita em uma execução anterior e é tratada como
 #' feita; outra contagem é erro.
 #'
-#' **NEW_KEY:** a tabela é aberta para escrita e recebe só as chaves ausentes. Os
+#' **PRIMARY_KEY:** a tabela é aberta para escrita e recebe só as chaves ausentes. Os
 #' registros de origem nunca mudam, então a chave basta e nada é atualizado. Repetir a
 #' inserção não duplica dados.
 #'
-#' **R3:** válidas = inseridas + existentes, com existentes = 0 em PARTITION.
+#' **R3:** válidas = inseridas + existentes, com existentes = 0 em DATA_REFERENCIA.
 #'
 #' @section Fluxo lógico:
-#' 1. PARTITION: conta a partição do mês; insere se vazia; aceita se já completa.
-#' 1. NEW_KEY: abre a tabela e insere as chaves novas.
+#' 1. DATA_REFERENCIA: conta a partição do mês; insere se vazia; aceita se já completa.
+#' 1. PRIMARY_KEY: abre a tabela e insere as chaves novas.
 #' 1. Confere R3.
 #'
 #' @section Funções chamadas:
@@ -50,7 +50,7 @@
 IngestionInsertTable <- function(run, tableInfo, tableConstraints, loadRows) {
 
   # Valida o modo de carga
-  if (!tableInfo$LOAD_MODE %in% c("PARTITION", "NEW_KEY")) {
+  if (!tableInfo$LOAD_MODE %in% c("DATA_REFERENCIA", "PRIMARY_KEY")) {
     cli::cli_abort("Modo de carga inválido: {.val {tableInfo$LOAD_MODE}}.")
   }
 
@@ -59,8 +59,8 @@ IngestionInsertTable <- function(run, tableInfo, tableConstraints, loadRows) {
   columnNames <- tableConstraints$columns$COLUMN_NAME
   primaryKeyJoin <- paste(sprintf("t.%1$s = l.%1$s", tableConstraints$primary_key), collapse = " AND ")
 
-  # PARTITION: insere somente com a particao do mes vazia
-  if (identical(tableInfo$LOAD_MODE, "PARTITION")) {
+  # DATA_REFERENCIA: insere somente com a particao do mes vazia
+  if (identical(tableInfo$LOAD_MODE, "DATA_REFERENCIA")) {
     nMonth <- as.numeric(DuckdbOracleQuery(TemplateRender(
       fileTemplate = "oracle_select_TABLE_REFERENCE_COUNT.sql.template",
       tagsTemplate = c(tableTags, list(tag_data_reference_date = format(run$data_referencia)))
@@ -72,19 +72,19 @@ IngestionInsertTable <- function(run, tableInfo, tableConstraints, loadRows) {
       nMonth
     } else {
       DuckdbOracleExecute(TemplateRender(
-        fileTemplate = "oracle_insert_TABLE_PARTITION.sql.template",
+        fileTemplate = "oracle_insert_TABLE_DATA_REFERENCIA.sql.template",
         tagsTemplate = c(tableTags, list(tag_column_names = paste(columnNames, collapse = ", ")))
       ))
     }
   }
 
-  # NEW_KEY: abre a tabela e insere somente as chaves novas
-  if (identical(tableInfo$LOAD_MODE, "NEW_KEY")) {
+  # PRIMARY_KEY: abre a tabela e insere somente as chaves novas
+  if (identical(tableInfo$LOAD_MODE, "PRIMARY_KEY")) {
     DuckdbOracleExecute(TemplateRender(
       fileTemplate = "oracle_alter_TABLE_READ_WRITE.sql.template", tagsTemplate = tableTags
     ))
     nInserted <- DuckdbOracleExecute(TemplateRender(
-      fileTemplate = "oracle_insert_TABLE_NEW_KEY.sql.template",
+      fileTemplate = "oracle_insert_TABLE_PRIMARY_KEY.sql.template",
       tagsTemplate = c(tableTags, list(
         tag_column_names = paste(columnNames, collapse = ", "),
         tag_load_column_names = paste(sprintf("l.%s", columnNames), collapse = ", "),
@@ -96,7 +96,7 @@ IngestionInsertTable <- function(run, tableInfo, tableConstraints, loadRows) {
   # R3: validas = inseridas + existentes
   nInserted <- as.numeric(nInserted)
   nExisting <- loadRows - nInserted
-  if (nExisting < 0 || (identical(tableInfo$LOAD_MODE, "PARTITION") && nExisting != 0)) {
+  if (nExisting < 0 || (identical(tableInfo$LOAD_MODE, "DATA_REFERENCIA") && nExisting != 0)) {
     cli::cli_abort("R3: válidas ({loadRows}) diferem de inseridas ({nInserted}) + existentes.")
   }
 

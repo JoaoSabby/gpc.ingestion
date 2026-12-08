@@ -124,12 +124,12 @@ Os dois ZIPs do mês escolhido precisam estar na entrada. Se faltar algum, a exe
 
 A execução abre e fecha na fase Orchestration. Entre as duas, cada tabela passa pelas fases Ingestion, Transformation e Serving, cada uma com duas etapas de dois passos. Cada passo é um `tar_target` por tabela (`<passo>_<TABLE_CODE>`, em minúsculas) e uma função `Ingestion*`.
 
-**Modos de carga** (`LOAD_MODE`): `PARTITION` grava o retrato mensal em uma partição nova; `NEW_KEY` insere só as chaves novas.
+**Modos de carga** (`LOAD_MODE`): `DATA_REFERENCIA` grava o retrato mensal em uma partição nova; `PRIMARY_KEY` insere só as chaves novas. O nome do modo é o campo que decide o que é novo; a chave primária existe nos dois modos e valida duplicatas e a reconciliação R4.
 
 | Fase | Etapa | Passo (`LOAD_STEP`) | Função | Tarefa | Grava |
 | --- | --- | --- | --- | --- | --- |
 | Orchestration | Running | `START_RUN` | `IngestionStartRun()` | Abrir a execução do mês em `DI_LOAD_RUN`, ou reabrir a que está em aberto | `DI_LOAD_RUN` |
-| Ingestion | Extracting | `EXTRACT_TXT` | `IngestionExtractTxt()` | Extrair o TXT do ZIP do lote; calcular hash e tamanho; recusar arquivo PARTITION já carregado em outro mês | `extract/` |
+| Ingestion | Extracting | `EXTRACT_TXT` | `IngestionExtractTxt()` | Extrair o TXT do ZIP do lote; calcular hash e tamanho; recusar arquivo de tabela no modo DATA_REFERENCIA já carregado em outro mês | `extract/` |
 | Ingestion | Extracting | `EXTRACT_LAYOUT` | `IngestionExtractLayout()` | Extrair o layout do ZIP do lote | `extract/` |
 | Ingestion | Staging | `READ_LAYOUT` | `IngestionReadLayout()` | Ler os nomes das colunas, na ordem do TXT | store |
 | Ingestion | Staging | `STAGE_TXT` | `IngestionStageTxt()` | Importar cada linha física do TXT, com o número da linha, a quantidade de campos e as colunas em `VARCHAR`; ler em UTF-8 e, com byte inválido, reler o arquivo em CP1252; conferir R1 | `dk.main.<T>_STAGE` |
@@ -138,9 +138,9 @@ A execução abre e fecha na fase Orchestration. Entre as duas, cada tabela pass
 | Transformation | Conforming | `VALIDATE_STAGE` | `IngestionValidateStage()` | Aplicar as regras sobre a view tipada; gravar as não conformidades; conferir R2 | `dk.main.<T>_AUDIT`, `DI_LOAD_AUDIT` |
 | Transformation | Conforming | `CONFORM_TABLE` | `IngestionConformTable()` | Gravar só as linhas sem `ERROR`, já com os tipos do Oracle | `dk.main.<T>` |
 | Serving | Loading | `COPY_LOAD` | `IngestionCopyLoad()` | Recriar a `_LOAD` vazia e sem índices, copiar as linhas válidas em direct path (oraduck) e conferir a contagem | `BDQ.<T>_LOAD` |
-| Serving | Loading | `INSERT_TABLE` | `IngestionInsertTable()` | PARTITION: inserir se a partição do mês estiver vazia. NEW_KEY: abrir a tabela para escrita e inserir só as chaves novas. Conferir R3 | `BDQ.<T>` |
+| Serving | Loading | `INSERT_TABLE` | `IngestionInsertTable()` | DATA_REFERENCIA: inserir se a partição do mês estiver vazia. PRIMARY_KEY: abrir a tabela para escrita e inserir só as chaves novas. Conferir R3 | `BDQ.<T>` |
 | Serving | Reconciling | `RECONCILE_TABLE` | `IngestionReconcileTable()` | Conferir R4: nenhuma linha da `_LOAD` falta na tabela final, pela PK | `DI_LOAD_MANIFEST` |
-| Serving | Reconciling | `SEAL_TABLE` | `IngestionSealTable()` | Com a reconciliação aprovada: PARTITION, renomear a partição e deixá-la `READ ONLY`; NEW_KEY, tabela `READ ONLY`. Atualizar estatísticas; remover a `_LOAD`; tabela concluída | `BDQ.<T>` |
+| Serving | Reconciling | `SEAL_TABLE` | `IngestionSealTable()` | Com a reconciliação aprovada: DATA_REFERENCIA, renomear a partição e deixá-la `READ ONLY`; PRIMARY_KEY, tabela `READ ONLY`. Atualizar estatísticas; remover a `_LOAD`; tabela concluída | `BDQ.<T>` |
 | Orchestration | Running | `FINISH_RUN` | `IngestionFinishRun()` | Com todas as tabelas concluídas: copiar e conferir os ZIPs no backup, fechar a execução como `COMPLETE` e só então remover as tabelas de trabalho do `dk`, `extract/` e os ZIPs da entrada | `DI_LOAD_RUN` |
 
 `<T>` é o `TABLE_NAME`. Os passos de uma tabela formam uma sequência única, na ordem da tabela: um passo só começa depois do anterior. Assim, o manifesto guarda sempre o passo corrente, e uma falha nunca é sobrescrita por outro passo da mesma tabela. As tabelas seguem em paralelo entre si. `SEAL_TABLE` vem depois de `RECONCILE_TABLE`: se a R4 falhar, a partição continua aberta para correção.
@@ -167,7 +167,7 @@ A execução abre e fecha na fase Orchestration. Entre as duas, cada tabela pass
 | `EXTRACT_*`, `STAGE_TXT`, `CLEANSE_STAGE`, `CONFORM_TABLE` | sobrescrevem o arquivo ou a tabela de trabalho (`CREATE OR REPLACE`) |
 | `VALIDATE_STAGE` | apaga a auditoria do manifesto antes de gravar |
 | `COPY_LOAD` | recria a `_LOAD` vazia antes do `COPY` |
-| `INSERT_TABLE` | PARTITION: partição do mês já com as linhas válidas é tratada como feita; com outra contagem, é erro. NEW_KEY: só insere chaves ausentes |
+| `INSERT_TABLE` | DATA_REFERENCIA: partição do mês já com as linhas válidas é tratada como feita; com outra contagem, é erro. PRIMARY_KEY: só insere chaves ausentes |
 | `SEAL_TABLE` | renomeia a partição só se ainda não tiver o nome final; `READ ONLY` e estatísticas podem ser repetidos |
 
 ## 8. Modelo de controle
@@ -183,7 +183,7 @@ erDiagram
 
 | Tabela | Colunas |
 | --- | --- |
-| `DI_LOAD_MAPPING` | `TABLE_CODE` (PK), `TABLE_NAME`, `BATCH_NUM` (1 ou 2), `LOAD_MODE` (`PARTITION` ou `NEW_KEY`), `LIFECYCLE_STAGE` (`QUALIFIED`) |
+| `DI_LOAD_MAPPING` | `TABLE_CODE` (PK), `TABLE_NAME`, `BATCH_NUM` (1 ou 2), `LOAD_MODE` (`DATA_REFERENCIA` ou `PRIMARY_KEY`), `LIFECYCLE_STAGE` (`QUALIFIED`) |
 | `DI_LOAD_RUN` | `ID_DI_LOAD_RUN` (PK, UUIDv7), `JOB_NAME`, `DATA_REFERENCIA`, `RUN_STATE` (`RUNNING`, `COMPLETE`), `STARTED_AT`, `ENDED_AT`, `EXECUTED_BY`, `HOST_NAME` |
 | `DI_LOAD_MANIFEST` | `ID_DI_LOAD_MANIFEST` (PK, UUIDv7), `ID_DI_LOAD_RUN`, `TABLE_CODE`, `LOAD_MODE`, `DATA_REFERENCIA`, `SOURCE_ZIP`, `SOURCE_FILE`, `FILE_SHA256` (índice), `FILE_SIZE_BYTES`, `FILE_ENCODING`, `TOTAL_ROW_COUNT`, `VALID_ROW_COUNT`, `REJECTED_ROW_COUNT`, `INSERTED_ROW_COUNT`, `EXISTING_ROW_COUNT`, `LOAD_STEP`, `LOAD_STATUS` (`START`, `COMPLETE`, `FAIL`), `ERROR_MESSAGE`, `CREATED_AT`, `UPDATED_AT`; único (`ID_DI_LOAD_RUN`, `TABLE_CODE`) |
 | `DI_LOAD_AUDIT` | PK (`ID_DI_LOAD_MANIFEST`, `LINE_NUMBER`, `CONSTRAINT_NAME`), `CONSTRAINT_TYPE`, `SEVERITY` (`ERROR` rejeita a linha; `WARNING` só registra), `COLUMN_NAME`, `OBSERVED_VALUE`, `AUDITED_AT` |
@@ -192,8 +192,8 @@ erDiagram
 
 - `DI_LOAD_MAPPING` lista as tabelas do processo. Incluir uma tabela é inserir uma linha, com a tabela já existente no Oracle e o TXT e o layout no ZIP do lote, localizados pelo `TABLE_CODE`.
 - Tabela concluída: `LOAD_STEP` = `SEAL_TABLE` e `LOAD_STATUS` = `COMPLETE`.
-- Reconciliação: R1 linhas lidas consecutivas, de 1 até a última, e arquivo não vazio (`STAGE_TXT`); R2 lidas = válidas + rejeitadas (`CONFORM_TABLE`); R3 válidas = inseridas + existentes, com existentes = 0 em PARTITION (`INSERT_TABLE`); R4 nenhuma linha da `_LOAD` falta na tabela final (`RECONCILE_TABLE`). Cada passo confere a sua regra e falha com a diferença; R2 e R3 também são CHECKs de `DI_LOAD_MANIFEST`.
-- Toda tabela do processo tem PK. Tabelas `PARTITION` têm a coluna `DATA_REFERENCIA` e partição mensal por intervalo.
+- Reconciliação: R1 linhas lidas consecutivas, de 1 até a última, e arquivo não vazio (`STAGE_TXT`); R2 lidas = válidas + rejeitadas (`CONFORM_TABLE`); R3 válidas = inseridas + existentes, com existentes = 0 em DATA_REFERENCIA (`INSERT_TABLE`); R4 nenhuma linha da `_LOAD` falta na tabela final (`RECONCILE_TABLE`). Cada passo confere a sua regra e falha com a diferença; R2 e R3 também são CHECKs de `DI_LOAD_MANIFEST`.
+- Toda tabela do processo tem PK. Tabelas no modo `DATA_REFERENCIA` têm a coluna `DATA_REFERENCIA` e partição mensal por intervalo.
 - A auditoria guarda só a referência ao manifesto; tabela, arquivo e data vêm pela junção.
 - PK duplicada: a primeira ocorrência (menor linha) entra; as seguintes são rejeitadas.
 - Coluna a mais no TXT, em relação ao Oracle, é descartada, com `WARNING` em `DI_LOAD_AUDIT`.
@@ -210,7 +210,7 @@ erDiagram
 | `FLOAT`, `BINARY_*` | `DOUBLE` |
 | `DATE`, `TIMESTAMP` (sem fuso) | `TIMESTAMP`, aceito entre os anos 0001 e 9999 |
 
-Outros tipos (`CLOB`, `BLOB`, `RAW`, `TIMESTAMP` com fuso) interrompem a tabela em `READ_CONSTRAINTS`. Nas tabelas `DI_*`, identificadores são `VARCHAR2(36)` e instantes `TIMESTAMP WITH TIME ZONE`.
+Outros tipos (`CLOB`, `BLOB`, `RAW`, `TIMESTAMP` com fuso) interrompem a tabela em `READ_CONSTRAINTS`. Nas tabelas `DI_*`, identificadores são `VARCHAR2(36 BYTE)`, instantes `TIMESTAMP WITH TIME ZONE`, todo `VARCHAR2` tem o tamanho em `BYTE` e os domínios fechados são garantidos por CHECK.
 
 ## 9. Templates SQL (`gpc.templates`)
 
@@ -249,13 +249,13 @@ Cada template faz uma ação, com cabeçalho roxy2 entre `/*` e `*/` (removido p
 | `oracle_create_TABLE_LOAD` | `COPY_LOAD` | bloco PL/SQL: recria a `_LOAD` vazia e sem índices |
 | `duckdb_copy_TABLE_LOAD` | `COPY_LOAD` | `COPY … (FORMAT ORADUCK, CONNECTION 'ora_bulk')` |
 | `oracle_select_TABLE_LOAD_COUNT` | `COPY_LOAD` | conta a `_LOAD` |
-| `oracle_select_TABLE_REFERENCE_COUNT` | `INSERT_TABLE` | PARTITION: conta as linhas do mês |
-| `oracle_alter_TABLE_READ_WRITE` | `INSERT_TABLE` | NEW_KEY: bloco PL/SQL que abre a tabela se estiver fechada |
-| `oracle_insert_TABLE_PARTITION` | `INSERT_TABLE` | `INSERT /*+ APPEND */` da `_LOAD` |
-| `oracle_insert_TABLE_NEW_KEY` | `INSERT_TABLE` | `INSERT /*+ APPEND */ … WHERE NOT EXISTS` pela PK |
+| `oracle_select_TABLE_REFERENCE_COUNT` | `INSERT_TABLE` | DATA_REFERENCIA: conta as linhas do mês |
+| `oracle_alter_TABLE_READ_WRITE` | `INSERT_TABLE` | PRIMARY_KEY: bloco PL/SQL que abre a tabela se estiver fechada |
+| `oracle_insert_TABLE_DATA_REFERENCIA` | `INSERT_TABLE` | `INSERT /*+ APPEND */` da `_LOAD` |
+| `oracle_insert_TABLE_PRIMARY_KEY` | `INSERT_TABLE` | `INSERT /*+ APPEND */ … WHERE NOT EXISTS` pela PK |
 | `oracle_select_TABLE_LOAD_MISSING` | `RECONCILE_TABLE` | R4: linhas da `_LOAD` ausentes na tabela final |
 | `oracle_alter_PARTITION_READ_ONLY` | `SEAL_TABLE` | bloco PL/SQL: renomeia a partição do mês se preciso e a fecha |
-| `oracle_alter_TABLE_READ_ONLY` | `SEAL_TABLE` | NEW_KEY: bloco PL/SQL que fecha a tabela se estiver aberta |
+| `oracle_alter_TABLE_READ_ONLY` | `SEAL_TABLE` | PRIMARY_KEY: bloco PL/SQL que fecha a tabela se estiver aberta |
 | `oracle_gather_TABLE_STATS` | `SEAL_TABLE` | bloco PL/SQL de estatísticas da partição ou da tabela |
 | `oracle_drop_TABLE_LOAD` | `SEAL_TABLE` | bloco PL/SQL: remove a `_LOAD` se existir |
 | `duckdb_drop_TABLE_WORK` | `FINISH_RUN` | remove `_STAGE`, `_CLEAN`, `_AUDIT` e `_TYPED` do `dk` |
