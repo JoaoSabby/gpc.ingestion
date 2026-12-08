@@ -206,7 +206,7 @@ erDiagram
 | --- | --- |
 | `VARCHAR2`, `NVARCHAR2`, `CHAR`, `NCHAR` | `VARCHAR` |
 | `NUMBER(p,s)` | `DECIMAL(p,s)`, com p até 38 |
-| `NUMBER` sem precisão, `FLOAT` | `DECIMAL(38,0)` se for `NUMBER` com escala 0; nos demais, `DECIMAL(38,10)`, com mais de 10 casas decimais rejeitado |
+| `NUMBER` sem precisão, `FLOAT` (só `FLOAT(126)`; precisão menor é erro) | `DECIMAL(38,0)` se for `NUMBER` com escala 0; nos demais, `DECIMAL(38,10)`, com mais de 10 casas decimais rejeitado |
 | `BINARY_FLOAT`, `BINARY_DOUBLE` | `DOUBLE`; o `BINARY_FLOAT` passa antes pela precisão de 32 bits (`FLOAT`) |
 | `DATE`, `TIMESTAMP` (sem fuso) | `TIMESTAMP`, aceito entre os anos 0001 e 9999 |
 

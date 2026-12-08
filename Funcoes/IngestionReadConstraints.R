@@ -19,7 +19,7 @@
 #' | `VARCHAR2`, `NVARCHAR2`, `CHAR`, `NCHAR` | `VARCHAR` | `TEXT` |
 #' | `NUMBER(p,s)` | `DECIMAL(p,s)`, com p limitado a 38 | `NUMBER` |
 #' | `NUMBER` sem precisão e escala 0 | `DECIMAL(38,0)` | `NUMBER` |
-#' | `NUMBER` sem precisão e sem escala, `FLOAT` | `DECIMAL(38,10)` | `NUMBER` |
+#' | `NUMBER` sem precisão e sem escala, `FLOAT` (= `FLOAT(126)`) | `DECIMAL(38,10)` | `NUMBER` |
 #' | `BINARY_FLOAT`, `BINARY_DOUBLE` | `DOUBLE` (o `BINARY_FLOAT` é convertido antes em `FLOAT`) | `NUMBER` |
 #' | `DATE`, `TIMESTAMP` (sem fuso) | `TIMESTAMP` | `DATETIME` |
 #'
@@ -30,10 +30,11 @@
 #' A coluna `TIME_PRECISION` guarda as casas de fração de segundo do destino (0 em
 #' `DATE`; `p` em `TIMESTAMP(p)`), usadas na validação das datas.
 #'
-#' Outros tipos (`CLOB`, `BLOB`, `RAW`, `TIMESTAMP` com fuso e afins) são erro, pois o
-#' `COPY` do oraduck não os aceita, assim como `NUMBER(p,s)` com
-#' escala negativa ou maior que a precisão, que o DuckDB não representa. A tabela precisa existir e ter
-#' chave primária: a PK valida duplicatas, guia a carga `PRIMARY_KEY` e a reconciliação
+#' Outros tipos (`CLOB`, `BLOB`, `RAW`, `TIMESTAMP` com fuso, `FLOAT(p)` com `p` < 126 e
+#' afins) são erro, pois o `COPY` do oraduck não os aceita ou o Oracle arredondaria o
+#' valor a uma precisão que a validação não reproduz. Também é erro o `NUMBER(p,s)` com
+#' escala negativa ou maior que a precisão, que o DuckDB não representa. A tabela
+#' precisa existir e ter chave primária: a PK valida duplicatas, guia a carga `PRIMARY_KEY` e a reconciliação
 #' R4. Tabelas no modo `DATA_REFERENCIA` precisam da coluna `DATA_REFERENCIA`.
 #'
 #' @section Fluxo lógico:
@@ -99,7 +100,7 @@ IngestionReadConstraints <- function(tableInfo) {
     numberScale >= 0 & numberScale <= oracleColumns$DATA_PRECISION
   isInteger <- oracleColumns$DATA_TYPE == "NUMBER" & is.na(oracleColumns$DATA_PRECISION) &
     !is.na(oracleColumns$DATA_SCALE) & oracleColumns$DATA_SCALE == 0
-  isUnbounded <- oracleColumns$DATA_TYPE == "FLOAT" |
+  isUnbounded <- (oracleColumns$DATA_TYPE == "FLOAT" & oracleColumns$DATA_PRECISION %in% 126) |
     (oracleColumns$DATA_TYPE == "NUMBER" & is.na(oracleColumns$DATA_PRECISION) &
     is.na(oracleColumns$DATA_SCALE))
   isDouble <- oracleColumns$DATA_TYPE %in% c("BINARY_FLOAT", "BINARY_DOUBLE")
