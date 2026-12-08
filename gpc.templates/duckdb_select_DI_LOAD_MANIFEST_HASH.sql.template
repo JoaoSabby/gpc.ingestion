@@ -6,9 +6,9 @@
 #' `FILE_SHA256`.
 #'
 #' @details
-#' Usado no passo `EXTRACT_TXT` das tabelas `APPEND`: um TXT idêntico ao de outro mês
+#' Usado no passo `EXTRACT_TXT` das tabelas `PARTITION`: um TXT idêntico ao de outro mês
 #' indica arquivo repetido pelo extrator. Uma tabela concluída tem `LOAD_STEP =
-#' 'CLOSE_TABLE'` e `LOAD_STATUS = 'COMPLETE'`.
+#' 'SEAL_TABLE'` e `LOAD_STATUS = 'COMPLETE'`.
 #'
 #' Tags: `tag_table_code`, `tag_file_sha256` e `tag_run_id` (execução corrente, excluída).
 #'
@@ -26,5 +26,5 @@ FROM ora.BDQ.DI_LOAD_MANIFEST
 WHERE TABLE_CODE = '{{tag_table_code}}'
   AND FILE_SHA256 = '{{tag_file_sha256}}'
   AND ID_DI_LOAD_RUN <> '{{tag_run_id}}'
-  AND LOAD_STEP = 'CLOSE_TABLE'
+  AND LOAD_STEP = 'SEAL_TABLE'
   AND LOAD_STATUS = 'COMPLETE'

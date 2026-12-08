@@ -1,5 +1,5 @@
 /*
-#' @title Inserção INCREMENTAL da _LOAD na tabela final
+#' @title Inserção NEW_KEY da _LOAD na tabela final
 #'
 #' @description
 #' Insere em direct path só as linhas da `_LOAD` cuja chave primária ainda não existe na

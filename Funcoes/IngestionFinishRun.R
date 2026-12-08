@@ -11,12 +11,12 @@
 #'
 #' @param run Lista devolvida por `IngestionStartRun()`.
 #' @param tableNames Vetor de caracteres com o `TABLE_NAME` de cada tabela concluída
-#'   (valores de `CLOSE_TABLE`).
+#'   (valores de `SEAL_TABLE`).
 #' @param paths Lista devolvida por `IngestionGetPaths()`.
 #' @param pathExtract Texto com a pasta de trabalho dos arquivos extraídos.
 #'
 #' @details
-#' No pipeline, este passo depende de todos os `CLOSE_TABLE`; com alguma tabela em
+#' No pipeline, este passo depende de todos os `SEAL_TABLE`; com alguma tabela em
 #' `FAIL`, ele não roda e a execução fica em aberto. A ordem das ações permite repetir o
 #' passo: limpeza do `dk` e de `extract/`, cópia dos ZIPs para o backup, fechamento da
 #' execução e, por último, a remoção dos ZIPs da entrada. A execução só é fechada com os
@@ -42,7 +42,7 @@
 #' IngestionFinishRun(run, c("TST_CONTA", "TST_CANAL"))
 #' }
 #'
-#' @seealso [IngestionStartRun()], [IngestionCloseTable()]
+#' @seealso [IngestionStartRun()], [IngestionSealTable()]
 #'
 #' @references
 #' OpenLineage, run states. \url{https://openlineage.io/docs/spec/run-cycle/}

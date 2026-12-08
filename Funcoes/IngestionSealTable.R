@@ -1,33 +1,33 @@
-#' @title Fechar a tabela carregada
+#' @title Selar a tabela carregada
 #'
 #' @usage
-#' IngestionCloseTable(run, tableInfo, reconciledRows)
+#' IngestionSealTable(run, tableInfo, reconciledRows)
 #'
 #' @description
-#' Passo `CLOSE_TABLE` (fase Serving, etapa Reconciling). Com a reconciliação aprovada,
-#' fecha para escrita o que foi carregado, atualiza as estatísticas e remove a `_LOAD`.
+#' Passo `SEAL_TABLE` (fase Serving, etapa Reconciling). Com a reconciliação aprovada,
+#' sela o que foi carregado (`READ ONLY`), atualiza as estatísticas e remove a `_LOAD`.
 #' É o último passo da tabela: com ele em `COMPLETE`, a tabela está concluída.
 #'
 #' @param run Lista devolvida por `IngestionStartRun()`.
 #' @param tableInfo Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`.
 #' @param reconciledRows Número de linhas inseridas, devolvido por
-#'   `IngestionReconcileTable()`; zero em uma tabela APPEND indica que a partição do
+#'   `IngestionReconcileTable()`; zero em uma tabela PARTITION indica que a partição do
 #'   mês não foi criada.
 #'
 #' @details
-#' **APPEND:** a partição do mês é renomeada para
+#' **PARTITION:** a partição do mês é renomeada para
 #' `P_<TABELA>_DATA_REFERENCIA_YYYYMMDD` e colocada em `READ ONLY`; as estatísticas são
-#' da partição. **INCREMENTAL:** a tabela volta a `READ ONLY` e as estatísticas são da
+#' da partição. **NEW_KEY:** a tabela volta a `READ ONLY` e as estatísticas são da
 #' tabela inteira. Todos os comandos conferem o dicionário antes de agir e podem ser
 #' repetidos.
 #'
-#' Quando todas as linhas do arquivo APPEND foram rejeitadas, nenhuma linha foi
+#' Quando todas as linhas do arquivo PARTITION foram rejeitadas, nenhuma linha foi
 #' inserida e a partição do mês não existe (a partição por intervalo só é criada pela
 #' inserção). Nesse caso não há partição a renomear nem estatística a atualizar; o
 #' passo só remove a `_LOAD`, e as rejeições ficam em `DI_LOAD_AUDIT`.
 #'
 #' @section Fluxo lógico:
-#' 1. Fecha a partição (APPEND) ou a tabela (INCREMENTAL).
+#' 1. Sela a partição (PARTITION) ou a tabela (NEW_KEY).
 #' 1. Atualiza as estatísticas.
 #' 1. Remove a `_LOAD`.
 #'
@@ -39,7 +39,7 @@
 #'
 #' @examples
 #' \dontrun{
-#' IngestionCloseTable(run, tableInfo, 997)
+#' IngestionSealTable(run, tableInfo, 997)
 #' }
 #'
 #' @seealso [IngestionReconcileTable()], [IngestionFinishRun()]
@@ -49,19 +49,19 @@
 #' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/arpls/DBMS_STATS.html}
 #'
 #' @export
-IngestionCloseTable <- function(run, tableInfo, reconciledRows) {
+IngestionSealTable <- function(run, tableInfo, reconciledRows) {
 
   # Tags comuns da tabela e nome da particao do mes
   tableTags <- list(tag_table_name = tableInfo$TABLE_NAME)
   partitionName <- sprintf(
     "P_%s_DATA_REFERENCIA_%s", tableInfo$TABLE_NAME, format(run$data_referencia, "%Y%m%d")
   )
-  isAppend <- identical(tableInfo$LOAD_MODE, "APPEND")
+  isPartition <- identical(tableInfo$LOAD_MODE, "PARTITION")
 
-  # APPEND sem linha inserida nao cria a particao do mes: nada a fechar
-  hasPartition <- isAppend && reconciledRows > 0
+  # PARTITION sem linha inserida nao cria a particao do mes: nada a selar
+  hasPartition <- isPartition && reconciledRows > 0
 
-  # APPEND fecha a particao do mes; INCREMENTAL fecha a tabela
+  # PARTITION sela a particao do mes; NEW_KEY sela a tabela
   if (hasPartition) {
     DuckdbOracleExecute(TemplateRender(
       fileTemplate = "oracle_alter_PARTITION_READ_ONLY.sql.template",
@@ -71,14 +71,14 @@ IngestionCloseTable <- function(run, tableInfo, reconciledRows) {
       ))
     ))
   }
-  if (!isAppend) {
+  if (!isPartition) {
     DuckdbOracleExecute(TemplateRender(
       fileTemplate = "oracle_alter_TABLE_READ_ONLY.sql.template", tagsTemplate = tableTags
     ))
   }
 
-  # Estatisticas da particao do mes ou da tabela inteira; APPEND vazio nao muda a tabela
-  if (hasPartition || !isAppend) {
+  # Estatisticas da particao do mes ou da tabela inteira; PARTITION vazio nao muda a tabela
+  if (hasPartition || !isPartition) {
     DuckdbOracleExecute(TemplateRender(
       fileTemplate = "oracle_gather_TABLE_STATS.sql.template",
       tagsTemplate = c(tableTags, list(

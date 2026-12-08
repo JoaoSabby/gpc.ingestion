@@ -76,13 +76,13 @@ Organizado em fases, etapas e passos, como no plano de produção (seção 6). N
     - SQL: `oracle_create_TABLE_LOAD.sql.template`, `duckdb_copy_TABLE_LOAD.sql.template`, `oracle_select_TABLE_LOAD_COUNT.sql.template`
   - [x] Passo `INSERT_TABLE`
     - R: `Funcoes/IngestionInsertTable.R`
-    - SQL: `oracle_select_TABLE_REFERENCE_COUNT.sql.template`, `oracle_insert_TABLE_APPEND.sql.template`, `oracle_alter_TABLE_READ_WRITE.sql.template`, `oracle_insert_TABLE_INCREMENTAL.sql.template`
+    - SQL: `oracle_select_TABLE_REFERENCE_COUNT.sql.template`, `oracle_insert_TABLE_PARTITION.sql.template`, `oracle_alter_TABLE_READ_WRITE.sql.template`, `oracle_insert_TABLE_NEW_KEY.sql.template`
 - [x] Etapa Reconciling
   - [x] Passo `RECONCILE_TABLE`
     - R: `Funcoes/IngestionReconcileTable.R`
     - SQL: `oracle_select_TABLE_LOAD_MISSING.sql.template`
-  - [x] Passo `CLOSE_TABLE`
-    - R: `Funcoes/IngestionCloseTable.R`
+  - [x] Passo `SEAL_TABLE`
+    - R: `Funcoes/IngestionSealTable.R`
     - SQL: `oracle_alter_PARTITION_READ_ONLY.sql.template`, `oracle_alter_TABLE_READ_ONLY.sql.template`, `oracle_gather_TABLE_STATS.sql.template`, `oracle_drop_TABLE_LOAD.sql.template`
 
 ## Fase Orchestration (fechamento)
@@ -98,7 +98,7 @@ Organizado em fases, etapas e passos, como no plano de produção (seção 6). N
 - [x] Falha em `COPY_LOAD` de uma tabela: a outra tabela conclui, a execução fica em aberto e o erro fica no manifesto.
 - [x] Reexecução: a tabela com falha recomeça em `COPY_LOAD`; 23 passos pulados; execução concluída.
 - [x] Mês seguinte sem ZIPs: parada com aviso, sem abrir registro.
-- [x] TXT APPEND repetido de outro mês: `FAIL` em `EXTRACT_TXT`; a tabela INCREMENTAL conclui.
+- [x] TXT PARTITION repetido de outro mês: `FAIL` em `EXTRACT_TXT`; a tabela NEW_KEY conclui.
 
 ## Pendente no ambiente de testes (Oracle 19)
 

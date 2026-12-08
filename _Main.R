@@ -68,7 +68,7 @@ if (nrow(runStatus) > 0L && all(runStatus$RUN_STATE == "COMPLETE")) {
 } else {
   # Execucao em aberto: lista as tabelas pendentes e encerra com erro
   pendingTables <- runStatus[is.na(runStatus$LOAD_STATUS) | runStatus$LOAD_STATUS != "COMPLETE" |
-                               runStatus$LOAD_STEP != "CLOSE_TABLE", , drop = FALSE]
+                               runStatus$LOAD_STEP != "SEAL_TABLE", , drop = FALSE]
   pendingLines <- sprintf(
     "%s: %s %s %s", pendingTables$TABLE_CODE, pendingTables$LOAD_STEP, pendingTables$LOAD_STATUS,
     ifelse(is.na(pendingTables$ERROR_MESSAGE), "", pendingTables$ERROR_MESSAGE)

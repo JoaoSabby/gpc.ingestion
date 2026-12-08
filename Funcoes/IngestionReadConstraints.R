@@ -27,12 +27,12 @@
 #'
 #' Outros tipos (`CLOB`, `BLOB`, `RAW` e afins) são erro, assim como `NUMBER(p,s)` com
 #' escala negativa ou maior que a precisão, que o DuckDB não representa. A tabela precisa existir e ter
-#' chave primária: a PK valida duplicatas, guia a carga `INCREMENTAL` e a reconciliação
-#' R4. Tabelas `APPEND` precisam da coluna `DATA_REFERENCIA`.
+#' chave primária: a PK valida duplicatas, guia a carga `NEW_KEY` e a reconciliação
+#' R4. Tabelas `PARTITION` precisam da coluna `DATA_REFERENCIA`.
 #'
 #' @section Fluxo lógico:
 #' 1. Lê colunas, CHECKs e PK do dicionário.
-#' 1. Valida existência da tabela, PK e `DATA_REFERENCIA` nas tabelas `APPEND`.
+#' 1. Valida existência da tabela, PK e `DATA_REFERENCIA` nas tabelas `PARTITION`.
 #' 1. Define tipo DuckDB e família de cada coluna; tipo não suportado é erro.
 #'
 #' @section Funções chamadas:
@@ -74,15 +74,15 @@ IngestionReadConstraints <- function(tableInfo) {
     fileTemplate = "oracle_select_TABLE_PRIMARY_KEY.sql.template", tagsTemplate = tableTags
   ))
 
-  # A tabela precisa existir, ter PK e, se APPEND, ter DATA_REFERENCIA
+  # A tabela precisa existir, ter PK e, se PARTITION, ter DATA_REFERENCIA
   if (nrow(oracleColumns) == 0L) {
     cli::cli_abort("Tabela {.val BDQ.{tableInfo$TABLE_NAME}} sem colunas no dicionário (inexistente?).")
   }
   if (nrow(oraclePrimaryKey) == 0L) {
     cli::cli_abort("Tabela {.val BDQ.{tableInfo$TABLE_NAME}} sem chave primária.")
   }
-  if (identical(tableInfo$LOAD_MODE, "APPEND") && !"DATA_REFERENCIA" %in% oracleColumns$COLUMN_NAME) {
-    cli::cli_abort("Tabela APPEND {.val BDQ.{tableInfo$TABLE_NAME}} sem a coluna DATA_REFERENCIA.")
+  if (identical(tableInfo$LOAD_MODE, "PARTITION") && !"DATA_REFERENCIA" %in% oracleColumns$COLUMN_NAME) {
+    cli::cli_abort("Tabela PARTITION {.val BDQ.{tableInfo$TABLE_NAME}} sem a coluna DATA_REFERENCIA.")
   }
 
   # Tipo DuckDB e familia de cada coluna Oracle

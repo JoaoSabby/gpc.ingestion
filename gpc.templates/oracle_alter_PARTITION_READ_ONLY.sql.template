@@ -6,8 +6,8 @@
 #' coloca em `READ ONLY`, se ainda estiver aberta.
 #'
 #' @details
-#' Bloco PL/SQL único, executado por `DuckdbOracleExecute()` no passo `CLOSE_TABLE` das
-#' tabelas `APPEND`. As duas ações conferem o dicionário antes, para que o passo possa
+#' Bloco PL/SQL único, executado por `DuckdbOracleExecute()` no passo `SEAL_TABLE` das
+#' tabelas `PARTITION`. As duas ações conferem o dicionário antes, para que o passo possa
 #' ser repetido. Partição somente leitura exige Oracle 12.2 ou superior.
 #'
 #' Tags: `tag_table_name`, `tag_partition_name` e `tag_data_reference_date`

@@ -17,9 +17,9 @@
 #' 1. Um ramo por tabela de `DI_LOAD_MAPPING` (`tar_map()`), com `table_info` e os doze
 #'     passos, em ordem: `EXTRACT_TXT`, `EXTRACT_LAYOUT`, `READ_LAYOUT`, `STAGE_TXT`,
 #'     `CLEANSE_STAGE`, `READ_CONSTRAINTS`, `VALIDATE_STAGE`, `CONFORM_TABLE`,
-#'     `COPY_LOAD`, `INSERT_TABLE`, `RECONCILE_TABLE` e `CLOSE_TABLE`. Cada passo roda
+#'     `COPY_LOAD`, `INSERT_TABLE`, `RECONCILE_TABLE` e `SEAL_TABLE`. Cada passo roda
 #'     dentro de `IngestionRunStep()`, que registra início, fim ou falha no manifesto.
-#' 1. `finish_run`: fecha a execução quando todos os `CLOSE_TABLE` terminam
+#' 1. `finish_run`: fecha a execução quando todos os `SEAL_TABLE` terminam
 #'     (`FINISH_RUN`).
 #'
 #' Com `error = "trim"`, o erro de uma tabela não impede as outras; os passos que
@@ -140,8 +140,8 @@ tableTargets <- tarchetypes::tar_map(
     IngestionRunStep("RECONCILE_TABLE", start_run, table_info, IngestionReconcileTable(table_info, read_constraints, insert_table))
   ),
   targets::tar_target(
-    close_table,
-    IngestionRunStep("CLOSE_TABLE", start_run, table_info, IngestionCloseTable(start_run, table_info, reconcile_table))
+    seal_table,
+    IngestionRunStep("SEAL_TABLE", start_run, table_info, IngestionSealTable(start_run, table_info, reconcile_table))
   )
 )
 
@@ -154,7 +154,7 @@ tarchetypes::tar_hook_outer(
     # Orchestration: fechamento da execucao, depois de todas as tabelas
     tarchetypes::tar_combine(
       finish_run,
-      tableTargets[["close_table"]],
+      tableTargets[["seal_table"]],
       command = IngestionFinishRun(start_run, c(!!!.x))
     )
   ),

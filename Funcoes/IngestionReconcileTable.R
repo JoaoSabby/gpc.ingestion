@@ -14,9 +14,9 @@
 #'
 #' @details
 #' **R4:** nenhuma linha da `_LOAD` pode faltar na tabela final. A conferência vale para
-#' os dois modos de carga: no APPEND confirma a inserção do mês; no INCREMENTAL confirma
+#' os dois modos de carga: no PARTITION confirma a inserção do mês; no NEW_KEY confirma
 #' que as chaves novas entraram e as existentes já estavam lá. A `_LOAD` só é removida
-#' depois, em `CLOSE_TABLE`; se a R4 falhar, a tabela continua aberta para correção.
+#' depois, em `SEAL_TABLE`; se a R4 falhar, a tabela continua aberta para correção.
 #'
 #' @section Fluxo lógico:
 #' 1. Conta as linhas da `_LOAD` ausentes na tabela final.
@@ -32,7 +32,7 @@
 #' IngestionReconcileTable(tableInfo, tableConstraints, 997)
 #' }
 #'
-#' @seealso [IngestionInsertTable()], [IngestionCloseTable()]
+#' @seealso [IngestionInsertTable()], [IngestionSealTable()]
 #'
 #' @references
 #' Basel Committee on Banking Supervision (2013). BCBS 239, princípio 3.

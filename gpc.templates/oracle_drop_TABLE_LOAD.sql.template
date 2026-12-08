@@ -5,7 +5,7 @@
 #' Remove a `BDQ.<TABELA>_LOAD`, se existir, depois que a tabela foi reconciliada.
 #'
 #' @details
-#' Bloco PL/SQL único, executado por `DuckdbOracleExecute()` no passo `CLOSE_TABLE`. A
+#' Bloco PL/SQL único, executado por `DuckdbOracleExecute()` no passo `SEAL_TABLE`. A
 #' conferência em `ALL_TABLES` permite repetir o passo.
 #'
 #' Tag: `tag_table_name`.

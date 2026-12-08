@@ -1,5 +1,5 @@
 /*
-#' @title Inserção APPEND da _LOAD na tabela final
+#' @title Inserção PARTITION da _LOAD na tabela final
 #'
 #' @description
 #' Insere em direct path todas as linhas da `_LOAD` na tabela final; a partição do mês
