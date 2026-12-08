@@ -1,52 +1,45 @@
 flowchart TD
-  subgraph F0["Fase 0: Abertura"]
-    A1["bdqv01_YYYYMM01.zip<br/>bdqv02_YYYYMM01.zip<br/>(extratoresantigos)"] --> A2["Derivar DATA_REFERENCIA<br/>do nome dos ZIPs"]
-    A2 --> A3["Criar DI_LOAD_RUN<br/>(UUIDv7, REGULAR, START → RUNNING,<br/>CODE_SHA256, CONTRACT_CONTENT)"]
-    A3 --> A4["Copiar ZIPs para<br/>backup/csv/YYYYMM01/"]
-    A4 --> A5["Ler DI_LOAD_MAPPING<br/>(tabelas ativas, BATCH_NUM, LOAD_MODE)"]
+  subgraph M["_Main.R"]
+    M1{"IngestionFindReferenceDate<br/>DI_LOAD_RUN"} -- "execução em aberto" --> M2["mesmo mês: reexecução"]
+    M1 -- "última COMPLETE" --> M3["mês seguinte"]
+    M1 -- "sem registro" --> M4["mês mais antigo nos ZIPs"]
+    M2 --> M5{"bdqv01 e bdqv02<br/>do mês na entrada?"}
+    M3 --> M5
+    M4 --> M5
+    M5 -- não --> M6["Para com aviso"]
+    M5 -- sim --> M7["Store do mês<br/>tar_make(), error = trim"]
   end
 
-  A5 --> T["targets: tar_map<br/>um ramo por tabela"]
-
-  subgraph F1["Fase 1: Extração (por tabela)"]
-    T --> E1["Extrair TXT do ZIP do lote"]
-    E1 --> E2["FILE_SHA256 e FILE_SIZE_BYTES"]
-    E2 --> E3{"Hash já carregado<br/>no manifesto?"}
-    E3 -- "sim, MERGE" --> S1["SKIPPED_UNCHANGED<br/>(ORIGINAL_ID)"]
-    E3 -- "sim, APPEND" --> X1["FAILED<br/>execução para e avisa"]
-    E3 -- "não" --> E4["Manifesto: STAGED"]
-    E4 --> E5["read_csv → dk.main.TABELA_STAGE"]
-    E5 --> R1{"R1: declaradas = lidas"}
+  subgraph O1["Orchestration"]
+    M7 --> R["Running · START_RUN<br/>abre ou reabre DI_LOAD_RUN"]
   end
 
-  subgraph F2["Fase 2: Validação"]
-    R1 -- ok --> V1["Regras do dicionário Oracle<br/>NN_, DT_, ML_, EN_, CHECK, PK"]
-    V1 --> V2["Não conformidades → DI_LOAD_AUDIT<br/>(ERROR rejeita, WARNING registra)"]
-    V2 --> R2{"R2: lidas = válidas + rejeitadas"}
+  subgraph I["Ingestion (por tabela)"]
+    R --> E1["Extracting · EXTRACT_TXT<br/>TXT do ZIP, hash e tamanho"]
+    E1 --> E2["Extracting · EXTRACT_LAYOUT"]
+    E2 --> E3["Staging · READ_LAYOUT"]
+    E3 --> E4["Staging · STAGE_TXT<br/>dk.main.T_STAGE, fallback CP1252, R1"]
   end
 
-  subgraph F3["Fase 3: Carga"]
-    R2 -- ok --> C1["Válidas → dk.main.TABELA<br/>Manifesto: DUCKDB_LOADED"]
-    C1 --> C2{"LOAD_MODE"}
-    C2 -- APPEND --> C3["ora_bulk (oraduck)<br/>→ BDQ.TABELA"]
-    C2 -- MERGE --> C4["ora: MERGE<br/>→ BDQ.TABELA"]
-    C3 --> R3{"R3: válidas = inseridas + existentes"}
-    C4 --> R3
-    R3 -- ok --> C5["COMMIT"]
-    C5 --> R4{"R4: inseridas = COUNT(*)<br/>da partição do mês"}
-    R4 -- ok --> C6["Manifesto: ORACLE_LOADED"]
+  subgraph T["Transformation (por tabela)"]
+    E4 --> V1["Cleansing · CLEANSE_STAGE<br/>dk.main.T_CLEAN"]
+    R --> V2["Cleansing · READ_CONSTRAINTS<br/>dicionário Oracle"]
+    V1 --> V3["Conforming · VALIDATE_STAGE<br/>T_AUDIT → DI_LOAD_AUDIT, R2"]
+    V2 --> V3
+    V3 --> V4["Conforming · CONFORM_TABLE<br/>dk.main.T"]
   end
 
-  R1 -- falha --> X2["Manifesto: FAILED + ERROR_MESSAGE"]
-  R2 -- falha --> X2
-  R3 -- falha --> X2
-  R4 -- falha --> X2
-
-  subgraph F4["Fase 4: Fechamento"]
-    C6 --> Z1["Controle DuckDB → Oracle BDQ<br/>(RUN, MANIFEST, AUDIT)"]
-    S1 --> Z1
-    X1 --> Z1
-    X2 --> Z1
-    Z1 --> Z2["DI_LOAD_RUN: COMPLETE ou FAIL<br/>ENDED_AT; log da execução"]
-    Z2 --> Z3["Remover TXT extraídos"]
+  subgraph S["Serving (por tabela)"]
+    V4 --> C1["Loading · COPY_LOAD<br/>BDQ.T_LOAD (oraduck)"]
+    C1 --> C2["Loading · INSERT_TABLE<br/>APPEND ou INCREMENTAL, R3"]
+    C2 --> C3["Reconciling · RECONCILE_TABLE<br/>R4"]
+    C3 --> C4["Reconciling · CLOSE_TABLE<br/>READ ONLY, estatísticas<br/>tabela COMPLETE"]
   end
+
+  subgraph O2["Orchestration"]
+    C4 --> F1{"todas as tabelas<br/>COMPLETE?"}
+    F1 -- sim --> F2["Running · FINISH_RUN<br/>DI_LOAD_RUN COMPLETE<br/>ZIPs no backup, limpeza"]
+    F1 -- não --> F3["Execução em aberto<br/>_Main.R lista FAIL<br/>reexecução continua do passo que falhou"]
+  end
+
+  P["Cada passo: IngestionRunStep<br/>START → COMPLETE ou FAIL no manifesto"] -.-> E1
