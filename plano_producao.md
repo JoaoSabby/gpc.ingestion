@@ -156,8 +156,8 @@ erDiagram
 **Regras do manifesto**
 
 - `LOAD_STATUS`: `STAGED` → `DUCKDB_LOADED` → `ORACLE_LOADED`. Também pode ser `SKIPPED_UNCHANGED` (MERGE com hash já carregado; exige `ORIGINAL_ID_DI_LOAD_MANIFEST`) ou `FAILED` (exige `ERROR_MESSAGE`).
-- Um manifesto é localizado por `TABLE_CODE`, `DATA_REFERENCIA` e `FILE_SHA256`. Mesmo arquivo no mesmo mês é reinício: o passo já feito só devolve o recibo.
-- APPEND com hash já carregado em outro `DATA_REFERENCIA`: `FAILED`, a execução para e avisa.
+- Reinício: o manifesto da tabela na execução corrente é localizado por `ID_DI_LOAD_RUN` e `TABLE_CODE`. Se existir, o passo já feito só devolve o recibo.
+- Hash: sem manifesto na execução corrente, a busca histórica por `TABLE_CODE` e `FILE_SHA256` em manifestos `ORACLE_LOADED` decide. MERGE com hash encontrado: `SKIPPED_UNCHANGED`, com `ORIGINAL_ID_DI_LOAD_MANIFEST`. APPEND com hash encontrado: `FAILED`, a execução para e avisa.
 - Reconciliação: R1 declaradas = lidas; R2 lidas = válidas + rejeitadas; R3 válidas = inseridas + existentes (existentes = 0 em APPEND); R4, após o commit, inseridas = `COUNT(*)` da partição do mês no Oracle. R1 a R3 são CHECKs da tabela; R4 é consulta. Appendix (MERGE) confere a contagem da tabela inteira.
 - A auditoria guarda só a referência ao manifesto; tabela, arquivo e data vêm pela junção.
 - PK duplicada: a primeira ocorrência (menor linha) entra; as seguintes são rejeitadas.
@@ -401,11 +401,11 @@ Uma função por arquivo, cabeçalho roxygen2 completo, sem `for`, sem função 
 | `IngestionSyncLoadMapping()` | Grava o contrato vigente em `DI_LOAD_MAPPING` (MERGE pela `TABLE_CODE`) | recibo |
 | `IngestionInitializeRun()` | Cria a execução do mês em `DI_LOAD_RUN`; no reinício, devolve a mesma execução a `RUNNING` | `ID_DI_LOAD_RUN` |
 | `IngestionCheckZipContents()` | Confere os ZIPs com as tabelas DBC do cadastro; código sem arquivo para com orientação | data frame dos pares TXT e layout |
-| `IngestionReadTableMetadata()` | Junta layout e dicionário Oracle; monta as regras de validação | lista de metadados |
+| `IngestionReadTableMetadata()` | Cria a tabela final se faltar (`oracle_create_TABLE`, a partir do cadastro); junta layout e dicionário Oracle; monta as regras de validação | lista de metadados |
 | `IngestionStageDbcFile()` | Hash, regra de reinício, salto ou falha, stage e fallback CP1252; manifesto `STAGED` | recibo |
 | `IngestionValidateTableStage()` | Executa as regras e a PK; grava auditoria e contagens | recibo |
 | `IngestionLoadTableMirror()` | Espelho em `dk.main`; manifesto `DUCKDB_LOADED` | recibo |
-| `IngestionLoadTableOracle()` | Cria a tabela final se faltar; `_LOAD` (cria se faltar e esvazia), `COPY` oraduck, insert, partição ou read only, estatísticas; manifesto `ORACLE_LOADED`. APPEND com a partição do mês já carregada só devolve o recibo | recibo |
+| `IngestionLoadTableOracle()` | `_LOAD` (cria se faltar e esvazia), `COPY` oraduck, insert, partição ou read only, estatísticas; manifesto `ORACLE_LOADED`. Com o manifesto já em `ORACLE_LOADED`, só devolve o recibo. APPEND com a partição do mês já carregada pula só o `COPY` e o insert, e refaz os passos seguintes | recibo |
 | `IngestionReconcileTableLoad()` | Confere R1 a R4; diferença vira `FAILED` | recibo |
 | `IngestionFinalizeRun()` | Fecha a execução (`COMPLETE` ou `FAIL`) | recibo |
 | `IngestionArchiveZipFiles()` | Move os ZIPs para o backup do mês | caminhos novos |
@@ -447,7 +447,7 @@ As caixas `_TABELA` se repetem por tabela. `duckdb_done` e `oracle_done` são `t
 - O store do mês guarda os nodes concluídos, e o `targets` os pula.
 - A execução do mês é a mesma: o `ID_DI_LOAD_RUN` fica no store.
 - Os nodes refeitos consultam o manifesto antes de gravar. O passo já feito só devolve o recibo.
-- Cada passo no Oracle pode ser repetido: a `_LOAD` é esvaziada antes do `COPY`; o MERGE só insere chaves ausentes; o APPEND confere a partição do mês antes de inserir; a partição só é renomeada se ainda não tiver o nome final.
+- Cada passo no Oracle pode ser repetido: a `_LOAD` é esvaziada antes do `COPY`; o MERGE só insere chaves ausentes; o APPEND confere a partição do mês antes de inserir e, se ela já estiver carregada, segue para os passos seguintes; a partição só é renomeada se ainda não tiver o nome final.
 
 **Telemetria:** o `tar_hook_outer()` envolve o comando de cada node em `LogNodeRun()`. Nenhuma função do pipeline chama o `autometric` diretamente.
 

@@ -14,11 +14,11 @@ flowchart TD
   end
 
   subgraph F2["Fase 2: Extração (por tabela)"]
-    P4 --> E1["metadata<br/>layout + dicionário Oracle"]
-    E1 --> E2{"Manifesto pelo hash"}
-    E2 -- "mesmo mês, já feito" --> E3["Recibo (reinício)"]
+    P4 --> E1["metadata<br/>cria a tabela final se faltar<br/>layout + dicionário Oracle"]
+    E1 --> E2{"Manifesto da execução<br/>e histórico do hash"}
+    E2 -- "já feito nesta execução" --> E3["Recibo (reinício)"]
     E2 -- "MERGE, hash já carregado" --> E4["SKIPPED_UNCHANGED"]
-    E2 -- "APPEND, hash de outro mês" --> X1["FAILED<br/>execução para e avisa"]
+    E2 -- "APPEND, hash já carregado" --> X1["FAILED<br/>execução para e avisa"]
     E2 -- novo --> E5["DBC: read_csv no ZIP + fallback CP1252<br/>Appendix: IngestionAppendix*<br/>→ dk.main.TABELA_STAGE"]
     E5 --> E6["Manifesto: STAGED"]
   end
@@ -30,10 +30,10 @@ flowchart TD
   end
 
   subgraph F4["Fase 4: Carga Oracle (por tabela)"]
-    V3 --> C1["Cria a tabela final se faltar<br/>_LOAD: cria se faltar e esvazia"]
+    V3 --> C1["_LOAD: cria se faltar e esvazia"]
     C1 --> C2["COPY FORMAT ORADUCK<br/>dk.main.TABELA → BDQ.TABELA_LOAD"]
     C2 --> C3{"LOAD_MODE"}
-    C3 -- APPEND --> C4["INSERT APPEND<br/>partição renomeada e READ ONLY"]
+    C3 -- APPEND --> C4["INSERT APPEND (pulado se a partição<br/>já estiver carregada)<br/>partição renomeada e READ ONLY"]
     C3 -- MERGE --> C5["READ WRITE → INSERT NOT EXISTS<br/>→ READ ONLY"]
     C4 --> C6["Estatísticas<br/>Manifesto: ORACLE_LOADED"]
     C5 --> C6
