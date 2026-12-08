@@ -853,7 +853,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <section id="uso" class="level2">
 <h2 class="anchored" data-anchor-id="uso">Uso</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">IngestionInsertTable</span>(run, tableInfo, tableConstraints, loadRows)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">IngestionInsertTable</span>(run, tableInfo, tableConstraints, loadCounts)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="descrição" class="level2">
 <h2 class="anchored" data-anchor-id="descrição">Descrição</h2>
@@ -886,8 +886,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>Lista devolvida por <code>IngestionReadConstraints()</code> em <code>value</code>.</td>
 </tr>
 <tr class="even">
-<td><code>loadRows</code></td>
-<td>Número de linhas na <code>_LOAD</code>, devolvido por <code>IngestionCopyLoad()</code>.</td>
+<td><code>loadCounts</code></td>
+<td>Lista devolvida por <code>IngestionCopyLoad()</code> em <code>value</code>, com <code>load_rows</code> (linhas na <code>_LOAD</code>) e <code>existing_rows</code> (chaves que já existiam na tabela final antes da carga).</td>
 </tr>
 </tbody>
 </table>
@@ -895,14 +895,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="detalhes" class="level2">
 <h2 class="anchored" data-anchor-id="detalhes">Detalhes</h2>
 <p><strong>DATA_REFERENCIA:</strong> a partição do mês precisa estar vazia. Se ela já tiver exatamente as linhas da <code>_LOAD</code>, a inserção foi feita em uma execução anterior e é tratada como feita; outra contagem é erro.</p>
-<p><strong>PRIMARY_KEY:</strong> a tabela é aberta para escrita e recebe só as chaves ausentes. Os registros de origem nunca mudam, então a chave basta e nada é atualizado. Repetir a inserção não duplica dados.</p>
+<p><strong>PRIMARY_KEY:</strong> a tabela é aberta para escrita e recebe só as chaves ausentes. Os registros de origem nunca mudam, então a chave basta e nada é atualizado. Repetir a inserção não duplica dados. As existentes vêm do <code>COPY_LOAD</code>, contadas antes do <code>INSERT</code>; as inseridas esperadas são <code>load_rows - existing_rows</code>. Se o <code>INSERT</code> não inserir nada e nenhuma linha da <code>_LOAD</code> faltar na tabela final, a inserção foi feita por uma execução que caiu antes de registrar o passo, e as esperadas são registradas.</p>
 <p><strong>R3:</strong> válidas = inseridas + existentes, com existentes = 0 em DATA_REFERENCIA.</p>
 </section>
 <section id="fluxo-lógico" class="level2">
 <h2 class="anchored" data-anchor-id="fluxo-lógico">Fluxo lógico</h2>
 <ol type="1">
+<li>Valida o modo de carga e as contagens do <code>COPY_LOAD</code>.</li>
 <li>DATA_REFERENCIA: conta a partição do mês; insere se vazia; aceita se já completa.</li>
-<li>PRIMARY_KEY: abre a tabela e insere as chaves novas.</li>
+<li>PRIMARY_KEY: abre a tabela e insere as chaves novas; sem inserção, confere se a <code>_LOAD</code> inteira já está na tabela final.</li>
 <li>Confere R3.</li>
 </ol>
 </section>
@@ -920,7 +921,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="exemplos" class="level2">
 <h2 class="anchored" data-anchor-id="exemplos">Exemplos</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">IngestionInsertTable</span>(run, tableInfo, tableConstraints, <span class="dv">997</span>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">IngestionInsertTable</span>(run, tableInfo, tableConstraints,</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">load_rows =</span> <span class="dv">997</span>, <span class="at">existing_rows =</span> <span class="dv">12</span>))</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="ver-também" class="level2">
 <h2 class="anchored" data-anchor-id="ver-também">Ver também</h2>

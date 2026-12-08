@@ -5,8 +5,9 @@
 #'
 #' @description
 #' Passo `COPY_LOAD` (fase Serving, etapa Loading). Recria `BDQ.<TABELA>_LOAD` vazia e
-#' sem índices, copia a tabela conformada em direct path pelo oraduck e confere a
-#' contagem copiada.
+#' sem índices, copia a tabela conformada em direct path pelo oraduck, confere a
+#' contagem copiada e, no modo `PRIMARY_KEY`, conta as chaves que já existem na tabela
+#' final.
 #'
 #' @param tableInfo Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`.
 #' @param tableConstraints Lista devolvida por `IngestionReadConstraints()` em `value`.
@@ -18,10 +19,17 @@
 #' uma linha inválida derruba a cópia inteira e nada fica visível antes do fim. A
 #' contagem da `_LOAD` precisa ser igual à da tabela conformada.
 #'
+#' No modo `PRIMARY_KEY`, as linhas da `_LOAD` cuja chave já está na tabela final são
+#' contadas aqui, antes do `INSERT_TABLE`, e a contagem fica guardada no resultado do
+#' passo. Assim, se o processo cair depois do `INSERT` e antes do registro do passo, a
+#' repetição do `INSERT_TABLE` ainda registra as inseridas e as existentes corretas. No
+#' modo `DATA_REFERENCIA`, a contagem é zero.
+#'
 #' @section Fluxo lógico:
 #' 1. Recria a `_LOAD`.
 #' 1. Copia a tabela conformada.
 #' 1. Confere a contagem da `_LOAD`.
+#' 1. No modo `PRIMARY_KEY`, conta as chaves da `_LOAD` que já existem na tabela final.
 #'
 #' @section Estrutura da função:
 #' `r flow_embed(
@@ -37,7 +45,9 @@
 #'   "IngestionCopyLoad_dependencias"
 #' )`
 #'
-#' @returns Lista com `value` (número de linhas na `_LOAD`) e `manifest` vazio.
+#' @returns Lista com `value` e `manifest` vazio. `value` é uma lista com `load_rows`
+#'   (linhas na `_LOAD`) e `existing_rows` (linhas cuja chave já estava na tabela final;
+#'   zero no modo `DATA_REFERENCIA`).
 #'
 #' @examples
 #' \dontrun{
@@ -78,7 +88,18 @@ IngestionCopyLoad <- function(tableInfo, tableConstraints, validRows) {
     cli::cli_abort("A _LOAD tem {nLoad} linhas; esperado {validRows} (linhas válidas).")
   }
 
-  list(value = nLoad, manifest = list())
+  # PRIMARY_KEY: conta, antes do INSERT, as chaves que ja existem na tabela final
+  nExisting <- 0
+  if (identical(tableInfo$LOAD_MODE, "PRIMARY_KEY")) {
+    nExisting <- as.numeric(DuckdbOracleQuery(TemplateRender(
+      fileTemplate = "oracle_select_TABLE_LOAD_EXISTING.sql",
+      tagsTemplate = c(tableTags, list(tag_primary_key_join = paste(
+        sprintf("t.%1$s = l.%1$s", tableConstraints$primary_key), collapse = " AND "
+      )))
+    ))$N_EXISTING)
+  }
+
+  list(value = list(load_rows = nLoad, existing_rows = nExisting), manifest = list())
 }
 ####
 ## Fim

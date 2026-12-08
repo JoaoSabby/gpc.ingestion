@@ -849,11 +849,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#sec-tpl-oracle-select-table-checks" id="toc-sec-tpl-oracle-select-table-checks" class="nav-link" data-scroll-target="#sec-tpl-oracle-select-table-checks"><span class="header-section-number">12.2.12</span> <code>oracle_select_TABLE_CHECKS</code></a></li>
   <li><a href="#sec-tpl-oracle-select-table-columns" id="toc-sec-tpl-oracle-select-table-columns" class="nav-link" data-scroll-target="#sec-tpl-oracle-select-table-columns"><span class="header-section-number">12.2.13</span> <code>oracle_select_TABLE_COLUMNS</code></a></li>
   <li><a href="#sec-tpl-oracle-select-table-load-count" id="toc-sec-tpl-oracle-select-table-load-count" class="nav-link" data-scroll-target="#sec-tpl-oracle-select-table-load-count"><span class="header-section-number">12.2.14</span> <code>oracle_select_TABLE_LOAD_COUNT</code></a></li>
-  <li><a href="#sec-tpl-oracle-select-table-load-missing" id="toc-sec-tpl-oracle-select-table-load-missing" class="nav-link" data-scroll-target="#sec-tpl-oracle-select-table-load-missing"><span class="header-section-number">12.2.15</span> <code>oracle_select_TABLE_LOAD_MISSING</code></a></li>
-  <li><a href="#sec-tpl-oracle-select-table-primary-key" id="toc-sec-tpl-oracle-select-table-primary-key" class="nav-link" data-scroll-target="#sec-tpl-oracle-select-table-primary-key"><span class="header-section-number">12.2.16</span> <code>oracle_select_TABLE_PRIMARY_KEY</code></a></li>
-  <li><a href="#sec-tpl-oracle-select-table-reference-count" id="toc-sec-tpl-oracle-select-table-reference-count" class="nav-link" data-scroll-target="#sec-tpl-oracle-select-table-reference-count"><span class="header-section-number">12.2.17</span> <code>oracle_select_TABLE_REFERENCE_COUNT</code></a></li>
-  <li><a href="#sec-tpl-oracle-update-di-load-manifest" id="toc-sec-tpl-oracle-update-di-load-manifest" class="nav-link" data-scroll-target="#sec-tpl-oracle-update-di-load-manifest"><span class="header-section-number">12.2.18</span> <code>oracle_update_DI_LOAD_MANIFEST</code></a></li>
-  <li><a href="#sec-tpl-oracle-update-di-load-run" id="toc-sec-tpl-oracle-update-di-load-run" class="nav-link" data-scroll-target="#sec-tpl-oracle-update-di-load-run"><span class="header-section-number">12.2.19</span> <code>oracle_update_DI_LOAD_RUN</code></a></li>
+  <li><a href="#sec-tpl-oracle-select-table-load-existing" id="toc-sec-tpl-oracle-select-table-load-existing" class="nav-link" data-scroll-target="#sec-tpl-oracle-select-table-load-existing"><span class="header-section-number">12.2.15</span> <code>oracle_select_TABLE_LOAD_EXISTING</code></a></li>
+  <li><a href="#sec-tpl-oracle-select-table-load-missing" id="toc-sec-tpl-oracle-select-table-load-missing" class="nav-link" data-scroll-target="#sec-tpl-oracle-select-table-load-missing"><span class="header-section-number">12.2.16</span> <code>oracle_select_TABLE_LOAD_MISSING</code></a></li>
+  <li><a href="#sec-tpl-oracle-select-table-primary-key" id="toc-sec-tpl-oracle-select-table-primary-key" class="nav-link" data-scroll-target="#sec-tpl-oracle-select-table-primary-key"><span class="header-section-number">12.2.17</span> <code>oracle_select_TABLE_PRIMARY_KEY</code></a></li>
+  <li><a href="#sec-tpl-oracle-select-table-reference-count" id="toc-sec-tpl-oracle-select-table-reference-count" class="nav-link" data-scroll-target="#sec-tpl-oracle-select-table-reference-count"><span class="header-section-number">12.2.18</span> <code>oracle_select_TABLE_REFERENCE_COUNT</code></a></li>
+  <li><a href="#sec-tpl-oracle-update-di-load-manifest" id="toc-sec-tpl-oracle-update-di-load-manifest" class="nav-link" data-scroll-target="#sec-tpl-oracle-update-di-load-manifest"><span class="header-section-number">12.2.19</span> <code>oracle_update_DI_LOAD_MANIFEST</code></a></li>
+  <li><a href="#sec-tpl-oracle-update-di-load-run" id="toc-sec-tpl-oracle-update-di-load-run" class="nav-link" data-scroll-target="#sec-tpl-oracle-update-di-load-run"><span class="header-section-number">12.2.20</span> <code>oracle_update_DI_LOAD_RUN</code></a></li>
   </ul></li>
   </ul>
 </nav>
@@ -1495,83 +1496,99 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> N_LOAD</span>
 <span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> BDQ.{{tag_table_name}}_LOAD</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
-<section id="sec-tpl-oracle-select-table-load-missing" class="level3" data-number="12.2.15">
-<h3 data-number="12.2.15" class="anchored" data-anchor-id="sec-tpl-oracle-select-table-load-missing"><span class="header-section-number">12.2.15</span> <code>oracle_select_TABLE_LOAD_MISSING</code></h3>
+<section id="sec-tpl-oracle-select-table-load-existing" class="level3" data-number="12.2.15">
+<h3 data-number="12.2.15" class="anchored" data-anchor-id="sec-tpl-oracle-select-table-load-existing"><span class="header-section-number">12.2.15</span> <code>oracle_select_TABLE_LOAD_EXISTING</code></h3>
+<p><em>Linhas da _LOAD já existentes na tabela final</em></p>
+<p>Conta as linhas da <code>_LOAD</code> cuja chave primária já está na tabela final.</p>
+<p>Consulta nativa, executada por <code>DuckdbOracleQuery()</code> no passo <code>COPY_LOAD</code>, só no modo <code>PRIMARY_KEY</code>. A contagem é feita antes do <code>INSERT_TABLE</code> e guardada no resultado do passo: se o processo cair depois do <code>INSERT</code> e antes do registro do passo, a repetição ainda sabe quantas chaves existiam antes da carga.</p>
+<p>Tags: <code>tag_table_name</code> e <code>tag_primary_key_join</code>.</p>
+<p><strong>Referências</strong></p>
+<p>Basel Committee on Banking Supervision (2013). BCBS 239, princípio 3. <a href="https://www.bis.org/publ/bcbs239.pdf" class="uri">https://www.bis.org/publ/bcbs239.pdf</a></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> N_EXISTING</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> BDQ.{{tag_table_name}}_LOAD l</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> <span class="kw">EXISTS</span> (</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">SELECT</span> <span class="dv">1</span></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">FROM</span> BDQ.{{tag_table_name}} t</span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">WHERE</span> {{tag_primary_key_join}}</span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-tpl-oracle-select-table-load-missing" class="level3" data-number="12.2.16">
+<h3 data-number="12.2.16" class="anchored" data-anchor-id="sec-tpl-oracle-select-table-load-missing"><span class="header-section-number">12.2.16</span> <code>oracle_select_TABLE_LOAD_MISSING</code></h3>
 <p><em>Linhas da _LOAD ausentes na tabela final (R4)</em></p>
 <p>Conta as linhas da <code>_LOAD</code> cuja chave primária não está na tabela final.</p>
 <p>Consulta nativa, executada por <code>DuckdbOracleQuery()</code> no passo <code>RECONCILE_TABLE</code>. O resultado precisa ser zero: toda linha válida do arquivo está no destino.</p>
 <p>Tags: <code>tag_table_name</code> e <code>tag_primary_key_join</code>.</p>
 <p><strong>Referências</strong></p>
 <p>Basel Committee on Banking Supervision (2013). BCBS 239, princípio 3. <a href="https://www.bis.org/publ/bcbs239.pdf" class="uri">https://www.bis.org/publ/bcbs239.pdf</a></p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> N_MISSING</span>
-<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> BDQ.{{tag_table_name}}_LOAD l</span>
-<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> <span class="kw">NOT</span> <span class="kw">EXISTS</span> (</span>
-<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">SELECT</span> <span class="dv">1</span></span>
-<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">FROM</span> BDQ.{{tag_table_name}} t</span>
-<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">WHERE</span> {{tag_primary_key_join}}</span>
-<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> N_MISSING</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> BDQ.{{tag_table_name}}_LOAD l</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> <span class="kw">NOT</span> <span class="kw">EXISTS</span> (</span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">SELECT</span> <span class="dv">1</span></span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">FROM</span> BDQ.{{tag_table_name}} t</span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">WHERE</span> {{tag_primary_key_join}}</span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
-<section id="sec-tpl-oracle-select-table-primary-key" class="level3" data-number="12.2.16">
-<h3 data-number="12.2.16" class="anchored" data-anchor-id="sec-tpl-oracle-select-table-primary-key"><span class="header-section-number">12.2.16</span> <code>oracle_select_TABLE_PRIMARY_KEY</code></h3>
+<section id="sec-tpl-oracle-select-table-primary-key" class="level3" data-number="12.2.17">
+<h3 data-number="12.2.17" class="anchored" data-anchor-id="sec-tpl-oracle-select-table-primary-key"><span class="header-section-number">12.2.17</span> <code>oracle_select_TABLE_PRIMARY_KEY</code></h3>
 <p><em>Chave primária da tabela de destino no dicionário Oracle</em></p>
 <p>Lê do dicionário o nome da PK e suas colunas, na ordem da chave.</p>
 <p>Consulta nativa, executada por <code>DuckdbOracleQuery()</code> no passo <code>READ_CONSTRAINTS</code>. Toda tabela do processo precisa de PK: ela valida duplicatas, guia a carga incremental e a reconciliação R4.</p>
 <p>Tag: <code>tag_table_name</code>.</p>
 <p><strong>Referências</strong></p>
 <p>Oracle Database Reference 19c: ALL_CONS_COLUMNS. <a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_CONS_COLUMNS.html" class="uri">https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_CONS_COLUMNS.html</a></p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span></span>
-<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>  c.CONSTRAINT_NAME,</span>
-<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>  cc.COLUMN_NAME,</span>
-<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>  cc.POSITION</span>
-<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> ALL_CONSTRAINTS c</span>
-<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a><span class="kw">JOIN</span> ALL_CONS_COLUMNS cc</span>
-<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a>  <span class="kw">ON</span> cc.OWNER <span class="op">=</span> c.OWNER</span>
-<span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a> <span class="kw">AND</span> cc.TABLE_NAME <span class="op">=</span> c.TABLE_NAME</span>
-<span id="cb36-9"><a href="#cb36-9" aria-hidden="true" tabindex="-1"></a> <span class="kw">AND</span> cc.CONSTRAINT_NAME <span class="op">=</span> c.CONSTRAINT_NAME</span>
-<span id="cb36-10"><a href="#cb36-10" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> c.OWNER <span class="op">=</span> <span class="st">'BDQ'</span></span>
-<span id="cb36-11"><a href="#cb36-11" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> c.TABLE_NAME <span class="op">=</span> <span class="st">'{{tag_table_name}}'</span></span>
-<span id="cb36-12"><a href="#cb36-12" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> c.CONSTRAINT_TYPE <span class="op">=</span> <span class="st">'P'</span></span>
-<span id="cb36-13"><a href="#cb36-13" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> cc.POSITION</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>  c.CONSTRAINT_NAME,</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>  cc.COLUMN_NAME,</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>  cc.POSITION</span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> ALL_CONSTRAINTS c</span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a><span class="kw">JOIN</span> ALL_CONS_COLUMNS cc</span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a>  <span class="kw">ON</span> cc.OWNER <span class="op">=</span> c.OWNER</span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a> <span class="kw">AND</span> cc.TABLE_NAME <span class="op">=</span> c.TABLE_NAME</span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a> <span class="kw">AND</span> cc.CONSTRAINT_NAME <span class="op">=</span> c.CONSTRAINT_NAME</span>
+<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> c.OWNER <span class="op">=</span> <span class="st">'BDQ'</span></span>
+<span id="cb37-11"><a href="#cb37-11" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> c.TABLE_NAME <span class="op">=</span> <span class="st">'{{tag_table_name}}'</span></span>
+<span id="cb37-12"><a href="#cb37-12" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> c.CONSTRAINT_TYPE <span class="op">=</span> <span class="st">'P'</span></span>
+<span id="cb37-13"><a href="#cb37-13" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> cc.POSITION</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
-<section id="sec-tpl-oracle-select-table-reference-count" class="level3" data-number="12.2.17">
-<h3 data-number="12.2.17" class="anchored" data-anchor-id="sec-tpl-oracle-select-table-reference-count"><span class="header-section-number">12.2.17</span> <code>oracle_select_TABLE_REFERENCE_COUNT</code></h3>
+<section id="sec-tpl-oracle-select-table-reference-count" class="level3" data-number="12.2.18">
+<h3 data-number="12.2.18" class="anchored" data-anchor-id="sec-tpl-oracle-select-table-reference-count"><span class="header-section-number">12.2.18</span> <code>oracle_select_TABLE_REFERENCE_COUNT</code></h3>
 <p><em>Contagem das linhas do mês na tabela final</em></p>
 <p>Conta as linhas da tabela final com a <code>DATA_REFERENCIA</code> do mês.</p>
 <p>Consulta nativa, executada por <code>DuckdbOracleQuery()</code> no passo <code>INSERT_TABLE</code> das tabelas no modo <code>DATA_REFERENCIA</code>: zero linhas permite a inserção; a mesma contagem da <code>_LOAD</code> indica inserção já feita em uma execução anterior; outra contagem é erro.</p>
 <p>Tags: <code>tag_table_name</code> e <code>tag_data_reference_date</code> (<code>YYYY-MM-DD</code>).</p>
 <p><strong>Referências</strong></p>
 <p>Plano de produção, seção 7 (passos que podem ser repetidos).</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> N_ROWS</span>
-<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> BDQ.{{tag_table_name}}</span>
-<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> DATA_REFERENCIA <span class="op">=</span> <span class="dt">DATE</span> <span class="st">'{{tag_data_reference_date}}'</span></span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> N_ROWS</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> BDQ.{{tag_table_name}}</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> DATA_REFERENCIA <span class="op">=</span> <span class="dt">DATE</span> <span class="st">'{{tag_data_reference_date}}'</span></span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
-<section id="sec-tpl-oracle-update-di-load-manifest" class="level3" data-number="12.2.18">
-<h3 data-number="12.2.18" class="anchored" data-anchor-id="sec-tpl-oracle-update-di-load-manifest"><span class="header-section-number">12.2.18</span> <code>oracle_update_DI_LOAD_MANIFEST</code></h3>
+<section id="sec-tpl-oracle-update-di-load-manifest" class="level3" data-number="12.2.19">
+<h3 data-number="12.2.19" class="anchored" data-anchor-id="sec-tpl-oracle-update-di-load-manifest"><span class="header-section-number">12.2.19</span> <code>oracle_update_DI_LOAD_MANIFEST</code></h3>
 <p><em>Registro do fim de um passo em DI_LOAD_MANIFEST</em></p>
 <p>Grava o estado final do passo (<code>COMPLETE</code> ou <code>FAIL</code>) e as colunas devolvidas pelo passo, em uma única atualização.</p>
 <p>Comando Oracle único, executado por <code>DuckdbOracleExecute()</code>. A cláusula <code>SET</code> é montada por <code>IngestionRunStep()</code> com os valores já formatados como literais Oracle.</p>
 <p>Tags: <code>tag_set_clause</code> (pares <code>COLUNA = valor</code>), <code>tag_run_id</code>, <code>tag_table_code</code> e <code>tag_sealed_filter</code> (no fim com sucesso, condição que preserva o manifesto de tabela já selada; no registro de falha, vazio).</p>
 <p><strong>Referências</strong></p>
 <p>Plano de produção, seção 7 (erro e reexecução).</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="kw">UPDATE</span> BDQ.DI_LOAD_MANIFEST</span>
-<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SET</span> {{tag_set_clause}},</span>
-<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>    UPDATED_AT <span class="op">=</span> <span class="fu">SYSTIMESTAMP</span></span>
-<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> ID_DI_LOAD_RUN <span class="op">=</span> <span class="st">'{{tag_run_id}}'</span></span>
-<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> TABLE_CODE <span class="op">=</span> <span class="st">'{{tag_table_code}}'</span></span>
-<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>  {{tag_sealed_filter}}</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="kw">UPDATE</span> BDQ.DI_LOAD_MANIFEST</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SET</span> {{tag_set_clause}},</span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>    UPDATED_AT <span class="op">=</span> <span class="fu">SYSTIMESTAMP</span></span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> ID_DI_LOAD_RUN <span class="op">=</span> <span class="st">'{{tag_run_id}}'</span></span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> TABLE_CODE <span class="op">=</span> <span class="st">'{{tag_table_code}}'</span></span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>  {{tag_sealed_filter}}</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
-<section id="sec-tpl-oracle-update-di-load-run" class="level3" data-number="12.2.19">
-<h3 data-number="12.2.19" class="anchored" data-anchor-id="sec-tpl-oracle-update-di-load-run"><span class="header-section-number">12.2.19</span> <code>oracle_update_DI_LOAD_RUN</code></h3>
+<section id="sec-tpl-oracle-update-di-load-run" class="level3" data-number="12.2.20">
+<h3 data-number="12.2.20" class="anchored" data-anchor-id="sec-tpl-oracle-update-di-load-run"><span class="header-section-number">12.2.20</span> <code>oracle_update_DI_LOAD_RUN</code></h3>
 <p><em>Fechamento da execução em DI_LOAD_RUN</em></p>
 <p>Marca a execução como <code>COMPLETE</code> e grava o instante de término.</p>
 <p>Comando Oracle único, executado por <code>DuckdbOracleExecute()</code> no passo <code>FINISH_RUN</code>, somente depois que todas as tabelas foram concluídas.</p>
 <p>Tag: <code>tag_run_id</code> (UUIDv7 da execução).</p>
 <p><strong>Referências</strong></p>
 <p>OpenLineage, run states. <a href="https://openlineage.io/docs/spec/run-cycle/" class="uri">https://openlineage.io/docs/spec/run-cycle/</a></p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="kw">UPDATE</span> BDQ.DI_LOAD_RUN</span>
-<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SET</span> RUN_STATE <span class="op">=</span> <span class="st">'COMPLETE'</span>,</span>
-<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>    ENDED_AT <span class="op">=</span> <span class="fu">SYSTIMESTAMP</span></span>
-<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> ID_DI_LOAD_RUN <span class="op">=</span> <span class="st">'{{tag_run_id}}'</span></span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="kw">UPDATE</span> BDQ.DI_LOAD_RUN</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SET</span> RUN_STATE <span class="op">=</span> <span class="st">'COMPLETE'</span>,</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>    ENDED_AT <span class="op">=</span> <span class="fu">SYSTIMESTAMP</span></span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> ID_DI_LOAD_RUN <span class="op">=</span> <span class="st">'{{tag_run_id}}'</span></span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
 
 
 </section>

@@ -1,0 +1,30 @@
+/*
+#' @title Linhas da _LOAD já existentes na tabela final
+#'
+#' @description
+#' Conta as linhas da `_LOAD` cuja chave primária já está na tabela final.
+#'
+#' @details
+#' Consulta nativa, executada por `DuckdbOracleQuery()` no passo `COPY_LOAD`, só no modo
+#' `PRIMARY_KEY`. A contagem é feita antes do `INSERT_TABLE` e guardada no resultado do
+#' passo: se o processo cair depois do `INSERT` e antes do registro do passo, a
+#' repetição ainda sabe quantas chaves existiam antes da carga.
+#'
+#' Tags: `tag_table_name` e `tag_primary_key_join`.
+#'
+#' @references
+#' Basel Committee on Banking Supervision (2013). BCBS 239, princípio 3.
+#' \url{https://www.bis.org/publ/bcbs239.pdf}
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+SELECT COUNT(*) AS N_EXISTING
+FROM BDQ.{{tag_table_name}}_LOAD l
+WHERE EXISTS (
+  SELECT 1
+  FROM BDQ.{{tag_table_name}} t
+  WHERE {{tag_primary_key_join}}
+)

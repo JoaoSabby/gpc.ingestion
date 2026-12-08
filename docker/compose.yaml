@@ -19,9 +19,10 @@
 #' | `oracle` | `gvenzl/oracle-free:23-slim` | Oracle de teste, schema `BDQ` no banco plugável `FREEPDB1` |
 #' | `ludu` | `docker/Dockerfile` | R, DuckDB, extensões e servidores quack |
 #'
-#' O Oracle Database 19c Enterprise Edition não tem imagem pública: o teste usa o Oracle
-#' Free, release 23, cuja versão é posterior à 19.32 do ambiente. O cliente Oracle
-#' (Instant Client 19.32) é o mesmo do servidor.
+#' Por padrão, o teste usa o Oracle Free, release 23, que não exige conta. O Oracle
+#' Database 19c Enterprise Edition, versão principal do ambiente, entra pelo complemento
+#' `compose.oracle19.yaml`, com a imagem oficial do Oracle Container Registry. O cliente
+#' Oracle (Instant Client 19.32) é o mesmo do servidor nos dois casos.
 #'
 #' As senhas abaixo valem só para este ambiente de teste e podem ser trocadas pelas
 #' variáveis `GI_ORACLE_PASSWORD`, `GI_BDQ_PASSWORD` e `GI_QUACK_TOKEN`.

@@ -7,7 +7,7 @@ subtitle: "Inserir a _LOAD na tabela final"
 ## Uso
 
 ```r
-IngestionInsertTable(run, tableInfo, tableConstraints, loadRows)
+IngestionInsertTable(run, tableInfo, tableConstraints, loadCounts)
 ```
 
 ## Descrição
@@ -22,7 +22,7 @@ tabela final conforme o modo de carga e confere R3.
 | `run` | Lista devolvida por `IngestionStartRun()`. |
 | `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
 | `tableConstraints` | Lista devolvida por `IngestionReadConstraints()` em `value`. |
-| `loadRows` | Número de linhas na `_LOAD`, devolvido por `IngestionCopyLoad()`. |
+| `loadCounts` | Lista devolvida por `IngestionCopyLoad()` em `value`, com `load_rows` (linhas na `_LOAD`) e `existing_rows` (chaves que já existiam na tabela final antes da carga). |
 
 ## Detalhes
 
@@ -32,14 +32,19 @@ feita; outra contagem é erro.
 
 **PRIMARY_KEY:** a tabela é aberta para escrita e recebe só as chaves ausentes. Os
 registros de origem nunca mudam, então a chave basta e nada é atualizado. Repetir a
-inserção não duplica dados.
+inserção não duplica dados. As existentes vêm do `COPY_LOAD`, contadas antes do
+`INSERT`; as inseridas esperadas são `load_rows - existing_rows`. Se o `INSERT` não
+inserir nada e nenhuma linha da `_LOAD` faltar na tabela final, a inserção foi feita
+por uma execução que caiu antes de registrar o passo, e as esperadas são registradas.
 
 **R3:** válidas = inseridas + existentes, com existentes = 0 em DATA_REFERENCIA.
 
 ## Fluxo lógico
 
+1. Valida o modo de carga e as contagens do `COPY_LOAD`.
 1. DATA_REFERENCIA: conta a partição do mês; insere se vazia; aceita se já completa.
-1. PRIMARY_KEY: abre a tabela e insere as chaves novas.
+1. PRIMARY_KEY: abre a tabela e insere as chaves novas; sem inserção, confere se a
+    `_LOAD` inteira já está na tabela final.
 1. Confere R3.
 
 ## Estrutura da função
@@ -58,7 +63,8 @@ Lista com `value` (número de linhas inseridas) e `manifest`
 ## Exemplos
 
 ```r
-IngestionInsertTable(run, tableInfo, tableConstraints, 997)
+IngestionInsertTable(run, tableInfo, tableConstraints,
+  list(load_rows = 997, existing_rows = 12))
 ```
 
 ## Ver também

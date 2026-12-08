@@ -13,11 +13,13 @@
 #' docker compose exec ludu Rscript docker/teste/preparar_teste.R
 #' ```
 #'
+#' 1. Confere a versão do Oracle: no Oracle 19, o DDL das tabelas de controle exige a
+#'     Release Update 19.28 ou posterior, por causa das `ANNOTATIONS`.
 #' 1. Remove as tabelas do schema `BDQ` deixadas por uma execução anterior.
 #' 1. Executa, comando a comando, o `instalacao/oracle_create_DI_LOAD_TABLES.sql` e o
-#'     `docker/teste/oracle_create_TST_TABLES.sql`. A cláusula `NO ROW ARCHIVAL` é
-#'     retirada só na leitura: o Oracle 23 recusa a cláusula no `CREATE TABLE`
-#'     (ORA-38397).
+#'     `docker/teste/oracle_create_TST_TABLES.sql`. No Oracle 23 em diante, a cláusula
+#'     `NO ROW ARCHIVAL` é retirada só na leitura, porque essa versão a recusa no
+#'     `CREATE TABLE` (ORA-38397); no Oracle 19, os scripts rodam como estão.
 #' 1. Esvazia as pastas de entrada, de backup e dos stores mensais do `targets`, para que
 #'     nenhum resultado guardado aponte para uma execução que não existe mais.
 #' 1. Grava os ZIPs de cada mês, no padrão da entrada (`bdqv01_AAAAMM01.zip` e
@@ -46,10 +48,22 @@
 invisible(lapply(
   c(
     file.path(Sys.getenv("R_DIR_GERAIS"), c("DuckdbConnection.R", "DuckdbGetQuery.R")),
-    "gpc.gerais/Funcoes/DuckdbOracleExecute.R"
+    "gpc.gerais/Funcoes/DuckdbOracleExecute.R",
+    "gpc.gerais/Funcoes/DuckdbOracleQuery.R"
   ),
   source
 ))
+
+# Versao completa do Oracle de teste; no Oracle 19, o DDL exige a 19.28 (ANNOTATIONS)
+oracleVersion <- numeric_version(DuckdbOracleQuery(
+  "SELECT VERSION_FULL FROM PRODUCT_COMPONENT_VERSION WHERE ROWNUM = 1"
+)$VERSION_FULL[1])
+oracleMajor <- unlist(oracleVersion)[1]
+message(sprintf("Oracle de teste na versao %s.", format(oracleVersion)))
+if (oracleMajor == 19L && oracleVersion < "19.28") {
+  stop("O DDL das tabelas de controle usa ANNOTATIONS, que exige o Oracle 19.28 ou posterior.",
+    call. = FALSE)
+}
 
 # Remove as tabelas do BDQ deixadas por uma execucao anterior
 DuckdbOracleExecute(paste(
@@ -62,14 +76,17 @@ DuckdbOracleExecute(paste(
   sep = "\n"
 ))
 
-# Comandos dos scripts de DDL: sem o cabecalho, sem comentarios de linha e sem o ';' final
+# Comandos dos scripts de DDL: sem o cabecalho, sem comentarios de linha e sem o ';' final;
+# a partir do Oracle 23, sem a clausula NO ROW ARCHIVAL
 sqlCommands <- unlist(lapply(
   c("instalacao/oracle_create_DI_LOAD_TABLES.sql", "docker/teste/oracle_create_TST_TABLES.sql"),
   function(pathScript) {
     scriptText <- paste(readLines(pathScript, encoding = "UTF-8"), collapse = "\n")
     scriptText <- sub("(?s)^\\s*/\\*.*?\\*/", "", scriptText, perl = TRUE)
     scriptText <- gsub("(?m)^\\s*--.*$", "", scriptText, perl = TRUE)
-    scriptText <- gsub("(?m)^\\s*NO ROW ARCHIVAL\\s*$", "", scriptText, perl = TRUE)
+    if (oracleMajor >= 23L) {
+      scriptText <- gsub("(?m)^\\s*NO ROW ARCHIVAL\\s*$", "", scriptText, perl = TRUE)
+    }
     scriptCommands <- trimws(strsplit(scriptText, ";\\s*(\n|$)", perl = TRUE)[[1]])
     scriptCommands[nzchar(scriptCommands)]
   }
