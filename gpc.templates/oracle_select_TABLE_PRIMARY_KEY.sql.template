@@ -1,0 +1,35 @@
+/*
+#' @title Chave primária da tabela de destino no dicionário Oracle
+#'
+#' @description
+#' Lê do dicionário o nome da PK e suas colunas, na ordem da chave.
+#'
+#' @details
+#' Consulta nativa, executada por `DuckdbOracleQuery()` no passo `READ_CONSTRAINTS`.
+#' Toda tabela do processo precisa de PK: ela valida duplicatas, guia a carga
+#' incremental e a reconciliação R4.
+#'
+#' Tag: `tag_table_name`.
+#'
+#' @references
+#' Oracle Database Reference 19c: ALL_CONS_COLUMNS.
+#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_CONS_COLUMNS.html}
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+SELECT
+  c.CONSTRAINT_NAME,
+  cc.COLUMN_NAME,
+  cc.POSITION
+FROM ALL_CONSTRAINTS c
+JOIN ALL_CONS_COLUMNS cc
+  ON cc.OWNER = c.OWNER
+ AND cc.TABLE_NAME = c.TABLE_NAME
+ AND cc.CONSTRAINT_NAME = c.CONSTRAINT_NAME
+WHERE c.OWNER = 'BDQ'
+  AND c.TABLE_NAME = '{{tag_table_name}}'
+  AND c.CONSTRAINT_TYPE = 'P'
+ORDER BY cc.POSITION

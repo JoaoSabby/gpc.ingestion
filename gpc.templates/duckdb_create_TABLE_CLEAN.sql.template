@@ -1,0 +1,29 @@
+/*
+#' @title Higienização e padronização do stage
+#'
+#' @description
+#' Grava `dk.main.<TABELA>_CLEAN` com os campos do stage higienizados, ainda em
+#' `VARCHAR`.
+#'
+#' @details
+#' A expressão de cada coluna remove caracteres de controle, apara espaços nas pontas e
+#' converte texto vazio em `NULL`. `LINE_NUMBER` e `FIELD_COUNT` são preservados.
+#'
+#' Tags: `tag_table_name` e `tag_column_expressions` (uma expressão por coluna do
+#' layout).
+#'
+#' @references
+#' Kimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley
+#' (subsistema de data cleansing).
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+CREATE OR REPLACE TABLE dk.main.{{tag_table_name}}_CLEAN AS
+SELECT
+  LINE_NUMBER,
+  FIELD_COUNT,
+  {{tag_column_expressions}}
+FROM dk.main.{{tag_table_name}}_STAGE

@@ -1,0 +1,27 @@
+/*
+#' @title Leitura da última execução em DI_LOAD_RUN
+#'
+#' @description
+#' Lê, pelo catálogo `ora`, a execução com a maior `DATA_REFERENCIA`.
+#'
+#' @details
+#' Retorna no máximo uma linha com `ID_DI_LOAD_RUN`, `DATA_REFERENCIA` (como `DATE`) e
+#' `RUN_STATE`. Sem linhas quando a tabela está vazia. Usado na decisão do mês de
+#' referência e na abertura da execução. Sem tags.
+#'
+#' @references
+#' Plano de produção, seção 5 (data de referência).
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+-- Ultima execucao registrada, aberta ou concluida
+SELECT
+  ID_DI_LOAD_RUN,
+  CAST(DATA_REFERENCIA AS DATE) AS DATA_REFERENCIA,
+  RUN_STATE
+FROM ora.BDQ.DI_LOAD_RUN
+ORDER BY DATA_REFERENCIA DESC
+LIMIT 1

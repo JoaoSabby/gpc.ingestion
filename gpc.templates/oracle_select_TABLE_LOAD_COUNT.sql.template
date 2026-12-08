@@ -1,0 +1,22 @@
+/*
+#' @title Contagem da tabela _LOAD
+#'
+#' @description
+#' Conta as linhas copiadas para `BDQ.<TABELA>_LOAD`.
+#'
+#' @details
+#' Consulta nativa, executada por `DuckdbOracleQuery()` no passo `COPY_LOAD`: a contagem
+#' precisa ser igual à da tabela conformada no `dk`.
+#'
+#' Tag: `tag_table_name`.
+#'
+#' @references
+#' Plano de produção, seção 6 (passo `COPY_LOAD`).
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+SELECT COUNT(*) AS N_LOAD
+FROM BDQ.{{tag_table_name}}_LOAD

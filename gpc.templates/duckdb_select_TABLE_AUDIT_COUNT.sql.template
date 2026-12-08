@@ -1,0 +1,23 @@
+/*
+#' @title Contagem das linhas rejeitadas
+#'
+#' @description
+#' Conta as linhas do arquivo com ao menos uma não conformidade de severidade `ERROR`.
+#'
+#' @details
+#' Avisos de arquivo (`LINE_NUMBER = 0`) e severidade `WARNING` não rejeitam linhas.
+#'
+#' Tag: `tag_table_name`.
+#'
+#' @references
+#' Plano de produção, seção 8 (reconciliação R2).
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+SELECT count(DISTINCT LINE_NUMBER) AS N_REJECTED
+FROM dk.main.{{tag_table_name}}_AUDIT
+WHERE SEVERITY = 'ERROR'
+  AND LINE_NUMBER > 0

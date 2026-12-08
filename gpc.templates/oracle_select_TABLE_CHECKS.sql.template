@@ -1,0 +1,36 @@
+/*
+#' @title CHECKs da tabela de destino no dicionário Oracle
+#'
+#' @description
+#' Lê do dicionário as constraints CHECK habilitadas da tabela, com o texto da
+#' condição.
+#'
+#' @details
+#' Consulta nativa, executada por `DuckdbOracleQuery()` no passo `READ_CONSTRAINTS`.
+#' Só as condições isoladas `"COLUNA" IS NOT NULL` ficam de fora, porque a nulidade é
+#' validada pela coluna `NULLABLE`; CHECKs compostos, ainda que contenham `IS NOT NULL`,
+#' são mantidos e avaliados por inteiro. A coluna
+#' `SEARCH_CONDITION_VC` traz a condição como texto (Oracle 12.1 ou
+#' superior).
+#'
+#' Tag: `tag_table_name`.
+#'
+#' @references
+#' Oracle Database Reference 19c: ALL_CONSTRAINTS.
+#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_CONSTRAINTS.html}
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+SELECT
+  CONSTRAINT_NAME,
+  SEARCH_CONDITION_VC AS SEARCH_CONDITION
+FROM ALL_CONSTRAINTS
+WHERE OWNER = 'BDQ'
+  AND TABLE_NAME = '{{tag_table_name}}'
+  AND CONSTRAINT_TYPE = 'C'
+  AND STATUS = 'ENABLED'
+  AND NOT REGEXP_LIKE(SEARCH_CONDITION_VC, '^\s*"?[A-Z][A-Z0-9_#$]*"?\s+IS\s+NOT\s+NULL\s*$', 'i')
+ORDER BY CONSTRAINT_NAME

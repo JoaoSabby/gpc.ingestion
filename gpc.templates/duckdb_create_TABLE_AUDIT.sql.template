@@ -1,0 +1,25 @@
+/*
+#' @title Gravação das não conformidades no dk
+#'
+#' @description
+#' Grava `dk.main.<TABELA>_AUDIT` com o resultado de todas as regras de validação em
+#' uma única consulta.
+#'
+#' @details
+#' As seleções de `duckdb_select_TABLE_AUDIT_RULE` e
+#' `duckdb_select_TABLE_AUDIT_PRIMARY_KEY` chegam unidas por `UNION ALL` na tag
+#' `tag_rule_selects`. A tabela depois é copiada para `DI_LOAD_AUDIT` em um único
+#' `INSERT`.
+#'
+#' Tags: `tag_table_name` e `tag_rule_selects`.
+#'
+#' @references
+#' Plano de produção, seção 6 (passo `VALIDATE_STAGE`).
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+CREATE OR REPLACE TABLE dk.main.{{tag_table_name}}_AUDIT AS
+{{tag_rule_selects}}

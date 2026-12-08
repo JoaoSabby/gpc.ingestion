@@ -1,0 +1,28 @@
+/*
+#' @title Leitura das tabelas do processo em DI_LOAD_MAPPING
+#'
+#' @description
+#' Lê, pelo catálogo `ora`, as tabelas habilitadas para a importação mensal.
+#'
+#' @details
+#' Retorna `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE` das linhas com
+#' `LIFECYCLE_STAGE = 'QUALIFIED'`, ordenadas por `TABLE_CODE`. Usado pelo `_targets.R`
+#' para montar um ramo do pipeline por tabela. Sem tags.
+#'
+#' @references
+#' Plano de produção, seção 8 (modelo de controle).
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+-- Tabelas qualificadas para a carga mensal
+SELECT
+  TABLE_CODE,
+  TABLE_NAME,
+  CAST(BATCH_NUM AS INTEGER) AS BATCH_NUM,
+  LOAD_MODE
+FROM ora.BDQ.DI_LOAD_MAPPING
+WHERE LIFECYCLE_STAGE = 'QUALIFIED'
+ORDER BY TABLE_CODE

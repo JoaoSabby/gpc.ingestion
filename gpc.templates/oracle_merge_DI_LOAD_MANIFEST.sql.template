@@ -1,0 +1,43 @@
+/*
+#' @title Registro do início de um passo em DI_LOAD_MANIFEST
+#'
+#' @description
+#' Cria o manifesto da tabela na execução, ou o atualiza, com o passo corrente e
+#' `LOAD_STATUS = 'START'`.
+#'
+#' @details
+#' Comando Oracle único (`MERGE`), executado por `DuckdbOracleExecute()` no início de
+#' todo passo de tabela. O manifesto é único por (`ID_DI_LOAD_RUN`, `TABLE_CODE`); na
+#' reexecução, a mesma linha é reaproveitada e a mensagem de erro anterior é limpa.
+#' Manifesto já selado (`SEAL_TABLE` em `COMPLETE`) não é alterado: um passo refeito
+#' sem mudança de dados, por exemplo pela troca do ZIP do lote, não reabre a tabela.
+#'
+#' Tags: `tag_manifest_id` (UUIDv7, usado só na inserção), `tag_run_id`,
+#' `tag_table_code`, `tag_load_mode`, `tag_data_reference_date` e `tag_load_step`.
+#'
+#' @references
+#' OpenLineage, run states. \url{https://openlineage.io/docs/spec/run-cycle/}
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+MERGE INTO BDQ.DI_LOAD_MANIFEST m
+USING (
+  SELECT '{{tag_run_id}}' AS ID_DI_LOAD_RUN, '{{tag_table_code}}' AS TABLE_CODE FROM DUAL
+) s
+ON (m.ID_DI_LOAD_RUN = s.ID_DI_LOAD_RUN AND m.TABLE_CODE = s.TABLE_CODE)
+WHEN MATCHED THEN UPDATE SET
+  m.LOAD_STEP = '{{tag_load_step}}',
+  m.LOAD_STATUS = 'START',
+  m.ERROR_MESSAGE = NULL,
+  m.UPDATED_AT = SYSTIMESTAMP
+WHERE NOT (m.LOAD_STEP = 'SEAL_TABLE' AND m.LOAD_STATUS = 'COMPLETE')
+WHEN NOT MATCHED THEN INSERT (
+  ID_DI_LOAD_MANIFEST, ID_DI_LOAD_RUN, TABLE_CODE, LOAD_MODE, DATA_REFERENCIA,
+  LOAD_STEP, LOAD_STATUS
+) VALUES (
+  '{{tag_manifest_id}}', s.ID_DI_LOAD_RUN, s.TABLE_CODE, '{{tag_load_mode}}',
+  DATE '{{tag_data_reference_date}}', '{{tag_load_step}}', 'START'
+)

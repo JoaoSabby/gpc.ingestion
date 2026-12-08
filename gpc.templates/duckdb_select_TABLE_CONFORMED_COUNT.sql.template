@@ -1,0 +1,22 @@
+/*
+#' @title Contagem da tabela conformada
+#'
+#' @description
+#' Conta as linhas válidas gravadas em `dk.main.<TABELA>`.
+#'
+#' @details
+#' Usado na reconciliação R2 (`CONFORM_TABLE`) e na conferência do `COPY`
+#' (`COPY_LOAD`).
+#'
+#' Tag: `tag_table_name`.
+#'
+#' @references
+#' Plano de produção, seção 8 (reconciliação).
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+SELECT count(*) AS N_VALID
+FROM dk.main.{{tag_table_name}}
