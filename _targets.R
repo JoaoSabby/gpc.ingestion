@@ -14,7 +14,8 @@
 #' Estrutura:
 #'
 #' 1. `start_run`: abre ou reabre a execução (`START_RUN`).
-#' 1. Um ramo por tabela de `DI_LOAD_MAPPING` (`tar_map()`), com `table_info` e os doze
+#' 1. Um ramo por tabela de `DI_LOAD_MAPPING` (`tar_map()`), com `table_info`, `input_zip` (ZIP
+#'     do lote, `format = "file"`) e os doze
 #'     passos, em ordem: `EXTRACT_TXT`, `EXTRACT_LAYOUT`, `READ_LAYOUT`, `STAGE_TXT`,
 #'     `CLEANSE_STAGE`, `READ_CONSTRAINTS`, `VALIDATE_STAGE`, `CONFORM_TABLE`,
 #'     `COPY_LOAD`, `INSERT_TABLE`, `RECONCILE_TABLE` e `SEAL_TABLE`. Cada passo roda
@@ -70,9 +71,10 @@ tableValues <- data.frame(
   load_mode = dataMapping$LOAD_MODE
 )
 
-# Passos de cada tabela, na ordem do fluxo. Os passos depois do STAGE_TXT dependem
-# tambem do extract_txt (afterStep): como as tabelas de trabalho ficam fora do
-# targets, um TXT com conteudo novo invalida toda a cadeia, e nao so o STAGE_TXT
+# Passos de cada tabela, na ordem do fluxo. As tabelas de trabalho ficam fora do
+# targets; por isso a extracao depende do ZIP de entrada (input_zip, format = "file")
+# e os passos depois do STAGE_TXT dependem tambem do extract_txt (afterStep): um ZIP
+# ou TXT com conteudo novo invalida toda a cadeia da tabela
 tableTargets <- tarchetypes::tar_map(
   values = tableValues,
   names = "table_code",
@@ -82,15 +84,20 @@ tableTargets <- tarchetypes::tar_map(
   ),
   # Ingestion: Extracting
   targets::tar_target(
+    input_zip,
+    file.path(IngestionGetPaths()$input, IngestionNameZipFile(table_info$BATCH_NUM, start_run$data_referencia)),
+    format = "file"
+  ),
+  targets::tar_target(
     extract_txt,
-    IngestionRunStep("EXTRACT_TXT", start_run, table_info, IngestionExtractTxt(start_run, table_info)),
+    IngestionRunStep("EXTRACT_TXT", start_run, table_info, IngestionExtractTxt(start_run, table_info), afterStep = input_zip),
     format = "file"
   ),
   targets::tar_target(
     extract_layout,
     IngestionRunStep(
       "EXTRACT_LAYOUT", start_run, table_info, IngestionExtractLayout(start_run, table_info),
-      afterStep = extract_txt
+      afterStep = list(extract_txt, input_zip)
     ),
     format = "file"
   ),

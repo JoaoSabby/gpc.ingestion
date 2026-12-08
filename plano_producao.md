@@ -206,7 +206,8 @@ erDiagram
 | --- | --- |
 | `VARCHAR2`, `NVARCHAR2`, `CHAR`, `NCHAR` | `VARCHAR` |
 | `NUMBER(p,s)` | `DECIMAL(p,s)`, com p até 38 |
-| `NUMBER` sem precisão, `FLOAT`, `BINARY_*` | `DOUBLE` (`DECIMAL(38,0)` se a escala for 0) |
+| `NUMBER` sem precisão | `DECIMAL(38,0)` se a escala for 0; sem escala, `DECIMAL(38,10)`, com mais de 10 casas decimais rejeitado |
+| `FLOAT`, `BINARY_*` | `DOUBLE` |
 | `DATE`, `TIMESTAMP` | `TIMESTAMP` |
 
 Outros tipos (`CLOB`, `BLOB`, `RAW`) interrompem a tabela em `READ_CONSTRAINTS`. Nas tabelas `DI_*`, identificadores são `VARCHAR2(36)` e instantes `TIMESTAMP WITH TIME ZONE`.
@@ -309,6 +310,7 @@ Uma função por arquivo, cabeçalho roxygen2 completo, sem `for`, sem função 
 
 - `tar_option_set(error = "trim")`.
 - Lê `DI_LOAD_MAPPING` e monta um `tar_map()` com os passos de cada tabela, em ordem.
+- O ZIP do lote de cada tabela é um alvo `format = "file"` (`input_zip`) do qual a extração depende, e os passos depois do `STAGE_TXT` dependem também do `extract_txt`: trocar o ZIP ou o TXT refaz toda a cadeia da tabela, já que as tabelas de trabalho ficam fora do controle do `targets`.
 - Cada passo de tabela é `IngestionRunStep(<LOAD_STEP>, …, <função do passo>)`; o argumento `afterStep` mantém a sequência quando o passo não recebe dados do anterior.
 - `EXTRACT_TXT` e `EXTRACT_LAYOUT` usam `format = "file"`: se o arquivo extraído sumir, o passo é refeito.
 - `FINISH_RUN` usa `tar_combine()` sobre todos os `SEAL_TABLE`.

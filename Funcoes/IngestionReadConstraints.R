@@ -19,11 +19,14 @@
 #' | `VARCHAR2`, `NVARCHAR2`, `CHAR`, `NCHAR` | `VARCHAR` | `TEXT` |
 #' | `NUMBER(p,s)` | `DECIMAL(p,s)`, com p limitado a 38 | `NUMBER` |
 #' | `NUMBER` sem precisão e escala 0 | `DECIMAL(38,0)` | `NUMBER` |
-#' | `NUMBER` sem precisão, `FLOAT`, `BINARY_FLOAT`, `BINARY_DOUBLE` | `DOUBLE` | `NUMBER` |
-#'
-#' A coluna `FINITE_ONLY` marca as colunas `DOUBLE` cujo destino Oracle é `NUMBER` ou
-#' `FLOAT`, que não aceitam `NaN` nem infinito.
+#' | `NUMBER` sem precisão e sem escala | `DECIMAL(38,10)` | `NUMBER` |
+#' | `FLOAT`, `BINARY_FLOAT`, `BINARY_DOUBLE` | `DOUBLE` | `NUMBER` |
 #' | `DATE`, `TIMESTAMP` (com ou sem fuso) | `TIMESTAMP` | `DATETIME` |
+#'
+#' A coluna `FINITE_ONLY` marca as colunas `FLOAT`, que não aceitam `NaN` nem infinito.
+#' A coluna `MAX_SCALE` vale 10 no `NUMBER` sem precisão e sem escala: a validação rejeita
+#' valor com mais casas decimais, em vez de arredondá-lo, e o `DECIMAL` evita a perda de
+#' dígitos que o `DOUBLE` causaria acima de 15 algarismos.
 #'
 #' Outros tipos (`CLOB`, `BLOB`, `RAW` e afins) são erro, assim como `NUMBER(p,s)` com
 #' escala negativa ou maior que a precisão, que o DuckDB não representa. A tabela precisa existir e ter
@@ -92,12 +95,13 @@ IngestionReadConstraints <- function(tableInfo) {
     numberScale >= 0 & numberScale <= oracleColumns$DATA_PRECISION
   isInteger <- oracleColumns$DATA_TYPE == "NUMBER" & is.na(oracleColumns$DATA_PRECISION) &
     !is.na(oracleColumns$DATA_SCALE) & oracleColumns$DATA_SCALE == 0
-  isDouble <- (oracleColumns$DATA_TYPE == "NUMBER" & is.na(oracleColumns$DATA_PRECISION) & !isInteger) |
-    oracleColumns$DATA_TYPE %in% c("FLOAT", "BINARY_FLOAT", "BINARY_DOUBLE")
+  isUnbounded <- oracleColumns$DATA_TYPE == "NUMBER" & is.na(oracleColumns$DATA_PRECISION) &
+    is.na(oracleColumns$DATA_SCALE)
+  isDouble <- oracleColumns$DATA_TYPE %in% c("FLOAT", "BINARY_FLOAT", "BINARY_DOUBLE")
   isDatetime <- oracleColumns$DATA_TYPE == "DATE" | startsWith(oracleColumns$DATA_TYPE, "TIMESTAMP")
 
   # Tipos fora da tabela de conversao interrompem a tabela
-  unsupportedColumns <- oracleColumns$COLUMN_NAME[!(isText | isDecimal | isInteger | isDouble | isDatetime)]
+  unsupportedColumns <- oracleColumns$COLUMN_NAME[!(isText | isDecimal | isInteger | isUnbounded | isDouble | isDatetime)]
   if (length(unsupportedColumns) > 0L) {
     cli::cli_abort("Colunas com tipo não suportado na carga: {.val {unsupportedColumns}}.")
   }
@@ -107,11 +111,12 @@ IngestionReadConstraints <- function(tableInfo) {
     isText, "VARCHAR",
     ifelse(isDecimal,
       sprintf("DECIMAL(%d,%d)", pmin(as.integer(oracleColumns$DATA_PRECISION), 38L), as.integer(numberScale)),
-      ifelse(isInteger, "DECIMAL(38,0)", ifelse(isDouble, "DOUBLE", "TIMESTAMP"))
+      ifelse(isInteger, "DECIMAL(38,0)", ifelse(isUnbounded, "DECIMAL(38,10)", ifelse(isDouble, "DOUBLE", "TIMESTAMP")))
     )
   )
   oracleColumns$TYPE_FAMILY <- ifelse(isText, "TEXT", ifelse(isDatetime, "DATETIME", "NUMBER"))
-  oracleColumns$FINITE_ONLY <- isDouble & !startsWith(oracleColumns$DATA_TYPE, "BINARY_")
+  oracleColumns$FINITE_ONLY <- oracleColumns$DATA_TYPE == "FLOAT"
+  oracleColumns$MAX_SCALE <- ifelse(isUnbounded, 10L, NA_integer_)
 
   list(
     value = list(
