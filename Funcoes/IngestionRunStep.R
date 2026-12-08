@@ -17,9 +17,10 @@
 #'   (avaliação tardia do argumento), depois do registro de início. A função do passo
 #'   devolve uma lista com `value` (valor do `tar_target`) e `manifest` (lista nomeada
 #'   de colunas do manifesto a gravar).
-#' @param afterStep Valor do passo anterior, usado só para que o `targets` execute os
-#'   passos da tabela em sequência quando o passo não recebe dados do anterior. Não é
-#'   lido pela função.
+#' @param afterStep Valor (ou lista de valores) de passos anteriores, usado só para que o
+#'   `targets` execute os passos da tabela em sequência e os refaça quando o TXT
+#'   extraído mudar, já que as tabelas de trabalho ficam fora do controle do `targets`.
+#'   Não é lido pela função.
 #'
 #' @details
 #' Os passos de uma tabela formam uma sequência única: um passo só começa depois que o

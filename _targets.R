@@ -70,7 +70,9 @@ tableValues <- data.frame(
   load_mode = dataMapping$LOAD_MODE
 )
 
-# Passos de cada tabela, na ordem do fluxo
+# Passos de cada tabela, na ordem do fluxo. Os passos depois do STAGE_TXT dependem
+# tambem do extract_txt (afterStep): como as tabelas de trabalho ficam fora do
+# targets, um TXT com conteudo novo invalida toda a cadeia, e nao so o STAGE_TXT
 tableTargets <- tarchetypes::tar_map(
   values = tableValues,
   names = "table_code",
@@ -104,13 +106,16 @@ tableTargets <- tarchetypes::tar_map(
   # Transformation: Cleansing
   targets::tar_target(
     cleanse_stage,
-    IngestionRunStep("CLEANSE_STAGE", start_run, table_info, IngestionCleanseStage(table_info, read_layout, stage_txt))
+    IngestionRunStep("CLEANSE_STAGE", start_run, table_info,
+      IngestionCleanseStage(table_info, read_layout, stage_txt),
+      afterStep = extract_txt
+    )
   ),
   targets::tar_target(
     read_constraints,
     IngestionRunStep(
       "READ_CONSTRAINTS", start_run, table_info, IngestionReadConstraints(table_info),
-      afterStep = cleanse_stage
+      afterStep = list(cleanse_stage, extract_txt)
     )
   ),
   # Transformation: Conforming
@@ -118,30 +123,46 @@ tableTargets <- tarchetypes::tar_map(
     validate_stage,
     IngestionRunStep(
       "VALIDATE_STAGE", start_run, table_info,
-      IngestionValidateStage(start_run, table_info, read_layout, read_constraints, cleanse_stage)
+      IngestionValidateStage(start_run, table_info, read_layout, read_constraints, cleanse_stage),
+      afterStep = extract_txt
     )
   ),
   targets::tar_target(
     conform_table,
-    IngestionRunStep("CONFORM_TABLE", start_run, table_info, IngestionConformTable(table_info, read_constraints, validate_stage))
+    IngestionRunStep("CONFORM_TABLE", start_run, table_info,
+      IngestionConformTable(table_info, read_constraints, validate_stage),
+      afterStep = extract_txt
+    )
   ),
   # Serving: Loading
   targets::tar_target(
     copy_load,
-    IngestionRunStep("COPY_LOAD", start_run, table_info, IngestionCopyLoad(table_info, read_constraints, conform_table))
+    IngestionRunStep("COPY_LOAD", start_run, table_info,
+      IngestionCopyLoad(table_info, read_constraints, conform_table),
+      afterStep = extract_txt
+    )
   ),
   targets::tar_target(
     insert_table,
-    IngestionRunStep("INSERT_TABLE", start_run, table_info, IngestionInsertTable(start_run, table_info, read_constraints, copy_load))
+    IngestionRunStep("INSERT_TABLE", start_run, table_info,
+      IngestionInsertTable(start_run, table_info, read_constraints, copy_load),
+      afterStep = extract_txt
+    )
   ),
   # Serving: Reconciling
   targets::tar_target(
     reconcile_table,
-    IngestionRunStep("RECONCILE_TABLE", start_run, table_info, IngestionReconcileTable(table_info, read_constraints, insert_table))
+    IngestionRunStep("RECONCILE_TABLE", start_run, table_info,
+      IngestionReconcileTable(table_info, read_constraints, insert_table),
+      afterStep = extract_txt
+    )
   ),
   targets::tar_target(
     seal_table,
-    IngestionRunStep("SEAL_TABLE", start_run, table_info, IngestionSealTable(start_run, table_info, reconcile_table))
+    IngestionRunStep("SEAL_TABLE", start_run, table_info,
+      IngestionSealTable(start_run, table_info, reconcile_table),
+      afterStep = extract_txt
+    )
   )
 )
 

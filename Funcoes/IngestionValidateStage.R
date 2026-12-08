@@ -31,7 +31,7 @@
 #' | `DT_<T>_<C>` | `DATA_TYPE` | texto preenchido que não converte para o tipo, ou `NaN` e infinito com destino `NUMBER` ou `FLOAT` |
 #' | `ML_<T>_<C>` | `MAX_LENGTH` | texto maior que o tamanho da coluna |
 #' | nome da constraint | `CHECK` | a condição CHECK do Oracle é falsa |
-#' | `DR_<T>` | `CHECK` | `DATA_REFERENCIA` do arquivo diferente do mês |
+#' | `DR_<T>` | `CHECK` | `DATA_REFERENCIA` do arquivo diferente do mês (dia 1, 00:00:00) |
 #' | nome da PK | `PRIMARY_KEY` | a chave repete uma linha anterior |
 #' | `EX_<T>_<C>` | `EXTRA_COLUMN` (`WARNING`) | coluna do layout ausente no Oracle |
 #'
@@ -74,6 +74,7 @@
 #' \url{https://duckdb.org/docs/stable/sql/expressions/cast}
 #'
 #' @importFrom cli cli_abort
+#' @importFrom digest digest
 #' @export
 IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstraints, cleanRows) {
 
@@ -163,7 +164,7 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
       type = rep("CHECK", hasReferenceColumn), severity = rep("ERROR", hasReferenceColumn),
       column = rep("DATA_REFERENCIA", hasReferenceColumn), observed = rep('"DATA_REFERENCIA__SOURCE"', hasReferenceColumn),
       condition = rep(sprintf(
-        "\"DATA_REFERENCIA\" IS NOT NULL AND CAST(\"DATA_REFERENCIA\" AS DATE) <> DATE '%s'", referenceDate
+        "\"DATA_REFERENCIA\" IS NOT NULL AND \"DATA_REFERENCIA\" <> TIMESTAMP '%s 00:00:00'", referenceDate
       ), hasReferenceColumn)
     ),
     data.frame(
@@ -174,7 +175,18 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
     )
   )
 
-  # Selecao de cada regra; nomes limitados ao tamanho da coluna CONSTRAINT_NAME
+  # Nomes acima de 128 caracteres sao encurtados com sufixo CRC32 do nome completo,
+  # para que regras distintas nunca compartilhem o mesmo CONSTRAINT_NAME
+  ruleNames <- ifelse(
+    nchar(ruleTable$name) > 128L,
+    sprintf(
+      "%s_%s", substr(ruleTable$name, 1L, 119L),
+      vapply(ruleTable$name, digest::digest, character(1), algo = "crc32", serialize = FALSE)
+    ),
+    ruleTable$name
+  )
+
+  # Selecao de cada regra
   ruleSelects <- vapply(
     seq_len(nrow(ruleTable)),
     function(ruleIndex) {
@@ -183,7 +195,7 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
         tagsTemplate = list(
           tag_table_name = tableName,
           tag_line_number = ruleTable$line[[ruleIndex]],
-          tag_constraint_name = substr(ruleTable$name[[ruleIndex]], 1L, 128L),
+          tag_constraint_name = ruleNames[[ruleIndex]],
           tag_constraint_type = ruleTable$type[[ruleIndex]],
           tag_severity = ruleTable$severity[[ruleIndex]],
           tag_column_name = ruleTable$column[[ruleIndex]],
