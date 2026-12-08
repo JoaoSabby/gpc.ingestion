@@ -7,7 +7,8 @@
 #'
 #' @details
 #' A primeira ocorrência (menor `LINE_NUMBER`) é mantida; as seguintes são não
-#' conformidades com severidade `ERROR`. Linhas com alguma coluna da chave nula ficam
+#' conformidades com severidade `ERROR`; o valor da chave é limitado a 1000 caracteres,
+#' que cabem nos 4000 bytes de `OBSERVED_VALUE`. Linhas com alguma coluna da chave nula ficam
 #' fora, porque já são apontadas pela regra de NOT NULL. Unido às demais regras em
 #' `duckdb_create_TABLE_AUDIT`.
 #'
@@ -28,7 +29,7 @@ SELECT
   'PRIMARY_KEY' AS CONSTRAINT_TYPE,
   'ERROR' AS SEVERITY,
   NULL AS COLUMN_NAME,
-  left(concat_ws('|', {{tag_primary_key_columns}}), 4000) AS OBSERVED_VALUE
+  left(concat_ws('|', {{tag_primary_key_columns}}), 1000) AS OBSERVED_VALUE
 FROM dk.main.{{tag_table_name}}_TYPED
 WHERE {{tag_primary_key_not_null}}
 QUALIFY row_number() OVER (

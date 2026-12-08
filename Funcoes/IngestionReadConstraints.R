@@ -20,9 +20,13 @@
 #' | `NUMBER(p,s)` | `DECIMAL(p,s)`, com p limitado a 38 | `NUMBER` |
 #' | `NUMBER` sem precisão e escala 0 | `DECIMAL(38,0)` | `NUMBER` |
 #' | `NUMBER` sem precisão, `FLOAT`, `BINARY_FLOAT`, `BINARY_DOUBLE` | `DOUBLE` | `NUMBER` |
+#'
+#' A coluna `FINITE_ONLY` marca as colunas `DOUBLE` cujo destino Oracle é `NUMBER` ou
+#' `FLOAT`, que não aceitam `NaN` nem infinito.
 #' | `DATE`, `TIMESTAMP` (com ou sem fuso) | `TIMESTAMP` | `DATETIME` |
 #'
-#' Outros tipos (`CLOB`, `BLOB`, `RAW` e afins) são erro. A tabela precisa existir e ter
+#' Outros tipos (`CLOB`, `BLOB`, `RAW` e afins) são erro, assim como `NUMBER(p,s)` com
+#' escala negativa ou maior que a precisão, que o DuckDB não representa. A tabela precisa existir e ter
 #' chave primária: a PK valida duplicatas, guia a carga `INCREMENTAL` e a reconciliação
 #' R4. Tabelas `APPEND` precisam da coluna `DATA_REFERENCIA`.
 #'
@@ -83,10 +87,12 @@ IngestionReadConstraints <- function(tableInfo) {
 
   # Tipo DuckDB e familia de cada coluna Oracle
   isText <- oracleColumns$DATA_TYPE %in% c("VARCHAR2", "NVARCHAR2", "CHAR", "NCHAR")
-  isDecimal <- oracleColumns$DATA_TYPE == "NUMBER" & !is.na(oracleColumns$DATA_PRECISION)
+  numberScale <- ifelse(is.na(oracleColumns$DATA_SCALE), 0, oracleColumns$DATA_SCALE)
+  isDecimal <- oracleColumns$DATA_TYPE == "NUMBER" & !is.na(oracleColumns$DATA_PRECISION) &
+    numberScale >= 0 & numberScale <= oracleColumns$DATA_PRECISION
   isInteger <- oracleColumns$DATA_TYPE == "NUMBER" & is.na(oracleColumns$DATA_PRECISION) &
     !is.na(oracleColumns$DATA_SCALE) & oracleColumns$DATA_SCALE == 0
-  isDouble <- (oracleColumns$DATA_TYPE == "NUMBER" & !isDecimal & !isInteger) |
+  isDouble <- (oracleColumns$DATA_TYPE == "NUMBER" & is.na(oracleColumns$DATA_PRECISION) & !isInteger) |
     oracleColumns$DATA_TYPE %in% c("FLOAT", "BINARY_FLOAT", "BINARY_DOUBLE")
   isDatetime <- oracleColumns$DATA_TYPE == "DATE" | startsWith(oracleColumns$DATA_TYPE, "TIMESTAMP")
 
@@ -100,12 +106,12 @@ IngestionReadConstraints <- function(tableInfo) {
   oracleColumns$DUCKDB_TYPE <- ifelse(
     isText, "VARCHAR",
     ifelse(isDecimal,
-      sprintf("DECIMAL(%d,%d)", pmin(as.integer(oracleColumns$DATA_PRECISION), 38L),
-              as.integer(ifelse(is.na(oracleColumns$DATA_SCALE), 0, oracleColumns$DATA_SCALE))),
+      sprintf("DECIMAL(%d,%d)", pmin(as.integer(oracleColumns$DATA_PRECISION), 38L), as.integer(numberScale)),
       ifelse(isInteger, "DECIMAL(38,0)", ifelse(isDouble, "DOUBLE", "TIMESTAMP"))
     )
   )
   oracleColumns$TYPE_FAMILY <- ifelse(isText, "TEXT", ifelse(isDatetime, "DATETIME", "NUMBER"))
+  oracleColumns$FINITE_ONLY <- isDouble & !startsWith(oracleColumns$DATA_TYPE, "BINARY_")
 
   list(
     value = list(

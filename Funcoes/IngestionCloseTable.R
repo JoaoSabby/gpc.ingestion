@@ -10,8 +10,9 @@
 #'
 #' @param run Lista devolvida por `IngestionStartRun()`.
 #' @param tableInfo Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`.
-#' @param reconciledRows Valor devolvido por `IngestionReconcileTable()`; liga este passo
-#'   ao anterior.
+#' @param reconciledRows Número de linhas inseridas, devolvido por
+#'   `IngestionReconcileTable()`; zero em uma tabela APPEND indica que a partição do
+#'   mês não foi criada.
 #'
 #' @details
 #' **APPEND:** a partição do mês é renomeada para
@@ -19,6 +20,11 @@
 #' da partição. **INCREMENTAL:** a tabela volta a `READ ONLY` e as estatísticas são da
 #' tabela inteira. Todos os comandos conferem o dicionário antes de agir e podem ser
 #' repetidos.
+#'
+#' Quando todas as linhas do arquivo APPEND foram rejeitadas, nenhuma linha foi
+#' inserida e a partição do mês não existe (a partição por intervalo só é criada pela
+#' inserção). Nesse caso não há partição a renomear nem estatística a atualizar; o
+#' passo só remove a `_LOAD`, e as rejeições ficam em `DI_LOAD_AUDIT`.
 #'
 #' @section Fluxo lógico:
 #' 1. Fecha a partição (APPEND) ou a tabela (INCREMENTAL).
@@ -52,8 +58,11 @@ IngestionCloseTable <- function(run, tableInfo, reconciledRows) {
   )
   isAppend <- identical(tableInfo$LOAD_MODE, "APPEND")
 
+  # APPEND sem linha inserida nao cria a particao do mes: nada a fechar
+  hasPartition <- isAppend && reconciledRows > 0
+
   # APPEND fecha a particao do mes; INCREMENTAL fecha a tabela
-  if (isAppend) {
+  if (hasPartition) {
     DuckdbOracleExecute(TemplateRender(
       fileTemplate = "oracle_alter_PARTITION_READ_ONLY.sql.template",
       tagsTemplate = c(tableTags, list(
@@ -61,19 +70,22 @@ IngestionCloseTable <- function(run, tableInfo, reconciledRows) {
         tag_data_reference_date = format(run$data_referencia)
       ))
     ))
-  } else {
+  }
+  if (!isAppend) {
     DuckdbOracleExecute(TemplateRender(
       fileTemplate = "oracle_alter_TABLE_READ_ONLY.sql.template", tagsTemplate = tableTags
     ))
   }
 
-  # Estatisticas da particao do mes ou da tabela inteira
-  DuckdbOracleExecute(TemplateRender(
-    fileTemplate = "oracle_gather_TABLE_STATS.sql.template",
-    tagsTemplate = c(tableTags, list(
-      tag_partition_literal = if (isAppend) sprintf("'%s'", partitionName) else "NULL"
+  # Estatisticas da particao do mes ou da tabela inteira; APPEND vazio nao muda a tabela
+  if (hasPartition || !isAppend) {
+    DuckdbOracleExecute(TemplateRender(
+      fileTemplate = "oracle_gather_TABLE_STATS.sql.template",
+      tagsTemplate = c(tableTags, list(
+        tag_partition_literal = if (hasPartition) sprintf("'%s'", partitionName) else "NULL"
+      ))
     ))
-  ))
+  }
 
   # Remove a _LOAD, ja reconciliada
   DuckdbOracleExecute(TemplateRender(

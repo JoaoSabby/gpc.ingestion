@@ -28,7 +28,7 @@
 #' | --- | --- | --- |
 #' | `FC_<T>` | `FIELD_COUNT` | a linha não tem a quantidade de campos do layout |
 #' | `NN_<T>_<C>` | `NOT_NULL` | coluna obrigatória vazia |
-#' | `DT_<T>_<C>` | `DATA_TYPE` | texto preenchido que não converte para o tipo |
+#' | `DT_<T>_<C>` | `DATA_TYPE` | texto preenchido que não converte para o tipo, ou `NaN` e infinito com destino `NUMBER` ou `FLOAT` |
 #' | `ML_<T>_<C>` | `MAX_LENGTH` | texto maior que o tamanho da coluna |
 #' | nome da constraint | `CHECK` | a condição CHECK do Oracle é falsa |
 #' | `DR_<T>` | `CHECK` | `DATA_REFERENCIA` do arquivo diferente do mês |
@@ -139,7 +139,11 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
       line = rep("LINE_NUMBER", sum(isTyped)), name = sprintf("DT_%s_%s", tableName, columnNames[isTyped]),
       type = rep("DATA_TYPE", sum(isTyped)), severity = rep("ERROR", sum(isTyped)),
       column = columnNames[isTyped], observed = sprintf('"%s__SOURCE"', columnNames[isTyped]),
-      condition = sprintf('"%1$s__SOURCE" IS NOT NULL AND "%1$s" IS NULL', columnNames[isTyped])
+      condition = ifelse(
+        oracleColumns$FINITE_ONLY[isTyped],
+        sprintf('"%1$s__SOURCE" IS NOT NULL AND ("%1$s" IS NULL OR NOT isfinite("%1$s"))', columnNames[isTyped]),
+        sprintf('"%1$s__SOURCE" IS NOT NULL AND "%1$s" IS NULL', columnNames[isTyped])
+      )
     ),
     data.frame(
       line = rep("LINE_NUMBER", sum(isText)), name = sprintf("ML_%s_%s", tableName, columnNames[isText]),

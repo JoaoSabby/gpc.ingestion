@@ -18,16 +18,18 @@
 #' @details
 #' No pipeline, este passo depende de todos os `CLOSE_TABLE`; com alguma tabela em
 #' `FAIL`, ele não roda e a execução fica em aberto. A ordem das ações permite repetir o
-#' passo: limpeza do `dk` e de `extract/`, fechamento da execução e, por último, a
-#' movimentação dos ZIPs. Os ZIPs são copiados e depois apagados da entrada, o que
-#' funciona também entre sistemas de arquivos diferentes; um ZIP já movido é ignorado.
-#' A tabela conformada `dk.main.<TABELA>` é mantida.
+#' passo: limpeza do `dk` e de `extract/`, cópia dos ZIPs para o backup, fechamento da
+#' execução e, por último, a remoção dos ZIPs da entrada. A execução só é fechada com os
+#' dois ZIPs conferidos no backup; uma falha no backup deixa a execução em aberto, e a
+#' reexecução repete o passo. A cópia funciona também entre sistemas de arquivos
+#' diferentes. A tabela conformada `dk.main.<TABELA>` é mantida.
 #'
 #' @section Fluxo lógico:
 #' 1. Remove as tabelas de trabalho do `dk` de cada tabela.
 #' 1. Remove a pasta `extract/`.
+#' 1. Copia os ZIPs para o backup do mês e confere os dois arquivos.
 #' 1. Fecha a execução como `COMPLETE`.
-#' 1. Copia os ZIPs para o backup do mês, confere e os apaga da entrada.
+#' 1. Apaga os ZIPs da entrada.
 #'
 #' @section Funções chamadas:
 #' `DuckdbExecute()`, `DuckdbOracleExecute()`, `TemplateRender()`,
@@ -61,22 +63,28 @@ IngestionFinishRun <- function(run, tableNames, paths = IngestionGetPaths(),
   # Remove os arquivos extraidos
   unlink(pathExtract, recursive = TRUE)
 
-  # Fecha a execucao do mes
+  # Copia os ZIPs do mes para o backup e confere os dois arquivos no destino
+  zipNames <- IngestionNameZipFile(1:2, run$data_referencia)
+  zipSources <- file.path(paths$input, zipNames)
+  pathBackup <- file.path(paths$backup, format(run$data_referencia, "%Y%m%d"))
+  dir.create(pathBackup, recursive = TRUE, showWarnings = FALSE)
+  zipPending <- zipSources[file.exists(zipSources)]
+  file.copy(zipPending, pathBackup, overwrite = TRUE, copy.date = TRUE)
+  zipBackups <- file.path(pathBackup, zipNames)
+  isBackedUp <- file.exists(zipBackups) &
+    (!file.exists(zipSources) | file.size(zipBackups) == file.size(zipSources))
+  if (!all(isBackedUp)) {
+    cli::cli_abort("Backup incompleto em {.path {pathBackup}}: {.file {zipNames[!isBackedUp]}}.")
+  }
+
+  # Fecha a execucao do mes somente com o backup confirmado
   DuckdbOracleExecute(TemplateRender(
     fileTemplate = "oracle_update_DI_LOAD_RUN.sql.template",
     tagsTemplate = list(tag_run_id = run$id)
   ))
 
-  # Copia os ZIPs ainda na entrada para o backup do mes e os apaga da entrada
-  zipSources <- file.path(paths$input, IngestionNameZipFile(1:2, run$data_referencia))
-  zipSources <- zipSources[file.exists(zipSources)]
-  pathBackup <- file.path(paths$backup, format(run$data_referencia, "%Y%m%d"))
-  dir.create(pathBackup, recursive = TRUE, showWarnings = FALSE)
-  isCopied <- file.copy(zipSources, pathBackup, overwrite = TRUE, copy.date = TRUE)
-  if (!all(isCopied)) {
-    cli::cli_abort("Falha ao copiar para o backup: {.file {basename(zipSources[!isCopied])}}.")
-  }
-  unlink(zipSources)
+  # Apaga os ZIPs da entrada, ja guardados no backup
+  unlink(zipPending)
 
   list(id = run$id, data_referencia = run$data_referencia)
 }

@@ -6,6 +6,9 @@
 #' formato de `<TABELA>_AUDIT`.
 #'
 #' @details
+#' O valor observado é limitado a 1000 caracteres, que cabem nos 4000 bytes de
+#' `OBSERVED_VALUE` mesmo com caracteres de até 4 bytes em UTF-8.
+#'
 #' Não é executado sozinho: `IngestionValidateStage()` une as seleções de todas as regras
 #' com `UNION ALL` dentro de `duckdb_create_TABLE_AUDIT`. Regras de arquivo (coluna a
 #' mais no layout) usam `tag_line_number = 0`, com condição restrita à primeira linha.
@@ -29,6 +32,6 @@ SELECT
   '{{tag_constraint_type}}' AS CONSTRAINT_TYPE,
   '{{tag_severity}}' AS SEVERITY,
   '{{tag_column_name}}' AS COLUMN_NAME,
-  left(CAST({{tag_observed_value}} AS VARCHAR), 4000) AS OBSERVED_VALUE
+  left(CAST({{tag_observed_value}} AS VARCHAR), 1000) AS OBSERVED_VALUE
 FROM dk.main.{{tag_table_name}}_TYPED
 WHERE {{tag_violation_condition}}

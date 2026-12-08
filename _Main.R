@@ -61,6 +61,10 @@ runStatus <- DuckdbGetQuery(TemplateRender(
 # Execucao concluida: confirma e encerra
 if (nrow(runStatus) > 0L && all(runStatus$RUN_STATE == "COMPLETE")) {
   cli::cli_alert_success("Execução de {format(dataReferencia, '%Y-%m')} concluída: {nrow(runStatus)} tabelas.")
+  # Erro do pipeline com a execucao ja concluida e apenas informado
+  if (!is.null(pipelineError)) {
+    cli::cli_warn("O pipeline terminou com erro após a conclusão: {conditionMessage(pipelineError)}")
+  }
 } else {
   # Execucao em aberto: lista as tabelas pendentes e encerra com erro
   pendingTables <- runStatus[is.na(runStatus$LOAD_STATUS) | runStatus$LOAD_STATUS != "COMPLETE" |

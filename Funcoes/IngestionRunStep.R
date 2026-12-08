@@ -34,7 +34,7 @@
 #'
 #' Os valores do manifesto viram literais Oracle: texto entre aspas simples (com as
 #' aspas internas dobradas), número sem notação científica e `NULL` para valores
-#' ausentes. A mensagem de erro é limitada a 1800 caracteres, para caber em
+#' ausentes. A mensagem de erro é limitada a 1000 caracteres, para caber em
 #' `ERROR_MESSAGE` mesmo com caracteres de vários bytes.
 #'
 #' @section Fluxo lógico:
@@ -98,7 +98,7 @@ IngestionRunStep <- function(loadStep, run, tableInfo, stepResult, afterStep = N
   stepOutput <- tryCatch(
     stepResult,
     error = function(stepError) {
-      errorText <- gsub("'", "''", substr(conditionMessage(stepError), 1L, 1800L), fixed = TRUE)
+      errorText <- gsub("'", "''", substr(conditionMessage(stepError), 1L, 1000L), fixed = TRUE)
       tryCatch(
         DuckdbOracleExecute(TemplateRender(
           fileTemplate = "oracle_update_DI_LOAD_MANIFEST.sql.template",
