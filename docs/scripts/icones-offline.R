@@ -24,7 +24,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 
 ## Localizar a folha de estilos gerada
 # Pasta de saida informada pelo Quarto (padrao: _tech_guide)
@@ -34,7 +34,7 @@ arquivoIcones <- file.path(pastaSaida, "site_libs", "bootstrap", "bootstrap-icon
 ## Remover as classes nao usadas
 # Pontos de codigo dos glifos de marcas de terceiros nao usadas
 glifosRemovidos <- c("f912", "f914", "f915")
-if (file.exists(arquivoIcones)) {
+if(file.exists(arquivoIcones)){
   # Le a folha de estilos como texto unico
   conteudo <- paste(readLines(arquivoIcones, warn = FALSE), collapse = "\n")
   # Remove a regra ::before de cada glifo listado

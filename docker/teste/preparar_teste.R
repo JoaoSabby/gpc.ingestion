@@ -16,7 +16,7 @@
 #' 1. Confere a versão do Oracle: no Oracle 19, o DDL das tabelas de controle exige a
 #'     Release Update 19.28 ou posterior, por causa das `ANNOTATIONS`.
 #' 1. Remove as tabelas do schema `BDQ` deixadas por uma execução anterior.
-#' 1. Executa, comando a comando, o `instalacao/oracle_create_DI_LOAD_TABLES.sql` e o
+#' 1. Executa, comando a comando, o `Sources/oracle_create_DI_LOAD_TABLES.sql` e o
 #'     `docker/teste/oracle_create_TST_TABLES.sql`, como estão.
 #' 1. Esvazia as pastas de entrada, de backup e dos stores mensais do `targets`, para que
 #'     nenhum resultado guardado aponte para uma execução que não existe mais.
@@ -40,7 +40,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 
 # Funcoes de conexao do ambiente de teste e de execucao no Oracle
 invisible(lapply(
@@ -58,7 +58,7 @@ oracleVersion <- numeric_version(DuckdbOracleQuery(
 )$VERSION_FULL[1])
 oracleMajor <- unlist(oracleVersion)[1]
 message(sprintf("Oracle de teste na versao %s.", format(oracleVersion)))
-if (oracleMajor == 19L && oracleVersion < "19.28") {
+if(oracleMajor == 19L && oracleVersion < "19.28"){
   stop("O DDL das tabelas de controle usa ANNOTATIONS, que exige o Oracle 19.28 ou posterior.",
     call. = FALSE)
 }
@@ -76,8 +76,8 @@ DuckdbOracleExecute(paste(
 
 # Comandos dos scripts de DDL: sem o cabecalho, sem comentarios de linha e sem o ';' final
 sqlCommands <- unlist(lapply(
-  c("instalacao/oracle_create_DI_LOAD_TABLES.sql", "docker/teste/oracle_create_TST_TABLES.sql"),
-  function(pathScript) {
+  c("Sources/oracle_create_DI_LOAD_TABLES.sql", "docker/teste/oracle_create_TST_TABLES.sql"),
+  function(pathScript){
     scriptText <- paste(readLines(pathScript, encoding = "UTF-8"), collapse = "\n")
     scriptText <- sub("(?s)^\\s*/\\*.*?\\*/", "", scriptText, perl = TRUE)
     scriptText <- gsub("(?m)^\\s*--.*$", "", scriptText, perl = TRUE)
@@ -134,7 +134,7 @@ dir.create(pathWork)
 
 # Grava os arquivos e os dois ZIPs de cada mes; a pasta temporaria e removida ao final
 tryCatch(
-  invisible(lapply(names(dataMonths), function(monthCode) {
+  invisible(lapply(names(dataMonths), function(monthCode){
     monthLines <- dataMonths[[monthCode]]
     pathMonth <- file.path(pathWork, monthCode)
     dir.create(pathMonth)

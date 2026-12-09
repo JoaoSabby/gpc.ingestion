@@ -3,7 +3,7 @@
 #' @description
 #' Constrói uma imagem semelhante ao servidor de processamento do gpc.ingestion: R 4.6.1,
 #' pacote R `duckdb` 2.0.1 com as extensões `quack`, `oracle`, `oraduck` e `encodings`
-#' (e `zipfs`, `json` e `excel`, usadas pelos scripts de `testes/`), Oracle Instant
+#' (e `zipfs`, `json` e `excel`, usadas pelos scripts de `SandBox/`), Oracle Instant
 #' Client 19.32 e os pacotes R usados pelo pipeline.
 #'
 #' @details
@@ -31,7 +31,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 
 FROM rocker/r-ver:4.6.1
 

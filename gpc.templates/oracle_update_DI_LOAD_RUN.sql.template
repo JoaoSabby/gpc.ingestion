@@ -16,7 +16,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 */
 UPDATE BDQ.DI_LOAD_RUN
 SET RUN_STATE = 'COMPLETE',

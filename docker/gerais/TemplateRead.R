@@ -15,7 +15,7 @@
 #' comentário de bloco `/* ... */` cujas linhas internas iniciam por `#'`. Esse
 #' cabeçalho é removido na leitura por dois motivos:
 #'
-#' 1. O cabeçalho contém a linha `{{< include /docs/authors.qmd >}}`, que seria
+#' 1. O cabeçalho contém a linha `{{< include /authors/authors.qmd >}}`, que seria
 #'     interpretada como placeholder por `TemplateRender()`.
 #' 1. A documentação não precisa ser enviada ao banco de dados.
 #'

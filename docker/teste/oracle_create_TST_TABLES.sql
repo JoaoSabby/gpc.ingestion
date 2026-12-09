@@ -4,11 +4,11 @@
 #' @description
 #' Cria no schema `BDQ` do Oracle de teste as três tabelas de dados usadas pelo teste
 #' integrado, registra as três em `DI_LOAD_MAPPING` e cria os destinos dos scripts de
-#' `testes/`.
+#' `SandBox/`.
 #'
 #' @details
 #' Executado pelo `docker/teste/preparar_teste.R`, depois do
-#' `instalacao/oracle_create_DI_LOAD_TABLES.sql`. As tabelas cobrem os dois modos de
+#' `Sources/oracle_create_DI_LOAD_TABLES.sql`. As tabelas cobrem os dois modos de
 #' carga:
 #'
 #' | Tabela | Código | Lote | Modo | Particularidade |
@@ -26,7 +26,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 */
 
 -- Tabela mensal: particao por intervalo de DATA_REFERENCIA e subparticao por cliente
@@ -96,7 +96,7 @@ CREATE UNIQUE INDEX BDQ.PK_TST_BORDA ON BDQ.TST_BORDA (CHAVE_BF) TABLESPACE BDQ_
 ALTER TABLE BDQ.TST_BORDA ADD CONSTRAINT PK_TST_BORDA
 PRIMARY KEY (CHAVE_BF) USING INDEX BDQ.PK_TST_BORDA ENABLE VALIDATE;
 
--- Destinos dos testes de testes/01_oracle_blob.R e testes/05_oraduck_copy.R
+-- Destinos dos testes de SandBox/01_oracle_blob.R e SandBox/05_oraduck_copy.R
 CREATE TABLE BDQ.TST_BLOB_DESTINO (
     ID_TESTE                           VARCHAR2(36 BYTE)  NOT NULL ENABLE VALIDATE,
     PAYLOAD                            BLOB

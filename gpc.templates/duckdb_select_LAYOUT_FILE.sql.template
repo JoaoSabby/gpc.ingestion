@@ -18,7 +18,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 */
 -- Layout com cabecalho, todas as colunas como texto
 SELECT *

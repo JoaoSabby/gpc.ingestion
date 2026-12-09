@@ -4,16 +4,12 @@
 #' IngestionValidateStage(run, tableInfo, layoutColumns, tableConstraints, cleanRows)
 #'
 #' @description
+#' `r lifecycle::badge("homologado")`
+#'
 #' Passo `VALIDATE_STAGE` (fase Transformation, etapa Conforming). Converte o stage
 #' higienizado para os tipos do Oracle, aplica as regras de qualidade, grava as não
 #' conformidades em `dk.main.<TABELA>_AUDIT` e em `DI_LOAD_AUDIT` e conta as linhas
 #' rejeitadas.
-#'
-#' @param run Lista devolvida por `IngestionStartRun()`.
-#' @param tableInfo Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`.
-#' @param layoutColumns Vetor de caracteres com os nomes das colunas do layout.
-#' @param tableConstraints Lista devolvida por `IngestionReadConstraints()` em `value`.
-#' @param cleanRows Número de linhas higienizadas; liga este passo ao anterior.
 #'
 #' @details
 #' **Conversão.** A view `<TABELA>_TYPED` traz cada coluna do Oracle como texto de
@@ -48,34 +44,27 @@
 #' manifesto é apagada antes da cópia para `DI_LOAD_AUDIT`, o que permite repetir o
 #' passo.
 #'
-#' @section Fluxo lógico:
-#' 1. Monta e cria a view tipada.
-#' 1. Monta a tabela de regras e a seleção de cada regra.
-#' 1. Grava `<TABELA>_AUDIT` com todas as regras.
-#' 1. Substitui a auditoria do manifesto em `DI_LOAD_AUDIT`.
-#' 1. Conta as linhas rejeitadas.
+#' @section Estrutura da Função:
+#' `r flow_embed(flow_view(IngestionValidateStage, prefix = "##", code = FALSE,
+#'   narrow = TRUE), "IngestionValidateStage_fluxo")`
 #'
-#' @section Estrutura da função:
-#' `r flow_embed(
-#'   flow_view(IngestionValidateStage, prefix = "#", code = FALSE, narrow = TRUE),
-#'   "IngestionValidateStage_fluxo"
-#' )`
+#' @section Funções Chamadas:
+#' `r flow_embed(flow_view_deps(IngestionValidateStage, max_depth = 2,
+#'   show_imports = "packages", lines = FALSE), "IngestionValidateStage_dependencias")`
 #'
-#' @section Funções chamadas:
-#' `r flow_embed(
-#'   flow_view_deps(
-#'     IngestionValidateStage, max_depth = 2, show_imports = "packages", lines = FALSE
-#'   ),
-#'   "IngestionValidateStage_dependencias"
-#' )`
+#' @section Ciclo de Vida:
+#' Função em estágio homologado.
+#'
+#' @param run Lista devolvida por `IngestionStartRun()`.
+#' @param tableInfo Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`.
+#' @param layoutColumns Vetor de caracteres com os nomes das colunas do layout.
+#' @param tableConstraints Lista devolvida por `IngestionReadConstraints()` em `value`.
+#' @param cleanRows Número de linhas higienizadas; liga este passo ao anterior.
 #'
 #' @returns Lista com `value` (número de linhas rejeitadas) e `manifest`
 #'   (`REJECTED_ROW_COUNT` e as contagens seguintes como `NULL`).
 #'
-#' @examples
-#' \dontrun{
-#' IngestionValidateStage(run, tableInfo, c("COD", "NOME"), tableConstraints, 1000)
-#' }
+#' @family Transformation
 #'
 #' @seealso \code{\link{IngestionReadConstraints}}, \code{\link{IngestionConformTable}}
 #'
@@ -88,24 +77,33 @@
 #' DuckDB. Casting e funções de data.
 #' \url{https://duckdb.org/docs/stable/sql/expressions/cast}
 #'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' IngestionValidateStage(run, tableInfo, c("COD", "NOME"), tableConstraints, 1000)
+#' }
+#'
 #' @importFrom cli cli_abort
 #' @importFrom digest digest
+#'
 #' @export
-IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstraints, cleanRows) {
+IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstraints, cleanRows){
 
-  # Colunas do Oracle, nome da tabela e data do mes
+  ## Colunas do Oracle, nome da tabela e data do mes
   oracleColumns <- tableConstraints$columns
   columnNames <- oracleColumns$COLUMN_NAME
   tableName <- tableInfo$TABLE_NAME
   referenceDate <- format(run$data_referencia)
 
-  # Texto de origem: campo do layout, data do mes ou NULL
+  ## Texto de origem: campo do layout, data do mes ou NULL
   sourceExpressions <- ifelse(
     columnNames %in% layoutColumns, sprintf('"%s"', columnNames),
     ifelse(columnNames == "DATA_REFERENCIA", sprintf("'%s'", referenceDate), "CAST(NULL AS VARCHAR)")
   )
 
-  # Valor tipado conforme a familia do tipo Oracle
+  ## Valor tipado conforme a familia do tipo Oracle
   typedExpressions <- ifelse(
     oracleColumns$TYPE_FAMILY == "TEXT", sourceExpressions,
     ifelse(
@@ -123,7 +121,7 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
     )
   )
 
-  # Cria a view tipada com o texto de origem e o valor tipado
+  ## Cria a view tipada com o texto de origem e o valor tipado
   DuckdbExecute(TemplateRender(
     fileTemplate = "duckdb_create_TABLE_TYPED.sql",
     tagsTemplate = list(
@@ -135,13 +133,13 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
     )
   ))
 
-  # Regras de coluna conforme o dicionario Oracle
+  ## Regras de coluna conforme o dicionario Oracle
   isRequired <- oracleColumns$NULLABLE == "N"
   isTyped <- oracleColumns$TYPE_FAMILY != "TEXT"
   isText <- oracleColumns$TYPE_FAMILY == "TEXT" & !is.na(oracleColumns$CHAR_LENGTH)
   lengthFunctions <- ifelse(oracleColumns$CHAR_USED %in% "B", "strlen", "length")
-  # Teto em bytes das colunas VARCHAR2 e CHAR com semantica de caractere em banco
-  # AL32UTF8, onde o tamanho em UTF-8 do DuckDB coincide com o do Oracle
+  ## Teto em bytes das colunas VARCHAR2 e CHAR com semantica de caractere em banco
+  ## AL32UTF8, onde o tamanho em UTF-8 do DuckDB coincide com o do Oracle
   byteLimits <- ifelse(
     oracleColumns$CHAR_USED %in% "C" & oracleColumns$DATA_TYPE %in% c("VARCHAR2", "CHAR") &
       oracleColumns$CHARACTER_SET %in% "AL32UTF8",
@@ -150,7 +148,7 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
   extraColumns <- setdiff(layoutColumns, columnNames)
   hasReferenceColumn <- "DATA_REFERENCIA" %in% intersect(columnNames, layoutColumns)
 
-  # Tabela de regras: uma linha por regra, nas colunas das tags do template
+  ## Tabela de regras: uma linha por regra, nas colunas das tags do template
   ruleTable <- rbind(
     data.frame(
       line = "LINE_NUMBER", name = sprintf("FC_%s", tableName), type = "FIELD_COUNT", severity = "ERROR",
@@ -230,8 +228,8 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
     )
   )
 
-  # Nomes acima de 128 caracteres sao encurtados com sufixo CRC32 do nome completo,
-  # para que regras distintas nunca compartilhem o mesmo CONSTRAINT_NAME
+  ## Nomes acima de 128 caracteres sao encurtados com sufixo CRC32 do nome completo,
+  ## para que regras distintas nunca compartilhem o mesmo CONSTRAINT_NAME
   ruleNames <- ifelse(
     nchar(ruleTable$name) > 128L,
     sprintf(
@@ -241,10 +239,10 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
     ruleTable$name
   )
 
-  # Selecao de cada regra
+  ## Selecao de cada regra
   ruleSelects <- vapply(
     seq_len(nrow(ruleTable)),
-    function(ruleIndex) {
+    function(ruleIndex){
       TemplateRender(
         fileTemplate = "duckdb_select_TABLE_AUDIT_RULE.sql",
         tagsTemplate = list(
@@ -262,7 +260,7 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
     character(1)
   )
 
-  # Selecao das duplicatas de chave primaria
+  ## Selecao das duplicatas de chave primaria
   primaryKeyColumns <- sprintf('"%s"', tableConstraints$primary_key)
   primaryKeySelect <- TemplateRender(
     fileTemplate = "duckdb_select_TABLE_AUDIT_PRIMARY_KEY.sql",
@@ -274,7 +272,7 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
     )
   )
 
-  # Grava todas as nao conformidades no dk em uma unica consulta
+  ## Grava todas as nao conformidades no dk em uma unica consulta
   DuckdbExecute(TemplateRender(
     fileTemplate = "duckdb_create_TABLE_AUDIT.sql",
     tagsTemplate = list(
@@ -283,12 +281,12 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
     )
   ))
 
-  # Substitui a auditoria do manifesto no Oracle
+  ## Substitui a auditoria do manifesto no Oracle
   manifestId <- DuckdbGetQuery(TemplateRender(
     fileTemplate = "duckdb_select_DI_LOAD_MANIFEST_ID.sql",
     tagsTemplate = list(tag_run_id = run$id, tag_table_code = tableInfo$TABLE_CODE)
   ))$ID_DI_LOAD_MANIFEST
-  if (length(manifestId) != 1L) {
+  if(length(manifestId) != 1L){
     cli::cli_abort("Manifesto da tabela {.val {tableInfo$TABLE_CODE}} não encontrado na execução.")
   }
   DuckdbOracleExecute(TemplateRender(
@@ -300,7 +298,7 @@ IngestionValidateStage <- function(run, tableInfo, layoutColumns, tableConstrain
     tagsTemplate = list(tag_table_name = tableName, tag_manifest_id = manifestId)
   ))
 
-  # Linhas rejeitadas: ao menos uma nao conformidade ERROR
+  ## Linhas rejeitadas: ao menos uma nao conformidade ERROR
   nRejected <- as.numeric(DuckdbGetQuery(TemplateRender(
     fileTemplate = "duckdb_select_TABLE_AUDIT_COUNT.sql",
     tagsTemplate = list(tag_table_name = tableName)

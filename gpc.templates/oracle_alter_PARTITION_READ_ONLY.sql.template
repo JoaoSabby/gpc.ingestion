@@ -20,7 +20,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 */
 DECLARE
   v_n_partition NUMBER;

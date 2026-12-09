@@ -19,7 +19,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 
 # Confere o Quarto CLI e o XeLaTeX
 quartoPath <- Sys.which("quarto")

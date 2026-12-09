@@ -1,5 +1,5 @@
 #' @title Teste 04: leitura Oracle pela extensao oracle com oracle_query()
-#' @usage Rscript testes/04_ora_leitura_nativa.R
+#' @usage Rscript SandBox/04_ora_leitura_nativa.R
 #' @description Confirma que a extensao oracle executa SQL nativo do Oracle e devolve o resultado ao DuckDB, pela funcao oracle_query().
 #' @details
 #' Este teste cobre apenas a leitura nativa. A execucao de DDL e de PL/SQL (DBMS_STATS, CREATE TABLE) depende de uma funcao da extensao que ainda nao foi confirmada, e fica fora deste script (ver testes.md).
@@ -31,7 +31,7 @@ v_res <- DuckdbOracleQuery("SELECT 42 AS N FROM dual")
 v_ok <- nrow(v_res) == 1L && identical(as.numeric(v_res$N[1]), 42)
 
 # Encerra com erro se o valor nao bateu
-if (!v_ok) stop("TESTE 04 FALHOU: oracle_query() nao devolveu o valor esperado", call. = FALSE)
+if(!v_ok) stop("TESTE 04 FALHOU: oracle_query() nao devolveu o valor esperado", call. = FALSE)
 
 # Confirma o sucesso
 message("TESTE 04 OK: oracle_query() executou SQL nativo no Oracle e devolveu o resultado")

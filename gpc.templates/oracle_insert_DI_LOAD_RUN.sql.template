@@ -17,7 +17,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 */
 INSERT INTO BDQ.DI_LOAD_RUN (
   ID_DI_LOAD_RUN, JOB_NAME, DATA_REFERENCIA, RUN_STATE, STARTED_AT, EXECUTED_BY, HOST_NAME

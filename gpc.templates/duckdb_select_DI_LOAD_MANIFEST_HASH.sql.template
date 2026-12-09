@@ -18,7 +18,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 */
 -- Cargas concluidas de outros meses com o mesmo arquivo
 SELECT count(*) AS N_LOADED

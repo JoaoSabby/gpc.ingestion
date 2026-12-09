@@ -5,7 +5,7 @@ Organizado em fases, etapas e passos, como no plano de produção (seção 6). N
 ## Instalação
 
 - [x] Tabelas de controle `DI_*`
-  - SQL: `instalacao/oracle_create_DI_LOAD_TABLES.sql`
+  - SQL: `Sources/oracle_create_DI_LOAD_TABLES.sql`
 
 ## Funções gerais novas (`gpc.gerais/Funcoes`)
 

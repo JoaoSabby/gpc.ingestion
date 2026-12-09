@@ -17,7 +17,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 */
 DELETE FROM BDQ.DI_LOAD_AUDIT
 WHERE ID_DI_LOAD_MANIFEST = '{{tag_manifest_id}}'

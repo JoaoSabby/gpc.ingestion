@@ -38,7 +38,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 
 # Funcoes corporativas, funcoes gerais novas e funcoes do ingestion
 targets::tar_source(c(
@@ -52,13 +52,13 @@ targets::tar_option_set(error = "trim")
 
 # Mes de referencia informado pelo _Main.R
 dataReferencia <- as.Date(Sys.getenv("INGESTION_DATA_REFERENCIA"))
-if (is.na(dataReferencia)) {
+if(is.na(dataReferencia)){
   cli::cli_abort("Execute o pipeline pelo {.file _Main.R}, que informa o mês de referência.")
 }
 
 # Tabelas do processo, uma linha por ramo do pipeline
 dataMapping <- DuckdbGetQuery(TemplateRead(fileTemplate = "duckdb_select_DI_LOAD_MAPPING.sql"))
-if (nrow(dataMapping) == 0L) {
+if(nrow(dataMapping) == 0L){
   cli::cli_abort("Nenhuma tabela qualificada em {.val DI_LOAD_MAPPING}.")
 }
 tableValues <- data.frame(

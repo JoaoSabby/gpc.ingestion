@@ -21,7 +21,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 */
 MERGE INTO BDQ.DI_LOAD_MANIFEST m
 USING (

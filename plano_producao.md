@@ -77,7 +77,8 @@ Todo nome de tabela no SQL leva o catálogo (`dk.main.TABELA`, `ora.BDQ.TABELA`)
 │   ├── Funcoes/            # funcoes exclusivas do ingestion (prefixo Ingestion)
 │   ├── gpc.gerais/Funcoes/ # funcoes gerais novas, a levar para gpc.gerais
 │   ├── gpc.templates/      # templates SQL do ingestion, a levar para gpc.templates
-│   ├── instalacao/         # DDL das tabelas DI_*, executado uma vez
+│   ├── Sources/            # DDL das tabelas DI_*, executado uma vez
+│   ├── SandBox/            # scripts de verificacao do ambiente
 │   └── docs/               # Tech Guide (Quarto), fluxograma e checklist de implementacao
 ├── gpc.gerais/Funcoes/     # funcoes reutilizaveis por todos os projetos
 └── gpc.templates/          # templates SQL (*.sql.template), lidos por TemplateRead()
@@ -261,7 +262,7 @@ Cada template faz uma ação, com cabeçalho roxy2 entre `/*` e `*/` (removido p
 | `oracle_drop_TABLE_LOAD` | `SEAL_TABLE` | bloco PL/SQL: remove a `_LOAD` se existir |
 | `duckdb_drop_TABLE_WORK` | `FINISH_RUN` | remove `_STAGE`, `_CLEAN`, `_AUDIT` e `_TYPED` do `dk` |
 
-As tags de cada template estão no seu cabeçalho. A instalação das tabelas `DI_*` fica em `instalacao/oracle_create_DI_LOAD_TABLES.sql`, executado uma vez pelo responsável do banco.
+As tags de cada template estão no seu cabeçalho. A instalação das tabelas `DI_*` fica em `Sources/oracle_create_DI_LOAD_TABLES.sql`, executado uma vez pelo responsável do banco.
 
 A partição do mês se chama `P_<TABELA>_DATA_REFERENCIA_YYYYMMDD` (com o dia 01); a data entra como `DATE 'YYYY-MM-01'`.
 

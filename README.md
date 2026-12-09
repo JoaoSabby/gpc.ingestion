@@ -13,15 +13,15 @@ gpc.ingestion/
 ├── Funcoes/                # funcoes do ingestion (Ingestion*)
 ├── gpc.gerais/Funcoes/     # funcoes gerais novas (destino: gpc.gerais)
 ├── gpc.templates/          # templates SQL (destino: R_DIR_TEMPLATE)
-├── instalacao/             # DDL das tabelas DI_*
+├── Sources/                # DDL das tabelas DI_*
 ├── docs/                   # Tech Guide (Quarto), fluxograma e checklist
 ├── docker/                 # ambiente de teste integrado (Oracle, R, DuckDB e quack)
-└── testes/                 # scripts de verificacao do ambiente
+└── SandBox/                # scripts de verificacao do ambiente
 ```
 
 ## Antes da primeira execução
 
-1. Criar as tabelas de controle com `instalacao/oracle_create_DI_LOAD_TABLES.sql`.
+1. Criar as tabelas de controle com `Sources/oracle_create_DI_LOAD_TABLES.sql`.
 2. Cadastrar as tabelas do processo em `BDQ.DI_LOAD_MAPPING` (`TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM`, `LOAD_MODE`).
 3. Disponibilizar os templates de `gpc.templates/` em `R_DIR_TEMPLATE`.
 
@@ -47,5 +47,5 @@ docker compose exec ludu Rscript _Main.R
 
 Para testar no Oracle Database 19c Enterprise Edition, com a imagem oficial do Oracle Container Registry (exige `docker login container-registry.oracle.com`, aceitar os termos do repositório `database/enterprise_ru` e uma Release Update 19.28 ou posterior, por causa das `ANNOTATIONS`), acrescenta-se `-f compose.yaml -f compose.oracle19.yaml` a cada comando `docker compose`.
 
-O primeiro `_Main.R` carrega setembro de 2026; o segundo, outubro. O `preparar_teste.R` recomeça o teste do zero: recria as tabelas no Oracle, esvazia a entrada, o backup e os stores e grava os ZIPs. Os scripts de `testes/` rodam no mesmo contêiner (`docker compose exec ludu Rscript testes/01_oracle_blob.R`). As funções de `docker/gerais/` substituem as de `gpc.gerais` só nesse ambiente.
+O primeiro `_Main.R` carrega setembro de 2026; o segundo, outubro. O `preparar_teste.R` recomeça o teste do zero: recria as tabelas no Oracle, esvazia a entrada, o backup e os stores e grava os ZIPs. Os scripts de `SandBox/` rodam no mesmo contêiner (`docker compose exec ludu Rscript SandBox/01_oracle_blob.R`). As funções de `docker/gerais/` substituem as de `gpc.gerais` só nesse ambiente.
 

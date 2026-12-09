@@ -1,5 +1,5 @@
 #' @title Teste 02: leitura de TXT dentro de ZIP com zipfs e store_rejects
-#' @usage Rscript testes/02_zipfs_store_rejects.R
+#' @usage Rscript SandBox/02_zipfs_store_rejects.R
 #' @description Confirma que o DuckDB le um TXT de dentro de um ZIP pela extensao zipfs e separa as linhas com erro usando store_rejects.
 #' @details
 #' Fluxo logico:
@@ -68,7 +68,7 @@ v_ok <- v_contagem$VALIDAS == v_validas_esperadas && v_contagem$REJEITADAS == v_
 unlink(v_dir_teste, recursive = TRUE)
 
 # Encerra com erro se alguma contagem nao bateu
-if (!v_ok) {
+if(!v_ok){
   stop(sprintf(
     "TESTE 02 FALHOU: validas=%s (esperado %s), rejeitadas=%s (esperado %s)",
     v_contagem$VALIDAS, v_validas_esperadas, v_contagem$REJEITADAS, v_rejeitadas_esperadas

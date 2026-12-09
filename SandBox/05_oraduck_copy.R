@@ -1,5 +1,5 @@
 #' @title Teste 05: carga em lote com oraduck (COPY FORMAT ORADUCK)
-#' @usage Rscript testes/05_oraduck_copy.R
+#' @usage Rscript SandBox/05_oraduck_copy.R
 #' @description Confirma que o COPY com FORMAT ORADUCK grava uma tabela do dk em uma tabela do Oracle de teste, sem indice, com os tipos mapeados corretamente.
 #' @details
 #' Pre-requisito: tabela BDQ.TST_COPY_DESTINO criada no Oracle de teste (ver testes.md).
@@ -69,7 +69,7 @@ DuckdbOracleExecute("DELETE FROM BDQ.TST_COPY_DESTINO")
 DuckdbExecute("DROP TABLE IF EXISTS dk.main.TST_COPY_ORIGEM")
 
 # Encerra com erro indicando os valores lidos
-if (!v_ok) {
+if(!v_ok){
   stop(sprintf(
     "TESTE 05 FALHOU: origem N=%s SOMA=%s DATA_MIN=%s; destino N=%s SOMA=%s DATA_MIN=%s",
     v_origem$N, v_origem$SOMA, v_origem$DATA_MIN,
