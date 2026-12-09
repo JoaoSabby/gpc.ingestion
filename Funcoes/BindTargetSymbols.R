@@ -3,7 +3,7 @@
 # liga cada tabela aos alvos da mesma tabela criados por outra fase.
 BindTargetSymbols <- function(tableValues, targetNames){
   for(targetName in targetNames){
-    tableValues[[targetName]] <- rlang::syms(paste(targetName, tableValues$table_code, sep = "_"))
+    tableValues[[targetName]] <- rlang::syms(make.names(paste(targetName, tableValues$table_code, sep = "_")))
   }
   tableValues
 }
