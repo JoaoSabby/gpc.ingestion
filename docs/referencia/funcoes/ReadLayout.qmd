@@ -1,0 +1,67 @@
+---
+subtitle: "Ler os nomes das colunas do layout"
+---
+
+# ReadLayout {.unnumbered}
+
+## Uso
+
+```r
+ReadLayout(layoutPath)
+```
+
+## Descrição
+
+Passo `READ_LAYOUT` (fase Ingestion, etapa Staging). Lê o layout extraído e devolve
+os nomes das colunas do TXT, na ordem do arquivo.
+
+## Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `layoutPath` | Texto com o caminho do layout extraído. |
+
+## Detalhes
+
+O layout é lido pelo DuckDB com cabeçalho e delimitador detectado. A primeira coluna
+traz o nome de cada campo, um por linha, na ordem dos campos do TXT. Os nomes são
+aparados e convertidos para maiúsculas, para casar com o dicionário Oracle. Nomes
+vazios, repetidos ou fora do padrão de identificador Oracle são erro.
+
+## Fluxo lógico
+
+1. Lê o layout.
+1. Normaliza os nomes da primeira coluna.
+1. Valida vazio, repetição e formato.
+
+## Estrutura da função
+
+![](figures/ReadLayout_fluxo.png){fig-alt="Diagrama ReadLayout_fluxo"}
+
+## Funções chamadas
+
+![](figures/ReadLayout_dependencias.png){fig-alt="Diagrama ReadLayout_dependencias"}
+
+## Retorno
+
+Lista com `value` (vetor de caracteres com os nomes das colunas) e
+`manifest` vazio.
+
+## Exemplos
+
+```r
+ReadLayout("/tmp/extract/tstv01_layout.txt")
+```
+
+## Ver também
+
+- [ExtractLayout](ExtractLayout.qmd)
+- [StageTxt](StageTxt.qmd)
+
+## Referências
+
+DuckDB. CSV Import. <https://duckdb.org/docs/stable/data/csv/overview>
+
+---
+
+*Gerado a partir de `ReadLayout.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*

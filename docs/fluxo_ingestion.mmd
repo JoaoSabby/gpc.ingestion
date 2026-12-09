@@ -1,6 +1,6 @@
 flowchart TD
   subgraph M["_Main.R"]
-    M1{"IngestionFindReferenceDate<br/>DI_LOAD_RUN"} -- "execução em aberto" --> M2["mesmo mês: reexecução"]
+    M1{"FindReferenceDate<br/>DI_LOAD_RUN"} -- "execução em aberto" --> M2["mesmo mês: reexecução"]
     M1 -- "última COMPLETE" --> M3["mês seguinte"]
     M1 -- "sem registro" --> M4["mês mais antigo nos ZIPs"]
     M2 --> M5{"bdqv01 e bdqv02<br/>do mês na entrada?"}
@@ -41,4 +41,4 @@ flowchart TD
     F1 -- não --> F3["Execução em aberto<br/>_Main.R lista FAIL<br/>reexecução continua do passo que falhou"]
   end
 
-  P["Cada passo: IngestionRunStep<br/>START → COMPLETE ou FAIL no manifesto"] -.-> E1
+  P["Cada passo: RunStep<br/>START → COMPLETE ou FAIL no manifesto"] -.-> E1

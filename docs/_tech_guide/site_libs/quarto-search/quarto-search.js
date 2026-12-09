@@ -249,7 +249,7 @@ window.__pfSearchData = [
     "href": "implementacao/arquitetura.html#sec-pipeline",
     "title": "5  Arquitetura",
     "section": "5.3 Pipeline",
-    "text": "5.3 Pipeline\nO _targets.R lê DI_LOAD_MAPPING e monta, com tar_map() (Landau, 2026b), um ramo por tabela com os doze passos em sequência (Landau, 2026a). Com error = \"trim\", a falha de uma tabela não interrompe as outras. Cada passo roda dentro de IngestionRunStep(), que registra o início, o fim e a falha no manifesto, e é envolvido por LogNodeRun(), que grava a telemetria de CPU e memória (Landau, 2024).\n\n\n\n\n\nflowchart LR\n  R[start_run] --&gt; X1[extract_txt] --&gt; X2[extract_layout] --&gt; X3[read_layout] --&gt; X4[stage_txt]\n  X4 --&gt; V1[cleanse_stage] --&gt; V2[read_constraints] --&gt; V3[validate_stage] --&gt; V4[conform_table]\n  V4 --&gt; C1[copy_load] --&gt; C2[insert_table] --&gt; C3[reconcile_table] --&gt; C4[seal_table]\n  C4 --&gt; F[finish_run]\n\n\n\n\n\n\nOs passos entre start_run e finish_run se repetem por tabela. O ZIP do lote é um alvo de arquivo (input_zip): trocar o ZIP, o TXT ou o layout refaz a cadeia da tabela, pois as tabelas de trabalho ficam fora do controle do targets.",
+    "text": "5.3 Pipeline\nO _targets.R lê DI_LOAD_MAPPING e monta, com tar_map() (Landau, 2026b), um ramo por tabela com os doze passos em sequência (Landau, 2026a). Com error = \"trim\", a falha de uma tabela não interrompe as outras. Cada passo roda dentro de RunStep(), que registra o início, o fim e a falha no manifesto, e é envolvido por LogNodeRun(), que grava a telemetria de CPU e memória (Landau, 2024).\n\n\n\n\n\nflowchart LR\n  R[start_run] --&gt; X1[extract_txt] --&gt; X2[extract_layout] --&gt; X3[read_layout] --&gt; X4[stage_txt]\n  X4 --&gt; V1[cleanse_stage] --&gt; V2[read_constraints] --&gt; V3[validate_stage] --&gt; V4[conform_table]\n  V4 --&gt; C1[copy_load] --&gt; C2[insert_table] --&gt; C3[reconcile_table] --&gt; C4[seal_table]\n  C4 --&gt; F[finish_run]\n\n\n\n\n\n\nOs passos entre start_run e finish_run se repetem por tabela. O ZIP do lote é um alvo de arquivo (input_zip): trocar o ZIP, o TXT ou o layout refaz a cadeia da tabela, pois as tabelas de trabalho ficam fora do controle do targets.",
     "crumbs": [
       "Implementação",
       "<span class='chapter-number'>5</span>  <span class='chapter-title'>Arquitetura</span>"
@@ -326,7 +326,7 @@ window.__pfSearchData = [
     "href": "implementacao/passos.html#sec-passos-orchestration",
     "title": "7  Passo a passo",
     "section": "",
-    "text": "Tabela 7.1: Passos da fase Orchestration\n\n\n\n\n\n\n\n\n\n\nPasso\nFunção\nTarefa\n\n\n\n\nSTART_RUN\nIngestionStartRun()\nabre a execução do mês em DI_LOAD_RUN, ou reabre a que está em aberto\n\n\nFINISH_RUN\nIngestionFinishRun()\ncom todas as tabelas concluídas, copia e confere os ZIPs no backup, fecha a execução como COMPLETE e só então limpa as tabelas de trabalho, extract/ e os ZIPs da entrada",
+    "text": "Tabela 7.1: Passos da fase Orchestration\n\n\n\n\n\n\n\n\n\n\nPasso\nFunção\nTarefa\n\n\n\n\nSTART_RUN\nStartRun()\nabre a execução do mês em DI_LOAD_RUN, ou reabre a que está em aberto\n\n\nFINISH_RUN\nFinishRun()\ncom todas as tabelas concluídas, copia e confere os ZIPs no backup, fecha a execução como COMPLETE e só então limpa as tabelas de trabalho, extract/ e os ZIPs da entrada",
     "crumbs": [
       "Implementação",
       "<span class='chapter-number'>7</span>  <span class='chapter-title'>Passo a passo</span>"
@@ -337,7 +337,7 @@ window.__pfSearchData = [
     "href": "implementacao/passos.html#sec-passos-ingestion",
     "title": "7  Passo a passo",
     "section": "7.2 Ingestion",
-    "text": "7.2 Ingestion\n\n\n\nTabela 7.2: Passos da fase Ingestion\n\n\n\n\n\n\n\n\n\n\n\nEtapa\nPasso\nFunção\nTarefa\n\n\n\n\nExtracting\nEXTRACT_TXT\nIngestionExtractTxt()\nextrai o TXT, calcula hash e tamanho; no modo DATA_REFERENCIA, recusa arquivo já carregado em outro mês\n\n\nExtracting\nEXTRACT_LAYOUT\nIngestionExtractLayout()\nextrai o layout\n\n\nStaging\nREAD_LAYOUT\nIngestionReadLayout()\nlê os nomes das colunas, na ordem do TXT\n\n\nStaging\nSTAGE_TXT\nIngestionStageTxt()\nimporta cada linha física em VARCHAR, com número da linha e quantidade de campos; confere R1",
+    "text": "7.2 Ingestion\n\n\n\nTabela 7.2: Passos da fase Ingestion\n\n\n\n\n\n\n\n\n\n\n\nEtapa\nPasso\nFunção\nTarefa\n\n\n\n\nExtracting\nEXTRACT_TXT\nExtractTxt()\nextrai o TXT, calcula hash e tamanho; no modo DATA_REFERENCIA, recusa arquivo já carregado em outro mês\n\n\nExtracting\nEXTRACT_LAYOUT\nExtractLayout()\nextrai o layout\n\n\nStaging\nREAD_LAYOUT\nReadLayout()\nlê os nomes das colunas, na ordem do TXT\n\n\nStaging\nSTAGE_TXT\nStageTxt()\nimporta cada linha física em VARCHAR, com número da linha e quantidade de campos; confere R1",
     "crumbs": [
       "Implementação",
       "<span class='chapter-number'>7</span>  <span class='chapter-title'>Passo a passo</span>"
@@ -348,7 +348,7 @@ window.__pfSearchData = [
     "href": "implementacao/passos.html#sec-passos-transformation",
     "title": "7  Passo a passo",
     "section": "7.3 Transformation",
-    "text": "7.3 Transformation\n\n\n\nTabela 7.3: Passos da fase Transformation\n\n\n\n\n\n\n\n\n\n\n\nEtapa\nPasso\nFunção\nTarefa\n\n\n\n\nCleansing\nCLEANSE_STAGE\nIngestionCleanseStage()\npadroniza espaços, texto vazio e caracteres de controle\n\n\nCleansing\nREAD_CONSTRAINTS\nIngestionReadConstraints()\nlê tipos, tamanhos, NOT NULL, CHECKs e PK do dicionário\n\n\nConforming\nVALIDATE_STAGE\nIngestionValidateStage()\naplica as regras e grava as não conformidades em DI_LOAD_AUDIT\n\n\nConforming\nCONFORM_TABLE\nIngestionConformTable()\ngrava só as linhas válidas, com os tipos do Oracle; confere R2",
+    "text": "7.3 Transformation\n\n\n\nTabela 7.3: Passos da fase Transformation\n\n\n\n\n\n\n\n\n\n\n\nEtapa\nPasso\nFunção\nTarefa\n\n\n\n\nCleansing\nCLEANSE_STAGE\nCleanseStage()\npadroniza espaços, texto vazio e caracteres de controle\n\n\nCleansing\nREAD_CONSTRAINTS\nReadConstraints()\nlê tipos, tamanhos, NOT NULL, CHECKs e PK do dicionário\n\n\nConforming\nVALIDATE_STAGE\nValidateStage()\naplica as regras e grava as não conformidades em DI_LOAD_AUDIT\n\n\nConforming\nCONFORM_TABLE\nConformTable()\ngrava só as linhas válidas, com os tipos do Oracle; confere R2",
     "crumbs": [
       "Implementação",
       "<span class='chapter-number'>7</span>  <span class='chapter-title'>Passo a passo</span>"
@@ -359,7 +359,7 @@ window.__pfSearchData = [
     "href": "implementacao/passos.html#sec-passos-serving",
     "title": "7  Passo a passo",
     "section": "7.4 Serving",
-    "text": "7.4 Serving\n\n\n\nTabela 7.4: Passos da fase Serving\n\n\n\n\n\n\n\n\n\n\n\nEtapa\nPasso\nFunção\nTarefa\n\n\n\n\nLoading\nCOPY_LOAD\nIngestionCopyLoad()\nrecria a &lt;T&gt;_LOAD vazia e copia as linhas válidas em direct path\n\n\nLoading\nINSERT_TABLE\nIngestionInsertTable()\ninsere na tabela final conforme o modo de carga; confere R3\n\n\nReconciling\nRECONCILE_TABLE\nIngestionReconcileTable()\nconfere R4: nenhuma linha da _LOAD falta na tabela final\n\n\nReconciling\nSEAL_TABLE\nIngestionSealTable()\nsela a partição ou a tabela em READ ONLY, atualiza estatísticas e remove a _LOAD\n\n\n\n\n\n\nSEAL_TABLE vem depois de RECONCILE_TABLE: se a R4 falhar, a partição continua aberta para correção.",
+    "text": "7.4 Serving\n\n\n\nTabela 7.4: Passos da fase Serving\n\n\n\n\n\n\n\n\n\n\n\nEtapa\nPasso\nFunção\nTarefa\n\n\n\n\nLoading\nCOPY_LOAD\nCopyLoad()\nrecria a &lt;T&gt;_LOAD vazia e copia as linhas válidas em direct path\n\n\nLoading\nINSERT_TABLE\nInsertTable()\ninsere na tabela final conforme o modo de carga; confere R3\n\n\nReconciling\nRECONCILE_TABLE\nReconcileTable()\nconfere R4: nenhuma linha da _LOAD falta na tabela final\n\n\nReconciling\nSEAL_TABLE\nSealTable()\nsela a partição ou a tabela em READ ONLY, atualiza estatísticas e remove a _LOAD\n\n\n\n\n\n\nSEAL_TABLE vem depois de RECONCILE_TABLE: se a R4 falhar, a partição continua aberta para correção.",
     "crumbs": [
       "Implementação",
       "<span class='chapter-number'>7</span>  <span class='chapter-title'>Passo a passo</span>"
@@ -567,7 +567,7 @@ window.__pfSearchData = [
     "href": "referencia/index.html#orquestração",
     "title": "Referências",
     "section": "",
-    "text": "Função\nDescrição\n\n\n\n\nIngestionFindReferenceDate\nDecidir o mês de referência da execução\n\n\nIngestionGetPaths\nObter os caminhos do processo de importação\n\n\nIngestionNameZipFile\nMontar o nome do ZIP mensal de um lote\n\n\nIngestionStartRun\nAbrir ou reabrir a execução do mês\n\n\nIngestionRunStep\nExecutar e registrar um passo de tabela",
+    "text": "Função\nDescrição\n\n\n\n\nFindReferenceDate\nDecidir o mês de referência da execução\n\n\nGetPaths\nObter os caminhos do processo de importação\n\n\nNameZipFile\nMontar o nome do ZIP mensal de um lote\n\n\nStartRun\nAbrir ou reabrir a execução do mês\n\n\nRunStep\nExecutar e registrar um passo de tabela",
     "crumbs": [
       "Referências"
     ]
@@ -577,7 +577,7 @@ window.__pfSearchData = [
     "href": "referencia/index.html#ingestion",
     "title": "Referências",
     "section": "Ingestion",
-    "text": "Ingestion\n\n\n\nFunção\nDescrição\n\n\n\n\nIngestionExtractZipEntry\nExtrair um arquivo do ZIP mensal\n\n\nIngestionExtractTxt\nExtrair o TXT da tabela do ZIP do lote\n\n\nIngestionExtractLayout\nExtrair o layout da tabela do ZIP do lote\n\n\nIngestionReadLayout\nLer os nomes das colunas do layout\n\n\nIngestionStageTxt\nImportar o TXT para o stage no dk",
+    "text": "Ingestion\n\n\n\nFunção\nDescrição\n\n\n\n\nExtractZipEntry\nExtrair um arquivo do ZIP mensal\n\n\nExtractTxt\nExtrair o TXT da tabela do ZIP do lote\n\n\nExtractLayout\nExtrair o layout da tabela do ZIP do lote\n\n\nReadLayout\nLer os nomes das colunas do layout\n\n\nStageTxt\nImportar o TXT para o stage no dk",
     "crumbs": [
       "Referências"
     ]
@@ -587,7 +587,7 @@ window.__pfSearchData = [
     "href": "referencia/index.html#transformation",
     "title": "Referências",
     "section": "Transformation",
-    "text": "Transformation\n\n\n\nFunção\nDescrição\n\n\n\n\nIngestionCleanseStage\nHigienizar e padronizar o stage\n\n\nIngestionReadConstraints\nLer as regras da tabela de destino no dicionário Oracle\n\n\nIngestionValidateStage\nValidar o stage contra as regras da tabela Oracle\n\n\nIngestionConformTable\nGravar a tabela conformada no dk",
+    "text": "Transformation\n\n\n\nFunção\nDescrição\n\n\n\n\nCleanseStage\nHigienizar e padronizar o stage\n\n\nReadConstraints\nLer as regras da tabela de destino no dicionário Oracle\n\n\nValidateStage\nValidar o stage contra as regras da tabela Oracle\n\n\nConformTable\nGravar a tabela conformada no dk",
     "crumbs": [
       "Referências"
     ]
@@ -597,7 +597,7 @@ window.__pfSearchData = [
     "href": "referencia/index.html#serving",
     "title": "Referências",
     "section": "Serving",
-    "text": "Serving\n\n\n\nFunção\nDescrição\n\n\n\n\nIngestionCopyLoad\nCopiar a tabela conformada para a _LOAD no Oracle\n\n\nIngestionInsertTable\nInserir a _LOAD na tabela final\n\n\nIngestionReconcileTable\nReconciliar a carga com a tabela final (R4)\n\n\nIngestionSealTable\nSelar a tabela carregada",
+    "text": "Serving\n\n\n\nFunção\nDescrição\n\n\n\n\nCopyLoad\nCopiar a tabela conformada para a _LOAD no Oracle\n\n\nInsertTable\nInserir a _LOAD na tabela final\n\n\nReconcileTable\nReconciliar a carga com a tabela final (R4)\n\n\nSealTable\nSelar a tabela carregada",
     "crumbs": [
       "Referências"
     ]
@@ -607,7 +607,7 @@ window.__pfSearchData = [
     "href": "referencia/index.html#orquestração-fechamento",
     "title": "Referências",
     "section": "Orquestração (fechamento)",
-    "text": "Orquestração (fechamento)\n\n\n\nFunção\nDescrição\n\n\n\n\nIngestionFinishRun\nFechar a execução do mês",
+    "text": "Orquestração (fechamento)\n\n\n\nFunção\nDescrição\n\n\n\n\nFinishRun\nFechar a execução do mês",
     "crumbs": [
       "Referências"
     ]
@@ -633,2500 +633,2500 @@ window.__pfSearchData = [
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFindReferenceDate.html",
-    "href": "referencia/funcoes/IngestionFindReferenceDate.html",
-    "title": "IngestionFindReferenceDate",
+    "objectID": "referencia/funcoes/FindReferenceDate.html",
+    "href": "referencia/funcoes/FindReferenceDate.html",
+    "title": "FindReferenceDate",
     "section": "",
     "text": "Uso",
     "crumbs": [
       "Referências",
-      "IngestionFindReferenceDate"
+      "FindReferenceDate"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFindReferenceDate.html#uso",
-    "href": "referencia/funcoes/IngestionFindReferenceDate.html#uso",
-    "title": "IngestionFindReferenceDate",
+    "objectID": "referencia/funcoes/FindReferenceDate.html#uso",
+    "href": "referencia/funcoes/FindReferenceDate.html#uso",
+    "title": "FindReferenceDate",
     "section": "",
-    "text": "IngestionFindReferenceDate(pathInput = IngestionGetPaths()$input)",
+    "text": "FindReferenceDate(pathInput = GetPaths()$input)",
     "crumbs": [
       "Referências",
-      "IngestionFindReferenceDate"
+      "FindReferenceDate"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFindReferenceDate.html#descrição",
-    "href": "referencia/funcoes/IngestionFindReferenceDate.html#descrição",
-    "title": "IngestionFindReferenceDate",
+    "objectID": "referencia/funcoes/FindReferenceDate.html#descrição",
+    "href": "referencia/funcoes/FindReferenceDate.html#descrição",
+    "title": "FindReferenceDate",
     "section": "Descrição",
     "text": "Descrição\nDecide o mês a carregar pela regra de consecutividade e confere se os dois ZIPs do mês estão na entrada.",
     "crumbs": [
       "Referências",
-      "IngestionFindReferenceDate"
+      "FindReferenceDate"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFindReferenceDate.html#parâmetros",
-    "href": "referencia/funcoes/IngestionFindReferenceDate.html#parâmetros",
-    "title": "IngestionFindReferenceDate",
+    "objectID": "referencia/funcoes/FindReferenceDate.html#parâmetros",
+    "href": "referencia/funcoes/FindReferenceDate.html#parâmetros",
+    "title": "FindReferenceDate",
     "section": "Parâmetros",
     "text": "Parâmetros\n\n\n\nParâmetro\nDescrição\n\n\n\n\npathInput\nTexto com a pasta dos ZIPs de entrada.",
     "crumbs": [
       "Referências",
-      "IngestionFindReferenceDate"
+      "FindReferenceDate"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFindReferenceDate.html#detalhes",
-    "href": "referencia/funcoes/IngestionFindReferenceDate.html#detalhes",
-    "title": "IngestionFindReferenceDate",
+    "objectID": "referencia/funcoes/FindReferenceDate.html#detalhes",
+    "href": "referencia/funcoes/FindReferenceDate.html#detalhes",
+    "title": "FindReferenceDate",
     "section": "Detalhes",
     "text": "Detalhes\nA decisão usa a última execução registrada em DI_LOAD_RUN:\n\nExecução em aberto (RUNNING): o mês dela. É uma reexecução.\nÚltima execução COMPLETE: o mês seguinte.\nNenhum registro: o mês mais antigo com ZIP na entrada.\n\nOs dois ZIPs do mês escolhido (bdqv01 e bdqv02) precisam estar na entrada; se faltar algum, a função para com aviso, antes de qualquer registro. ZIPs de meses posteriores ficam na entrada para as próximas execuções.",
     "crumbs": [
       "Referências",
-      "IngestionFindReferenceDate"
+      "FindReferenceDate"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFindReferenceDate.html#fluxo-lógico",
-    "href": "referencia/funcoes/IngestionFindReferenceDate.html#fluxo-lógico",
-    "title": "IngestionFindReferenceDate",
+    "objectID": "referencia/funcoes/FindReferenceDate.html#fluxo-lógico",
+    "href": "referencia/funcoes/FindReferenceDate.html#fluxo-lógico",
+    "title": "FindReferenceDate",
     "section": "Fluxo lógico",
     "text": "Fluxo lógico\n\nLista os ZIPs da entrada e extrai a data do nome.\nLê a última execução.\nAplica a regra acima.\nConfere os dois ZIPs do mês.",
     "crumbs": [
       "Referências",
-      "IngestionFindReferenceDate"
+      "FindReferenceDate"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFindReferenceDate.html#estrutura-da-função",
-    "href": "referencia/funcoes/IngestionFindReferenceDate.html#estrutura-da-função",
-    "title": "IngestionFindReferenceDate",
+    "objectID": "referencia/funcoes/FindReferenceDate.html#estrutura-da-função",
+    "href": "referencia/funcoes/FindReferenceDate.html#estrutura-da-função",
+    "title": "FindReferenceDate",
     "section": "Estrutura da função",
     "text": "Estrutura da função",
     "crumbs": [
       "Referências",
-      "IngestionFindReferenceDate"
+      "FindReferenceDate"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFindReferenceDate.html#funções-chamadas",
-    "href": "referencia/funcoes/IngestionFindReferenceDate.html#funções-chamadas",
-    "title": "IngestionFindReferenceDate",
+    "objectID": "referencia/funcoes/FindReferenceDate.html#funções-chamadas",
+    "href": "referencia/funcoes/FindReferenceDate.html#funções-chamadas",
+    "title": "FindReferenceDate",
     "section": "Funções chamadas",
     "text": "Funções chamadas",
     "crumbs": [
       "Referências",
-      "IngestionFindReferenceDate"
+      "FindReferenceDate"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFindReferenceDate.html#retorno",
-    "href": "referencia/funcoes/IngestionFindReferenceDate.html#retorno",
-    "title": "IngestionFindReferenceDate",
+    "objectID": "referencia/funcoes/FindReferenceDate.html#retorno",
+    "href": "referencia/funcoes/FindReferenceDate.html#retorno",
+    "title": "FindReferenceDate",
     "section": "Retorno",
     "text": "Retorno\nObjeto Date com o primeiro dia do mês de referência.",
     "crumbs": [
       "Referências",
-      "IngestionFindReferenceDate"
+      "FindReferenceDate"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFindReferenceDate.html#exemplos",
-    "href": "referencia/funcoes/IngestionFindReferenceDate.html#exemplos",
-    "title": "IngestionFindReferenceDate",
+    "objectID": "referencia/funcoes/FindReferenceDate.html#exemplos",
+    "href": "referencia/funcoes/FindReferenceDate.html#exemplos",
+    "title": "FindReferenceDate",
     "section": "Exemplos",
-    "text": "Exemplos\nIngestionFindReferenceDate()",
+    "text": "Exemplos\nFindReferenceDate()",
     "crumbs": [
       "Referências",
-      "IngestionFindReferenceDate"
+      "FindReferenceDate"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFindReferenceDate.html#ver-também",
-    "href": "referencia/funcoes/IngestionFindReferenceDate.html#ver-também",
-    "title": "IngestionFindReferenceDate",
+    "objectID": "referencia/funcoes/FindReferenceDate.html#ver-também",
+    "href": "referencia/funcoes/FindReferenceDate.html#ver-também",
+    "title": "FindReferenceDate",
     "section": "Ver também",
-    "text": "Ver também\n\nIngestionStartRun\nIngestionNameZipFile",
+    "text": "Ver também\n\nStartRun\nNameZipFile",
     "crumbs": [
       "Referências",
-      "IngestionFindReferenceDate"
+      "FindReferenceDate"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFindReferenceDate.html#referências",
-    "href": "referencia/funcoes/IngestionFindReferenceDate.html#referências",
-    "title": "IngestionFindReferenceDate",
+    "objectID": "referencia/funcoes/FindReferenceDate.html#referências",
+    "href": "referencia/funcoes/FindReferenceDate.html#referências",
+    "title": "FindReferenceDate",
     "section": "Referências",
-    "text": "Referências\nPlano de produção, seção 5 (data de referência).\n\nGerado a partir de IngestionFindReferenceDate.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
+    "text": "Referências\nPlano de produção, seção 5 (data de referência).\n\nGerado a partir de FindReferenceDate.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
     "crumbs": [
       "Referências",
-      "IngestionFindReferenceDate"
+      "FindReferenceDate"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionGetPaths.html",
-    "href": "referencia/funcoes/IngestionGetPaths.html",
-    "title": "IngestionGetPaths",
+    "objectID": "referencia/funcoes/GetPaths.html",
+    "href": "referencia/funcoes/GetPaths.html",
+    "title": "GetPaths",
     "section": "",
     "text": "Uso",
     "crumbs": [
       "Referências",
-      "IngestionGetPaths"
+      "GetPaths"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionGetPaths.html#uso",
-    "href": "referencia/funcoes/IngestionGetPaths.html#uso",
-    "title": "IngestionGetPaths",
+    "objectID": "referencia/funcoes/GetPaths.html#uso",
+    "href": "referencia/funcoes/GetPaths.html#uso",
+    "title": "GetPaths",
     "section": "",
-    "text": "IngestionGetPaths()",
+    "text": "GetPaths()",
     "crumbs": [
       "Referências",
-      "IngestionGetPaths"
+      "GetPaths"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionGetPaths.html#descrição",
-    "href": "referencia/funcoes/IngestionGetPaths.html#descrição",
-    "title": "IngestionGetPaths",
+    "objectID": "referencia/funcoes/GetPaths.html#descrição",
+    "href": "referencia/funcoes/GetPaths.html#descrição",
+    "title": "GetPaths",
     "section": "Descrição",
     "text": "Descrição\nDevolve, em um único lugar, as pastas de entrada dos ZIPs, de backup e do store do targets usadas pela importação mensal.",
     "crumbs": [
       "Referências",
-      "IngestionGetPaths"
+      "GetPaths"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionGetPaths.html#detalhes",
-    "href": "referencia/funcoes/IngestionGetPaths.html#detalhes",
-    "title": "IngestionGetPaths",
+    "objectID": "referencia/funcoes/GetPaths.html#detalhes",
+    "href": "referencia/funcoes/GetPaths.html#detalhes",
+    "title": "GetPaths",
     "section": "Detalhes",
     "text": "Detalhes\nOs caminhos são os do servidor de produção, definidos no plano de produção (seção 4). Concentrá-los nesta função evita que o mesmo caminho seja escrito em mais de um arquivo.\n\n\n\nElemento\nCaminho\n\n\n\n\ninput\n/soft/bdq/data/Entrada/extratoresantigos\n\n\nbackup\n/soft/bdq/backup/csv\n\n\nstore\n/soft/bdq/data/ufrgs/gpc.ingestion",
     "crumbs": [
       "Referências",
-      "IngestionGetPaths"
+      "GetPaths"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionGetPaths.html#fluxo-lógico",
-    "href": "referencia/funcoes/IngestionGetPaths.html#fluxo-lógico",
-    "title": "IngestionGetPaths",
+    "objectID": "referencia/funcoes/GetPaths.html#fluxo-lógico",
+    "href": "referencia/funcoes/GetPaths.html#fluxo-lógico",
+    "title": "GetPaths",
     "section": "Fluxo lógico",
     "text": "Fluxo lógico\n\nMonta e devolve a lista de caminhos.",
     "crumbs": [
       "Referências",
-      "IngestionGetPaths"
+      "GetPaths"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionGetPaths.html#estrutura-da-função",
-    "href": "referencia/funcoes/IngestionGetPaths.html#estrutura-da-função",
-    "title": "IngestionGetPaths",
+    "objectID": "referencia/funcoes/GetPaths.html#estrutura-da-função",
+    "href": "referencia/funcoes/GetPaths.html#estrutura-da-função",
+    "title": "GetPaths",
     "section": "Estrutura da função",
     "text": "Estrutura da função",
     "crumbs": [
       "Referências",
-      "IngestionGetPaths"
+      "GetPaths"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionGetPaths.html#funções-chamadas",
-    "href": "referencia/funcoes/IngestionGetPaths.html#funções-chamadas",
-    "title": "IngestionGetPaths",
+    "objectID": "referencia/funcoes/GetPaths.html#funções-chamadas",
+    "href": "referencia/funcoes/GetPaths.html#funções-chamadas",
+    "title": "GetPaths",
     "section": "Funções chamadas",
     "text": "Funções chamadas",
     "crumbs": [
       "Referências",
-      "IngestionGetPaths"
+      "GetPaths"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionGetPaths.html#retorno",
-    "href": "referencia/funcoes/IngestionGetPaths.html#retorno",
-    "title": "IngestionGetPaths",
+    "objectID": "referencia/funcoes/GetPaths.html#retorno",
+    "href": "referencia/funcoes/GetPaths.html#retorno",
+    "title": "GetPaths",
     "section": "Retorno",
     "text": "Retorno\nLista nomeada com os elementos input, backup e store, cada um um texto com o caminho absoluto da pasta.",
     "crumbs": [
       "Referências",
-      "IngestionGetPaths"
+      "GetPaths"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionGetPaths.html#exemplos",
-    "href": "referencia/funcoes/IngestionGetPaths.html#exemplos",
-    "title": "IngestionGetPaths",
+    "objectID": "referencia/funcoes/GetPaths.html#exemplos",
+    "href": "referencia/funcoes/GetPaths.html#exemplos",
+    "title": "GetPaths",
     "section": "Exemplos",
-    "text": "Exemplos\nIngestionGetPaths()$input",
+    "text": "Exemplos\nGetPaths()$input",
     "crumbs": [
       "Referências",
-      "IngestionGetPaths"
+      "GetPaths"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionGetPaths.html#ver-também",
-    "href": "referencia/funcoes/IngestionGetPaths.html#ver-também",
-    "title": "IngestionGetPaths",
+    "objectID": "referencia/funcoes/GetPaths.html#ver-também",
+    "href": "referencia/funcoes/GetPaths.html#ver-também",
+    "title": "GetPaths",
     "section": "Ver também",
-    "text": "Ver também\n\nIngestionFindReferenceDate\nIngestionFinishRun",
+    "text": "Ver também\n\nFindReferenceDate\nFinishRun",
     "crumbs": [
       "Referências",
-      "IngestionGetPaths"
+      "GetPaths"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionGetPaths.html#referências",
-    "href": "referencia/funcoes/IngestionGetPaths.html#referências",
-    "title": "IngestionGetPaths",
+    "objectID": "referencia/funcoes/GetPaths.html#referências",
+    "href": "referencia/funcoes/GetPaths.html#referências",
+    "title": "GetPaths",
     "section": "Referências",
-    "text": "Referências\nPlano de produção, seção 4 (estrutura e caminhos).\n\nGerado a partir de IngestionGetPaths.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
+    "text": "Referências\nPlano de produção, seção 4 (estrutura e caminhos).\n\nGerado a partir de GetPaths.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
     "crumbs": [
       "Referências",
-      "IngestionGetPaths"
+      "GetPaths"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionNameZipFile.html",
-    "href": "referencia/funcoes/IngestionNameZipFile.html",
-    "title": "IngestionNameZipFile",
+    "objectID": "referencia/funcoes/NameZipFile.html",
+    "href": "referencia/funcoes/NameZipFile.html",
+    "title": "NameZipFile",
     "section": "",
     "text": "Uso",
     "crumbs": [
       "Referências",
-      "IngestionNameZipFile"
+      "NameZipFile"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionNameZipFile.html#uso",
-    "href": "referencia/funcoes/IngestionNameZipFile.html#uso",
-    "title": "IngestionNameZipFile",
+    "objectID": "referencia/funcoes/NameZipFile.html#uso",
+    "href": "referencia/funcoes/NameZipFile.html#uso",
+    "title": "NameZipFile",
     "section": "",
-    "text": "IngestionNameZipFile(batchNum, dataReferencia)",
+    "text": "NameZipFile(batchNum, dataReferencia)",
     "crumbs": [
       "Referências",
-      "IngestionNameZipFile"
+      "NameZipFile"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionNameZipFile.html#descrição",
-    "href": "referencia/funcoes/IngestionNameZipFile.html#descrição",
-    "title": "IngestionNameZipFile",
+    "objectID": "referencia/funcoes/NameZipFile.html#descrição",
+    "href": "referencia/funcoes/NameZipFile.html#descrição",
+    "title": "NameZipFile",
     "section": "Descrição",
     "text": "Descrição\nMonta o nome do arquivo ZIP de entrada no padrão bdqvNN_YYYYMM01.zip.",
     "crumbs": [
       "Referências",
-      "IngestionNameZipFile"
+      "NameZipFile"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionNameZipFile.html#parâmetros",
-    "href": "referencia/funcoes/IngestionNameZipFile.html#parâmetros",
-    "title": "IngestionNameZipFile",
+    "objectID": "referencia/funcoes/NameZipFile.html#parâmetros",
+    "href": "referencia/funcoes/NameZipFile.html#parâmetros",
+    "title": "NameZipFile",
     "section": "Parâmetros",
     "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\nbatchNum\nInteiro (ou vetor de inteiros) com o lote: 1 ou 2.\n\n\ndataReferencia\nObjeto Date de comprimento 1 com o primeiro dia do mês.",
     "crumbs": [
       "Referências",
-      "IngestionNameZipFile"
+      "NameZipFile"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionNameZipFile.html#detalhes",
-    "href": "referencia/funcoes/IngestionNameZipFile.html#detalhes",
-    "title": "IngestionNameZipFile",
+    "objectID": "referencia/funcoes/NameZipFile.html#detalhes",
+    "href": "referencia/funcoes/NameZipFile.html#detalhes",
+    "title": "NameZipFile",
     "section": "Detalhes",
     "text": "Detalhes\nÉ a única regra de nome dos ZIPs no projeto; todas as funções que procuram, extraem ou arquivam os ZIPs usam esta função. Vetorizada em batchNum.",
     "crumbs": [
       "Referências",
-      "IngestionNameZipFile"
+      "NameZipFile"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionNameZipFile.html#fluxo-lógico",
-    "href": "referencia/funcoes/IngestionNameZipFile.html#fluxo-lógico",
-    "title": "IngestionNameZipFile",
+    "objectID": "referencia/funcoes/NameZipFile.html#fluxo-lógico",
+    "href": "referencia/funcoes/NameZipFile.html#fluxo-lógico",
+    "title": "NameZipFile",
     "section": "Fluxo lógico",
     "text": "Fluxo lógico\n\nValida o lote e a data.\nFormata o nome com o lote em dois dígitos e a data em YYYYMMDD.",
     "crumbs": [
       "Referências",
-      "IngestionNameZipFile"
+      "NameZipFile"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionNameZipFile.html#estrutura-da-função",
-    "href": "referencia/funcoes/IngestionNameZipFile.html#estrutura-da-função",
-    "title": "IngestionNameZipFile",
+    "objectID": "referencia/funcoes/NameZipFile.html#estrutura-da-função",
+    "href": "referencia/funcoes/NameZipFile.html#estrutura-da-função",
+    "title": "NameZipFile",
     "section": "Estrutura da função",
     "text": "Estrutura da função",
     "crumbs": [
       "Referências",
-      "IngestionNameZipFile"
+      "NameZipFile"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionNameZipFile.html#funções-chamadas",
-    "href": "referencia/funcoes/IngestionNameZipFile.html#funções-chamadas",
-    "title": "IngestionNameZipFile",
+    "objectID": "referencia/funcoes/NameZipFile.html#funções-chamadas",
+    "href": "referencia/funcoes/NameZipFile.html#funções-chamadas",
+    "title": "NameZipFile",
     "section": "Funções chamadas",
     "text": "Funções chamadas",
     "crumbs": [
       "Referências",
-      "IngestionNameZipFile"
+      "NameZipFile"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionNameZipFile.html#retorno",
-    "href": "referencia/funcoes/IngestionNameZipFile.html#retorno",
-    "title": "IngestionNameZipFile",
+    "objectID": "referencia/funcoes/NameZipFile.html#retorno",
+    "href": "referencia/funcoes/NameZipFile.html#retorno",
+    "title": "NameZipFile",
     "section": "Retorno",
     "text": "Retorno\nVetor de caracteres com um nome de arquivo por lote.",
     "crumbs": [
       "Referências",
-      "IngestionNameZipFile"
+      "NameZipFile"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionNameZipFile.html#exemplos",
-    "href": "referencia/funcoes/IngestionNameZipFile.html#exemplos",
-    "title": "IngestionNameZipFile",
+    "objectID": "referencia/funcoes/NameZipFile.html#exemplos",
+    "href": "referencia/funcoes/NameZipFile.html#exemplos",
+    "title": "NameZipFile",
     "section": "Exemplos",
-    "text": "Exemplos\nIngestionNameZipFile(1:2, as.Date(\"2026-09-01\"))",
+    "text": "Exemplos\nNameZipFile(1:2, as.Date(\"2026-09-01\"))",
     "crumbs": [
       "Referências",
-      "IngestionNameZipFile"
+      "NameZipFile"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionNameZipFile.html#ver-também",
-    "href": "referencia/funcoes/IngestionNameZipFile.html#ver-também",
-    "title": "IngestionNameZipFile",
+    "objectID": "referencia/funcoes/NameZipFile.html#ver-também",
+    "href": "referencia/funcoes/NameZipFile.html#ver-também",
+    "title": "NameZipFile",
     "section": "Ver também",
-    "text": "Ver também\n\nIngestionFindReferenceDate\nIngestionExtractTxt",
+    "text": "Ver também\n\nFindReferenceDate\nExtractTxt",
     "crumbs": [
       "Referências",
-      "IngestionNameZipFile"
+      "NameZipFile"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionNameZipFile.html#referências",
-    "href": "referencia/funcoes/IngestionNameZipFile.html#referências",
-    "title": "IngestionNameZipFile",
+    "objectID": "referencia/funcoes/NameZipFile.html#referências",
+    "href": "referencia/funcoes/NameZipFile.html#referências",
+    "title": "NameZipFile",
     "section": "Referências",
-    "text": "Referências\nPlano de produção, seção 4 (estrutura e caminhos).\n\nGerado a partir de IngestionNameZipFile.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
+    "text": "Referências\nPlano de produção, seção 4 (estrutura e caminhos).\n\nGerado a partir de NameZipFile.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
     "crumbs": [
       "Referências",
-      "IngestionNameZipFile"
+      "NameZipFile"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStartRun.html",
-    "href": "referencia/funcoes/IngestionStartRun.html",
-    "title": "IngestionStartRun",
+    "objectID": "referencia/funcoes/StartRun.html",
+    "href": "referencia/funcoes/StartRun.html",
+    "title": "StartRun",
     "section": "",
     "text": "Uso",
     "crumbs": [
       "Referências",
-      "IngestionStartRun"
+      "StartRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStartRun.html#uso",
-    "href": "referencia/funcoes/IngestionStartRun.html#uso",
-    "title": "IngestionStartRun",
+    "objectID": "referencia/funcoes/StartRun.html#uso",
+    "href": "referencia/funcoes/StartRun.html#uso",
+    "title": "StartRun",
     "section": "",
-    "text": "IngestionStartRun(dataReferencia)",
+    "text": "StartRun(dataReferencia)",
     "crumbs": [
       "Referências",
-      "IngestionStartRun"
+      "StartRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStartRun.html#descrição",
-    "href": "referencia/funcoes/IngestionStartRun.html#descrição",
-    "title": "IngestionStartRun",
+    "objectID": "referencia/funcoes/StartRun.html#descrição",
+    "href": "referencia/funcoes/StartRun.html#descrição",
+    "title": "StartRun",
     "section": "Descrição",
     "text": "Descrição\nPasso START_RUN (fase Orchestration, etapa Running). Abre a execução do mês em DI_LOAD_RUN ou, na reexecução, devolve a execução que está em aberto.",
     "crumbs": [
       "Referências",
-      "IngestionStartRun"
+      "StartRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStartRun.html#parâmetros",
-    "href": "referencia/funcoes/IngestionStartRun.html#parâmetros",
-    "title": "IngestionStartRun",
+    "objectID": "referencia/funcoes/StartRun.html#parâmetros",
+    "href": "referencia/funcoes/StartRun.html#parâmetros",
+    "title": "StartRun",
     "section": "Parâmetros",
-    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\ndataReferencia\nObjeto Date de comprimento 1 com o primeiro dia do mês, como devolvido por IngestionFindReferenceDate().",
+    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\ndataReferencia\nObjeto Date de comprimento 1 com o primeiro dia do mês, como devolvido por FindReferenceDate().",
     "crumbs": [
       "Referências",
-      "IngestionStartRun"
+      "StartRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStartRun.html#detalhes",
-    "href": "referencia/funcoes/IngestionStartRun.html#detalhes",
-    "title": "IngestionStartRun",
+    "objectID": "referencia/funcoes/StartRun.html#detalhes",
+    "href": "referencia/funcoes/StartRun.html#detalhes",
+    "title": "StartRun",
     "section": "Detalhes",
     "text": "Detalhes\nSó existe uma execução em aberto por vez, e uma execução por mês (restrições de DI_LOAD_RUN). Se a execução em aberto for de outro mês, a função para com erro. A nova execução recebe um UUIDv7 e o estado RUNNING.",
     "crumbs": [
       "Referências",
-      "IngestionStartRun"
+      "StartRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStartRun.html#fluxo-lógico",
-    "href": "referencia/funcoes/IngestionStartRun.html#fluxo-lógico",
-    "title": "IngestionStartRun",
+    "objectID": "referencia/funcoes/StartRun.html#fluxo-lógico",
+    "href": "referencia/funcoes/StartRun.html#fluxo-lógico",
+    "title": "StartRun",
     "section": "Fluxo lógico",
     "text": "Fluxo lógico\n\nLê a última execução.\nEm aberto e do mesmo mês: devolve a execução existente.\nEm aberto e de outro mês: para com erro.\nCaso contrário: gera o identificador e insere a execução.",
     "crumbs": [
       "Referências",
-      "IngestionStartRun"
+      "StartRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStartRun.html#estrutura-da-função",
-    "href": "referencia/funcoes/IngestionStartRun.html#estrutura-da-função",
-    "title": "IngestionStartRun",
+    "objectID": "referencia/funcoes/StartRun.html#estrutura-da-função",
+    "href": "referencia/funcoes/StartRun.html#estrutura-da-função",
+    "title": "StartRun",
     "section": "Estrutura da função",
     "text": "Estrutura da função",
     "crumbs": [
       "Referências",
-      "IngestionStartRun"
+      "StartRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStartRun.html#funções-chamadas",
-    "href": "referencia/funcoes/IngestionStartRun.html#funções-chamadas",
-    "title": "IngestionStartRun",
+    "objectID": "referencia/funcoes/StartRun.html#funções-chamadas",
+    "href": "referencia/funcoes/StartRun.html#funções-chamadas",
+    "title": "StartRun",
     "section": "Funções chamadas",
     "text": "Funções chamadas",
     "crumbs": [
       "Referências",
-      "IngestionStartRun"
+      "StartRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStartRun.html#retorno",
-    "href": "referencia/funcoes/IngestionStartRun.html#retorno",
-    "title": "IngestionStartRun",
+    "objectID": "referencia/funcoes/StartRun.html#retorno",
+    "href": "referencia/funcoes/StartRun.html#retorno",
+    "title": "StartRun",
     "section": "Retorno",
     "text": "Retorno\nLista com id (texto, ID_DI_LOAD_RUN) e data_referencia (Date).",
     "crumbs": [
       "Referências",
-      "IngestionStartRun"
+      "StartRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStartRun.html#exemplos",
-    "href": "referencia/funcoes/IngestionStartRun.html#exemplos",
-    "title": "IngestionStartRun",
+    "objectID": "referencia/funcoes/StartRun.html#exemplos",
+    "href": "referencia/funcoes/StartRun.html#exemplos",
+    "title": "StartRun",
     "section": "Exemplos",
-    "text": "Exemplos\nrun &lt;- IngestionStartRun(as.Date(\"2026-09-01\"))",
+    "text": "Exemplos\nrun &lt;- StartRun(as.Date(\"2026-09-01\"))",
     "crumbs": [
       "Referências",
-      "IngestionStartRun"
+      "StartRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStartRun.html#ver-também",
-    "href": "referencia/funcoes/IngestionStartRun.html#ver-também",
-    "title": "IngestionStartRun",
+    "objectID": "referencia/funcoes/StartRun.html#ver-também",
+    "href": "referencia/funcoes/StartRun.html#ver-também",
+    "title": "StartRun",
     "section": "Ver também",
-    "text": "Ver também\n\nIngestionFinishRun\nIngestionFindReferenceDate",
+    "text": "Ver também\n\nFinishRun\nFindReferenceDate",
     "crumbs": [
       "Referências",
-      "IngestionStartRun"
+      "StartRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStartRun.html#referências",
-    "href": "referencia/funcoes/IngestionStartRun.html#referências",
-    "title": "IngestionStartRun",
+    "objectID": "referencia/funcoes/StartRun.html#referências",
+    "href": "referencia/funcoes/StartRun.html#referências",
+    "title": "StartRun",
     "section": "Referências",
-    "text": "Referências\nOpenLineage, run states. https://openlineage.io/docs/spec/run-cycle/\n\nGerado a partir de IngestionStartRun.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
+    "text": "Referências\nOpenLineage, run states. https://openlineage.io/docs/spec/run-cycle/\n\nGerado a partir de StartRun.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
     "crumbs": [
       "Referências",
-      "IngestionStartRun"
+      "StartRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionRunStep.html",
-    "href": "referencia/funcoes/IngestionRunStep.html",
-    "title": "IngestionRunStep",
+    "objectID": "referencia/funcoes/RunStep.html",
+    "href": "referencia/funcoes/RunStep.html",
+    "title": "RunStep",
     "section": "",
     "text": "Uso",
     "crumbs": [
       "Referências",
-      "IngestionRunStep"
+      "RunStep"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionRunStep.html#uso",
-    "href": "referencia/funcoes/IngestionRunStep.html#uso",
-    "title": "IngestionRunStep",
+    "objectID": "referencia/funcoes/RunStep.html#uso",
+    "href": "referencia/funcoes/RunStep.html#uso",
+    "title": "RunStep",
     "section": "",
-    "text": "IngestionRunStep(loadStep, run, tableInfo, stepResult, afterStep = NULL)",
+    "text": "RunStep(loadStep, run, tableInfo, stepResult, afterStep = NULL)",
     "crumbs": [
       "Referências",
-      "IngestionRunStep"
+      "RunStep"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionRunStep.html#descrição",
-    "href": "referencia/funcoes/IngestionRunStep.html#descrição",
-    "title": "IngestionRunStep",
+    "objectID": "referencia/funcoes/RunStep.html#descrição",
+    "href": "referencia/funcoes/RunStep.html#descrição",
+    "title": "RunStep",
     "section": "Descrição",
     "text": "Descrição\nEnvolve todo passo de tabela: registra o início no manifesto, executa o passo e registra o fim (COMPLETE, com as contagens do passo) ou a falha (FAIL, com a mensagem de erro).",
     "crumbs": [
       "Referências",
-      "IngestionRunStep"
+      "RunStep"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionRunStep.html#parâmetros",
-    "href": "referencia/funcoes/IngestionRunStep.html#parâmetros",
-    "title": "IngestionRunStep",
+    "objectID": "referencia/funcoes/RunStep.html#parâmetros",
+    "href": "referencia/funcoes/RunStep.html#parâmetros",
+    "title": "RunStep",
     "section": "Parâmetros",
-    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\nloadStep\nTexto com o código do passo (LOAD_STEP), por exemplo \"EXTRACT_TXT\".\n\n\nrun\nLista devolvida por IngestionStartRun(), com id e data_referencia.\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE da tabela.\n\n\nstepResult\nChamada da função do passo. É avaliada dentro desta função (avaliação tardia do argumento), depois do registro de início. A função do passo devolve uma lista com value (valor do tar_target) e manifest (lista nomeada de colunas do manifesto a gravar).\n\n\nafterStep\nValor (ou lista de valores) de passos anteriores, usado só para que o targets execute os passos da tabela em sequência e os refaça quando o TXT extraído mudar, já que as tabelas de trabalho ficam fora do controle do targets. Não é lido pela função.",
+    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\nloadStep\nTexto com o código do passo (LOAD_STEP), por exemplo \"EXTRACT_TXT\".\n\n\nrun\nLista devolvida por StartRun(), com id e data_referencia.\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE da tabela.\n\n\nstepResult\nChamada da função do passo. É avaliada dentro desta função (avaliação tardia do argumento), depois do registro de início. A função do passo devolve uma lista com value (valor do tar_target) e manifest (lista nomeada de colunas do manifesto a gravar).\n\n\nafterStep\nValor (ou lista de valores) de passos anteriores, usado só para que o targets execute os passos da tabela em sequência e os refaça quando o TXT extraído mudar, já que as tabelas de trabalho ficam fora do controle do targets. Não é lido pela função.",
     "crumbs": [
       "Referências",
-      "IngestionRunStep"
+      "RunStep"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionRunStep.html#detalhes",
-    "href": "referencia/funcoes/IngestionRunStep.html#detalhes",
-    "title": "IngestionRunStep",
+    "objectID": "referencia/funcoes/RunStep.html#detalhes",
+    "href": "referencia/funcoes/RunStep.html#detalhes",
+    "title": "RunStep",
     "section": "Detalhes",
     "text": "Detalhes\nOs passos de uma tabela formam uma sequência única: um passo só começa depois que o anterior terminou. Assim, o manifesto, que guarda o passo corrente da tabela, nunca tem uma falha sobrescrita por outro passo da mesma tabela.\nO manifesto é único por execução e tabela; o registro de início usa MERGE e serve tanto à primeira execução quanto à reexecução. O erro do passo é registrado e depois repassado ao targets, que, com error = \"trim\", deixa as demais tabelas seguirem. Se o próprio registro da falha não puder ser gravado, a função emite um aviso e repassa o erro original, que nunca é engolido.\nTabela já selada (SEAL_TABLE em COMPLETE) mantém o manifesto quando um passo é refeito com sucesso, como na nova extração causada pela troca do ZIP do lote: o início e o fim do passo não sobrescrevem o passo, o estado nem as contagens. Uma falha, ao contrário, é sempre registrada.\nOs valores do manifesto viram literais Oracle: texto entre aspas simples (com as aspas internas dobradas), número sem notação científica e NULL para valores ausentes. A mensagem de erro é limitada a 1000 caracteres, para caber em ERROR_MESSAGE mesmo com caracteres de vários bytes.",
     "crumbs": [
       "Referências",
-      "IngestionRunStep"
+      "RunStep"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionRunStep.html#fluxo-lógico",
-    "href": "referencia/funcoes/IngestionRunStep.html#fluxo-lógico",
-    "title": "IngestionRunStep",
+    "objectID": "referencia/funcoes/RunStep.html#fluxo-lógico",
+    "href": "referencia/funcoes/RunStep.html#fluxo-lógico",
+    "title": "RunStep",
     "section": "Fluxo lógico",
     "text": "Fluxo lógico\n\nValida os argumentos.\nGrava LOAD_STEP e LOAD_STATUS = 'START' no manifesto.\nAvalia o passo. Em erro: grava FAIL e a mensagem e repassa o erro.\nEm sucesso: grava COMPLETE e as colunas do passo em uma única atualização.\nDevolve value.",
     "crumbs": [
       "Referências",
-      "IngestionRunStep"
+      "RunStep"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionRunStep.html#estrutura-da-função",
-    "href": "referencia/funcoes/IngestionRunStep.html#estrutura-da-função",
-    "title": "IngestionRunStep",
+    "objectID": "referencia/funcoes/RunStep.html#estrutura-da-função",
+    "href": "referencia/funcoes/RunStep.html#estrutura-da-função",
+    "title": "RunStep",
     "section": "Estrutura da função",
     "text": "Estrutura da função",
     "crumbs": [
       "Referências",
-      "IngestionRunStep"
+      "RunStep"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionRunStep.html#funções-chamadas",
-    "href": "referencia/funcoes/IngestionRunStep.html#funções-chamadas",
-    "title": "IngestionRunStep",
+    "objectID": "referencia/funcoes/RunStep.html#funções-chamadas",
+    "href": "referencia/funcoes/RunStep.html#funções-chamadas",
+    "title": "RunStep",
     "section": "Funções chamadas",
     "text": "Funções chamadas",
     "crumbs": [
       "Referências",
-      "IngestionRunStep"
+      "RunStep"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionRunStep.html#retorno",
-    "href": "referencia/funcoes/IngestionRunStep.html#retorno",
-    "title": "IngestionRunStep",
+    "objectID": "referencia/funcoes/RunStep.html#retorno",
+    "href": "referencia/funcoes/RunStep.html#retorno",
+    "title": "RunStep",
     "section": "Retorno",
     "text": "Retorno\nO elemento value da lista devolvida pelo passo.",
     "crumbs": [
       "Referências",
-      "IngestionRunStep"
+      "RunStep"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionRunStep.html#exemplos",
-    "href": "referencia/funcoes/IngestionRunStep.html#exemplos",
-    "title": "IngestionRunStep",
+    "objectID": "referencia/funcoes/RunStep.html#exemplos",
+    "href": "referencia/funcoes/RunStep.html#exemplos",
+    "title": "RunStep",
     "section": "Exemplos",
-    "text": "Exemplos\nIngestionRunStep(\"READ_LAYOUT\", run, tableInfo, IngestionReadLayout(tableInfo, pathLayout))",
+    "text": "Exemplos\nRunStep(\"READ_LAYOUT\", run, tableInfo, ReadLayout(tableInfo, pathLayout))",
     "crumbs": [
       "Referências",
-      "IngestionRunStep"
+      "RunStep"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionRunStep.html#ver-também",
-    "href": "referencia/funcoes/IngestionRunStep.html#ver-também",
-    "title": "IngestionRunStep",
+    "objectID": "referencia/funcoes/RunStep.html#ver-também",
+    "href": "referencia/funcoes/RunStep.html#ver-também",
+    "title": "RunStep",
     "section": "Ver também",
-    "text": "Ver também\n\nIngestionStartRun",
+    "text": "Ver também\n\nStartRun",
     "crumbs": [
       "Referências",
-      "IngestionRunStep"
+      "RunStep"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionRunStep.html#referências",
-    "href": "referencia/funcoes/IngestionRunStep.html#referências",
-    "title": "IngestionRunStep",
+    "objectID": "referencia/funcoes/RunStep.html#referências",
+    "href": "referencia/funcoes/RunStep.html#referências",
+    "title": "RunStep",
     "section": "Referências",
-    "text": "Referências\nOpenLineage, run states. https://openlineage.io/docs/spec/run-cycle/\nPlano de produção, seção 7 (erro e reexecução).\n\nGerado a partir de IngestionRunStep.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
+    "text": "Referências\nOpenLineage, run states. https://openlineage.io/docs/spec/run-cycle/\nPlano de produção, seção 7 (erro e reexecução).\n\nGerado a partir de RunStep.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
     "crumbs": [
       "Referências",
-      "IngestionRunStep"
+      "RunStep"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractZipEntry.html",
-    "href": "referencia/funcoes/IngestionExtractZipEntry.html",
-    "title": "IngestionExtractZipEntry",
+    "objectID": "referencia/funcoes/ExtractZipEntry.html",
+    "href": "referencia/funcoes/ExtractZipEntry.html",
+    "title": "ExtractZipEntry",
     "section": "",
     "text": "Uso",
     "crumbs": [
       "Referências",
-      "IngestionExtractZipEntry"
+      "ExtractZipEntry"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractZipEntry.html#uso",
-    "href": "referencia/funcoes/IngestionExtractZipEntry.html#uso",
-    "title": "IngestionExtractZipEntry",
+    "objectID": "referencia/funcoes/ExtractZipEntry.html#uso",
+    "href": "referencia/funcoes/ExtractZipEntry.html#uso",
+    "title": "ExtractZipEntry",
     "section": "",
-    "text": "IngestionExtractZipEntry(zipPath, entryPattern, pathExtract)",
+    "text": "ExtractZipEntry(zipPath, entryPattern, pathExtract)",
     "crumbs": [
       "Referências",
-      "IngestionExtractZipEntry"
+      "ExtractZipEntry"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractZipEntry.html#descrição",
-    "href": "referencia/funcoes/IngestionExtractZipEntry.html#descrição",
-    "title": "IngestionExtractZipEntry",
+    "objectID": "referencia/funcoes/ExtractZipEntry.html#descrição",
+    "href": "referencia/funcoes/ExtractZipEntry.html#descrição",
+    "title": "ExtractZipEntry",
     "section": "Descrição",
     "text": "Descrição\nLocaliza no ZIP o único arquivo cujo nome atende ao padrão informado e o extrai para a pasta de trabalho.",
     "crumbs": [
       "Referências",
-      "IngestionExtractZipEntry"
+      "ExtractZipEntry"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractZipEntry.html#parâmetros",
-    "href": "referencia/funcoes/IngestionExtractZipEntry.html#parâmetros",
-    "title": "IngestionExtractZipEntry",
+    "objectID": "referencia/funcoes/ExtractZipEntry.html#parâmetros",
+    "href": "referencia/funcoes/ExtractZipEntry.html#parâmetros",
+    "title": "ExtractZipEntry",
     "section": "Parâmetros",
     "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\nzipPath\nTexto com o caminho do ZIP.\n\n\nentryPattern\nTexto com a expressão regular aplicada, sem distinção entre maiúsculas e minúsculas, ao nome do arquivo dentro do ZIP (sem pastas).\n\n\npathExtract\nTexto com a pasta de destino; é criada se não existir.",
     "crumbs": [
       "Referências",
-      "IngestionExtractZipEntry"
+      "ExtractZipEntry"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractZipEntry.html#detalhes",
-    "href": "referencia/funcoes/IngestionExtractZipEntry.html#detalhes",
-    "title": "IngestionExtractZipEntry",
+    "objectID": "referencia/funcoes/ExtractZipEntry.html#detalhes",
+    "href": "referencia/funcoes/ExtractZipEntry.html#detalhes",
+    "title": "ExtractZipEntry",
     "section": "Detalhes",
     "text": "Detalhes\nUsa o pacote zip, que lê ZIPs grandes (ZIP64). Nenhum ou mais de um arquivo compatível com o padrão é erro, assim como um ZIP corrompido; o erro é registrado no passo que chamou a função. Arquivos já extraídos são sobrescritos, o que permite repetir o passo.",
     "crumbs": [
       "Referências",
-      "IngestionExtractZipEntry"
+      "ExtractZipEntry"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractZipEntry.html#fluxo-lógico",
-    "href": "referencia/funcoes/IngestionExtractZipEntry.html#fluxo-lógico",
-    "title": "IngestionExtractZipEntry",
+    "objectID": "referencia/funcoes/ExtractZipEntry.html#fluxo-lógico",
+    "href": "referencia/funcoes/ExtractZipEntry.html#fluxo-lógico",
+    "title": "ExtractZipEntry",
     "section": "Fluxo lógico",
     "text": "Fluxo lógico\n\nConfere a existência do ZIP.\nLista o conteúdo e localiza o arquivo pelo padrão.\nExtrai o arquivo sem a estrutura de pastas.",
     "crumbs": [
       "Referências",
-      "IngestionExtractZipEntry"
+      "ExtractZipEntry"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractZipEntry.html#estrutura-da-função",
-    "href": "referencia/funcoes/IngestionExtractZipEntry.html#estrutura-da-função",
-    "title": "IngestionExtractZipEntry",
+    "objectID": "referencia/funcoes/ExtractZipEntry.html#estrutura-da-função",
+    "href": "referencia/funcoes/ExtractZipEntry.html#estrutura-da-função",
+    "title": "ExtractZipEntry",
     "section": "Estrutura da função",
     "text": "Estrutura da função",
     "crumbs": [
       "Referências",
-      "IngestionExtractZipEntry"
+      "ExtractZipEntry"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractZipEntry.html#funções-chamadas",
-    "href": "referencia/funcoes/IngestionExtractZipEntry.html#funções-chamadas",
-    "title": "IngestionExtractZipEntry",
+    "objectID": "referencia/funcoes/ExtractZipEntry.html#funções-chamadas",
+    "href": "referencia/funcoes/ExtractZipEntry.html#funções-chamadas",
+    "title": "ExtractZipEntry",
     "section": "Funções chamadas",
     "text": "Funções chamadas",
     "crumbs": [
       "Referências",
-      "IngestionExtractZipEntry"
+      "ExtractZipEntry"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractZipEntry.html#retorno",
-    "href": "referencia/funcoes/IngestionExtractZipEntry.html#retorno",
-    "title": "IngestionExtractZipEntry",
+    "objectID": "referencia/funcoes/ExtractZipEntry.html#retorno",
+    "href": "referencia/funcoes/ExtractZipEntry.html#retorno",
+    "title": "ExtractZipEntry",
     "section": "Retorno",
     "text": "Retorno\nTexto com o caminho do arquivo extraído.",
     "crumbs": [
       "Referências",
-      "IngestionExtractZipEntry"
+      "ExtractZipEntry"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractZipEntry.html#exemplos",
-    "href": "referencia/funcoes/IngestionExtractZipEntry.html#exemplos",
-    "title": "IngestionExtractZipEntry",
+    "objectID": "referencia/funcoes/ExtractZipEntry.html#exemplos",
+    "href": "referencia/funcoes/ExtractZipEntry.html#exemplos",
+    "title": "ExtractZipEntry",
     "section": "Exemplos",
-    "text": "Exemplos\nIngestionExtractZipEntry(\"/tmp/bdqv01_20260901.zip\", \"^tstv01\\\\\\\\.txt$\", \"/tmp/extract\")",
+    "text": "Exemplos\nExtractZipEntry(\"/tmp/bdqv01_20260901.zip\", \"^tstv01\\\\\\\\.txt$\", \"/tmp/extract\")",
     "crumbs": [
       "Referências",
-      "IngestionExtractZipEntry"
+      "ExtractZipEntry"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractZipEntry.html#ver-também",
-    "href": "referencia/funcoes/IngestionExtractZipEntry.html#ver-também",
-    "title": "IngestionExtractZipEntry",
+    "objectID": "referencia/funcoes/ExtractZipEntry.html#ver-também",
+    "href": "referencia/funcoes/ExtractZipEntry.html#ver-também",
+    "title": "ExtractZipEntry",
     "section": "Ver também",
-    "text": "Ver também\n\nIngestionExtractTxt\nIngestionExtractLayout",
+    "text": "Ver também\n\nExtractTxt\nExtractLayout",
     "crumbs": [
       "Referências",
-      "IngestionExtractZipEntry"
+      "ExtractZipEntry"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractZipEntry.html#referências",
-    "href": "referencia/funcoes/IngestionExtractZipEntry.html#referências",
-    "title": "IngestionExtractZipEntry",
+    "objectID": "referencia/funcoes/ExtractZipEntry.html#referências",
+    "href": "referencia/funcoes/ExtractZipEntry.html#referências",
+    "title": "ExtractZipEntry",
     "section": "Referências",
-    "text": "Referências\nzip: Cross-Platform ‘zip’ Compression. https://r-lib.github.io/zip/\n\nGerado a partir de IngestionExtractZipEntry.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
+    "text": "Referências\nzip: Cross-Platform ‘zip’ Compression. https://r-lib.github.io/zip/\n\nGerado a partir de ExtractZipEntry.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
     "crumbs": [
       "Referências",
-      "IngestionExtractZipEntry"
+      "ExtractZipEntry"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractTxt.html",
-    "href": "referencia/funcoes/IngestionExtractTxt.html",
-    "title": "IngestionExtractTxt",
+    "objectID": "referencia/funcoes/ExtractTxt.html",
+    "href": "referencia/funcoes/ExtractTxt.html",
+    "title": "ExtractTxt",
     "section": "",
     "text": "Uso",
     "crumbs": [
       "Referências",
-      "IngestionExtractTxt"
+      "ExtractTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractTxt.html#uso",
-    "href": "referencia/funcoes/IngestionExtractTxt.html#uso",
-    "title": "IngestionExtractTxt",
+    "objectID": "referencia/funcoes/ExtractTxt.html#uso",
+    "href": "referencia/funcoes/ExtractTxt.html#uso",
+    "title": "ExtractTxt",
     "section": "",
-    "text": "IngestionExtractTxt(run, tableInfo, pathInput = IngestionGetPaths()$input,\n  pathExtract = file.path(targets::tar_path_store(), \"extract\"))",
+    "text": "ExtractTxt(run, tableInfo, pathInput = GetPaths()$input,\n  pathExtract = file.path(targets::tar_path_store(), \"extract\"))",
     "crumbs": [
       "Referências",
-      "IngestionExtractTxt"
+      "ExtractTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractTxt.html#descrição",
-    "href": "referencia/funcoes/IngestionExtractTxt.html#descrição",
-    "title": "IngestionExtractTxt",
+    "objectID": "referencia/funcoes/ExtractTxt.html#descrição",
+    "href": "referencia/funcoes/ExtractTxt.html#descrição",
+    "title": "ExtractTxt",
     "section": "Descrição",
     "text": "Descrição\nPasso EXTRACT_TXT (fase Ingestion, etapa Extracting). Extrai &lt;TABLE_CODE&gt;.txt do ZIP do lote da tabela, calcula o hash e o tamanho e recusa, nas tabelas no modo DATA_REFERENCIA, um arquivo idêntico ao de outro mês já carregado.",
     "crumbs": [
       "Referências",
-      "IngestionExtractTxt"
+      "ExtractTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractTxt.html#parâmetros",
-    "href": "referencia/funcoes/IngestionExtractTxt.html#parâmetros",
-    "title": "IngestionExtractTxt",
+    "objectID": "referencia/funcoes/ExtractTxt.html#parâmetros",
+    "href": "referencia/funcoes/ExtractTxt.html#parâmetros",
+    "title": "ExtractTxt",
     "section": "Parâmetros",
-    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\nrun\nLista devolvida por IngestionStartRun().\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE.\n\n\npathInput\nTexto com a pasta dos ZIPs de entrada.\n\n\npathExtract\nTexto com a pasta de trabalho dos arquivos extraídos, dentro do store do mês.",
+    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\nrun\nLista devolvida por StartRun().\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE.\n\n\npathInput\nTexto com a pasta dos ZIPs de entrada.\n\n\npathExtract\nTexto com a pasta de trabalho dos arquivos extraídos, dentro do store do mês.",
     "crumbs": [
       "Referências",
-      "IngestionExtractTxt"
+      "ExtractTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractTxt.html#detalhes",
-    "href": "referencia/funcoes/IngestionExtractTxt.html#detalhes",
-    "title": "IngestionExtractTxt",
+    "objectID": "referencia/funcoes/ExtractTxt.html#detalhes",
+    "href": "referencia/funcoes/ExtractTxt.html#detalhes",
+    "title": "ExtractTxt",
     "section": "Detalhes",
     "text": "Detalhes\nO TXT é localizado no ZIP pelo nome &lt;TABLE_CODE&gt;.txt, sem distinção entre maiúsculas e minúsculas. Um TXT idêntico (mesmo SHA-256) ao de uma carga no modo DATA_REFERENCIA já concluída em outro mês indica arquivo repetido pelo extrator e interrompe a tabela. Nas tabelas no modo PRIMARY_KEY, o mesmo arquivo é inofensivo, porque só chaves novas entram. No _targets.R, o passo usa format = \"file\": se o arquivo extraído sumir, o passo é refeito.",
     "crumbs": [
       "Referências",
-      "IngestionExtractTxt"
+      "ExtractTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractTxt.html#fluxo-lógico",
-    "href": "referencia/funcoes/IngestionExtractTxt.html#fluxo-lógico",
-    "title": "IngestionExtractTxt",
+    "objectID": "referencia/funcoes/ExtractTxt.html#fluxo-lógico",
+    "href": "referencia/funcoes/ExtractTxt.html#fluxo-lógico",
+    "title": "ExtractTxt",
     "section": "Fluxo lógico",
     "text": "Fluxo lógico\n\nMonta o caminho do ZIP do lote.\nExtrai o TXT.\nCalcula hash e tamanho.\nNas tabelas no modo DATA_REFERENCIA, procura o hash em cargas concluídas de outros meses.",
     "crumbs": [
       "Referências",
-      "IngestionExtractTxt"
+      "ExtractTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractTxt.html#estrutura-da-função",
-    "href": "referencia/funcoes/IngestionExtractTxt.html#estrutura-da-função",
-    "title": "IngestionExtractTxt",
+    "objectID": "referencia/funcoes/ExtractTxt.html#estrutura-da-função",
+    "href": "referencia/funcoes/ExtractTxt.html#estrutura-da-função",
+    "title": "ExtractTxt",
     "section": "Estrutura da função",
     "text": "Estrutura da função",
     "crumbs": [
       "Referências",
-      "IngestionExtractTxt"
+      "ExtractTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractTxt.html#funções-chamadas",
-    "href": "referencia/funcoes/IngestionExtractTxt.html#funções-chamadas",
-    "title": "IngestionExtractTxt",
+    "objectID": "referencia/funcoes/ExtractTxt.html#funções-chamadas",
+    "href": "referencia/funcoes/ExtractTxt.html#funções-chamadas",
+    "title": "ExtractTxt",
     "section": "Funções chamadas",
     "text": "Funções chamadas",
     "crumbs": [
       "Referências",
-      "IngestionExtractTxt"
+      "ExtractTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractTxt.html#retorno",
-    "href": "referencia/funcoes/IngestionExtractTxt.html#retorno",
-    "title": "IngestionExtractTxt",
+    "objectID": "referencia/funcoes/ExtractTxt.html#retorno",
+    "href": "referencia/funcoes/ExtractTxt.html#retorno",
+    "title": "ExtractTxt",
     "section": "Retorno",
     "text": "Retorno\nLista com value (caminho do TXT extraído) e manifest (SOURCE_ZIP, SOURCE_FILE, FILE_SHA256, FILE_SIZE_BYTES).",
     "crumbs": [
       "Referências",
-      "IngestionExtractTxt"
+      "ExtractTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractTxt.html#exemplos",
-    "href": "referencia/funcoes/IngestionExtractTxt.html#exemplos",
-    "title": "IngestionExtractTxt",
+    "objectID": "referencia/funcoes/ExtractTxt.html#exemplos",
+    "href": "referencia/funcoes/ExtractTxt.html#exemplos",
+    "title": "ExtractTxt",
     "section": "Exemplos",
-    "text": "Exemplos\nIngestionExtractTxt(run, tableInfo)",
+    "text": "Exemplos\nExtractTxt(run, tableInfo)",
     "crumbs": [
       "Referências",
-      "IngestionExtractTxt"
+      "ExtractTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractTxt.html#ver-também",
-    "href": "referencia/funcoes/IngestionExtractTxt.html#ver-também",
-    "title": "IngestionExtractTxt",
+    "objectID": "referencia/funcoes/ExtractTxt.html#ver-também",
+    "href": "referencia/funcoes/ExtractTxt.html#ver-também",
+    "title": "ExtractTxt",
     "section": "Ver também",
-    "text": "Ver também\n\nIngestionExtractLayout\nIngestionRunStep",
+    "text": "Ver também\n\nExtractLayout\nRunStep",
     "crumbs": [
       "Referências",
-      "IngestionExtractTxt"
+      "ExtractTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractTxt.html#referências",
-    "href": "referencia/funcoes/IngestionExtractTxt.html#referências",
-    "title": "IngestionExtractTxt",
+    "objectID": "referencia/funcoes/ExtractTxt.html#referências",
+    "href": "referencia/funcoes/ExtractTxt.html#referências",
+    "title": "ExtractTxt",
     "section": "Referências",
-    "text": "Referências\nKimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (Extracting).\n\nGerado a partir de IngestionExtractTxt.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
+    "text": "Referências\nKimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (Extracting).\n\nGerado a partir de ExtractTxt.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
     "crumbs": [
       "Referências",
-      "IngestionExtractTxt"
+      "ExtractTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractLayout.html",
-    "href": "referencia/funcoes/IngestionExtractLayout.html",
-    "title": "IngestionExtractLayout",
+    "objectID": "referencia/funcoes/ExtractLayout.html",
+    "href": "referencia/funcoes/ExtractLayout.html",
+    "title": "ExtractLayout",
     "section": "",
     "text": "Uso",
     "crumbs": [
       "Referências",
-      "IngestionExtractLayout"
+      "ExtractLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractLayout.html#uso",
-    "href": "referencia/funcoes/IngestionExtractLayout.html#uso",
-    "title": "IngestionExtractLayout",
+    "objectID": "referencia/funcoes/ExtractLayout.html#uso",
+    "href": "referencia/funcoes/ExtractLayout.html#uso",
+    "title": "ExtractLayout",
     "section": "",
-    "text": "IngestionExtractLayout(run, tableInfo, pathInput = IngestionGetPaths()$input,\n  pathExtract = file.path(targets::tar_path_store(), \"extract\"))",
+    "text": "ExtractLayout(run, tableInfo, pathInput = GetPaths()$input,\n  pathExtract = file.path(targets::tar_path_store(), \"extract\"))",
     "crumbs": [
       "Referências",
-      "IngestionExtractLayout"
+      "ExtractLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractLayout.html#descrição",
-    "href": "referencia/funcoes/IngestionExtractLayout.html#descrição",
-    "title": "IngestionExtractLayout",
+    "objectID": "referencia/funcoes/ExtractLayout.html#descrição",
+    "href": "referencia/funcoes/ExtractLayout.html#descrição",
+    "title": "ExtractLayout",
     "section": "Descrição",
     "text": "Descrição\nPasso EXTRACT_LAYOUT (fase Ingestion, etapa Extracting). Extrai o arquivo de layout da tabela do ZIP do lote.",
     "crumbs": [
       "Referências",
-      "IngestionExtractLayout"
+      "ExtractLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractLayout.html#parâmetros",
-    "href": "referencia/funcoes/IngestionExtractLayout.html#parâmetros",
-    "title": "IngestionExtractLayout",
+    "objectID": "referencia/funcoes/ExtractLayout.html#parâmetros",
+    "href": "referencia/funcoes/ExtractLayout.html#parâmetros",
+    "title": "ExtractLayout",
     "section": "Parâmetros",
-    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\nrun\nLista devolvida por IngestionStartRun().\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE.\n\n\npathInput\nTexto com a pasta dos ZIPs de entrada.\n\n\npathExtract\nTexto com a pasta de trabalho dos arquivos extraídos.",
+    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\nrun\nLista devolvida por StartRun().\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE.\n\n\npathInput\nTexto com a pasta dos ZIPs de entrada.\n\n\npathExtract\nTexto com a pasta de trabalho dos arquivos extraídos.",
     "crumbs": [
       "Referências",
-      "IngestionExtractLayout"
+      "ExtractLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractLayout.html#detalhes",
-    "href": "referencia/funcoes/IngestionExtractLayout.html#detalhes",
-    "title": "IngestionExtractLayout",
+    "objectID": "referencia/funcoes/ExtractLayout.html#detalhes",
+    "href": "referencia/funcoes/ExtractLayout.html#detalhes",
+    "title": "ExtractLayout",
     "section": "Detalhes",
     "text": "Detalhes\nO layout é o único arquivo do ZIP cujo nome começa por &lt;TABLE_CODE&gt; e contém layout, sem distinção entre maiúsculas e minúsculas. No _targets.R, o passo usa format = \"file\".",
     "crumbs": [
       "Referências",
-      "IngestionExtractLayout"
+      "ExtractLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractLayout.html#fluxo-lógico",
-    "href": "referencia/funcoes/IngestionExtractLayout.html#fluxo-lógico",
-    "title": "IngestionExtractLayout",
+    "objectID": "referencia/funcoes/ExtractLayout.html#fluxo-lógico",
+    "href": "referencia/funcoes/ExtractLayout.html#fluxo-lógico",
+    "title": "ExtractLayout",
     "section": "Fluxo lógico",
     "text": "Fluxo lógico\n\nMonta o caminho do ZIP do lote.\nExtrai o layout.",
     "crumbs": [
       "Referências",
-      "IngestionExtractLayout"
+      "ExtractLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractLayout.html#estrutura-da-função",
-    "href": "referencia/funcoes/IngestionExtractLayout.html#estrutura-da-função",
-    "title": "IngestionExtractLayout",
+    "objectID": "referencia/funcoes/ExtractLayout.html#estrutura-da-função",
+    "href": "referencia/funcoes/ExtractLayout.html#estrutura-da-função",
+    "title": "ExtractLayout",
     "section": "Estrutura da função",
     "text": "Estrutura da função",
     "crumbs": [
       "Referências",
-      "IngestionExtractLayout"
+      "ExtractLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractLayout.html#funções-chamadas",
-    "href": "referencia/funcoes/IngestionExtractLayout.html#funções-chamadas",
-    "title": "IngestionExtractLayout",
+    "objectID": "referencia/funcoes/ExtractLayout.html#funções-chamadas",
+    "href": "referencia/funcoes/ExtractLayout.html#funções-chamadas",
+    "title": "ExtractLayout",
     "section": "Funções chamadas",
     "text": "Funções chamadas",
     "crumbs": [
       "Referências",
-      "IngestionExtractLayout"
+      "ExtractLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractLayout.html#retorno",
-    "href": "referencia/funcoes/IngestionExtractLayout.html#retorno",
-    "title": "IngestionExtractLayout",
+    "objectID": "referencia/funcoes/ExtractLayout.html#retorno",
+    "href": "referencia/funcoes/ExtractLayout.html#retorno",
+    "title": "ExtractLayout",
     "section": "Retorno",
     "text": "Retorno\nLista com value (caminho do layout extraído) e manifest vazio.",
     "crumbs": [
       "Referências",
-      "IngestionExtractLayout"
+      "ExtractLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractLayout.html#exemplos",
-    "href": "referencia/funcoes/IngestionExtractLayout.html#exemplos",
-    "title": "IngestionExtractLayout",
+    "objectID": "referencia/funcoes/ExtractLayout.html#exemplos",
+    "href": "referencia/funcoes/ExtractLayout.html#exemplos",
+    "title": "ExtractLayout",
     "section": "Exemplos",
-    "text": "Exemplos\nIngestionExtractLayout(run, tableInfo)",
+    "text": "Exemplos\nExtractLayout(run, tableInfo)",
     "crumbs": [
       "Referências",
-      "IngestionExtractLayout"
+      "ExtractLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractLayout.html#ver-também",
-    "href": "referencia/funcoes/IngestionExtractLayout.html#ver-também",
-    "title": "IngestionExtractLayout",
+    "objectID": "referencia/funcoes/ExtractLayout.html#ver-também",
+    "href": "referencia/funcoes/ExtractLayout.html#ver-também",
+    "title": "ExtractLayout",
     "section": "Ver também",
-    "text": "Ver também\n\nIngestionReadLayout\nIngestionRunStep",
+    "text": "Ver também\n\nReadLayout\nRunStep",
     "crumbs": [
       "Referências",
-      "IngestionExtractLayout"
+      "ExtractLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionExtractLayout.html#referências",
-    "href": "referencia/funcoes/IngestionExtractLayout.html#referências",
-    "title": "IngestionExtractLayout",
+    "objectID": "referencia/funcoes/ExtractLayout.html#referências",
+    "href": "referencia/funcoes/ExtractLayout.html#referências",
+    "title": "ExtractLayout",
     "section": "Referências",
-    "text": "Referências\nKimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (Extracting).\n\nGerado a partir de IngestionExtractLayout.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
+    "text": "Referências\nKimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (Extracting).\n\nGerado a partir de ExtractLayout.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
     "crumbs": [
       "Referências",
-      "IngestionExtractLayout"
+      "ExtractLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadLayout.html",
-    "href": "referencia/funcoes/IngestionReadLayout.html",
-    "title": "IngestionReadLayout",
+    "objectID": "referencia/funcoes/ReadLayout.html",
+    "href": "referencia/funcoes/ReadLayout.html",
+    "title": "ReadLayout",
     "section": "",
     "text": "Uso",
     "crumbs": [
       "Referências",
-      "IngestionReadLayout"
+      "ReadLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadLayout.html#uso",
-    "href": "referencia/funcoes/IngestionReadLayout.html#uso",
-    "title": "IngestionReadLayout",
+    "objectID": "referencia/funcoes/ReadLayout.html#uso",
+    "href": "referencia/funcoes/ReadLayout.html#uso",
+    "title": "ReadLayout",
     "section": "",
-    "text": "IngestionReadLayout(layoutPath)",
+    "text": "ReadLayout(layoutPath)",
     "crumbs": [
       "Referências",
-      "IngestionReadLayout"
+      "ReadLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadLayout.html#descrição",
-    "href": "referencia/funcoes/IngestionReadLayout.html#descrição",
-    "title": "IngestionReadLayout",
+    "objectID": "referencia/funcoes/ReadLayout.html#descrição",
+    "href": "referencia/funcoes/ReadLayout.html#descrição",
+    "title": "ReadLayout",
     "section": "Descrição",
     "text": "Descrição\nPasso READ_LAYOUT (fase Ingestion, etapa Staging). Lê o layout extraído e devolve os nomes das colunas do TXT, na ordem do arquivo.",
     "crumbs": [
       "Referências",
-      "IngestionReadLayout"
+      "ReadLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadLayout.html#parâmetros",
-    "href": "referencia/funcoes/IngestionReadLayout.html#parâmetros",
-    "title": "IngestionReadLayout",
+    "objectID": "referencia/funcoes/ReadLayout.html#parâmetros",
+    "href": "referencia/funcoes/ReadLayout.html#parâmetros",
+    "title": "ReadLayout",
     "section": "Parâmetros",
     "text": "Parâmetros\n\n\n\nParâmetro\nDescrição\n\n\n\n\nlayoutPath\nTexto com o caminho do layout extraído.",
     "crumbs": [
       "Referências",
-      "IngestionReadLayout"
+      "ReadLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadLayout.html#detalhes",
-    "href": "referencia/funcoes/IngestionReadLayout.html#detalhes",
-    "title": "IngestionReadLayout",
+    "objectID": "referencia/funcoes/ReadLayout.html#detalhes",
+    "href": "referencia/funcoes/ReadLayout.html#detalhes",
+    "title": "ReadLayout",
     "section": "Detalhes",
     "text": "Detalhes\nO layout é lido pelo DuckDB com cabeçalho e delimitador detectado. A primeira coluna traz o nome de cada campo, um por linha, na ordem dos campos do TXT. Os nomes são aparados e convertidos para maiúsculas, para casar com o dicionário Oracle. Nomes vazios, repetidos ou fora do padrão de identificador Oracle são erro.",
     "crumbs": [
       "Referências",
-      "IngestionReadLayout"
+      "ReadLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadLayout.html#fluxo-lógico",
-    "href": "referencia/funcoes/IngestionReadLayout.html#fluxo-lógico",
-    "title": "IngestionReadLayout",
+    "objectID": "referencia/funcoes/ReadLayout.html#fluxo-lógico",
+    "href": "referencia/funcoes/ReadLayout.html#fluxo-lógico",
+    "title": "ReadLayout",
     "section": "Fluxo lógico",
     "text": "Fluxo lógico\n\nLê o layout.\nNormaliza os nomes da primeira coluna.\nValida vazio, repetição e formato.",
     "crumbs": [
       "Referências",
-      "IngestionReadLayout"
+      "ReadLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadLayout.html#estrutura-da-função",
-    "href": "referencia/funcoes/IngestionReadLayout.html#estrutura-da-função",
-    "title": "IngestionReadLayout",
+    "objectID": "referencia/funcoes/ReadLayout.html#estrutura-da-função",
+    "href": "referencia/funcoes/ReadLayout.html#estrutura-da-função",
+    "title": "ReadLayout",
     "section": "Estrutura da função",
     "text": "Estrutura da função",
     "crumbs": [
       "Referências",
-      "IngestionReadLayout"
+      "ReadLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadLayout.html#funções-chamadas",
-    "href": "referencia/funcoes/IngestionReadLayout.html#funções-chamadas",
-    "title": "IngestionReadLayout",
+    "objectID": "referencia/funcoes/ReadLayout.html#funções-chamadas",
+    "href": "referencia/funcoes/ReadLayout.html#funções-chamadas",
+    "title": "ReadLayout",
     "section": "Funções chamadas",
     "text": "Funções chamadas",
     "crumbs": [
       "Referências",
-      "IngestionReadLayout"
+      "ReadLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadLayout.html#retorno",
-    "href": "referencia/funcoes/IngestionReadLayout.html#retorno",
-    "title": "IngestionReadLayout",
+    "objectID": "referencia/funcoes/ReadLayout.html#retorno",
+    "href": "referencia/funcoes/ReadLayout.html#retorno",
+    "title": "ReadLayout",
     "section": "Retorno",
     "text": "Retorno\nLista com value (vetor de caracteres com os nomes das colunas) e manifest vazio.",
     "crumbs": [
       "Referências",
-      "IngestionReadLayout"
+      "ReadLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadLayout.html#exemplos",
-    "href": "referencia/funcoes/IngestionReadLayout.html#exemplos",
-    "title": "IngestionReadLayout",
+    "objectID": "referencia/funcoes/ReadLayout.html#exemplos",
+    "href": "referencia/funcoes/ReadLayout.html#exemplos",
+    "title": "ReadLayout",
     "section": "Exemplos",
-    "text": "Exemplos\nIngestionReadLayout(\"/tmp/extract/tstv01_layout.txt\")",
+    "text": "Exemplos\nReadLayout(\"/tmp/extract/tstv01_layout.txt\")",
     "crumbs": [
       "Referências",
-      "IngestionReadLayout"
+      "ReadLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadLayout.html#ver-também",
-    "href": "referencia/funcoes/IngestionReadLayout.html#ver-também",
-    "title": "IngestionReadLayout",
+    "objectID": "referencia/funcoes/ReadLayout.html#ver-também",
+    "href": "referencia/funcoes/ReadLayout.html#ver-também",
+    "title": "ReadLayout",
     "section": "Ver também",
-    "text": "Ver também\n\nIngestionExtractLayout\nIngestionStageTxt",
+    "text": "Ver também\n\nExtractLayout\nStageTxt",
     "crumbs": [
       "Referências",
-      "IngestionReadLayout"
+      "ReadLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadLayout.html#referências",
-    "href": "referencia/funcoes/IngestionReadLayout.html#referências",
-    "title": "IngestionReadLayout",
+    "objectID": "referencia/funcoes/ReadLayout.html#referências",
+    "href": "referencia/funcoes/ReadLayout.html#referências",
+    "title": "ReadLayout",
     "section": "Referências",
-    "text": "Referências\nDuckDB. CSV Import. https://duckdb.org/docs/stable/data/csv/overview\n\nGerado a partir de IngestionReadLayout.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
+    "text": "Referências\nDuckDB. CSV Import. https://duckdb.org/docs/stable/data/csv/overview\n\nGerado a partir de ReadLayout.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
     "crumbs": [
       "Referências",
-      "IngestionReadLayout"
+      "ReadLayout"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStageTxt.html",
-    "href": "referencia/funcoes/IngestionStageTxt.html",
-    "title": "IngestionStageTxt",
+    "objectID": "referencia/funcoes/StageTxt.html",
+    "href": "referencia/funcoes/StageTxt.html",
+    "title": "StageTxt",
     "section": "",
     "text": "Uso",
     "crumbs": [
       "Referências",
-      "IngestionStageTxt"
+      "StageTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStageTxt.html#uso",
-    "href": "referencia/funcoes/IngestionStageTxt.html#uso",
-    "title": "IngestionStageTxt",
+    "objectID": "referencia/funcoes/StageTxt.html#uso",
+    "href": "referencia/funcoes/StageTxt.html#uso",
+    "title": "StageTxt",
     "section": "",
-    "text": "IngestionStageTxt(tableInfo, txtPath, layoutColumns)",
+    "text": "StageTxt(tableInfo, txtPath, layoutColumns)",
     "crumbs": [
       "Referências",
-      "IngestionStageTxt"
+      "StageTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStageTxt.html#descrição",
-    "href": "referencia/funcoes/IngestionStageTxt.html#descrição",
-    "title": "IngestionStageTxt",
+    "objectID": "referencia/funcoes/StageTxt.html#descrição",
+    "href": "referencia/funcoes/StageTxt.html#descrição",
+    "title": "StageTxt",
     "section": "Descrição",
     "text": "Descrição\nPasso STAGE_TXT (fase Ingestion, etapa Staging). Importa o TXT para dk.main.&lt;TABELA&gt;_STAGE, uma linha física por registro, com o número da linha, a quantidade de campos e as colunas do layout em VARCHAR, e confere R1.",
     "crumbs": [
       "Referências",
-      "IngestionStageTxt"
+      "StageTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStageTxt.html#parâmetros",
-    "href": "referencia/funcoes/IngestionStageTxt.html#parâmetros",
-    "title": "IngestionStageTxt",
+    "objectID": "referencia/funcoes/StageTxt.html#parâmetros",
+    "href": "referencia/funcoes/StageTxt.html#parâmetros",
+    "title": "StageTxt",
     "section": "Parâmetros",
     "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE.\n\n\ntxtPath\nTexto com o caminho do TXT extraído.\n\n\nlayoutColumns\nVetor de caracteres com os nomes das colunas, na ordem do TXT.",
     "crumbs": [
       "Referências",
-      "IngestionStageTxt"
+      "StageTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStageTxt.html#detalhes",
-    "href": "referencia/funcoes/IngestionStageTxt.html#detalhes",
-    "title": "IngestionStageTxt",
+    "objectID": "referencia/funcoes/StageTxt.html#detalhes",
+    "href": "referencia/funcoes/StageTxt.html#detalhes",
+    "title": "StageTxt",
     "section": "Detalhes",
     "text": "Detalhes\nA leitura é feita primeiro em UTF-8. Se o DuckDB acusar byte inválido para UTF-8, o arquivo inteiro é relido em CP1252, e a codificação usada vai para o manifesto (FILE_ENCODING). Qualquer outro erro de leitura é repassado. Os campos são separados por ;.\nR1: as linhas lidas precisam ser consecutivas, de 1 até a última, e o arquivo não pode estar vazio.\nComo o stage foi refeito, as contagens dos passos seguintes são limpas no manifesto.",
     "crumbs": [
       "Referências",
-      "IngestionStageTxt"
+      "StageTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStageTxt.html#fluxo-lógico",
-    "href": "referencia/funcoes/IngestionStageTxt.html#fluxo-lógico",
-    "title": "IngestionStageTxt",
+    "objectID": "referencia/funcoes/StageTxt.html#fluxo-lógico",
+    "href": "referencia/funcoes/StageTxt.html#fluxo-lógico",
+    "title": "StageTxt",
     "section": "Fluxo lógico",
     "text": "Fluxo lógico\n\nMonta as expressões das colunas do layout.\nLê em UTF-8; com erro de codificação, relê em CP1252.\nConta as linhas e confere R1.",
     "crumbs": [
       "Referências",
-      "IngestionStageTxt"
+      "StageTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStageTxt.html#estrutura-da-função",
-    "href": "referencia/funcoes/IngestionStageTxt.html#estrutura-da-função",
-    "title": "IngestionStageTxt",
+    "objectID": "referencia/funcoes/StageTxt.html#estrutura-da-função",
+    "href": "referencia/funcoes/StageTxt.html#estrutura-da-função",
+    "title": "StageTxt",
     "section": "Estrutura da função",
     "text": "Estrutura da função",
     "crumbs": [
       "Referências",
-      "IngestionStageTxt"
+      "StageTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStageTxt.html#funções-chamadas",
-    "href": "referencia/funcoes/IngestionStageTxt.html#funções-chamadas",
-    "title": "IngestionStageTxt",
+    "objectID": "referencia/funcoes/StageTxt.html#funções-chamadas",
+    "href": "referencia/funcoes/StageTxt.html#funções-chamadas",
+    "title": "StageTxt",
     "section": "Funções chamadas",
     "text": "Funções chamadas",
     "crumbs": [
       "Referências",
-      "IngestionStageTxt"
+      "StageTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStageTxt.html#retorno",
-    "href": "referencia/funcoes/IngestionStageTxt.html#retorno",
-    "title": "IngestionStageTxt",
+    "objectID": "referencia/funcoes/StageTxt.html#retorno",
+    "href": "referencia/funcoes/StageTxt.html#retorno",
+    "title": "StageTxt",
     "section": "Retorno",
     "text": "Retorno\nLista com value (número de linhas lidas) e manifest (TOTAL_ROW_COUNT, FILE_ENCODING e as contagens seguintes como NULL).",
     "crumbs": [
       "Referências",
-      "IngestionStageTxt"
+      "StageTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStageTxt.html#exemplos",
-    "href": "referencia/funcoes/IngestionStageTxt.html#exemplos",
-    "title": "IngestionStageTxt",
+    "objectID": "referencia/funcoes/StageTxt.html#exemplos",
+    "href": "referencia/funcoes/StageTxt.html#exemplos",
+    "title": "StageTxt",
     "section": "Exemplos",
-    "text": "Exemplos\nIngestionStageTxt(tableInfo, \"/tmp/extract/tstv01.txt\", c(\"COD\", \"NOME\"))",
+    "text": "Exemplos\nStageTxt(tableInfo, \"/tmp/extract/tstv01.txt\", c(\"COD\", \"NOME\"))",
     "crumbs": [
       "Referências",
-      "IngestionStageTxt"
+      "StageTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStageTxt.html#ver-também",
-    "href": "referencia/funcoes/IngestionStageTxt.html#ver-também",
-    "title": "IngestionStageTxt",
+    "objectID": "referencia/funcoes/StageTxt.html#ver-também",
+    "href": "referencia/funcoes/StageTxt.html#ver-também",
+    "title": "StageTxt",
     "section": "Ver também",
-    "text": "Ver também\n\nIngestionReadLayout\nIngestionCleanseStage",
+    "text": "Ver também\n\nReadLayout\nCleanseStage",
     "crumbs": [
       "Referências",
-      "IngestionStageTxt"
+      "StageTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionStageTxt.html#referências",
-    "href": "referencia/funcoes/IngestionStageTxt.html#referências",
-    "title": "IngestionStageTxt",
+    "objectID": "referencia/funcoes/StageTxt.html#referências",
+    "href": "referencia/funcoes/StageTxt.html#referências",
+    "title": "StageTxt",
     "section": "Referências",
-    "text": "Referências\nDuckDB. CSV Import. https://duckdb.org/docs/stable/data/csv/overview\nBasel Committee on Banking Supervision (2013). BCBS 239, princípio 3. https://www.bis.org/publ/bcbs239.pdf\n\nGerado a partir de IngestionStageTxt.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
+    "text": "Referências\nDuckDB. CSV Import. https://duckdb.org/docs/stable/data/csv/overview\nBasel Committee on Banking Supervision (2013). BCBS 239, princípio 3. https://www.bis.org/publ/bcbs239.pdf\n\nGerado a partir de StageTxt.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
     "crumbs": [
       "Referências",
-      "IngestionStageTxt"
+      "StageTxt"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCleanseStage.html",
-    "href": "referencia/funcoes/IngestionCleanseStage.html",
-    "title": "IngestionCleanseStage",
+    "objectID": "referencia/funcoes/CleanseStage.html",
+    "href": "referencia/funcoes/CleanseStage.html",
+    "title": "CleanseStage",
     "section": "",
     "text": "Uso",
     "crumbs": [
       "Referências",
-      "IngestionCleanseStage"
+      "CleanseStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCleanseStage.html#uso",
-    "href": "referencia/funcoes/IngestionCleanseStage.html#uso",
-    "title": "IngestionCleanseStage",
+    "objectID": "referencia/funcoes/CleanseStage.html#uso",
+    "href": "referencia/funcoes/CleanseStage.html#uso",
+    "title": "CleanseStage",
     "section": "",
-    "text": "IngestionCleanseStage(tableInfo, layoutColumns, stageRows)",
+    "text": "CleanseStage(tableInfo, layoutColumns, stageRows)",
     "crumbs": [
       "Referências",
-      "IngestionCleanseStage"
+      "CleanseStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCleanseStage.html#descrição",
-    "href": "referencia/funcoes/IngestionCleanseStage.html#descrição",
-    "title": "IngestionCleanseStage",
+    "objectID": "referencia/funcoes/CleanseStage.html#descrição",
+    "href": "referencia/funcoes/CleanseStage.html#descrição",
+    "title": "CleanseStage",
     "section": "Descrição",
     "text": "Descrição\nPasso CLEANSE_STAGE (fase Transformation, etapa Cleansing). Grava dk.main.&lt;TABELA&gt;_CLEAN com cada campo do layout higienizado, ainda em VARCHAR.",
     "crumbs": [
       "Referências",
-      "IngestionCleanseStage"
+      "CleanseStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCleanseStage.html#parâmetros",
-    "href": "referencia/funcoes/IngestionCleanseStage.html#parâmetros",
-    "title": "IngestionCleanseStage",
+    "objectID": "referencia/funcoes/CleanseStage.html#parâmetros",
+    "href": "referencia/funcoes/CleanseStage.html#parâmetros",
+    "title": "CleanseStage",
     "section": "Parâmetros",
-    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE.\n\n\nlayoutColumns\nVetor de caracteres com os nomes das colunas do layout.\n\n\nstageRows\nNúmero de linhas do stage, devolvido por IngestionStageTxt(); liga este passo ao anterior no pipeline e é devolvido sem alteração.",
+    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE.\n\n\nlayoutColumns\nVetor de caracteres com os nomes das colunas do layout.\n\n\nstageRows\nNúmero de linhas do stage, devolvido por StageTxt(); liga este passo ao anterior no pipeline e é devolvido sem alteração.",
     "crumbs": [
       "Referências",
-      "IngestionCleanseStage"
+      "CleanseStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCleanseStage.html#detalhes",
-    "href": "referencia/funcoes/IngestionCleanseStage.html#detalhes",
-    "title": "IngestionCleanseStage",
+    "objectID": "referencia/funcoes/CleanseStage.html#detalhes",
+    "href": "referencia/funcoes/CleanseStage.html#detalhes",
+    "title": "CleanseStage",
     "section": "Detalhes",
     "text": "Detalhes\nEm cada campo: remove caracteres de controle ([[:cntrl:]]), apara espaços nas pontas e converte texto vazio em NULL. Nenhum valor é convertido de tipo nesta etapa.",
     "crumbs": [
       "Referências",
-      "IngestionCleanseStage"
+      "CleanseStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCleanseStage.html#fluxo-lógico",
-    "href": "referencia/funcoes/IngestionCleanseStage.html#fluxo-lógico",
-    "title": "IngestionCleanseStage",
+    "objectID": "referencia/funcoes/CleanseStage.html#fluxo-lógico",
+    "href": "referencia/funcoes/CleanseStage.html#fluxo-lógico",
+    "title": "CleanseStage",
     "section": "Fluxo lógico",
     "text": "Fluxo lógico\n\nMonta a expressão de higienização de cada coluna.\nGrava a tabela higienizada.",
     "crumbs": [
       "Referências",
-      "IngestionCleanseStage"
+      "CleanseStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCleanseStage.html#estrutura-da-função",
-    "href": "referencia/funcoes/IngestionCleanseStage.html#estrutura-da-função",
-    "title": "IngestionCleanseStage",
+    "objectID": "referencia/funcoes/CleanseStage.html#estrutura-da-função",
+    "href": "referencia/funcoes/CleanseStage.html#estrutura-da-função",
+    "title": "CleanseStage",
     "section": "Estrutura da função",
     "text": "Estrutura da função",
     "crumbs": [
       "Referências",
-      "IngestionCleanseStage"
+      "CleanseStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCleanseStage.html#funções-chamadas",
-    "href": "referencia/funcoes/IngestionCleanseStage.html#funções-chamadas",
-    "title": "IngestionCleanseStage",
+    "objectID": "referencia/funcoes/CleanseStage.html#funções-chamadas",
+    "href": "referencia/funcoes/CleanseStage.html#funções-chamadas",
+    "title": "CleanseStage",
     "section": "Funções chamadas",
     "text": "Funções chamadas",
     "crumbs": [
       "Referências",
-      "IngestionCleanseStage"
+      "CleanseStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCleanseStage.html#retorno",
-    "href": "referencia/funcoes/IngestionCleanseStage.html#retorno",
-    "title": "IngestionCleanseStage",
+    "objectID": "referencia/funcoes/CleanseStage.html#retorno",
+    "href": "referencia/funcoes/CleanseStage.html#retorno",
+    "title": "CleanseStage",
     "section": "Retorno",
     "text": "Retorno\nLista com value (stageRows) e manifest vazio.",
     "crumbs": [
       "Referências",
-      "IngestionCleanseStage"
+      "CleanseStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCleanseStage.html#exemplos",
-    "href": "referencia/funcoes/IngestionCleanseStage.html#exemplos",
-    "title": "IngestionCleanseStage",
+    "objectID": "referencia/funcoes/CleanseStage.html#exemplos",
+    "href": "referencia/funcoes/CleanseStage.html#exemplos",
+    "title": "CleanseStage",
     "section": "Exemplos",
-    "text": "Exemplos\nIngestionCleanseStage(tableInfo, c(\"COD\", \"NOME\"), 1000)",
+    "text": "Exemplos\nCleanseStage(tableInfo, c(\"COD\", \"NOME\"), 1000)",
     "crumbs": [
       "Referências",
-      "IngestionCleanseStage"
+      "CleanseStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCleanseStage.html#ver-também",
-    "href": "referencia/funcoes/IngestionCleanseStage.html#ver-também",
-    "title": "IngestionCleanseStage",
+    "objectID": "referencia/funcoes/CleanseStage.html#ver-também",
+    "href": "referencia/funcoes/CleanseStage.html#ver-também",
+    "title": "CleanseStage",
     "section": "Ver também",
-    "text": "Ver também\n\nIngestionStageTxt\nIngestionValidateStage",
+    "text": "Ver também\n\nStageTxt\nValidateStage",
     "crumbs": [
       "Referências",
-      "IngestionCleanseStage"
+      "CleanseStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCleanseStage.html#referências",
-    "href": "referencia/funcoes/IngestionCleanseStage.html#referências",
-    "title": "IngestionCleanseStage",
+    "objectID": "referencia/funcoes/CleanseStage.html#referências",
+    "href": "referencia/funcoes/CleanseStage.html#referências",
+    "title": "CleanseStage",
     "section": "Referências",
-    "text": "Referências\nKimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (data cleansing system).\n\nGerado a partir de IngestionCleanseStage.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
+    "text": "Referências\nKimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (data cleansing system).\n\nGerado a partir de CleanseStage.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
     "crumbs": [
       "Referências",
-      "IngestionCleanseStage"
+      "CleanseStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadConstraints.html",
-    "href": "referencia/funcoes/IngestionReadConstraints.html",
-    "title": "IngestionReadConstraints",
+    "objectID": "referencia/funcoes/ReadConstraints.html",
+    "href": "referencia/funcoes/ReadConstraints.html",
+    "title": "ReadConstraints",
     "section": "",
     "text": "Uso",
     "crumbs": [
       "Referências",
-      "IngestionReadConstraints"
+      "ReadConstraints"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadConstraints.html#uso",
-    "href": "referencia/funcoes/IngestionReadConstraints.html#uso",
-    "title": "IngestionReadConstraints",
+    "objectID": "referencia/funcoes/ReadConstraints.html#uso",
+    "href": "referencia/funcoes/ReadConstraints.html#uso",
+    "title": "ReadConstraints",
     "section": "",
-    "text": "IngestionReadConstraints(tableInfo)",
+    "text": "ReadConstraints(tableInfo)",
     "crumbs": [
       "Referências",
-      "IngestionReadConstraints"
+      "ReadConstraints"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadConstraints.html#descrição",
-    "href": "referencia/funcoes/IngestionReadConstraints.html#descrição",
-    "title": "IngestionReadConstraints",
+    "objectID": "referencia/funcoes/ReadConstraints.html#descrição",
+    "href": "referencia/funcoes/ReadConstraints.html#descrição",
+    "title": "ReadConstraints",
     "section": "Descrição",
     "text": "Descrição\nPasso READ_CONSTRAINTS (fase Transformation, etapa Cleansing). Lê do dicionário Oracle as colunas, tipos, tamanhos, nulidade, CHECKs e a chave primária da tabela de destino e define o tipo DuckDB de cada coluna.",
     "crumbs": [
       "Referências",
-      "IngestionReadConstraints"
+      "ReadConstraints"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadConstraints.html#parâmetros",
-    "href": "referencia/funcoes/IngestionReadConstraints.html#parâmetros",
-    "title": "IngestionReadConstraints",
+    "objectID": "referencia/funcoes/ReadConstraints.html#parâmetros",
+    "href": "referencia/funcoes/ReadConstraints.html#parâmetros",
+    "title": "ReadConstraints",
     "section": "Parâmetros",
     "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE.",
     "crumbs": [
       "Referências",
-      "IngestionReadConstraints"
+      "ReadConstraints"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadConstraints.html#detalhes",
-    "href": "referencia/funcoes/IngestionReadConstraints.html#detalhes",
-    "title": "IngestionReadConstraints",
+    "objectID": "referencia/funcoes/ReadConstraints.html#detalhes",
+    "href": "referencia/funcoes/ReadConstraints.html#detalhes",
+    "title": "ReadConstraints",
     "section": "Detalhes",
     "text": "Detalhes\nCada tipo Oracle recebe um tipo DuckDB aceito pelo COPY do oraduck e uma família, usada na conversão e na validação:\n\n\n\n\n\n\n\n\nOracle\nDuckDB\nFamília\n\n\n\n\nVARCHAR2, NVARCHAR2, CHAR, NCHAR\nVARCHAR\nTEXT\n\n\nNUMBER(p,s)\nDECIMAL(p,s), com p limitado a 38\nNUMBER\n\n\nNUMBER sem precisão e escala 0\nDECIMAL(38,0)\nNUMBER\n\n\nNUMBER sem precisão e sem escala, FLOAT (= FLOAT(126))\nDECIMAL(38,10)\nNUMBER\n\n\nBINARY_FLOAT, BINARY_DOUBLE\nDOUBLE (o BINARY_FLOAT é convertido antes em FLOAT)\nNUMBER\n\n\nDATE, TIMESTAMP (sem fuso)\nTIMESTAMP\nDATETIME\n\n\n\nA coluna MAX_SCALE vale 10 no NUMBER sem precisão e sem escala e no FLOAT (subtipo decimal de NUMBER, com até 38 dígitos): a validação rejeita valor com mais casas decimais, em vez de arredondá-lo, e o DECIMAL evita a perda de dígitos que o DOUBLE causaria acima de 15 algarismos. A coluna TIME_PRECISION guarda as casas de fração de segundo do destino (0 em DATE; p em TIMESTAMP(p)), usadas na validação das datas.\nOutros tipos (CLOB, BLOB, RAW, TIMESTAMP com fuso, FLOAT(p) com p &lt; 126 e afins) são erro, pois o COPY do oraduck não os aceita ou o Oracle arredondaria o valor a uma precisão que a validação não reproduz. Também é erro o NUMBER(p,s) com escala negativa ou maior que a precisão, que o DuckDB não representa. A tabela precisa existir e ter chave primária: a PK valida duplicatas, guia a carga PRIMARY_KEY e a reconciliação R4. Tabelas no modo DATA_REFERENCIA precisam da coluna DATA_REFERENCIA.",
     "crumbs": [
       "Referências",
-      "IngestionReadConstraints"
+      "ReadConstraints"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadConstraints.html#fluxo-lógico",
-    "href": "referencia/funcoes/IngestionReadConstraints.html#fluxo-lógico",
-    "title": "IngestionReadConstraints",
+    "objectID": "referencia/funcoes/ReadConstraints.html#fluxo-lógico",
+    "href": "referencia/funcoes/ReadConstraints.html#fluxo-lógico",
+    "title": "ReadConstraints",
     "section": "Fluxo lógico",
     "text": "Fluxo lógico\n\nLê colunas, CHECKs e PK do dicionário.\nValida existência da tabela, PK e DATA_REFERENCIA nas tabelas no modo DATA_REFERENCIA.\nDefine tipo DuckDB e família de cada coluna; tipo não suportado é erro.",
     "crumbs": [
       "Referências",
-      "IngestionReadConstraints"
+      "ReadConstraints"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadConstraints.html#estrutura-da-função",
-    "href": "referencia/funcoes/IngestionReadConstraints.html#estrutura-da-função",
-    "title": "IngestionReadConstraints",
+    "objectID": "referencia/funcoes/ReadConstraints.html#estrutura-da-função",
+    "href": "referencia/funcoes/ReadConstraints.html#estrutura-da-função",
+    "title": "ReadConstraints",
     "section": "Estrutura da função",
     "text": "Estrutura da função",
     "crumbs": [
       "Referências",
-      "IngestionReadConstraints"
+      "ReadConstraints"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadConstraints.html#funções-chamadas",
-    "href": "referencia/funcoes/IngestionReadConstraints.html#funções-chamadas",
-    "title": "IngestionReadConstraints",
+    "objectID": "referencia/funcoes/ReadConstraints.html#funções-chamadas",
+    "href": "referencia/funcoes/ReadConstraints.html#funções-chamadas",
+    "title": "ReadConstraints",
     "section": "Funções chamadas",
     "text": "Funções chamadas",
     "crumbs": [
       "Referências",
-      "IngestionReadConstraints"
+      "ReadConstraints"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadConstraints.html#retorno",
-    "href": "referencia/funcoes/IngestionReadConstraints.html#retorno",
-    "title": "IngestionReadConstraints",
+    "objectID": "referencia/funcoes/ReadConstraints.html#retorno",
+    "href": "referencia/funcoes/ReadConstraints.html#retorno",
+    "title": "ReadConstraints",
     "section": "Retorno",
     "text": "Retorno\nLista com value e manifest vazio. value é uma lista com columns (data frame com COLUMN_NAME, DATA_TYPE, DATA_LENGTH, CHAR_LENGTH, CHAR_USED, NULLABLE, CHARACTER_SET, MAX_SCALE, TIME_PRECISION, DUCKDB_TYPE e TYPE_FAMILY), checks (data frame com CONSTRAINT_NAME e SEARCH_CONDITION), primary_key (vetor de colunas) e primary_key_name.",
     "crumbs": [
       "Referências",
-      "IngestionReadConstraints"
+      "ReadConstraints"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadConstraints.html#exemplos",
-    "href": "referencia/funcoes/IngestionReadConstraints.html#exemplos",
-    "title": "IngestionReadConstraints",
+    "objectID": "referencia/funcoes/ReadConstraints.html#exemplos",
+    "href": "referencia/funcoes/ReadConstraints.html#exemplos",
+    "title": "ReadConstraints",
     "section": "Exemplos",
-    "text": "Exemplos\nIngestionReadConstraints(tableInfo)$value$primary_key",
+    "text": "Exemplos\nReadConstraints(tableInfo)$value$primary_key",
     "crumbs": [
       "Referências",
-      "IngestionReadConstraints"
+      "ReadConstraints"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadConstraints.html#ver-também",
-    "href": "referencia/funcoes/IngestionReadConstraints.html#ver-também",
-    "title": "IngestionReadConstraints",
+    "objectID": "referencia/funcoes/ReadConstraints.html#ver-também",
+    "href": "referencia/funcoes/ReadConstraints.html#ver-também",
+    "title": "ReadConstraints",
     "section": "Ver também",
-    "text": "Ver também\n\nIngestionValidateStage",
+    "text": "Ver também\n\nValidateStage",
     "crumbs": [
       "Referências",
-      "IngestionReadConstraints"
+      "ReadConstraints"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReadConstraints.html#referências",
-    "href": "referencia/funcoes/IngestionReadConstraints.html#referências",
-    "title": "IngestionReadConstraints",
+    "objectID": "referencia/funcoes/ReadConstraints.html#referências",
+    "href": "referencia/funcoes/ReadConstraints.html#referências",
+    "title": "ReadConstraints",
     "section": "Referências",
-    "text": "Referências\nOracle Database Reference 19c: ALL_TAB_COLS, ALL_CONSTRAINTS e ALL_CONS_COLUMNS. https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/\nOraDuck: tipos aceitos no COPY. https://github.com/hugues31/oraduck\n\nGerado a partir de IngestionReadConstraints.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
+    "text": "Referências\nOracle Database Reference 19c: ALL_TAB_COLS, ALL_CONSTRAINTS e ALL_CONS_COLUMNS. https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/\nOraDuck: tipos aceitos no COPY. https://github.com/hugues31/oraduck\n\nGerado a partir de ReadConstraints.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
     "crumbs": [
       "Referências",
-      "IngestionReadConstraints"
+      "ReadConstraints"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionValidateStage.html",
-    "href": "referencia/funcoes/IngestionValidateStage.html",
-    "title": "IngestionValidateStage",
+    "objectID": "referencia/funcoes/ValidateStage.html",
+    "href": "referencia/funcoes/ValidateStage.html",
+    "title": "ValidateStage",
     "section": "",
     "text": "Uso",
     "crumbs": [
       "Referências",
-      "IngestionValidateStage"
+      "ValidateStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionValidateStage.html#uso",
-    "href": "referencia/funcoes/IngestionValidateStage.html#uso",
-    "title": "IngestionValidateStage",
+    "objectID": "referencia/funcoes/ValidateStage.html#uso",
+    "href": "referencia/funcoes/ValidateStage.html#uso",
+    "title": "ValidateStage",
     "section": "",
-    "text": "IngestionValidateStage(run, tableInfo, layoutColumns, tableConstraints, cleanRows)",
+    "text": "ValidateStage(run, tableInfo, layoutColumns, tableConstraints, cleanRows)",
     "crumbs": [
       "Referências",
-      "IngestionValidateStage"
+      "ValidateStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionValidateStage.html#descrição",
-    "href": "referencia/funcoes/IngestionValidateStage.html#descrição",
-    "title": "IngestionValidateStage",
+    "objectID": "referencia/funcoes/ValidateStage.html#descrição",
+    "href": "referencia/funcoes/ValidateStage.html#descrição",
+    "title": "ValidateStage",
     "section": "Descrição",
     "text": "Descrição\nPasso VALIDATE_STAGE (fase Transformation, etapa Conforming). Converte o stage higienizado para os tipos do Oracle, aplica as regras de qualidade, grava as não conformidades em dk.main.&lt;TABELA&gt;_AUDIT e em DI_LOAD_AUDIT e conta as linhas rejeitadas.",
     "crumbs": [
       "Referências",
-      "IngestionValidateStage"
+      "ValidateStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionValidateStage.html#parâmetros",
-    "href": "referencia/funcoes/IngestionValidateStage.html#parâmetros",
-    "title": "IngestionValidateStage",
+    "objectID": "referencia/funcoes/ValidateStage.html#parâmetros",
+    "href": "referencia/funcoes/ValidateStage.html#parâmetros",
+    "title": "ValidateStage",
     "section": "Parâmetros",
-    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\nrun\nLista devolvida por IngestionStartRun().\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE.\n\n\nlayoutColumns\nVetor de caracteres com os nomes das colunas do layout.\n\n\ntableConstraints\nLista devolvida por IngestionReadConstraints() em value.\n\n\ncleanRows\nNúmero de linhas higienizadas; liga este passo ao anterior.",
+    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\nrun\nLista devolvida por StartRun().\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE.\n\n\nlayoutColumns\nVetor de caracteres com os nomes das colunas do layout.\n\n\ntableConstraints\nLista devolvida por ReadConstraints() em value.\n\n\ncleanRows\nNúmero de linhas higienizadas; liga este passo ao anterior.",
     "crumbs": [
       "Referências",
-      "IngestionValidateStage"
+      "ValidateStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionValidateStage.html#detalhes",
-    "href": "referencia/funcoes/IngestionValidateStage.html#detalhes",
-    "title": "IngestionValidateStage",
+    "objectID": "referencia/funcoes/ValidateStage.html#detalhes",
+    "href": "referencia/funcoes/ValidateStage.html#detalhes",
+    "title": "ValidateStage",
     "section": "Detalhes",
     "text": "Detalhes\nConversão. A view &lt;TABELA&gt;_TYPED traz cada coluna do Oracle como texto de origem (\"COLUNA__SOURCE\") e como valor tipado (\"COLUNA\"). Números aceitam vírgula decimal, sem separador de milhar. Datas aceitam AAAA-MM-DD (com ou sem hora), DD/MM/AAAA (com ou sem hora) e AAAAMMDD. Colunas do Oracle ausentes do layout entram como NULL, exceto DATA_REFERENCIA, que recebe a data do mês. Em destino DATE, a fração de segundo é descartada já na conversão, como no Oracle, para que a chave primária e os CHECKs sejam avaliados sobre o valor que de fato será gravado. Em destino BINARY_FLOAT, o número passa pela precisão de 32 bits (FLOAT) antes de voltar a DOUBLE, pelo mesmo motivo.\nRegras (severidade ERROR, exceto quando indicado):\n\n\n\n\n\n\n\n\nCódigo\nTipo\nViola quando\n\n\n\n\nFC_&lt;T&gt;\nFIELD_COUNT\na linha não tem a quantidade de campos do layout\n\n\nNN_&lt;T&gt;_&lt;C&gt;\nNOT_NULL\ncoluna obrigatória vazia\n\n\nDT_&lt;T&gt;_&lt;C&gt;\nDATA_TYPE\ntexto preenchido que não converte para o tipo, mais de 10 casas decimais em NUMBER sem precisão ou FLOAT, data fora dos anos 0001 a 9999 (inclusive infinity), ou fração de segundo além da precisão de TIMESTAMP(p) ou além de 6 casas, limite do DuckDB\n\n\nML_&lt;T&gt;_&lt;C&gt;\nMAX_LENGTH\ntexto maior que o tamanho da coluna; com semântica de caractere em banco AL32UTF8, também acima do limite em bytes (DATA_LENGTH)\n\n\nnome da constraint\nCHECK\na condição CHECK do Oracle é falsa\n\n\nDR_&lt;T&gt;\nCHECK\nDATA_REFERENCIA do arquivo diferente do mês (dia 1, 00:00:00)\n\n\nnome da PK\nPRIMARY_KEY\na chave repete uma linha anterior\n\n\nEX_&lt;T&gt;_&lt;C&gt;\nEXTRA_COLUMN (WARNING)\ncoluna do layout ausente no Oracle\n\n\n\nA condição CHECK do Oracle é avaliada no DuckDB sobre os valores tipados; uma condição com sintaxe exclusiva do Oracle faz o passo falhar com a mensagem do DuckDB. O tamanho usa bytes (strlen) quando a coluna Oracle é medida em bytes e caracteres (length) quando é medida em caracteres.\nGravação. As regras são unidas em uma única consulta. A auditoria anterior do manifesto é apagada antes da cópia para DI_LOAD_AUDIT, o que permite repetir o passo.",
     "crumbs": [
       "Referências",
-      "IngestionValidateStage"
+      "ValidateStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionValidateStage.html#fluxo-lógico",
-    "href": "referencia/funcoes/IngestionValidateStage.html#fluxo-lógico",
-    "title": "IngestionValidateStage",
+    "objectID": "referencia/funcoes/ValidateStage.html#fluxo-lógico",
+    "href": "referencia/funcoes/ValidateStage.html#fluxo-lógico",
+    "title": "ValidateStage",
     "section": "Fluxo lógico",
     "text": "Fluxo lógico\n\nMonta e cria a view tipada.\nMonta a tabela de regras e a seleção de cada regra.\nGrava &lt;TABELA&gt;_AUDIT com todas as regras.\nSubstitui a auditoria do manifesto em DI_LOAD_AUDIT.\nConta as linhas rejeitadas.",
     "crumbs": [
       "Referências",
-      "IngestionValidateStage"
+      "ValidateStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionValidateStage.html#estrutura-da-função",
-    "href": "referencia/funcoes/IngestionValidateStage.html#estrutura-da-função",
-    "title": "IngestionValidateStage",
+    "objectID": "referencia/funcoes/ValidateStage.html#estrutura-da-função",
+    "href": "referencia/funcoes/ValidateStage.html#estrutura-da-função",
+    "title": "ValidateStage",
     "section": "Estrutura da função",
     "text": "Estrutura da função",
     "crumbs": [
       "Referências",
-      "IngestionValidateStage"
+      "ValidateStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionValidateStage.html#funções-chamadas",
-    "href": "referencia/funcoes/IngestionValidateStage.html#funções-chamadas",
-    "title": "IngestionValidateStage",
+    "objectID": "referencia/funcoes/ValidateStage.html#funções-chamadas",
+    "href": "referencia/funcoes/ValidateStage.html#funções-chamadas",
+    "title": "ValidateStage",
     "section": "Funções chamadas",
     "text": "Funções chamadas",
     "crumbs": [
       "Referências",
-      "IngestionValidateStage"
+      "ValidateStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionValidateStage.html#retorno",
-    "href": "referencia/funcoes/IngestionValidateStage.html#retorno",
-    "title": "IngestionValidateStage",
+    "objectID": "referencia/funcoes/ValidateStage.html#retorno",
+    "href": "referencia/funcoes/ValidateStage.html#retorno",
+    "title": "ValidateStage",
     "section": "Retorno",
     "text": "Retorno\nLista com value (número de linhas rejeitadas) e manifest (REJECTED_ROW_COUNT e as contagens seguintes como NULL).",
     "crumbs": [
       "Referências",
-      "IngestionValidateStage"
+      "ValidateStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionValidateStage.html#exemplos",
-    "href": "referencia/funcoes/IngestionValidateStage.html#exemplos",
-    "title": "IngestionValidateStage",
+    "objectID": "referencia/funcoes/ValidateStage.html#exemplos",
+    "href": "referencia/funcoes/ValidateStage.html#exemplos",
+    "title": "ValidateStage",
     "section": "Exemplos",
-    "text": "Exemplos\nIngestionValidateStage(run, tableInfo, c(\"COD\", \"NOME\"), tableConstraints, 1000)",
+    "text": "Exemplos\nValidateStage(run, tableInfo, c(\"COD\", \"NOME\"), tableConstraints, 1000)",
     "crumbs": [
       "Referências",
-      "IngestionValidateStage"
+      "ValidateStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionValidateStage.html#ver-também",
-    "href": "referencia/funcoes/IngestionValidateStage.html#ver-também",
-    "title": "IngestionValidateStage",
+    "objectID": "referencia/funcoes/ValidateStage.html#ver-também",
+    "href": "referencia/funcoes/ValidateStage.html#ver-também",
+    "title": "ValidateStage",
     "section": "Ver também",
-    "text": "Ver também\n\nIngestionReadConstraints\nIngestionConformTable",
+    "text": "Ver também\n\nReadConstraints\nConformTable",
     "crumbs": [
       "Referências",
-      "IngestionValidateStage"
+      "ValidateStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionValidateStage.html#referências",
-    "href": "referencia/funcoes/IngestionValidateStage.html#referências",
-    "title": "IngestionValidateStage",
+    "objectID": "referencia/funcoes/ValidateStage.html#referências",
+    "href": "referencia/funcoes/ValidateStage.html#referências",
+    "title": "ValidateStage",
     "section": "Referências",
-    "text": "Referências\nISO/IEC 25012:2008. Software engineering: Data quality model.\nISO 9000:2015. Quality management systems: Fundamentals and vocabulary (não conformidade).\nDuckDB. Casting e funções de data. https://duckdb.org/docs/stable/sql/expressions/cast\n\nGerado a partir de IngestionValidateStage.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
+    "text": "Referências\nISO/IEC 25012:2008. Software engineering: Data quality model.\nISO 9000:2015. Quality management systems: Fundamentals and vocabulary (não conformidade).\nDuckDB. Casting e funções de data. https://duckdb.org/docs/stable/sql/expressions/cast\n\nGerado a partir de ValidateStage.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
     "crumbs": [
       "Referências",
-      "IngestionValidateStage"
+      "ValidateStage"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionConformTable.html",
-    "href": "referencia/funcoes/IngestionConformTable.html",
-    "title": "IngestionConformTable",
+    "objectID": "referencia/funcoes/ConformTable.html",
+    "href": "referencia/funcoes/ConformTable.html",
+    "title": "ConformTable",
     "section": "",
     "text": "Uso",
     "crumbs": [
       "Referências",
-      "IngestionConformTable"
+      "ConformTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionConformTable.html#uso",
-    "href": "referencia/funcoes/IngestionConformTable.html#uso",
-    "title": "IngestionConformTable",
+    "objectID": "referencia/funcoes/ConformTable.html#uso",
+    "href": "referencia/funcoes/ConformTable.html#uso",
+    "title": "ConformTable",
     "section": "",
-    "text": "IngestionConformTable(tableInfo, tableConstraints, rejectedRows)",
+    "text": "ConformTable(tableInfo, tableConstraints, rejectedRows)",
     "crumbs": [
       "Referências",
-      "IngestionConformTable"
+      "ConformTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionConformTable.html#descrição",
-    "href": "referencia/funcoes/IngestionConformTable.html#descrição",
-    "title": "IngestionConformTable",
+    "objectID": "referencia/funcoes/ConformTable.html#descrição",
+    "href": "referencia/funcoes/ConformTable.html#descrição",
+    "title": "ConformTable",
     "section": "Descrição",
     "text": "Descrição\nPasso CONFORM_TABLE (fase Transformation, etapa Conforming). Grava dk.main.&lt;TABELA&gt; só com as linhas sem não conformidade ERROR, com os tipos e a ordem de colunas do Oracle, e confere R2.",
     "crumbs": [
       "Referências",
-      "IngestionConformTable"
+      "ConformTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionConformTable.html#parâmetros",
-    "href": "referencia/funcoes/IngestionConformTable.html#parâmetros",
-    "title": "IngestionConformTable",
+    "objectID": "referencia/funcoes/ConformTable.html#parâmetros",
+    "href": "referencia/funcoes/ConformTable.html#parâmetros",
+    "title": "ConformTable",
     "section": "Parâmetros",
-    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE.\n\n\ntableConstraints\nLista devolvida por IngestionReadConstraints() em value.\n\n\nrejectedRows\nNúmero de linhas rejeitadas, devolvido por IngestionValidateStage().",
+    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE.\n\n\ntableConstraints\nLista devolvida por ReadConstraints() em value.\n\n\nrejectedRows\nNúmero de linhas rejeitadas, devolvido por ValidateStage().",
     "crumbs": [
       "Referências",
-      "IngestionConformTable"
+      "ConformTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionConformTable.html#detalhes",
-    "href": "referencia/funcoes/IngestionConformTable.html#detalhes",
-    "title": "IngestionConformTable",
+    "objectID": "referencia/funcoes/ConformTable.html#detalhes",
+    "href": "referencia/funcoes/ConformTable.html#detalhes",
+    "title": "ConformTable",
     "section": "Detalhes",
     "text": "Detalhes\nR2: linhas lidas = linhas válidas + linhas rejeitadas. As três contagens vêm de tabelas diferentes (stage, conformada e auditoria), o que torna a conferência independente. A tabela conformada é a origem do COPY para o Oracle.\nComo a tabela conformada foi refeita, as contagens da carga são limpas no manifesto.",
     "crumbs": [
       "Referências",
-      "IngestionConformTable"
+      "ConformTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionConformTable.html#fluxo-lógico",
-    "href": "referencia/funcoes/IngestionConformTable.html#fluxo-lógico",
-    "title": "IngestionConformTable",
+    "objectID": "referencia/funcoes/ConformTable.html#fluxo-lógico",
+    "href": "referencia/funcoes/ConformTable.html#fluxo-lógico",
+    "title": "ConformTable",
     "section": "Fluxo lógico",
     "text": "Fluxo lógico\n\nGrava a tabela conformada.\nConta linhas válidas e lidas.\nConfere R2.",
     "crumbs": [
       "Referências",
-      "IngestionConformTable"
+      "ConformTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionConformTable.html#estrutura-da-função",
-    "href": "referencia/funcoes/IngestionConformTable.html#estrutura-da-função",
-    "title": "IngestionConformTable",
+    "objectID": "referencia/funcoes/ConformTable.html#estrutura-da-função",
+    "href": "referencia/funcoes/ConformTable.html#estrutura-da-função",
+    "title": "ConformTable",
     "section": "Estrutura da função",
     "text": "Estrutura da função",
     "crumbs": [
       "Referências",
-      "IngestionConformTable"
+      "ConformTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionConformTable.html#funções-chamadas",
-    "href": "referencia/funcoes/IngestionConformTable.html#funções-chamadas",
-    "title": "IngestionConformTable",
+    "objectID": "referencia/funcoes/ConformTable.html#funções-chamadas",
+    "href": "referencia/funcoes/ConformTable.html#funções-chamadas",
+    "title": "ConformTable",
     "section": "Funções chamadas",
     "text": "Funções chamadas",
     "crumbs": [
       "Referências",
-      "IngestionConformTable"
+      "ConformTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionConformTable.html#retorno",
-    "href": "referencia/funcoes/IngestionConformTable.html#retorno",
-    "title": "IngestionConformTable",
+    "objectID": "referencia/funcoes/ConformTable.html#retorno",
+    "href": "referencia/funcoes/ConformTable.html#retorno",
+    "title": "ConformTable",
     "section": "Retorno",
     "text": "Retorno\nLista com value (número de linhas válidas) e manifest (VALID_ROW_COUNT e as contagens da carga como NULL).",
     "crumbs": [
       "Referências",
-      "IngestionConformTable"
+      "ConformTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionConformTable.html#exemplos",
-    "href": "referencia/funcoes/IngestionConformTable.html#exemplos",
-    "title": "IngestionConformTable",
+    "objectID": "referencia/funcoes/ConformTable.html#exemplos",
+    "href": "referencia/funcoes/ConformTable.html#exemplos",
+    "title": "ConformTable",
     "section": "Exemplos",
-    "text": "Exemplos\nIngestionConformTable(tableInfo, tableConstraints, 3)",
+    "text": "Exemplos\nConformTable(tableInfo, tableConstraints, 3)",
     "crumbs": [
       "Referências",
-      "IngestionConformTable"
+      "ConformTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionConformTable.html#ver-também",
-    "href": "referencia/funcoes/IngestionConformTable.html#ver-também",
-    "title": "IngestionConformTable",
+    "objectID": "referencia/funcoes/ConformTable.html#ver-também",
+    "href": "referencia/funcoes/ConformTable.html#ver-também",
+    "title": "ConformTable",
     "section": "Ver também",
-    "text": "Ver também\n\nIngestionValidateStage\nIngestionCopyLoad",
+    "text": "Ver também\n\nValidateStage\nCopyLoad",
     "crumbs": [
       "Referências",
-      "IngestionConformTable"
+      "ConformTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionConformTable.html#referências",
-    "href": "referencia/funcoes/IngestionConformTable.html#referências",
-    "title": "IngestionConformTable",
+    "objectID": "referencia/funcoes/ConformTable.html#referências",
+    "href": "referencia/funcoes/ConformTable.html#referências",
+    "title": "ConformTable",
     "section": "Referências",
-    "text": "Referências\nBasel Committee on Banking Supervision (2013). BCBS 239, princípio 3. https://www.bis.org/publ/bcbs239.pdf\n\nGerado a partir de IngestionConformTable.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
+    "text": "Referências\nBasel Committee on Banking Supervision (2013). BCBS 239, princípio 3. https://www.bis.org/publ/bcbs239.pdf\n\nGerado a partir de ConformTable.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
     "crumbs": [
       "Referências",
-      "IngestionConformTable"
+      "ConformTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCopyLoad.html",
-    "href": "referencia/funcoes/IngestionCopyLoad.html",
-    "title": "IngestionCopyLoad",
+    "objectID": "referencia/funcoes/CopyLoad.html",
+    "href": "referencia/funcoes/CopyLoad.html",
+    "title": "CopyLoad",
     "section": "",
     "text": "Uso",
     "crumbs": [
       "Referências",
-      "IngestionCopyLoad"
+      "CopyLoad"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCopyLoad.html#uso",
-    "href": "referencia/funcoes/IngestionCopyLoad.html#uso",
-    "title": "IngestionCopyLoad",
+    "objectID": "referencia/funcoes/CopyLoad.html#uso",
+    "href": "referencia/funcoes/CopyLoad.html#uso",
+    "title": "CopyLoad",
     "section": "",
-    "text": "IngestionCopyLoad(tableInfo, tableConstraints, validRows)",
+    "text": "CopyLoad(tableInfo, tableConstraints, validRows)",
     "crumbs": [
       "Referências",
-      "IngestionCopyLoad"
+      "CopyLoad"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCopyLoad.html#descrição",
-    "href": "referencia/funcoes/IngestionCopyLoad.html#descrição",
-    "title": "IngestionCopyLoad",
+    "objectID": "referencia/funcoes/CopyLoad.html#descrição",
+    "href": "referencia/funcoes/CopyLoad.html#descrição",
+    "title": "CopyLoad",
     "section": "Descrição",
     "text": "Descrição\nPasso COPY_LOAD (fase Serving, etapa Loading). Recria BDQ.&lt;TABELA&gt;_LOAD vazia e sem índices, copia a tabela conformada em direct path pelo oraduck, confere a contagem copiada e, no modo PRIMARY_KEY, conta as chaves que já existem na tabela final.",
     "crumbs": [
       "Referências",
-      "IngestionCopyLoad"
+      "CopyLoad"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCopyLoad.html#parâmetros",
-    "href": "referencia/funcoes/IngestionCopyLoad.html#parâmetros",
-    "title": "IngestionCopyLoad",
+    "objectID": "referencia/funcoes/CopyLoad.html#parâmetros",
+    "href": "referencia/funcoes/CopyLoad.html#parâmetros",
+    "title": "CopyLoad",
     "section": "Parâmetros",
-    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE.\n\n\ntableConstraints\nLista devolvida por IngestionReadConstraints() em value.\n\n\nvalidRows\nNúmero de linhas válidas, devolvido por IngestionConformTable().",
+    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE.\n\n\ntableConstraints\nLista devolvida por ReadConstraints() em value.\n\n\nvalidRows\nNúmero de linhas válidas, devolvido por ConformTable().",
     "crumbs": [
       "Referências",
-      "IngestionCopyLoad"
+      "CopyLoad"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCopyLoad.html#detalhes",
-    "href": "referencia/funcoes/IngestionCopyLoad.html#detalhes",
-    "title": "IngestionCopyLoad",
+    "objectID": "referencia/funcoes/CopyLoad.html#detalhes",
+    "href": "referencia/funcoes/CopyLoad.html#detalhes",
+    "title": "CopyLoad",
     "section": "Detalhes",
     "text": "Detalhes\nA _LOAD é recriada a cada execução do passo, com a estrutura atual da tabela final, o que permite repetir o passo sem duplicar linhas. O COPY do oraduck é atômico: uma linha inválida derruba a cópia inteira e nada fica visível antes do fim. A contagem da _LOAD precisa ser igual à da tabela conformada.\nNo modo PRIMARY_KEY, as linhas da _LOAD cuja chave já está na tabela final são contadas aqui, antes do INSERT_TABLE, e a contagem fica guardada no resultado do passo. Assim, se o processo cair depois do INSERT e antes do registro do passo, a repetição do INSERT_TABLE ainda registra as inseridas e as existentes corretas. No modo DATA_REFERENCIA, a contagem é zero.",
     "crumbs": [
       "Referências",
-      "IngestionCopyLoad"
+      "CopyLoad"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCopyLoad.html#fluxo-lógico",
-    "href": "referencia/funcoes/IngestionCopyLoad.html#fluxo-lógico",
-    "title": "IngestionCopyLoad",
+    "objectID": "referencia/funcoes/CopyLoad.html#fluxo-lógico",
+    "href": "referencia/funcoes/CopyLoad.html#fluxo-lógico",
+    "title": "CopyLoad",
     "section": "Fluxo lógico",
     "text": "Fluxo lógico\n\nRecria a _LOAD.\nCopia a tabela conformada.\nConfere a contagem da _LOAD.\nNo modo PRIMARY_KEY, conta as chaves da _LOAD que já existem na tabela final.",
     "crumbs": [
       "Referências",
-      "IngestionCopyLoad"
+      "CopyLoad"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCopyLoad.html#estrutura-da-função",
-    "href": "referencia/funcoes/IngestionCopyLoad.html#estrutura-da-função",
-    "title": "IngestionCopyLoad",
+    "objectID": "referencia/funcoes/CopyLoad.html#estrutura-da-função",
+    "href": "referencia/funcoes/CopyLoad.html#estrutura-da-função",
+    "title": "CopyLoad",
     "section": "Estrutura da função",
     "text": "Estrutura da função",
     "crumbs": [
       "Referências",
-      "IngestionCopyLoad"
+      "CopyLoad"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCopyLoad.html#funções-chamadas",
-    "href": "referencia/funcoes/IngestionCopyLoad.html#funções-chamadas",
-    "title": "IngestionCopyLoad",
+    "objectID": "referencia/funcoes/CopyLoad.html#funções-chamadas",
+    "href": "referencia/funcoes/CopyLoad.html#funções-chamadas",
+    "title": "CopyLoad",
     "section": "Funções chamadas",
     "text": "Funções chamadas",
     "crumbs": [
       "Referências",
-      "IngestionCopyLoad"
+      "CopyLoad"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCopyLoad.html#retorno",
-    "href": "referencia/funcoes/IngestionCopyLoad.html#retorno",
-    "title": "IngestionCopyLoad",
+    "objectID": "referencia/funcoes/CopyLoad.html#retorno",
+    "href": "referencia/funcoes/CopyLoad.html#retorno",
+    "title": "CopyLoad",
     "section": "Retorno",
     "text": "Retorno\nLista com value e manifest vazio. value é uma lista com load_rows (linhas na _LOAD) e existing_rows (linhas cuja chave já estava na tabela final; zero no modo DATA_REFERENCIA).",
     "crumbs": [
       "Referências",
-      "IngestionCopyLoad"
+      "CopyLoad"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCopyLoad.html#exemplos",
-    "href": "referencia/funcoes/IngestionCopyLoad.html#exemplos",
-    "title": "IngestionCopyLoad",
+    "objectID": "referencia/funcoes/CopyLoad.html#exemplos",
+    "href": "referencia/funcoes/CopyLoad.html#exemplos",
+    "title": "CopyLoad",
     "section": "Exemplos",
-    "text": "Exemplos\nIngestionCopyLoad(tableInfo, tableConstraints, 997)",
+    "text": "Exemplos\nCopyLoad(tableInfo, tableConstraints, 997)",
     "crumbs": [
       "Referências",
-      "IngestionCopyLoad"
+      "CopyLoad"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCopyLoad.html#ver-também",
-    "href": "referencia/funcoes/IngestionCopyLoad.html#ver-também",
-    "title": "IngestionCopyLoad",
+    "objectID": "referencia/funcoes/CopyLoad.html#ver-também",
+    "href": "referencia/funcoes/CopyLoad.html#ver-também",
+    "title": "CopyLoad",
     "section": "Ver também",
-    "text": "Ver também\n\nIngestionConformTable\nIngestionInsertTable",
+    "text": "Ver também\n\nConformTable\nInsertTable",
     "crumbs": [
       "Referências",
-      "IngestionCopyLoad"
+      "CopyLoad"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionCopyLoad.html#referências",
-    "href": "referencia/funcoes/IngestionCopyLoad.html#referências",
-    "title": "IngestionCopyLoad",
+    "objectID": "referencia/funcoes/CopyLoad.html#referências",
+    "href": "referencia/funcoes/CopyLoad.html#referências",
+    "title": "CopyLoad",
     "section": "Referências",
-    "text": "Referências\nOraDuck: DuckDB extension for Oracle direct path load. https://github.com/hugues31/oraduck\n\nGerado a partir de IngestionCopyLoad.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
+    "text": "Referências\nOraDuck: DuckDB extension for Oracle direct path load. https://github.com/hugues31/oraduck\n\nGerado a partir de CopyLoad.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
     "crumbs": [
       "Referências",
-      "IngestionCopyLoad"
+      "CopyLoad"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionInsertTable.html",
-    "href": "referencia/funcoes/IngestionInsertTable.html",
-    "title": "IngestionInsertTable",
+    "objectID": "referencia/funcoes/InsertTable.html",
+    "href": "referencia/funcoes/InsertTable.html",
+    "title": "InsertTable",
     "section": "",
     "text": "Uso",
     "crumbs": [
       "Referências",
-      "IngestionInsertTable"
+      "InsertTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionInsertTable.html#uso",
-    "href": "referencia/funcoes/IngestionInsertTable.html#uso",
-    "title": "IngestionInsertTable",
+    "objectID": "referencia/funcoes/InsertTable.html#uso",
+    "href": "referencia/funcoes/InsertTable.html#uso",
+    "title": "InsertTable",
     "section": "",
-    "text": "IngestionInsertTable(run, tableInfo, tableConstraints, loadCounts)",
+    "text": "InsertTable(run, tableInfo, tableConstraints, loadCounts)",
     "crumbs": [
       "Referências",
-      "IngestionInsertTable"
+      "InsertTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionInsertTable.html#descrição",
-    "href": "referencia/funcoes/IngestionInsertTable.html#descrição",
-    "title": "IngestionInsertTable",
+    "objectID": "referencia/funcoes/InsertTable.html#descrição",
+    "href": "referencia/funcoes/InsertTable.html#descrição",
+    "title": "InsertTable",
     "section": "Descrição",
     "text": "Descrição\nPasso INSERT_TABLE (fase Serving, etapa Loading). Insere as linhas da _LOAD na tabela final conforme o modo de carga e confere R3.",
     "crumbs": [
       "Referências",
-      "IngestionInsertTable"
+      "InsertTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionInsertTable.html#parâmetros",
-    "href": "referencia/funcoes/IngestionInsertTable.html#parâmetros",
-    "title": "IngestionInsertTable",
+    "objectID": "referencia/funcoes/InsertTable.html#parâmetros",
+    "href": "referencia/funcoes/InsertTable.html#parâmetros",
+    "title": "InsertTable",
     "section": "Parâmetros",
-    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\nrun\nLista devolvida por IngestionStartRun().\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE.\n\n\ntableConstraints\nLista devolvida por IngestionReadConstraints() em value.\n\n\nloadCounts\nLista devolvida por IngestionCopyLoad() em value, com load_rows (linhas na _LOAD) e existing_rows (chaves que já existiam na tabela final antes da carga).",
+    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\nrun\nLista devolvida por StartRun().\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE.\n\n\ntableConstraints\nLista devolvida por ReadConstraints() em value.\n\n\nloadCounts\nLista devolvida por CopyLoad() em value, com load_rows (linhas na _LOAD) e existing_rows (chaves que já existiam na tabela final antes da carga).",
     "crumbs": [
       "Referências",
-      "IngestionInsertTable"
+      "InsertTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionInsertTable.html#detalhes",
-    "href": "referencia/funcoes/IngestionInsertTable.html#detalhes",
-    "title": "IngestionInsertTable",
+    "objectID": "referencia/funcoes/InsertTable.html#detalhes",
+    "href": "referencia/funcoes/InsertTable.html#detalhes",
+    "title": "InsertTable",
     "section": "Detalhes",
     "text": "Detalhes\nDATA_REFERENCIA: a partição do mês precisa estar vazia. Se ela já tiver exatamente as linhas da _LOAD, a inserção foi feita em uma execução anterior e é tratada como feita; outra contagem é erro.\nPRIMARY_KEY: a tabela é aberta para escrita e recebe só as chaves ausentes. Os registros de origem nunca mudam, então a chave basta e nada é atualizado. Repetir a inserção não duplica dados. As existentes vêm do COPY_LOAD, contadas antes do INSERT; as inseridas esperadas são load_rows - existing_rows. Se o INSERT não inserir nada e nenhuma linha da _LOAD faltar na tabela final, a inserção foi feita por uma execução que caiu antes de registrar o passo, e as esperadas são registradas.\nR3: válidas = inseridas + existentes, com existentes = 0 em DATA_REFERENCIA.",
     "crumbs": [
       "Referências",
-      "IngestionInsertTable"
+      "InsertTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionInsertTable.html#fluxo-lógico",
-    "href": "referencia/funcoes/IngestionInsertTable.html#fluxo-lógico",
-    "title": "IngestionInsertTable",
+    "objectID": "referencia/funcoes/InsertTable.html#fluxo-lógico",
+    "href": "referencia/funcoes/InsertTable.html#fluxo-lógico",
+    "title": "InsertTable",
     "section": "Fluxo lógico",
     "text": "Fluxo lógico\n\nValida o modo de carga e as contagens do COPY_LOAD.\nDATA_REFERENCIA: conta a partição do mês; insere se vazia; aceita se já completa.\nPRIMARY_KEY: abre a tabela e insere as chaves novas; sem inserção, confere se a _LOAD inteira já está na tabela final.\nConfere R3.",
     "crumbs": [
       "Referências",
-      "IngestionInsertTable"
+      "InsertTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionInsertTable.html#estrutura-da-função",
-    "href": "referencia/funcoes/IngestionInsertTable.html#estrutura-da-função",
-    "title": "IngestionInsertTable",
+    "objectID": "referencia/funcoes/InsertTable.html#estrutura-da-função",
+    "href": "referencia/funcoes/InsertTable.html#estrutura-da-função",
+    "title": "InsertTable",
     "section": "Estrutura da função",
     "text": "Estrutura da função",
     "crumbs": [
       "Referências",
-      "IngestionInsertTable"
+      "InsertTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionInsertTable.html#funções-chamadas",
-    "href": "referencia/funcoes/IngestionInsertTable.html#funções-chamadas",
-    "title": "IngestionInsertTable",
+    "objectID": "referencia/funcoes/InsertTable.html#funções-chamadas",
+    "href": "referencia/funcoes/InsertTable.html#funções-chamadas",
+    "title": "InsertTable",
     "section": "Funções chamadas",
     "text": "Funções chamadas",
     "crumbs": [
       "Referências",
-      "IngestionInsertTable"
+      "InsertTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionInsertTable.html#retorno",
-    "href": "referencia/funcoes/IngestionInsertTable.html#retorno",
-    "title": "IngestionInsertTable",
+    "objectID": "referencia/funcoes/InsertTable.html#retorno",
+    "href": "referencia/funcoes/InsertTable.html#retorno",
+    "title": "InsertTable",
     "section": "Retorno",
     "text": "Retorno\nLista com value (número de linhas inseridas) e manifest (INSERTED_ROW_COUNT e EXISTING_ROW_COUNT).",
     "crumbs": [
       "Referências",
-      "IngestionInsertTable"
+      "InsertTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionInsertTable.html#exemplos",
-    "href": "referencia/funcoes/IngestionInsertTable.html#exemplos",
-    "title": "IngestionInsertTable",
+    "objectID": "referencia/funcoes/InsertTable.html#exemplos",
+    "href": "referencia/funcoes/InsertTable.html#exemplos",
+    "title": "InsertTable",
     "section": "Exemplos",
-    "text": "Exemplos\nIngestionInsertTable(run, tableInfo, tableConstraints,\n  list(load_rows = 997, existing_rows = 12))",
+    "text": "Exemplos\nInsertTable(run, tableInfo, tableConstraints,\n  list(load_rows = 997, existing_rows = 12))",
     "crumbs": [
       "Referências",
-      "IngestionInsertTable"
+      "InsertTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionInsertTable.html#ver-também",
-    "href": "referencia/funcoes/IngestionInsertTable.html#ver-também",
-    "title": "IngestionInsertTable",
+    "objectID": "referencia/funcoes/InsertTable.html#ver-também",
+    "href": "referencia/funcoes/InsertTable.html#ver-também",
+    "title": "InsertTable",
     "section": "Ver também",
-    "text": "Ver também\n\nIngestionCopyLoad\nIngestionReconcileTable",
+    "text": "Ver também\n\nCopyLoad\nReconcileTable",
     "crumbs": [
       "Referências",
-      "IngestionInsertTable"
+      "InsertTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionInsertTable.html#referências",
-    "href": "referencia/funcoes/IngestionInsertTable.html#referências",
-    "title": "IngestionInsertTable",
+    "objectID": "referencia/funcoes/InsertTable.html#referências",
+    "href": "referencia/funcoes/InsertTable.html#referências",
+    "title": "InsertTable",
     "section": "Referências",
-    "text": "Referências\nOracle Database SQL Language Reference 19c: INSERT (hint APPEND). https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/INSERT.html\n\nGerado a partir de IngestionInsertTable.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
+    "text": "Referências\nOracle Database SQL Language Reference 19c: INSERT (hint APPEND). https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/INSERT.html\n\nGerado a partir de InsertTable.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
     "crumbs": [
       "Referências",
-      "IngestionInsertTable"
+      "InsertTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReconcileTable.html",
-    "href": "referencia/funcoes/IngestionReconcileTable.html",
-    "title": "IngestionReconcileTable",
+    "objectID": "referencia/funcoes/ReconcileTable.html",
+    "href": "referencia/funcoes/ReconcileTable.html",
+    "title": "ReconcileTable",
     "section": "",
     "text": "Uso",
     "crumbs": [
       "Referências",
-      "IngestionReconcileTable"
+      "ReconcileTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReconcileTable.html#uso",
-    "href": "referencia/funcoes/IngestionReconcileTable.html#uso",
-    "title": "IngestionReconcileTable",
+    "objectID": "referencia/funcoes/ReconcileTable.html#uso",
+    "href": "referencia/funcoes/ReconcileTable.html#uso",
+    "title": "ReconcileTable",
     "section": "",
-    "text": "IngestionReconcileTable(tableInfo, tableConstraints, insertedRows)",
+    "text": "ReconcileTable(tableInfo, tableConstraints, insertedRows)",
     "crumbs": [
       "Referências",
-      "IngestionReconcileTable"
+      "ReconcileTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReconcileTable.html#descrição",
-    "href": "referencia/funcoes/IngestionReconcileTable.html#descrição",
-    "title": "IngestionReconcileTable",
+    "objectID": "referencia/funcoes/ReconcileTable.html#descrição",
+    "href": "referencia/funcoes/ReconcileTable.html#descrição",
+    "title": "ReconcileTable",
     "section": "Descrição",
     "text": "Descrição\nPasso RECONCILE_TABLE (fase Serving, etapa Reconciling). Confere que toda linha da _LOAD está na tabela final, pela chave primária.",
     "crumbs": [
       "Referências",
-      "IngestionReconcileTable"
+      "ReconcileTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReconcileTable.html#parâmetros",
-    "href": "referencia/funcoes/IngestionReconcileTable.html#parâmetros",
-    "title": "IngestionReconcileTable",
+    "objectID": "referencia/funcoes/ReconcileTable.html#parâmetros",
+    "href": "referencia/funcoes/ReconcileTable.html#parâmetros",
+    "title": "ReconcileTable",
     "section": "Parâmetros",
-    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE.\n\n\ntableConstraints\nLista devolvida por IngestionReadConstraints() em value.\n\n\ninsertedRows\nNúmero de linhas inseridas, devolvido por IngestionInsertTable(); liga este passo ao anterior.",
+    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE.\n\n\ntableConstraints\nLista devolvida por ReadConstraints() em value.\n\n\ninsertedRows\nNúmero de linhas inseridas, devolvido por InsertTable(); liga este passo ao anterior.",
     "crumbs": [
       "Referências",
-      "IngestionReconcileTable"
+      "ReconcileTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReconcileTable.html#detalhes",
-    "href": "referencia/funcoes/IngestionReconcileTable.html#detalhes",
-    "title": "IngestionReconcileTable",
+    "objectID": "referencia/funcoes/ReconcileTable.html#detalhes",
+    "href": "referencia/funcoes/ReconcileTable.html#detalhes",
+    "title": "ReconcileTable",
     "section": "Detalhes",
     "text": "Detalhes\nR4: nenhuma linha da _LOAD pode faltar na tabela final. A conferência vale para os dois modos de carga: no modo DATA_REFERENCIA confirma a inserção do mês; no modo PRIMARY_KEY confirma que as chaves novas entraram e as existentes já estavam lá. A _LOAD só é removida depois, em SEAL_TABLE; se a R4 falhar, a tabela continua aberta para correção.",
     "crumbs": [
       "Referências",
-      "IngestionReconcileTable"
+      "ReconcileTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReconcileTable.html#fluxo-lógico",
-    "href": "referencia/funcoes/IngestionReconcileTable.html#fluxo-lógico",
-    "title": "IngestionReconcileTable",
+    "objectID": "referencia/funcoes/ReconcileTable.html#fluxo-lógico",
+    "href": "referencia/funcoes/ReconcileTable.html#fluxo-lógico",
+    "title": "ReconcileTable",
     "section": "Fluxo lógico",
     "text": "Fluxo lógico\n\nConta as linhas da _LOAD ausentes na tabela final.\nConfere que a contagem é zero.",
     "crumbs": [
       "Referências",
-      "IngestionReconcileTable"
+      "ReconcileTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReconcileTable.html#estrutura-da-função",
-    "href": "referencia/funcoes/IngestionReconcileTable.html#estrutura-da-função",
-    "title": "IngestionReconcileTable",
+    "objectID": "referencia/funcoes/ReconcileTable.html#estrutura-da-função",
+    "href": "referencia/funcoes/ReconcileTable.html#estrutura-da-função",
+    "title": "ReconcileTable",
     "section": "Estrutura da função",
     "text": "Estrutura da função",
     "crumbs": [
       "Referências",
-      "IngestionReconcileTable"
+      "ReconcileTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReconcileTable.html#funções-chamadas",
-    "href": "referencia/funcoes/IngestionReconcileTable.html#funções-chamadas",
-    "title": "IngestionReconcileTable",
+    "objectID": "referencia/funcoes/ReconcileTable.html#funções-chamadas",
+    "href": "referencia/funcoes/ReconcileTable.html#funções-chamadas",
+    "title": "ReconcileTable",
     "section": "Funções chamadas",
     "text": "Funções chamadas",
     "crumbs": [
       "Referências",
-      "IngestionReconcileTable"
+      "ReconcileTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReconcileTable.html#retorno",
-    "href": "referencia/funcoes/IngestionReconcileTable.html#retorno",
-    "title": "IngestionReconcileTable",
+    "objectID": "referencia/funcoes/ReconcileTable.html#retorno",
+    "href": "referencia/funcoes/ReconcileTable.html#retorno",
+    "title": "ReconcileTable",
     "section": "Retorno",
     "text": "Retorno\nLista com value (insertedRows) e manifest vazio.",
     "crumbs": [
       "Referências",
-      "IngestionReconcileTable"
+      "ReconcileTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReconcileTable.html#exemplos",
-    "href": "referencia/funcoes/IngestionReconcileTable.html#exemplos",
-    "title": "IngestionReconcileTable",
+    "objectID": "referencia/funcoes/ReconcileTable.html#exemplos",
+    "href": "referencia/funcoes/ReconcileTable.html#exemplos",
+    "title": "ReconcileTable",
     "section": "Exemplos",
-    "text": "Exemplos\nIngestionReconcileTable(tableInfo, tableConstraints, 997)",
+    "text": "Exemplos\nReconcileTable(tableInfo, tableConstraints, 997)",
     "crumbs": [
       "Referências",
-      "IngestionReconcileTable"
+      "ReconcileTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReconcileTable.html#ver-também",
-    "href": "referencia/funcoes/IngestionReconcileTable.html#ver-também",
-    "title": "IngestionReconcileTable",
+    "objectID": "referencia/funcoes/ReconcileTable.html#ver-também",
+    "href": "referencia/funcoes/ReconcileTable.html#ver-também",
+    "title": "ReconcileTable",
     "section": "Ver também",
-    "text": "Ver também\n\nIngestionInsertTable\nIngestionSealTable",
+    "text": "Ver também\n\nInsertTable\nSealTable",
     "crumbs": [
       "Referências",
-      "IngestionReconcileTable"
+      "ReconcileTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionReconcileTable.html#referências",
-    "href": "referencia/funcoes/IngestionReconcileTable.html#referências",
-    "title": "IngestionReconcileTable",
+    "objectID": "referencia/funcoes/ReconcileTable.html#referências",
+    "href": "referencia/funcoes/ReconcileTable.html#referências",
+    "title": "ReconcileTable",
     "section": "Referências",
-    "text": "Referências\nBasel Committee on Banking Supervision (2013). BCBS 239, princípio 3. https://www.bis.org/publ/bcbs239.pdf\n\nGerado a partir de IngestionReconcileTable.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
+    "text": "Referências\nBasel Committee on Banking Supervision (2013). BCBS 239, princípio 3. https://www.bis.org/publ/bcbs239.pdf\n\nGerado a partir de ReconcileTable.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
     "crumbs": [
       "Referências",
-      "IngestionReconcileTable"
+      "ReconcileTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionSealTable.html",
-    "href": "referencia/funcoes/IngestionSealTable.html",
-    "title": "IngestionSealTable",
+    "objectID": "referencia/funcoes/SealTable.html",
+    "href": "referencia/funcoes/SealTable.html",
+    "title": "SealTable",
     "section": "",
     "text": "Uso",
     "crumbs": [
       "Referências",
-      "IngestionSealTable"
+      "SealTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionSealTable.html#uso",
-    "href": "referencia/funcoes/IngestionSealTable.html#uso",
-    "title": "IngestionSealTable",
+    "objectID": "referencia/funcoes/SealTable.html#uso",
+    "href": "referencia/funcoes/SealTable.html#uso",
+    "title": "SealTable",
     "section": "",
-    "text": "IngestionSealTable(run, tableInfo, reconciledRows)",
+    "text": "SealTable(run, tableInfo, reconciledRows)",
     "crumbs": [
       "Referências",
-      "IngestionSealTable"
+      "SealTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionSealTable.html#descrição",
-    "href": "referencia/funcoes/IngestionSealTable.html#descrição",
-    "title": "IngestionSealTable",
+    "objectID": "referencia/funcoes/SealTable.html#descrição",
+    "href": "referencia/funcoes/SealTable.html#descrição",
+    "title": "SealTable",
     "section": "Descrição",
     "text": "Descrição\nPasso SEAL_TABLE (fase Serving, etapa Reconciling). Com a reconciliação aprovada, sela o que foi carregado (READ ONLY), atualiza as estatísticas e remove a _LOAD. É o último passo da tabela: com ele em COMPLETE, a tabela está concluída.",
     "crumbs": [
       "Referências",
-      "IngestionSealTable"
+      "SealTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionSealTable.html#parâmetros",
-    "href": "referencia/funcoes/IngestionSealTable.html#parâmetros",
-    "title": "IngestionSealTable",
+    "objectID": "referencia/funcoes/SealTable.html#parâmetros",
+    "href": "referencia/funcoes/SealTable.html#parâmetros",
+    "title": "SealTable",
     "section": "Parâmetros",
-    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\nrun\nLista devolvida por IngestionStartRun().\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE.\n\n\nreconciledRows\nNúmero de linhas inseridas, devolvido por IngestionReconcileTable(); zero em uma tabela no modo DATA_REFERENCIA indica que a partição do mês não foi criada.",
+    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\nrun\nLista devolvida por StartRun().\n\n\ntableInfo\nLista com TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE.\n\n\nreconciledRows\nNúmero de linhas inseridas, devolvido por ReconcileTable(); zero em uma tabela no modo DATA_REFERENCIA indica que a partição do mês não foi criada.",
     "crumbs": [
       "Referências",
-      "IngestionSealTable"
+      "SealTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionSealTable.html#detalhes",
-    "href": "referencia/funcoes/IngestionSealTable.html#detalhes",
-    "title": "IngestionSealTable",
+    "objectID": "referencia/funcoes/SealTable.html#detalhes",
+    "href": "referencia/funcoes/SealTable.html#detalhes",
+    "title": "SealTable",
     "section": "Detalhes",
     "text": "Detalhes\nDATA_REFERENCIA: a partição do mês é renomeada para P_&lt;TABELA&gt;_DATA_REFERENCIA_YYYYMMDD e colocada em READ ONLY; as estatísticas são da partição. PRIMARY_KEY: a tabela volta a READ ONLY e as estatísticas são da tabela inteira. Todos os comandos conferem o dicionário antes de agir e podem ser repetidos.\nQuando todas as linhas do arquivo de tabela no modo DATA_REFERENCIA foram rejeitadas, nenhuma linha foi inserida e a partição do mês não existe (a partição por intervalo só é criada pela inserção). Nesse caso não há partição a renomear nem estatística a atualizar; o passo só remove a _LOAD, e as rejeições ficam em DI_LOAD_AUDIT.",
     "crumbs": [
       "Referências",
-      "IngestionSealTable"
+      "SealTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionSealTable.html#fluxo-lógico",
-    "href": "referencia/funcoes/IngestionSealTable.html#fluxo-lógico",
-    "title": "IngestionSealTable",
+    "objectID": "referencia/funcoes/SealTable.html#fluxo-lógico",
+    "href": "referencia/funcoes/SealTable.html#fluxo-lógico",
+    "title": "SealTable",
     "section": "Fluxo lógico",
     "text": "Fluxo lógico\n\nSela a partição (DATA_REFERENCIA) ou a tabela (PRIMARY_KEY).\nAtualiza as estatísticas.\nRemove a _LOAD.",
     "crumbs": [
       "Referências",
-      "IngestionSealTable"
+      "SealTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionSealTable.html#estrutura-da-função",
-    "href": "referencia/funcoes/IngestionSealTable.html#estrutura-da-função",
-    "title": "IngestionSealTable",
+    "objectID": "referencia/funcoes/SealTable.html#estrutura-da-função",
+    "href": "referencia/funcoes/SealTable.html#estrutura-da-função",
+    "title": "SealTable",
     "section": "Estrutura da função",
     "text": "Estrutura da função",
     "crumbs": [
       "Referências",
-      "IngestionSealTable"
+      "SealTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionSealTable.html#funções-chamadas",
-    "href": "referencia/funcoes/IngestionSealTable.html#funções-chamadas",
-    "title": "IngestionSealTable",
+    "objectID": "referencia/funcoes/SealTable.html#funções-chamadas",
+    "href": "referencia/funcoes/SealTable.html#funções-chamadas",
+    "title": "SealTable",
     "section": "Funções chamadas",
     "text": "Funções chamadas",
     "crumbs": [
       "Referências",
-      "IngestionSealTable"
+      "SealTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionSealTable.html#retorno",
-    "href": "referencia/funcoes/IngestionSealTable.html#retorno",
-    "title": "IngestionSealTable",
+    "objectID": "referencia/funcoes/SealTable.html#retorno",
+    "href": "referencia/funcoes/SealTable.html#retorno",
+    "title": "SealTable",
     "section": "Retorno",
     "text": "Retorno\nLista com value (TABLE_NAME, usado no fechamento da execução) e manifest vazio.",
     "crumbs": [
       "Referências",
-      "IngestionSealTable"
+      "SealTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionSealTable.html#exemplos",
-    "href": "referencia/funcoes/IngestionSealTable.html#exemplos",
-    "title": "IngestionSealTable",
+    "objectID": "referencia/funcoes/SealTable.html#exemplos",
+    "href": "referencia/funcoes/SealTable.html#exemplos",
+    "title": "SealTable",
     "section": "Exemplos",
-    "text": "Exemplos\nIngestionSealTable(run, tableInfo, 997)",
+    "text": "Exemplos\nSealTable(run, tableInfo, 997)",
     "crumbs": [
       "Referências",
-      "IngestionSealTable"
+      "SealTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionSealTable.html#ver-também",
-    "href": "referencia/funcoes/IngestionSealTable.html#ver-também",
-    "title": "IngestionSealTable",
+    "objectID": "referencia/funcoes/SealTable.html#ver-também",
+    "href": "referencia/funcoes/SealTable.html#ver-também",
+    "title": "SealTable",
     "section": "Ver também",
-    "text": "Ver também\n\nIngestionReconcileTable\nIngestionFinishRun",
+    "text": "Ver também\n\nReconcileTable\nFinishRun",
     "crumbs": [
       "Referências",
-      "IngestionSealTable"
+      "SealTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionSealTable.html#referências",
-    "href": "referencia/funcoes/IngestionSealTable.html#referências",
-    "title": "IngestionSealTable",
+    "objectID": "referencia/funcoes/SealTable.html#referências",
+    "href": "referencia/funcoes/SealTable.html#referências",
+    "title": "SealTable",
     "section": "Referências",
-    "text": "Referências\nOracle Database PL/SQL Packages and Types Reference 19c: DBMS_STATS. https://docs.oracle.com/en/database/oracle/oracle-database/19/arpls/DBMS_STATS.html\n\nGerado a partir de IngestionSealTable.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
+    "text": "Referências\nOracle Database PL/SQL Packages and Types Reference 19c: DBMS_STATS. https://docs.oracle.com/en/database/oracle/oracle-database/19/arpls/DBMS_STATS.html\n\nGerado a partir de SealTable.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
     "crumbs": [
       "Referências",
-      "IngestionSealTable"
+      "SealTable"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFinishRun.html",
-    "href": "referencia/funcoes/IngestionFinishRun.html",
-    "title": "IngestionFinishRun",
+    "objectID": "referencia/funcoes/FinishRun.html",
+    "href": "referencia/funcoes/FinishRun.html",
+    "title": "FinishRun",
     "section": "",
     "text": "Uso",
     "crumbs": [
       "Referências",
-      "IngestionFinishRun"
+      "FinishRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFinishRun.html#uso",
-    "href": "referencia/funcoes/IngestionFinishRun.html#uso",
-    "title": "IngestionFinishRun",
+    "objectID": "referencia/funcoes/FinishRun.html#uso",
+    "href": "referencia/funcoes/FinishRun.html#uso",
+    "title": "FinishRun",
     "section": "",
-    "text": "IngestionFinishRun(run, tableNames, paths = IngestionGetPaths(),\n  pathExtract = file.path(targets::tar_path_store(), \"extract\"))",
+    "text": "FinishRun(run, tableNames, paths = GetPaths(),\n  pathExtract = file.path(targets::tar_path_store(), \"extract\"))",
     "crumbs": [
       "Referências",
-      "IngestionFinishRun"
+      "FinishRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFinishRun.html#descrição",
-    "href": "referencia/funcoes/IngestionFinishRun.html#descrição",
-    "title": "IngestionFinishRun",
+    "objectID": "referencia/funcoes/FinishRun.html#descrição",
+    "href": "referencia/funcoes/FinishRun.html#descrição",
+    "title": "FinishRun",
     "section": "Descrição",
     "text": "Descrição\nPasso FINISH_RUN (fase Orchestration, etapa Running). Com todas as tabelas concluídas, copia os ZIPs do mês para o backup, fecha a execução como COMPLETE e só então remove os arquivos e tabelas de trabalho e os ZIPs da entrada.",
     "crumbs": [
       "Referências",
-      "IngestionFinishRun"
+      "FinishRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFinishRun.html#parâmetros",
-    "href": "referencia/funcoes/IngestionFinishRun.html#parâmetros",
-    "title": "IngestionFinishRun",
+    "objectID": "referencia/funcoes/FinishRun.html#parâmetros",
+    "href": "referencia/funcoes/FinishRun.html#parâmetros",
+    "title": "FinishRun",
     "section": "Parâmetros",
-    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\nrun\nLista devolvida por IngestionStartRun().\n\n\ntableNames\nVetor de caracteres com o TABLE_NAME de cada tabela concluída (valores de SEAL_TABLE).\n\n\npaths\nLista devolvida por IngestionGetPaths().\n\n\npathExtract\nTexto com a pasta de trabalho dos arquivos extraídos.",
+    "text": "Parâmetros\n\n\n\n\n\n\n\nParâmetro\nDescrição\n\n\n\n\nrun\nLista devolvida por StartRun().\n\n\ntableNames\nVetor de caracteres com o TABLE_NAME de cada tabela concluída (valores de SEAL_TABLE).\n\n\npaths\nLista devolvida por GetPaths().\n\n\npathExtract\nTexto com a pasta de trabalho dos arquivos extraídos.",
     "crumbs": [
       "Referências",
-      "IngestionFinishRun"
+      "FinishRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFinishRun.html#detalhes",
-    "href": "referencia/funcoes/IngestionFinishRun.html#detalhes",
-    "title": "IngestionFinishRun",
+    "objectID": "referencia/funcoes/FinishRun.html#detalhes",
+    "href": "referencia/funcoes/FinishRun.html#detalhes",
+    "title": "FinishRun",
     "section": "Detalhes",
     "text": "Detalhes\nNo pipeline, este passo depende de todos os SEAL_TABLE; com alguma tabela em FAIL, ele não roda e a execução fica em aberto. A ordem das ações permite repetir o passo: cópia dos ZIPs para o backup, fechamento da execução e, por último, a limpeza do dk, de extract/ e dos ZIPs da entrada. A execução só é fechada com os dois ZIPs conferidos no backup; uma falha no backup deixa a execução em aberto com os arquivos extraídos intactos, e a reexecução repete só este passo, sem refazer a extração nem reabrir o manifesto das tabelas. A cópia funciona também entre sistemas de arquivos diferentes. A tabela conformada dk.main.&lt;TABELA&gt; é mantida.",
     "crumbs": [
       "Referências",
-      "IngestionFinishRun"
+      "FinishRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFinishRun.html#fluxo-lógico",
-    "href": "referencia/funcoes/IngestionFinishRun.html#fluxo-lógico",
-    "title": "IngestionFinishRun",
+    "objectID": "referencia/funcoes/FinishRun.html#fluxo-lógico",
+    "href": "referencia/funcoes/FinishRun.html#fluxo-lógico",
+    "title": "FinishRun",
     "section": "Fluxo lógico",
     "text": "Fluxo lógico\n\nCopia os ZIPs para o backup do mês e confere os dois arquivos.\nFecha a execução como COMPLETE.\nRemove as tabelas de trabalho do dk de cada tabela.\nRemove a pasta extract/.\nApaga os ZIPs da entrada.",
     "crumbs": [
       "Referências",
-      "IngestionFinishRun"
+      "FinishRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFinishRun.html#estrutura-da-função",
-    "href": "referencia/funcoes/IngestionFinishRun.html#estrutura-da-função",
-    "title": "IngestionFinishRun",
+    "objectID": "referencia/funcoes/FinishRun.html#estrutura-da-função",
+    "href": "referencia/funcoes/FinishRun.html#estrutura-da-função",
+    "title": "FinishRun",
     "section": "Estrutura da função",
     "text": "Estrutura da função",
     "crumbs": [
       "Referências",
-      "IngestionFinishRun"
+      "FinishRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFinishRun.html#funções-chamadas",
-    "href": "referencia/funcoes/IngestionFinishRun.html#funções-chamadas",
-    "title": "IngestionFinishRun",
+    "objectID": "referencia/funcoes/FinishRun.html#funções-chamadas",
+    "href": "referencia/funcoes/FinishRun.html#funções-chamadas",
+    "title": "FinishRun",
     "section": "Funções chamadas",
     "text": "Funções chamadas",
     "crumbs": [
       "Referências",
-      "IngestionFinishRun"
+      "FinishRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFinishRun.html#retorno",
-    "href": "referencia/funcoes/IngestionFinishRun.html#retorno",
-    "title": "IngestionFinishRun",
+    "objectID": "referencia/funcoes/FinishRun.html#retorno",
+    "href": "referencia/funcoes/FinishRun.html#retorno",
+    "title": "FinishRun",
     "section": "Retorno",
     "text": "Retorno\nLista com id e data_referencia da execução fechada.",
     "crumbs": [
       "Referências",
-      "IngestionFinishRun"
+      "FinishRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFinishRun.html#exemplos",
-    "href": "referencia/funcoes/IngestionFinishRun.html#exemplos",
-    "title": "IngestionFinishRun",
+    "objectID": "referencia/funcoes/FinishRun.html#exemplos",
+    "href": "referencia/funcoes/FinishRun.html#exemplos",
+    "title": "FinishRun",
     "section": "Exemplos",
-    "text": "Exemplos\nIngestionFinishRun(run, c(\"TST_CONTA\", \"TST_CANAL\"))",
+    "text": "Exemplos\nFinishRun(run, c(\"TST_CONTA\", \"TST_CANAL\"))",
     "crumbs": [
       "Referências",
-      "IngestionFinishRun"
+      "FinishRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFinishRun.html#ver-também",
-    "href": "referencia/funcoes/IngestionFinishRun.html#ver-também",
-    "title": "IngestionFinishRun",
+    "objectID": "referencia/funcoes/FinishRun.html#ver-também",
+    "href": "referencia/funcoes/FinishRun.html#ver-também",
+    "title": "FinishRun",
     "section": "Ver também",
-    "text": "Ver também\n\nIngestionStartRun\nIngestionSealTable",
+    "text": "Ver também\n\nStartRun\nSealTable",
     "crumbs": [
       "Referências",
-      "IngestionFinishRun"
+      "FinishRun"
     ]
   },
   {
-    "objectID": "referencia/funcoes/IngestionFinishRun.html#referências",
-    "href": "referencia/funcoes/IngestionFinishRun.html#referências",
-    "title": "IngestionFinishRun",
+    "objectID": "referencia/funcoes/FinishRun.html#referências",
+    "href": "referencia/funcoes/FinishRun.html#referências",
+    "title": "FinishRun",
     "section": "Referências",
-    "text": "Referências\nOpenLineage, run states. https://openlineage.io/docs/spec/run-cycle/\n\nGerado a partir de IngestionFinishRun.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
+    "text": "Referências\nOpenLineage, run states. https://openlineage.io/docs/spec/run-cycle/\n\nGerado a partir de FinishRun.R em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.",
     "crumbs": [
       "Referências",
-      "IngestionFinishRun"
+      "FinishRun"
     ]
   },
   {
@@ -3673,7 +3673,7 @@ window.__pfSearchData = [
     "href": "referencia/templates.html#templates-duckdb",
     "title": "12  Templates SQL",
     "section": "",
-    "text": "12.1.1 duckdb_copy_TABLE_LOAD\nCópia da tabela conformada para a _LOAD no Oracle\nCopia dk.main.&lt;TABELA&gt; para BDQ.&lt;TABELA&gt;_LOAD em direct path, pelo oraduck.\nO destino do COPY é o nome da tabela no Oracle, sem catálogo, e a conexão é o secret ora_bulk. A _LOAD precisa existir e não ter índice. Uma linha inválida derruba o COPY inteiro e nada fica visível antes do fim; por isso a validação vem antes. Os tipos da tabela conformada já são os aceitos pelo oraduck.\nTags: tag_table_name e tag_column_names.\nReferências\nOraDuck: DuckDB extension for Oracle direct path load. https://github.com/hugues31/oraduck\nCOPY (\n  SELECT {{tag_column_names}}\n  FROM dk.main.{{tag_table_name}}\n) TO 'BDQ.{{tag_table_name}}_LOAD' (FORMAT ORADUCK, CONNECTION 'ora_bulk')\n\n\n12.1.2 duckdb_create_TABLE_AUDIT\nGravação das não conformidades no dk\nGrava dk.main.&lt;TABELA&gt;_AUDIT com o resultado de todas as regras de validação em uma única consulta.\nAs seleções de duckdb_select_TABLE_AUDIT_RULE e duckdb_select_TABLE_AUDIT_PRIMARY_KEY chegam unidas por UNION ALL na tag tag_rule_selects. A tabela depois é copiada para DI_LOAD_AUDIT em um único INSERT.\nTags: tag_table_name e tag_rule_selects.\nReferências\nPlano de produção, seção 6 (passo VALIDATE_STAGE).\nCREATE OR REPLACE TABLE dk.main.{{tag_table_name}}_AUDIT AS\n{{tag_rule_selects}}\n\n\n12.1.3 duckdb_create_TABLE_CLEAN\nHigienização e padronização do stage\nGrava dk.main.&lt;TABELA&gt;_CLEAN com os campos do stage higienizados, ainda em VARCHAR.\nA expressão de cada coluna remove caracteres de controle, apara espaços nas pontas e converte texto vazio em NULL. LINE_NUMBER e FIELD_COUNT são preservados.\nTags: tag_table_name e tag_column_expressions (uma expressão por coluna do layout).\nReferências\nKimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (subsistema de data cleansing).\nCREATE OR REPLACE TABLE dk.main.{{tag_table_name}}_CLEAN AS\nSELECT\n  LINE_NUMBER,\n  FIELD_COUNT,\n  {{tag_column_expressions}}\nFROM dk.main.{{tag_table_name}}_STAGE\n\n\n12.1.4 duckdb_create_TABLE_CONFORMED\nGravação da tabela conformada no dk\nGrava dk.main.&lt;TABELA&gt; só com as linhas sem não conformidade de severidade ERROR, já com os tipos do Oracle e na ordem das colunas do Oracle.\nA tabela é a origem do COPY para o Oracle e fica no dk como tabela conformada do mês.\nTags: tag_table_name e tag_column_names (colunas do Oracle, entre aspas duplas).\nReferências\nKimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (conforming).\nCREATE OR REPLACE TABLE dk.main.{{tag_table_name}} AS\nSELECT {{tag_column_names}}\nFROM dk.main.{{tag_table_name}}_TYPED AS t\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM dk.main.{{tag_table_name}}_AUDIT AS a\n  WHERE a.LINE_NUMBER = t.LINE_NUMBER\n    AND a.SEVERITY = 'ERROR'\n)\nORDER BY t.LINE_NUMBER\n\n\n12.1.5 duckdb_create_TABLE_STAGE\nImportação do TXT para o stage no dk\nLê o TXT extraído linha a linha, numera as linhas e separa os campos em colunas VARCHAR, na ordem do layout, gravando dk.main.&lt;TABELA&gt;_STAGE.\nCada linha física do arquivo é lida como um único valor de texto: o delimitador de leitura é o caractere separador de unidade (código 31), que não ocorre em arquivos de texto, e aspas e escape ficam desligados. Assim nenhuma linha é descartada pelo leitor, inclusive linhas vazias ou com número errado de campos, e LINE_NUMBER corresponde à linha física do arquivo. A ordem das linhas é preservada pela opção padrão preserve_insertion_order do DuckDB.\nOs campos são separados por string_split(); FIELD_COUNT guarda a quantidade de campos de cada linha, conferida depois em VALIDATE_STAGE. Uma linha com codificação inválida faz a leitura falhar; o passo então relê o arquivo em CP1252.\nTags: tag_table_name, tag_txt_file_path, tag_line_delimiter (caractere 31), tag_file_encoding (utf-8 ou CP1252), tag_field_delimiter (;) e tag_column_expressions (FIELDS[n] AS \"COLUNA\", uma por coluna do layout).\nReferências\nDuckDB. CSV Import. https://duckdb.org/docs/stable/data/csv/overview\nDuckDB. Text Functions (string_split). https://duckdb.org/docs/stable/sql/functions/text\nCREATE OR REPLACE TABLE dk.main.{{tag_table_name}}_STAGE AS\nWITH v_line AS (\n  -- Uma linha fisica por registro, numerada na ordem do arquivo\n  SELECT row_number() OVER () AS LINE_NUMBER, LINE_TEXT\n  FROM read_csv(\n    '{{tag_txt_file_path}}',\n    columns = {'LINE_TEXT': 'VARCHAR'},\n    header = false,\n    auto_detect = false,\n    delim = '{{tag_line_delimiter}}',\n    quote = '',\n    escape = '',\n    encoding = '{{tag_file_encoding}}'\n  )\n),\nv_field AS (\n  -- Separacao dos campos pelo delimitador do TXT\n  SELECT LINE_NUMBER, string_split(LINE_TEXT, '{{tag_field_delimiter}}') AS FIELDS\n  FROM v_line\n)\nSELECT\n  LINE_NUMBER,\n  len(FIELDS) AS FIELD_COUNT,\n  {{tag_column_expressions}}\nFROM v_field\n\n\n12.1.6 duckdb_create_TABLE_TYPED\nView tipada pelo dicionário Oracle\nCria a view dk.main.&lt;TABELA&gt;_TYPED, com cada coluna da tabela Oracle em dois formatos: o texto de origem (\"COLUNA__SOURCE\") e o valor convertido para o tipo do Oracle (\"COLUNA\").\nAs conversões usam TRY_CAST e try_strptime, que devolvem NULL quando o texto não converte; as regras de VALIDATE_STAGE comparam as duas versões para apontar erros de tipo. Colunas do Oracle ausentes do layout entram como NULL, exceto DATA_REFERENCIA, que recebe a data do mês.\nTags: tag_table_name e tag_column_expressions (pares origem e tipado).\nReferências\nDuckDB. Casting (TRY_CAST). https://duckdb.org/docs/stable/sql/expressions/cast\nCREATE OR REPLACE VIEW dk.main.{{tag_table_name}}_TYPED AS\nSELECT\n  LINE_NUMBER,\n  FIELD_COUNT,\n  {{tag_column_expressions}}\nFROM dk.main.{{tag_table_name}}_CLEAN\n\n\n12.1.7 duckdb_drop_TABLE_WORK\nRemoção das tabelas de trabalho do dk\nRemove a view tipada e as tabelas de stage, higienização e auditoria da tabela, mantendo a tabela conformada.\nExecutado no passo FINISH_RUN, depois que todas as tabelas foram concluídas. Os comandos usam IF EXISTS e podem ser repetidos.\nTag: tag_table_name.\nReferências\nPlano de produção, seção 6 (passo FINISH_RUN).\nDROP VIEW IF EXISTS dk.main.{{tag_table_name}}_TYPED;\nDROP TABLE IF EXISTS dk.main.{{tag_table_name}}_AUDIT;\nDROP TABLE IF EXISTS dk.main.{{tag_table_name}}_CLEAN;\nDROP TABLE IF EXISTS dk.main.{{tag_table_name}}_STAGE;\n\n\n12.1.8 duckdb_insert_DI_LOAD_AUDIT\nCópia das não conformidades para DI_LOAD_AUDIT\nInsere, pelo catálogo ora, as linhas de dk.main.&lt;TABELA&gt;_AUDIT em BDQ.DI_LOAD_AUDIT, associadas ao manifesto.\nUm único INSERT com envio em lote. AUDITED_AT é informado no comando: a extensão envia NULL às colunas omitidas, e o padrão da coluna no Oracle não seria aplicado. Antes deste comando, oracle_delete_DI_LOAD_AUDIT apaga a auditoria do manifesto, para que a repetição do passo não duplique linhas.\nTags: tag_table_name e tag_manifest_id.\nReferências\nExtensão oracle para DuckDB. https://github.com/cofin/duckdb-oracle\nINSERT INTO ora.BDQ.DI_LOAD_AUDIT (\n  ID_DI_LOAD_MANIFEST, LINE_NUMBER, CONSTRAINT_NAME, CONSTRAINT_TYPE, SEVERITY,\n  COLUMN_NAME, OBSERVED_VALUE, AUDITED_AT\n)\nSELECT\n  '{{tag_manifest_id}}', LINE_NUMBER, CONSTRAINT_NAME, CONSTRAINT_TYPE, SEVERITY,\n  COLUMN_NAME, OBSERVED_VALUE, CAST(current_timestamp AS TIMESTAMPTZ)\nFROM dk.main.{{tag_table_name}}_AUDIT\n\n\n12.1.9 duckdb_select_DI_LOAD_MANIFEST_HASH\nBusca do hash do TXT em cargas concluídas de outros meses\nConta, pelo catálogo ora, as tabelas concluídas em outras execuções com o mesmo FILE_SHA256.\nUsado no passo EXTRACT_TXT das tabelas no modo DATA_REFERENCIA: um TXT idêntico ao de outro mês indica arquivo repetido pelo extrator. Uma tabela concluída tem LOAD_STEP = 'SEAL_TABLE' e LOAD_STATUS = 'COMPLETE'.\nTags: tag_table_code, tag_file_sha256 e tag_run_id (execução corrente, excluída).\nReferências\nPlano de produção, seção 6 (passo EXTRACT_TXT).\n-- Cargas concluidas de outros meses com o mesmo arquivo\nSELECT count(*) AS N_LOADED\nFROM ora.BDQ.DI_LOAD_MANIFEST\nWHERE TABLE_CODE = '{{tag_table_code}}'\n  AND FILE_SHA256 = '{{tag_file_sha256}}'\n  AND ID_DI_LOAD_RUN &lt;&gt; '{{tag_run_id}}'\n  AND LOAD_STEP = 'SEAL_TABLE'\n  AND LOAD_STATUS = 'COMPLETE'\n\n\n12.1.10 duckdb_select_DI_LOAD_MANIFEST_ID\nLeitura do identificador do manifesto\nLê, pelo catálogo ora, o ID_DI_LOAD_MANIFEST da tabela na execução corrente.\nUsado no passo VALIDATE_STAGE para associar as não conformidades ao manifesto.\nTags: tag_run_id e tag_table_code.\nReferências\nPlano de produção, seção 8 (modelo de controle).\n-- Manifesto da tabela na execucao corrente\nSELECT ID_DI_LOAD_MANIFEST\nFROM ora.BDQ.DI_LOAD_MANIFEST\nWHERE ID_DI_LOAD_RUN = '{{tag_run_id}}'\n  AND TABLE_CODE = '{{tag_table_code}}'\n\n\n12.1.11 duckdb_select_DI_LOAD_MAPPING\nLeitura das tabelas do processo em DI_LOAD_MAPPING\nLê, pelo catálogo ora, as tabelas habilitadas para a importação mensal.\nRetorna TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE das linhas com LIFECYCLE_STAGE = 'QUALIFIED', ordenadas por TABLE_CODE. Usado pelo _targets.R para montar um ramo do pipeline por tabela. Sem tags.\nReferências\nPlano de produção, seção 8 (modelo de controle).\n-- Tabelas qualificadas para a carga mensal\nSELECT\n  TABLE_CODE,\n  TABLE_NAME,\n  CAST(BATCH_NUM AS INTEGER) AS BATCH_NUM,\n  LOAD_MODE\nFROM ora.BDQ.DI_LOAD_MAPPING\nWHERE LIFECYCLE_STAGE = 'QUALIFIED'\nORDER BY TABLE_CODE\n\n\n12.1.12 duckdb_select_DI_LOAD_RUN_LAST\nLeitura da última execução em DI_LOAD_RUN\nLê, pelo catálogo ora, a execução com a maior DATA_REFERENCIA.\nRetorna no máximo uma linha com ID_DI_LOAD_RUN, DATA_REFERENCIA (como DATE) e RUN_STATE. Sem linhas quando a tabela está vazia. Usado na decisão do mês de referência e na abertura da execução. Sem tags.\nReferências\nPlano de produção, seção 5 (data de referência).\n-- Ultima execucao registrada, aberta ou concluida\nSELECT\n  ID_DI_LOAD_RUN,\n  CAST(DATA_REFERENCIA AS DATE) AS DATA_REFERENCIA,\n  RUN_STATE\nFROM ora.BDQ.DI_LOAD_RUN\nORDER BY DATA_REFERENCIA DESC\nLIMIT 1\n\n\n12.1.13 duckdb_select_DI_LOAD_RUN_STATUS\nSituação das tabelas da execução do mês\nLê, pelo catálogo ora, o estado da execução do mês e o último passo, o estado e a mensagem de erro de cada tabela.\nUsado pelo _Main.R ao final de cada execução, para informar a execução concluída ou as tabelas com FAIL. Tabelas sem manifesto (que não chegaram ao primeiro passo) aparecem com LOAD_STEP nulo.\nTag: tag_data_reference_date (YYYY-MM-DD).\nReferências\nPlano de produção, seção 7 (erro e reexecução).\n-- Estado da execucao e de cada tabela do processo no mes\nSELECT\n  r.RUN_STATE,\n  p.TABLE_CODE,\n  m.LOAD_STEP,\n  m.LOAD_STATUS,\n  m.ERROR_MESSAGE\nFROM ora.BDQ.DI_LOAD_RUN AS r\nCROSS JOIN ora.BDQ.DI_LOAD_MAPPING AS p\nLEFT JOIN ora.BDQ.DI_LOAD_MANIFEST AS m\n  ON m.ID_DI_LOAD_RUN = r.ID_DI_LOAD_RUN\n AND m.TABLE_CODE = p.TABLE_CODE\nWHERE CAST(r.DATA_REFERENCIA AS DATE) = DATE '{{tag_data_reference_date}}'\n  AND p.LIFECYCLE_STAGE = 'QUALIFIED'\nORDER BY p.TABLE_CODE\n\n\n12.1.14 duckdb_select_LAYOUT_FILE\nLeitura do layout extraído do ZIP\nLê o arquivo de layout como texto, com cabeçalho, para obter os nomes das colunas do TXT na ordem em que aparecem.\nO layout é lido com encoding = 'latin-1', que aceita qualquer byte: os nomes de coluna são ASCII e não dependem da codificação do arquivo. O delimitador é detectado automaticamente. A primeira coluna do layout traz o nome do campo.\nTag: tag_layout_file_path (caminho do layout extraído).\nReferências\nDuckDB. CSV Import. https://duckdb.org/docs/stable/data/csv/overview\n-- Layout com cabecalho, todas as colunas como texto\nSELECT *\nFROM read_csv(\n  '{{tag_layout_file_path}}',\n  header = true,\n  all_varchar = true,\n  encoding = 'latin-1'\n)\n\n\n12.1.15 duckdb_select_TABLE_AUDIT_COUNT\nContagem das linhas rejeitadas\nConta as linhas do arquivo com ao menos uma não conformidade de severidade ERROR.\nAvisos de arquivo (LINE_NUMBER = 0) e severidade WARNING não rejeitam linhas.\nTag: tag_table_name.\nReferências\nPlano de produção, seção 8 (reconciliação R2).\nSELECT count(DISTINCT LINE_NUMBER) AS N_REJECTED\nFROM dk.main.{{tag_table_name}}_AUDIT\nWHERE SEVERITY = 'ERROR'\n  AND LINE_NUMBER &gt; 0\n\n\n12.1.16 duckdb_select_TABLE_AUDIT_PRIMARY_KEY\nSeleção das duplicatas de chave primária\nDevolve, no formato de &lt;TABELA&gt;_AUDIT, as linhas que repetem uma chave primária já vista em uma linha anterior do arquivo.\nA primeira ocorrência (menor LINE_NUMBER) é mantida; as seguintes são não conformidades com severidade ERROR; o valor da chave é limitado a 1000 caracteres, que cabem nos 4000 bytes de OBSERVED_VALUE. Linhas com alguma coluna da chave nula ficam fora, porque já são apontadas pela regra de NOT NULL. Unido às demais regras em duckdb_create_TABLE_AUDIT.\nTags: tag_table_name, tag_constraint_name, tag_primary_key_columns (lista separada por vírgula) e tag_primary_key_not_null (condição de chave completa).\nReferências\nISO/IEC 25012:2008. Data quality model (consistência).\nSELECT\n  LINE_NUMBER,\n  '{{tag_constraint_name}}' AS CONSTRAINT_NAME,\n  'PRIMARY_KEY' AS CONSTRAINT_TYPE,\n  'ERROR' AS SEVERITY,\n  NULL AS COLUMN_NAME,\n  left(concat_ws('|', {{tag_primary_key_columns}}), 1000) AS OBSERVED_VALUE\nFROM dk.main.{{tag_table_name}}_TYPED\nWHERE {{tag_primary_key_not_null}}\nQUALIFY row_number() OVER (\n  PARTITION BY {{tag_primary_key_columns}} ORDER BY LINE_NUMBER\n) &gt; 1\n\n\n12.1.17 duckdb_select_TABLE_AUDIT_RULE\nSeleção das linhas que violam uma regra\nDevolve uma linha por violação de uma regra de validação sobre a view tipada, no formato de &lt;TABELA&gt;_AUDIT.\nO valor observado é limitado a 1000 caracteres, que cabem nos 4000 bytes de OBSERVED_VALUE mesmo com caracteres de até 4 bytes em UTF-8.\nNão é executado sozinho: IngestionValidateStage() une as seleções de todas as regras com UNION ALL dentro de duckdb_create_TABLE_AUDIT. Regras de arquivo (coluna a mais no layout) usam tag_line_number = 0, com condição restrita à primeira linha.\nTags: tag_table_name, tag_line_number, tag_constraint_name, tag_constraint_type, tag_severity, tag_column_name, tag_observed_value e tag_violation_condition.\nReferências\nISO/IEC 25012:2008. Software engineering: Software product Quality Requirements and Evaluation (SQuaRE): Data quality model.\nSELECT\n  CAST({{tag_line_number}} AS BIGINT) AS LINE_NUMBER,\n  '{{tag_constraint_name}}' AS CONSTRAINT_NAME,\n  '{{tag_constraint_type}}' AS CONSTRAINT_TYPE,\n  '{{tag_severity}}' AS SEVERITY,\n  '{{tag_column_name}}' AS COLUMN_NAME,\n  left(CAST({{tag_observed_value}} AS VARCHAR), 1000) AS OBSERVED_VALUE\nFROM dk.main.{{tag_table_name}}_TYPED\nWHERE {{tag_violation_condition}}\n\n\n12.1.18 duckdb_select_TABLE_CONFORMED_COUNT\nContagem da tabela conformada\nConta as linhas válidas gravadas em dk.main.&lt;TABELA&gt;.\nUsado na reconciliação R2 (CONFORM_TABLE) e na conferência do COPY (COPY_LOAD).\nTag: tag_table_name.\nReferências\nPlano de produção, seção 8 (reconciliação).\nSELECT count(*) AS N_VALID\nFROM dk.main.{{tag_table_name}}\n\n\n12.1.19 duckdb_select_TABLE_STAGE_COUNT\nContagem do stage\nConta as linhas de dk.main.&lt;TABELA&gt;_STAGE e devolve o maior número de linha.\nUsado na reconciliação R1 do passo STAGE_TXT: as linhas lidas precisam ser consecutivas, de 1 até a última, sem lacunas.\nTag: tag_table_name.\nReferências\nBasel Committee on Banking Supervision (2013). BCBS 239: Principles for effective risk data aggregation and risk reporting, princípio 3. https://www.bis.org/publ/bcbs239.pdf\nSELECT\n  count(*) AS N_ROWS,\n  coalesce(max(LINE_NUMBER), 0) AS N_LAST_LINE\nFROM dk.main.{{tag_table_name}}_STAGE\n\n\n12.1.20 duckdb_select_UUIDV7\nGeração de um identificador UUIDv7\nGera um UUID versão 7, ordenável no tempo, como texto de 36 caracteres.\nUsado na abertura da execução e na criação do manifesto. Sem tags.\nReferências\nDavis, K., Peabody, B. e Leach, P. (2024). RFC 9562: Universally Unique IDentifiers (UUIDs). https://www.rfc-editor.org/rfc/rfc9562\nSELECT CAST(uuidv7() AS VARCHAR) AS ID",
+    "text": "12.1.1 duckdb_copy_TABLE_LOAD\nCópia da tabela conformada para a _LOAD no Oracle\nCopia dk.main.&lt;TABELA&gt; para BDQ.&lt;TABELA&gt;_LOAD em direct path, pelo oraduck.\nO destino do COPY é o nome da tabela no Oracle, sem catálogo, e a conexão é o secret ora_bulk. A _LOAD precisa existir e não ter índice. Uma linha inválida derruba o COPY inteiro e nada fica visível antes do fim; por isso a validação vem antes. Os tipos da tabela conformada já são os aceitos pelo oraduck.\nTags: tag_table_name e tag_column_names.\nReferências\nOraDuck: DuckDB extension for Oracle direct path load. https://github.com/hugues31/oraduck\nCOPY (\n  SELECT {{tag_column_names}}\n  FROM dk.main.{{tag_table_name}}\n) TO 'BDQ.{{tag_table_name}}_LOAD' (FORMAT ORADUCK, CONNECTION 'ora_bulk')\n\n\n12.1.2 duckdb_create_TABLE_AUDIT\nGravação das não conformidades no dk\nGrava dk.main.&lt;TABELA&gt;_AUDIT com o resultado de todas as regras de validação em uma única consulta.\nAs seleções de duckdb_select_TABLE_AUDIT_RULE e duckdb_select_TABLE_AUDIT_PRIMARY_KEY chegam unidas por UNION ALL na tag tag_rule_selects. A tabela depois é copiada para DI_LOAD_AUDIT em um único INSERT.\nTags: tag_table_name e tag_rule_selects.\nReferências\nPlano de produção, seção 6 (passo VALIDATE_STAGE).\nCREATE OR REPLACE TABLE dk.main.{{tag_table_name}}_AUDIT AS\n{{tag_rule_selects}}\n\n\n12.1.3 duckdb_create_TABLE_CLEAN\nHigienização e padronização do stage\nGrava dk.main.&lt;TABELA&gt;_CLEAN com os campos do stage higienizados, ainda em VARCHAR.\nA expressão de cada coluna remove caracteres de controle, apara espaços nas pontas e converte texto vazio em NULL. LINE_NUMBER e FIELD_COUNT são preservados.\nTags: tag_table_name e tag_column_expressions (uma expressão por coluna do layout).\nReferências\nKimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (subsistema de data cleansing).\nCREATE OR REPLACE TABLE dk.main.{{tag_table_name}}_CLEAN AS\nSELECT\n  LINE_NUMBER,\n  FIELD_COUNT,\n  {{tag_column_expressions}}\nFROM dk.main.{{tag_table_name}}_STAGE\n\n\n12.1.4 duckdb_create_TABLE_CONFORMED\nGravação da tabela conformada no dk\nGrava dk.main.&lt;TABELA&gt; só com as linhas sem não conformidade de severidade ERROR, já com os tipos do Oracle e na ordem das colunas do Oracle.\nA tabela é a origem do COPY para o Oracle e fica no dk como tabela conformada do mês.\nTags: tag_table_name e tag_column_names (colunas do Oracle, entre aspas duplas).\nReferências\nKimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (conforming).\nCREATE OR REPLACE TABLE dk.main.{{tag_table_name}} AS\nSELECT {{tag_column_names}}\nFROM dk.main.{{tag_table_name}}_TYPED AS t\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM dk.main.{{tag_table_name}}_AUDIT AS a\n  WHERE a.LINE_NUMBER = t.LINE_NUMBER\n    AND a.SEVERITY = 'ERROR'\n)\nORDER BY t.LINE_NUMBER\n\n\n12.1.5 duckdb_create_TABLE_STAGE\nImportação do TXT para o stage no dk\nLê o TXT extraído linha a linha, numera as linhas e separa os campos em colunas VARCHAR, na ordem do layout, gravando dk.main.&lt;TABELA&gt;_STAGE.\nCada linha física do arquivo é lida como um único valor de texto: o delimitador de leitura é o caractere separador de unidade (código 31), que não ocorre em arquivos de texto, e aspas e escape ficam desligados. Assim nenhuma linha é descartada pelo leitor, inclusive linhas vazias ou com número errado de campos, e LINE_NUMBER corresponde à linha física do arquivo. A ordem das linhas é preservada pela opção padrão preserve_insertion_order do DuckDB.\nOs campos são separados por string_split(); FIELD_COUNT guarda a quantidade de campos de cada linha, conferida depois em VALIDATE_STAGE. Uma linha com codificação inválida faz a leitura falhar; o passo então relê o arquivo em CP1252.\nTags: tag_table_name, tag_txt_file_path, tag_line_delimiter (caractere 31), tag_file_encoding (utf-8 ou CP1252), tag_field_delimiter (;) e tag_column_expressions (FIELDS[n] AS \"COLUNA\", uma por coluna do layout).\nReferências\nDuckDB. CSV Import. https://duckdb.org/docs/stable/data/csv/overview\nDuckDB. Text Functions (string_split). https://duckdb.org/docs/stable/sql/functions/text\nCREATE OR REPLACE TABLE dk.main.{{tag_table_name}}_STAGE AS\nWITH v_line AS (\n  -- Uma linha fisica por registro, numerada na ordem do arquivo\n  SELECT row_number() OVER () AS LINE_NUMBER, LINE_TEXT\n  FROM read_csv(\n    '{{tag_txt_file_path}}',\n    columns = {'LINE_TEXT': 'VARCHAR'},\n    header = false,\n    auto_detect = false,\n    delim = '{{tag_line_delimiter}}',\n    quote = '',\n    escape = '',\n    encoding = '{{tag_file_encoding}}'\n  )\n),\nv_field AS (\n  -- Separacao dos campos pelo delimitador do TXT\n  SELECT LINE_NUMBER, string_split(LINE_TEXT, '{{tag_field_delimiter}}') AS FIELDS\n  FROM v_line\n)\nSELECT\n  LINE_NUMBER,\n  len(FIELDS) AS FIELD_COUNT,\n  {{tag_column_expressions}}\nFROM v_field\n\n\n12.1.6 duckdb_create_TABLE_TYPED\nView tipada pelo dicionário Oracle\nCria a view dk.main.&lt;TABELA&gt;_TYPED, com cada coluna da tabela Oracle em dois formatos: o texto de origem (\"COLUNA__SOURCE\") e o valor convertido para o tipo do Oracle (\"COLUNA\").\nAs conversões usam TRY_CAST e try_strptime, que devolvem NULL quando o texto não converte; as regras de VALIDATE_STAGE comparam as duas versões para apontar erros de tipo. Colunas do Oracle ausentes do layout entram como NULL, exceto DATA_REFERENCIA, que recebe a data do mês.\nTags: tag_table_name e tag_column_expressions (pares origem e tipado).\nReferências\nDuckDB. Casting (TRY_CAST). https://duckdb.org/docs/stable/sql/expressions/cast\nCREATE OR REPLACE VIEW dk.main.{{tag_table_name}}_TYPED AS\nSELECT\n  LINE_NUMBER,\n  FIELD_COUNT,\n  {{tag_column_expressions}}\nFROM dk.main.{{tag_table_name}}_CLEAN\n\n\n12.1.7 duckdb_drop_TABLE_WORK\nRemoção das tabelas de trabalho do dk\nRemove a view tipada e as tabelas de stage, higienização e auditoria da tabela, mantendo a tabela conformada.\nExecutado no passo FINISH_RUN, depois que todas as tabelas foram concluídas. Os comandos usam IF EXISTS e podem ser repetidos.\nTag: tag_table_name.\nReferências\nPlano de produção, seção 6 (passo FINISH_RUN).\nDROP VIEW IF EXISTS dk.main.{{tag_table_name}}_TYPED;\nDROP TABLE IF EXISTS dk.main.{{tag_table_name}}_AUDIT;\nDROP TABLE IF EXISTS dk.main.{{tag_table_name}}_CLEAN;\nDROP TABLE IF EXISTS dk.main.{{tag_table_name}}_STAGE;\n\n\n12.1.8 duckdb_insert_DI_LOAD_AUDIT\nCópia das não conformidades para DI_LOAD_AUDIT\nInsere, pelo catálogo ora, as linhas de dk.main.&lt;TABELA&gt;_AUDIT em BDQ.DI_LOAD_AUDIT, associadas ao manifesto.\nUm único INSERT com envio em lote. AUDITED_AT é informado no comando: a extensão envia NULL às colunas omitidas, e o padrão da coluna no Oracle não seria aplicado. Antes deste comando, oracle_delete_DI_LOAD_AUDIT apaga a auditoria do manifesto, para que a repetição do passo não duplique linhas.\nTags: tag_table_name e tag_manifest_id.\nReferências\nExtensão oracle para DuckDB. https://github.com/cofin/duckdb-oracle\nINSERT INTO ora.BDQ.DI_LOAD_AUDIT (\n  ID_DI_LOAD_MANIFEST, LINE_NUMBER, CONSTRAINT_NAME, CONSTRAINT_TYPE, SEVERITY,\n  COLUMN_NAME, OBSERVED_VALUE, AUDITED_AT\n)\nSELECT\n  '{{tag_manifest_id}}', LINE_NUMBER, CONSTRAINT_NAME, CONSTRAINT_TYPE, SEVERITY,\n  COLUMN_NAME, OBSERVED_VALUE, CAST(current_timestamp AS TIMESTAMPTZ)\nFROM dk.main.{{tag_table_name}}_AUDIT\n\n\n12.1.9 duckdb_select_DI_LOAD_MANIFEST_HASH\nBusca do hash do TXT em cargas concluídas de outros meses\nConta, pelo catálogo ora, as tabelas concluídas em outras execuções com o mesmo FILE_SHA256.\nUsado no passo EXTRACT_TXT das tabelas no modo DATA_REFERENCIA: um TXT idêntico ao de outro mês indica arquivo repetido pelo extrator. Uma tabela concluída tem LOAD_STEP = 'SEAL_TABLE' e LOAD_STATUS = 'COMPLETE'.\nTags: tag_table_code, tag_file_sha256 e tag_run_id (execução corrente, excluída).\nReferências\nPlano de produção, seção 6 (passo EXTRACT_TXT).\n-- Cargas concluidas de outros meses com o mesmo arquivo\nSELECT count(*) AS N_LOADED\nFROM ora.BDQ.DI_LOAD_MANIFEST\nWHERE TABLE_CODE = '{{tag_table_code}}'\n  AND FILE_SHA256 = '{{tag_file_sha256}}'\n  AND ID_DI_LOAD_RUN &lt;&gt; '{{tag_run_id}}'\n  AND LOAD_STEP = 'SEAL_TABLE'\n  AND LOAD_STATUS = 'COMPLETE'\n\n\n12.1.10 duckdb_select_DI_LOAD_MANIFEST_ID\nLeitura do identificador do manifesto\nLê, pelo catálogo ora, o ID_DI_LOAD_MANIFEST da tabela na execução corrente.\nUsado no passo VALIDATE_STAGE para associar as não conformidades ao manifesto.\nTags: tag_run_id e tag_table_code.\nReferências\nPlano de produção, seção 8 (modelo de controle).\n-- Manifesto da tabela na execucao corrente\nSELECT ID_DI_LOAD_MANIFEST\nFROM ora.BDQ.DI_LOAD_MANIFEST\nWHERE ID_DI_LOAD_RUN = '{{tag_run_id}}'\n  AND TABLE_CODE = '{{tag_table_code}}'\n\n\n12.1.11 duckdb_select_DI_LOAD_MAPPING\nLeitura das tabelas do processo em DI_LOAD_MAPPING\nLê, pelo catálogo ora, as tabelas habilitadas para a importação mensal.\nRetorna TABLE_CODE, TABLE_NAME, BATCH_NUM e LOAD_MODE das linhas com LIFECYCLE_STAGE = 'QUALIFIED', ordenadas por TABLE_CODE. Usado pelo _targets.R para montar um ramo do pipeline por tabela. Sem tags.\nReferências\nPlano de produção, seção 8 (modelo de controle).\n-- Tabelas qualificadas para a carga mensal\nSELECT\n  TABLE_CODE,\n  TABLE_NAME,\n  CAST(BATCH_NUM AS INTEGER) AS BATCH_NUM,\n  LOAD_MODE\nFROM ora.BDQ.DI_LOAD_MAPPING\nWHERE LIFECYCLE_STAGE = 'QUALIFIED'\nORDER BY TABLE_CODE\n\n\n12.1.12 duckdb_select_DI_LOAD_RUN_LAST\nLeitura da última execução em DI_LOAD_RUN\nLê, pelo catálogo ora, a execução com a maior DATA_REFERENCIA.\nRetorna no máximo uma linha com ID_DI_LOAD_RUN, DATA_REFERENCIA (como DATE) e RUN_STATE. Sem linhas quando a tabela está vazia. Usado na decisão do mês de referência e na abertura da execução. Sem tags.\nReferências\nPlano de produção, seção 5 (data de referência).\n-- Ultima execucao registrada, aberta ou concluida\nSELECT\n  ID_DI_LOAD_RUN,\n  CAST(DATA_REFERENCIA AS DATE) AS DATA_REFERENCIA,\n  RUN_STATE\nFROM ora.BDQ.DI_LOAD_RUN\nORDER BY DATA_REFERENCIA DESC\nLIMIT 1\n\n\n12.1.13 duckdb_select_DI_LOAD_RUN_STATUS\nSituação das tabelas da execução do mês\nLê, pelo catálogo ora, o estado da execução do mês e o último passo, o estado e a mensagem de erro de cada tabela.\nUsado pelo _Main.R ao final de cada execução, para informar a execução concluída ou as tabelas com FAIL. Tabelas sem manifesto (que não chegaram ao primeiro passo) aparecem com LOAD_STEP nulo.\nTag: tag_data_reference_date (YYYY-MM-DD).\nReferências\nPlano de produção, seção 7 (erro e reexecução).\n-- Estado da execucao e de cada tabela do processo no mes\nSELECT\n  r.RUN_STATE,\n  p.TABLE_CODE,\n  m.LOAD_STEP,\n  m.LOAD_STATUS,\n  m.ERROR_MESSAGE\nFROM ora.BDQ.DI_LOAD_RUN AS r\nCROSS JOIN ora.BDQ.DI_LOAD_MAPPING AS p\nLEFT JOIN ora.BDQ.DI_LOAD_MANIFEST AS m\n  ON m.ID_DI_LOAD_RUN = r.ID_DI_LOAD_RUN\n AND m.TABLE_CODE = p.TABLE_CODE\nWHERE CAST(r.DATA_REFERENCIA AS DATE) = DATE '{{tag_data_reference_date}}'\n  AND p.LIFECYCLE_STAGE = 'QUALIFIED'\nORDER BY p.TABLE_CODE\n\n\n12.1.14 duckdb_select_LAYOUT_FILE\nLeitura do layout extraído do ZIP\nLê o arquivo de layout como texto, com cabeçalho, para obter os nomes das colunas do TXT na ordem em que aparecem.\nO layout é lido com encoding = 'latin-1', que aceita qualquer byte: os nomes de coluna são ASCII e não dependem da codificação do arquivo. O delimitador é detectado automaticamente. A primeira coluna do layout traz o nome do campo.\nTag: tag_layout_file_path (caminho do layout extraído).\nReferências\nDuckDB. CSV Import. https://duckdb.org/docs/stable/data/csv/overview\n-- Layout com cabecalho, todas as colunas como texto\nSELECT *\nFROM read_csv(\n  '{{tag_layout_file_path}}',\n  header = true,\n  all_varchar = true,\n  encoding = 'latin-1'\n)\n\n\n12.1.15 duckdb_select_TABLE_AUDIT_COUNT\nContagem das linhas rejeitadas\nConta as linhas do arquivo com ao menos uma não conformidade de severidade ERROR.\nAvisos de arquivo (LINE_NUMBER = 0) e severidade WARNING não rejeitam linhas.\nTag: tag_table_name.\nReferências\nPlano de produção, seção 8 (reconciliação R2).\nSELECT count(DISTINCT LINE_NUMBER) AS N_REJECTED\nFROM dk.main.{{tag_table_name}}_AUDIT\nWHERE SEVERITY = 'ERROR'\n  AND LINE_NUMBER &gt; 0\n\n\n12.1.16 duckdb_select_TABLE_AUDIT_PRIMARY_KEY\nSeleção das duplicatas de chave primária\nDevolve, no formato de &lt;TABELA&gt;_AUDIT, as linhas que repetem uma chave primária já vista em uma linha anterior do arquivo.\nA primeira ocorrência (menor LINE_NUMBER) é mantida; as seguintes são não conformidades com severidade ERROR; o valor da chave é limitado a 1000 caracteres, que cabem nos 4000 bytes de OBSERVED_VALUE. Linhas com alguma coluna da chave nula ficam fora, porque já são apontadas pela regra de NOT NULL. Unido às demais regras em duckdb_create_TABLE_AUDIT.\nTags: tag_table_name, tag_constraint_name, tag_primary_key_columns (lista separada por vírgula) e tag_primary_key_not_null (condição de chave completa).\nReferências\nISO/IEC 25012:2008. Data quality model (consistência).\nSELECT\n  LINE_NUMBER,\n  '{{tag_constraint_name}}' AS CONSTRAINT_NAME,\n  'PRIMARY_KEY' AS CONSTRAINT_TYPE,\n  'ERROR' AS SEVERITY,\n  NULL AS COLUMN_NAME,\n  left(concat_ws('|', {{tag_primary_key_columns}}), 1000) AS OBSERVED_VALUE\nFROM dk.main.{{tag_table_name}}_TYPED\nWHERE {{tag_primary_key_not_null}}\nQUALIFY row_number() OVER (\n  PARTITION BY {{tag_primary_key_columns}} ORDER BY LINE_NUMBER\n) &gt; 1\n\n\n12.1.17 duckdb_select_TABLE_AUDIT_RULE\nSeleção das linhas que violam uma regra\nDevolve uma linha por violação de uma regra de validação sobre a view tipada, no formato de &lt;TABELA&gt;_AUDIT.\nO valor observado é limitado a 1000 caracteres, que cabem nos 4000 bytes de OBSERVED_VALUE mesmo com caracteres de até 4 bytes em UTF-8.\nNão é executado sozinho: ValidateStage() une as seleções de todas as regras com UNION ALL dentro de duckdb_create_TABLE_AUDIT. Regras de arquivo (coluna a mais no layout) usam tag_line_number = 0, com condição restrita à primeira linha.\nTags: tag_table_name, tag_line_number, tag_constraint_name, tag_constraint_type, tag_severity, tag_column_name, tag_observed_value e tag_violation_condition.\nReferências\nISO/IEC 25012:2008. Software engineering: Software product Quality Requirements and Evaluation (SQuaRE): Data quality model.\nSELECT\n  CAST({{tag_line_number}} AS BIGINT) AS LINE_NUMBER,\n  '{{tag_constraint_name}}' AS CONSTRAINT_NAME,\n  '{{tag_constraint_type}}' AS CONSTRAINT_TYPE,\n  '{{tag_severity}}' AS SEVERITY,\n  '{{tag_column_name}}' AS COLUMN_NAME,\n  left(CAST({{tag_observed_value}} AS VARCHAR), 1000) AS OBSERVED_VALUE\nFROM dk.main.{{tag_table_name}}_TYPED\nWHERE {{tag_violation_condition}}\n\n\n12.1.18 duckdb_select_TABLE_CONFORMED_COUNT\nContagem da tabela conformada\nConta as linhas válidas gravadas em dk.main.&lt;TABELA&gt;.\nUsado na reconciliação R2 (CONFORM_TABLE) e na conferência do COPY (COPY_LOAD).\nTag: tag_table_name.\nReferências\nPlano de produção, seção 8 (reconciliação).\nSELECT count(*) AS N_VALID\nFROM dk.main.{{tag_table_name}}\n\n\n12.1.19 duckdb_select_TABLE_STAGE_COUNT\nContagem do stage\nConta as linhas de dk.main.&lt;TABELA&gt;_STAGE e devolve o maior número de linha.\nUsado na reconciliação R1 do passo STAGE_TXT: as linhas lidas precisam ser consecutivas, de 1 até a última, sem lacunas.\nTag: tag_table_name.\nReferências\nBasel Committee on Banking Supervision (2013). BCBS 239: Principles for effective risk data aggregation and risk reporting, princípio 3. https://www.bis.org/publ/bcbs239.pdf\nSELECT\n  count(*) AS N_ROWS,\n  coalesce(max(LINE_NUMBER), 0) AS N_LAST_LINE\nFROM dk.main.{{tag_table_name}}_STAGE\n\n\n12.1.20 duckdb_select_UUIDV7\nGeração de um identificador UUIDv7\nGera um UUID versão 7, ordenável no tempo, como texto de 36 caracteres.\nUsado na abertura da execução e na criação do manifesto. Sem tags.\nReferências\nDavis, K., Peabody, B. e Leach, P. (2024). RFC 9562: Universally Unique IDentifiers (UUIDs). https://www.rfc-editor.org/rfc/rfc9562\nSELECT CAST(uuidv7() AS VARCHAR) AS ID",
     "crumbs": [
       "Referências",
       "<span class='chapter-number'>12</span>  <span class='chapter-title'>Templates SQL</span>"
@@ -3684,7 +3684,7 @@ window.__pfSearchData = [
     "href": "referencia/templates.html#templates-oracle",
     "title": "12  Templates SQL",
     "section": "12.2 Templates Oracle",
-    "text": "12.2 Templates Oracle\n\n12.2.1 oracle_alter_PARTITION_READ_ONLY\nRenomeação e fechamento da partição do mês\nRenomeia a partição do mês para o nome padrão, se ainda não tiver esse nome, e a coloca em READ ONLY, se ainda estiver aberta.\nBloco PL/SQL único, executado por DuckdbOracleExecute() no passo SEAL_TABLE das tabelas no modo DATA_REFERENCIA. As duas ações conferem o dicionário antes, para que o passo possa ser repetido. Partição somente leitura exige Oracle 12.2 ou superior.\nTags: tag_table_name, tag_partition_name e tag_data_reference_date (YYYY-MM-DD).\nReferências\nOracle Database VLDB and Partitioning Guide 19c: Read-only partitions. https://docs.oracle.com/en/database/oracle/oracle-database/19/vldbg/\nDECLARE\n  v_n_partition NUMBER;\n  v_text_read_only ALL_TAB_PARTITIONS.READ_ONLY%TYPE;\nBEGIN\n  -- Renomeia a particao do mes, se ainda nao tiver o nome padrao\n  SELECT COUNT(*) INTO v_n_partition\n  FROM ALL_TAB_PARTITIONS\n  WHERE TABLE_OWNER = 'BDQ'\n    AND TABLE_NAME = '{{tag_table_name}}'\n    AND PARTITION_NAME = '{{tag_partition_name}}';\n  IF v_n_partition = 0 THEN\n    EXECUTE IMMEDIATE 'ALTER TABLE BDQ.{{tag_table_name}} RENAME PARTITION FOR '\n      || '(DATE ''{{tag_data_reference_date}}'') TO {{tag_partition_name}}';\n  END IF;\n  -- Fecha a particao para escrita, se ainda estiver aberta\n  SELECT READ_ONLY INTO v_text_read_only\n  FROM ALL_TAB_PARTITIONS\n  WHERE TABLE_OWNER = 'BDQ'\n    AND TABLE_NAME = '{{tag_table_name}}'\n    AND PARTITION_NAME = '{{tag_partition_name}}';\n  IF v_text_read_only &lt;&gt; 'YES' THEN\n    EXECUTE IMMEDIATE 'ALTER TABLE BDQ.{{tag_table_name}} MODIFY PARTITION '\n      || '{{tag_partition_name}} READ ONLY';\n  END IF;\nEND;\n\n\n12.2.2 oracle_alter_TABLE_READ_ONLY\nFechamento da tabela final para escrita\nColoca a tabela em READ ONLY somente se ela estiver READ WRITE.\nBloco PL/SQL único, executado por DuckdbOracleExecute() no passo SEAL_TABLE das tabelas no modo PRIMARY_KEY. A conferência em ALL_TABLES permite repetir o passo.\nTag: tag_table_name.\nReferências\nOracle Database SQL Language Reference 19c: ALTER TABLE (READ ONLY e READ WRITE). https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/ALTER-TABLE.html\nDECLARE\n  v_text_read_only ALL_TABLES.READ_ONLY%TYPE;\nBEGIN\n  -- Estado atual da tabela\n  SELECT READ_ONLY INTO v_text_read_only\n  FROM ALL_TABLES\n  WHERE OWNER = 'BDQ' AND TABLE_NAME = '{{tag_table_name}}';\n  -- Fecha para escrita somente se estiver aberta\n  IF v_text_read_only &lt;&gt; 'YES' THEN\n    EXECUTE IMMEDIATE 'ALTER TABLE BDQ.{{tag_table_name}} READ ONLY';\n  END IF;\nEND;\n\n\n12.2.3 oracle_alter_TABLE_READ_WRITE\nAbertura da tabela final para escrita\nColoca a tabela em READ WRITE somente se ela estiver READ ONLY.\nBloco PL/SQL único, executado por DuckdbOracleExecute() no passo INSERT_TABLE das tabelas no modo PRIMARY_KEY. A conferência em ALL_TABLES permite repetir o passo.\nTag: tag_table_name.\nReferências\nOracle Database SQL Language Reference 19c: ALTER TABLE (READ ONLY e READ WRITE). https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/ALTER-TABLE.html\nDECLARE\n  v_text_read_only ALL_TABLES.READ_ONLY%TYPE;\nBEGIN\n  -- Estado atual da tabela\n  SELECT READ_ONLY INTO v_text_read_only\n  FROM ALL_TABLES\n  WHERE OWNER = 'BDQ' AND TABLE_NAME = '{{tag_table_name}}';\n  -- Abre para escrita somente se estiver fechada\n  IF v_text_read_only = 'YES' THEN\n    EXECUTE IMMEDIATE 'ALTER TABLE BDQ.{{tag_table_name}} READ WRITE';\n  END IF;\nEND;\n\n\n12.2.4 oracle_create_TABLE_LOAD\nRecriação da tabela _LOAD\nRemove a BDQ.&lt;TABELA&gt;_LOAD, se existir, e a cria vazia, sem índices, com as colunas carregáveis da tabela final.\nBloco PL/SQL único, executado por DuckdbOracleExecute() no passo COPY_LOAD. Recriar a cada execução mantém a _LOAD igual à estrutura atual da tabela final e permite repetir o passo. Oracle 19 não tem CREATE TABLE IF NOT EXISTS; a existência é conferida no dicionário.\nTags: tag_table_name e tag_column_names (colunas da tabela final, separadas por vírgula).\nReferências\nOracle Database PL/SQL Language Reference 19c: EXECUTE IMMEDIATE. https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpls/EXECUTE-IMMEDIATE-statement.html\nDECLARE\n  v_n_table NUMBER;\nBEGIN\n  -- Remove a _LOAD anterior, se existir\n  SELECT COUNT(*) INTO v_n_table\n  FROM ALL_TABLES\n  WHERE OWNER = 'BDQ' AND TABLE_NAME = '{{tag_table_name}}_LOAD';\n  IF v_n_table &gt; 0 THEN\n    EXECUTE IMMEDIATE 'DROP TABLE BDQ.{{tag_table_name}}_LOAD PURGE';\n  END IF;\n  -- Cria a _LOAD vazia, sem indices, com as colunas da tabela final\n  EXECUTE IMMEDIATE 'CREATE TABLE BDQ.{{tag_table_name}}_LOAD NOLOGGING AS '\n    || 'SELECT {{tag_column_names}} FROM BDQ.{{tag_table_name}} WHERE 1 = 0';\nEND;\n\n\n12.2.5 oracle_delete_DI_LOAD_AUDIT\nLimpeza da auditoria de um manifesto\nApaga as não conformidades já gravadas para o manifesto, antes de gravá-las de novo.\nComando Oracle único, executado por DuckdbOracleExecute() no passo VALIDATE_STAGE. Garante que a repetição do passo não duplique a auditoria. Atua só em DI_LOAD_AUDIT, tabela de controle, nunca em tabela de dados.\nTag: tag_manifest_id.\nReferências\nPlano de produção, seção 7 (passos que podem ser repetidos).\nDELETE FROM BDQ.DI_LOAD_AUDIT\nWHERE ID_DI_LOAD_MANIFEST = '{{tag_manifest_id}}'\n\n\n12.2.6 oracle_drop_TABLE_LOAD\nRemoção da tabela _LOAD\nRemove a BDQ.&lt;TABELA&gt;_LOAD, se existir, depois que a tabela foi reconciliada.\nBloco PL/SQL único, executado por DuckdbOracleExecute() no passo SEAL_TABLE. A conferência em ALL_TABLES permite repetir o passo.\nTag: tag_table_name.\nReferências\nOracle Database SQL Language Reference 19c: DROP TABLE. https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/DROP-TABLE.html\nDECLARE\n  v_n_table NUMBER;\nBEGIN\n  -- Remove a _LOAD somente se ela existir\n  SELECT COUNT(*) INTO v_n_table\n  FROM ALL_TABLES\n  WHERE OWNER = 'BDQ' AND TABLE_NAME = '{{tag_table_name}}_LOAD';\n  IF v_n_table &gt; 0 THEN\n    EXECUTE IMMEDIATE 'DROP TABLE BDQ.{{tag_table_name}}_LOAD PURGE';\n  END IF;\nEND;\n\n\n12.2.7 oracle_gather_TABLE_STATS\nEstatísticas da partição do mês ou da tabela\nAtualiza as estatísticas do otimizador para a partição carregada (DATA_REFERENCIA) ou para a tabela inteira (PRIMARY_KEY).\nBloco PL/SQL único, executado por DuckdbOracleExecute() no passo SEAL_TABLE. Pode ser repetido.\nTags: tag_table_name e tag_partition_literal (nome da partição entre aspas simples, ou NULL para a tabela inteira).\nReferências\nOracle Database PL/SQL Packages and Types Reference 19c: DBMS_STATS. https://docs.oracle.com/en/database/oracle/oracle-database/19/arpls/DBMS_STATS.html\nBEGIN\n  -- Estatisticas da particao do mes ou da tabela inteira\n  DBMS_STATS.GATHER_TABLE_STATS(\n    ownname =&gt; 'BDQ',\n    tabname =&gt; '{{tag_table_name}}',\n    partname =&gt; {{tag_partition_literal}}\n  );\nEND;\n\n\n12.2.8 oracle_insert_DI_LOAD_RUN\nAbertura da execução em DI_LOAD_RUN\nInsere a execução do mês com RUN_STATE = 'RUNNING'.\nComando Oracle único, executado por DuckdbOracleExecute(). A unicidade de DATA_REFERENCIA na tabela impede duas execuções para o mesmo mês.\nTags: tag_run_id (UUIDv7), tag_data_reference_date (YYYY-MM-DD), tag_executed_by (usuário do sistema) e tag_host_name (servidor).\nReferências\nOpenLineage, run states. https://openlineage.io/docs/spec/run-cycle/\nINSERT INTO BDQ.DI_LOAD_RUN (\n  ID_DI_LOAD_RUN, JOB_NAME, DATA_REFERENCIA, RUN_STATE, STARTED_AT, EXECUTED_BY, HOST_NAME\n) VALUES (\n  '{{tag_run_id}}', 'gpc.ingestion', DATE '{{tag_data_reference_date}}', 'RUNNING',\n  SYSTIMESTAMP, '{{tag_executed_by}}', '{{tag_host_name}}'\n)\n\n\n12.2.9 oracle_insert_TABLE_DATA_REFERENCIA\nInserção DATA_REFERENCIA da _LOAD na tabela final\nInsere em direct path todas as linhas da _LOAD na tabela final; a partição do mês é criada pelo particionamento por intervalo.\nHints: APPEND (direct path, como a carga antiga pelo SQL*Loader), ENABLE_PARALLEL_DML (habilita o DML paralelo no próprio comando, pois cada chamada do oracle_execute é independente) e PARALLEL com 8 processos.\nComando Oracle único, executado por DuckdbOracleExecute() no passo INSERT_TABLE, somente quando a partição do mês está vazia. A extensão faz commit ao fim do comando.\nTags: tag_table_name e tag_column_names.\nReferências\nOracle Database SQL Language Reference 19c: INSERT e hints APPEND, PARALLEL e ENABLE_PARALLEL_DML. https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/INSERT.html\nINSERT /*+ APPEND ENABLE_PARALLEL_DML PARALLEL({{tag_table_name}}, 8) */ INTO BDQ.{{tag_table_name}} ({{tag_column_names}})\nSELECT {{tag_column_names}}\nFROM BDQ.{{tag_table_name}}_LOAD\n\n\n12.2.10 oracle_insert_TABLE_PRIMARY_KEY\nInserção PRIMARY_KEY da _LOAD na tabela final\nInsere em direct path só as linhas da _LOAD cuja chave primária ainda não existe na tabela final.\nHints: APPEND (direct path, como a carga antiga pelo SQL*Loader), ENABLE_PARALLEL_DML (habilita o DML paralelo no próprio comando, pois cada chamada do oracle_execute é independente) e PARALLEL com 8 processos.\nComando Oracle único, executado por DuckdbOracleExecute() no passo INSERT_TABLE. Os registros de origem nunca mudam, então a chave basta: nenhuma linha existente é comparada nem alterada. Repetir o comando não duplica dados.\nTags: tag_table_name, tag_column_names, tag_load_column_names (colunas com o prefixo l.) e tag_primary_key_join (igualdade das colunas da PK entre t e l).\nReferências\nOracle Database SQL Language Reference 19c: INSERT e hints APPEND, PARALLEL e ENABLE_PARALLEL_DML. https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/INSERT.html\nINSERT /*+ APPEND ENABLE_PARALLEL_DML PARALLEL({{tag_table_name}}, 8) */ INTO BDQ.{{tag_table_name}} ({{tag_column_names}})\nSELECT {{tag_load_column_names}}\nFROM BDQ.{{tag_table_name}}_LOAD l\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM BDQ.{{tag_table_name}} t\n  WHERE {{tag_primary_key_join}}\n)\n\n\n12.2.11 oracle_merge_DI_LOAD_MANIFEST\nRegistro do início de um passo em DI_LOAD_MANIFEST\nCria o manifesto da tabela na execução, ou o atualiza, com o passo corrente e LOAD_STATUS = 'START'.\nComando Oracle único (MERGE), executado por DuckdbOracleExecute() no início de todo passo de tabela. O manifesto é único por (ID_DI_LOAD_RUN, TABLE_CODE); na reexecução, a mesma linha é reaproveitada e a mensagem de erro anterior é limpa. Manifesto já selado (SEAL_TABLE em COMPLETE) não é alterado: um passo refeito sem mudança de dados, por exemplo pela troca do ZIP do lote, não reabre a tabela.\nTags: tag_manifest_id (UUIDv7, usado só na inserção), tag_run_id, tag_table_code, tag_load_mode, tag_data_reference_date e tag_load_step.\nReferências\nOpenLineage, run states. https://openlineage.io/docs/spec/run-cycle/\nMERGE INTO BDQ.DI_LOAD_MANIFEST m\nUSING (\n  SELECT '{{tag_run_id}}' AS ID_DI_LOAD_RUN, '{{tag_table_code}}' AS TABLE_CODE FROM DUAL\n) s\nON (m.ID_DI_LOAD_RUN = s.ID_DI_LOAD_RUN AND m.TABLE_CODE = s.TABLE_CODE)\nWHEN MATCHED THEN UPDATE SET\n  m.LOAD_STEP = '{{tag_load_step}}',\n  m.LOAD_STATUS = 'START',\n  m.ERROR_MESSAGE = NULL,\n  m.UPDATED_AT = SYSTIMESTAMP\nWHERE NOT (m.LOAD_STEP = 'SEAL_TABLE' AND m.LOAD_STATUS = 'COMPLETE')\nWHEN NOT MATCHED THEN INSERT (\n  ID_DI_LOAD_MANIFEST, ID_DI_LOAD_RUN, TABLE_CODE, LOAD_MODE, DATA_REFERENCIA,\n  LOAD_STEP, LOAD_STATUS\n) VALUES (\n  '{{tag_manifest_id}}', s.ID_DI_LOAD_RUN, s.TABLE_CODE, '{{tag_load_mode}}',\n  DATE '{{tag_data_reference_date}}', '{{tag_load_step}}', 'START'\n)\n\n\n12.2.12 oracle_select_TABLE_CHECKS\nCHECKs da tabela de destino no dicionário Oracle\nLê do dicionário as constraints CHECK habilitadas da tabela, com o texto da condição.\nConsulta nativa, executada por DuckdbOracleQuery() no passo READ_CONSTRAINTS. Só as condições isoladas \"COLUNA\" IS NOT NULL ficam de fora, porque a nulidade é validada pela coluna NULLABLE; CHECKs compostos, ainda que contenham IS NOT NULL, são mantidos e avaliados por inteiro. A coluna SEARCH_CONDITION_VC traz a condição como texto (Oracle 12.1 ou superior).\nTag: tag_table_name.\nReferências\nOracle Database Reference 19c: ALL_CONSTRAINTS. https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_CONSTRAINTS.html\nSELECT\n  CONSTRAINT_NAME,\n  SEARCH_CONDITION_VC AS SEARCH_CONDITION\nFROM ALL_CONSTRAINTS\nWHERE OWNER = 'BDQ'\n  AND TABLE_NAME = '{{tag_table_name}}'\n  AND CONSTRAINT_TYPE = 'C'\n  AND STATUS = 'ENABLED'\n  AND NOT REGEXP_LIKE(SEARCH_CONDITION_VC, '^\\s*\"?[A-Z][A-Z0-9_#$]*\"?\\s+IS\\s+NOT\\s+NULL\\s*$', 'i')\nORDER BY CONSTRAINT_NAME\n\n\n12.2.13 oracle_select_TABLE_COLUMNS\nColunas da tabela de destino no dicionário Oracle\nLê do dicionário as colunas reais da tabela, na ordem de COLUMN_ID, com tipo, precisão, escala, tamanho e nulidade, e o conjunto de caracteres do banco.\nConsulta nativa, executada por DuckdbOracleQuery() no passo READ_CONSTRAINTS. Colunas virtuais e ocultas ficam de fora, porque não recebem carga. DATA_LENGTH é o limite em bytes da coluna; com CHARACTER_SET = AL32UTF8, ele permite validar, nas colunas com semântica de caractere, também o teto em bytes.\nTag: tag_table_name.\nReferências\nOracle Database Reference 19c: ALL_TAB_COLS. https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_TAB_COLS.html\nOracle Database Reference 19c: NLS_DATABASE_PARAMETERS. https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/NLS_DATABASE_PARAMETERS.html\nSELECT\n  COLUMN_NAME,\n  DATA_TYPE,\n  DATA_PRECISION,\n  DATA_SCALE,\n  DATA_LENGTH,\n  CHAR_LENGTH,\n  CHAR_USED,\n  NULLABLE,\n  COLUMN_ID,\n  (SELECT VALUE FROM NLS_DATABASE_PARAMETERS WHERE PARAMETER = 'NLS_CHARACTERSET') AS CHARACTER_SET\nFROM ALL_TAB_COLS\nWHERE OWNER = 'BDQ'\n  AND TABLE_NAME = '{{tag_table_name}}'\n  AND VIRTUAL_COLUMN = 'NO'\n  AND HIDDEN_COLUMN = 'NO'\nORDER BY COLUMN_ID\n\n\n12.2.14 oracle_select_TABLE_LOAD_COUNT\nContagem da tabela _LOAD\nConta as linhas copiadas para BDQ.&lt;TABELA&gt;_LOAD.\nConsulta nativa, executada por DuckdbOracleQuery() no passo COPY_LOAD: a contagem precisa ser igual à da tabela conformada no dk.\nTag: tag_table_name.\nReferências\nPlano de produção, seção 6 (passo COPY_LOAD).\nSELECT COUNT(*) AS N_LOAD\nFROM BDQ.{{tag_table_name}}_LOAD\n\n\n12.2.15 oracle_select_TABLE_LOAD_EXISTING\nLinhas da _LOAD já existentes na tabela final\nConta as linhas da _LOAD cuja chave primária já está na tabela final.\nConsulta nativa, executada por DuckdbOracleQuery() no passo COPY_LOAD, só no modo PRIMARY_KEY. A contagem é feita antes do INSERT_TABLE e guardada no resultado do passo: se o processo cair depois do INSERT e antes do registro do passo, a repetição ainda sabe quantas chaves existiam antes da carga.\nTags: tag_table_name e tag_primary_key_join.\nReferências\nBasel Committee on Banking Supervision (2013). BCBS 239, princípio 3. https://www.bis.org/publ/bcbs239.pdf\nSELECT COUNT(*) AS N_EXISTING\nFROM BDQ.{{tag_table_name}}_LOAD l\nWHERE EXISTS (\n  SELECT 1\n  FROM BDQ.{{tag_table_name}} t\n  WHERE {{tag_primary_key_join}}\n)\n\n\n12.2.16 oracle_select_TABLE_LOAD_MISSING\nLinhas da _LOAD ausentes na tabela final (R4)\nConta as linhas da _LOAD cuja chave primária não está na tabela final.\nConsulta nativa, executada por DuckdbOracleQuery() no passo RECONCILE_TABLE. O resultado precisa ser zero: toda linha válida do arquivo está no destino.\nTags: tag_table_name e tag_primary_key_join.\nReferências\nBasel Committee on Banking Supervision (2013). BCBS 239, princípio 3. https://www.bis.org/publ/bcbs239.pdf\nSELECT COUNT(*) AS N_MISSING\nFROM BDQ.{{tag_table_name}}_LOAD l\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM BDQ.{{tag_table_name}} t\n  WHERE {{tag_primary_key_join}}\n)\n\n\n12.2.17 oracle_select_TABLE_PRIMARY_KEY\nChave primária da tabela de destino no dicionário Oracle\nLê do dicionário o nome da PK e suas colunas, na ordem da chave.\nConsulta nativa, executada por DuckdbOracleQuery() no passo READ_CONSTRAINTS. Toda tabela do processo precisa de PK: ela valida duplicatas, guia a carga incremental e a reconciliação R4.\nTag: tag_table_name.\nReferências\nOracle Database Reference 19c: ALL_CONS_COLUMNS. https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_CONS_COLUMNS.html\nSELECT\n  c.CONSTRAINT_NAME,\n  cc.COLUMN_NAME,\n  cc.POSITION\nFROM ALL_CONSTRAINTS c\nJOIN ALL_CONS_COLUMNS cc\n  ON cc.OWNER = c.OWNER\n AND cc.TABLE_NAME = c.TABLE_NAME\n AND cc.CONSTRAINT_NAME = c.CONSTRAINT_NAME\nWHERE c.OWNER = 'BDQ'\n  AND c.TABLE_NAME = '{{tag_table_name}}'\n  AND c.CONSTRAINT_TYPE = 'P'\nORDER BY cc.POSITION\n\n\n12.2.18 oracle_select_TABLE_REFERENCE_COUNT\nContagem das linhas do mês na tabela final\nConta as linhas da tabela final com a DATA_REFERENCIA do mês.\nConsulta nativa, executada por DuckdbOracleQuery() no passo INSERT_TABLE das tabelas no modo DATA_REFERENCIA: zero linhas permite a inserção; a mesma contagem da _LOAD indica inserção já feita em uma execução anterior; outra contagem é erro.\nTags: tag_table_name e tag_data_reference_date (YYYY-MM-DD).\nReferências\nPlano de produção, seção 7 (passos que podem ser repetidos).\nSELECT COUNT(*) AS N_ROWS\nFROM BDQ.{{tag_table_name}}\nWHERE DATA_REFERENCIA = DATE '{{tag_data_reference_date}}'\n\n\n12.2.19 oracle_update_DI_LOAD_MANIFEST\nRegistro do fim de um passo em DI_LOAD_MANIFEST\nGrava o estado final do passo (COMPLETE ou FAIL) e as colunas devolvidas pelo passo, em uma única atualização.\nComando Oracle único, executado por DuckdbOracleExecute(). A cláusula SET é montada por IngestionRunStep() com os valores já formatados como literais Oracle.\nTags: tag_set_clause (pares COLUNA = valor), tag_run_id, tag_table_code e tag_sealed_filter (no fim com sucesso, condição que preserva o manifesto de tabela já selada; no registro de falha, vazio).\nReferências\nPlano de produção, seção 7 (erro e reexecução).\nUPDATE BDQ.DI_LOAD_MANIFEST\nSET {{tag_set_clause}},\n    UPDATED_AT = SYSTIMESTAMP\nWHERE ID_DI_LOAD_RUN = '{{tag_run_id}}'\n  AND TABLE_CODE = '{{tag_table_code}}'\n  {{tag_sealed_filter}}\n\n\n12.2.20 oracle_update_DI_LOAD_RUN\nFechamento da execução em DI_LOAD_RUN\nMarca a execução como COMPLETE e grava o instante de término.\nComando Oracle único, executado por DuckdbOracleExecute() no passo FINISH_RUN, somente depois que todas as tabelas foram concluídas.\nTag: tag_run_id (UUIDv7 da execução).\nReferências\nOpenLineage, run states. https://openlineage.io/docs/spec/run-cycle/\nUPDATE BDQ.DI_LOAD_RUN\nSET RUN_STATE = 'COMPLETE',\n    ENDED_AT = SYSTIMESTAMP\nWHERE ID_DI_LOAD_RUN = '{{tag_run_id}}'",
+    "text": "12.2 Templates Oracle\n\n12.2.1 oracle_alter_PARTITION_READ_ONLY\nRenomeação e fechamento da partição do mês\nRenomeia a partição do mês para o nome padrão, se ainda não tiver esse nome, e a coloca em READ ONLY, se ainda estiver aberta.\nBloco PL/SQL único, executado por DuckdbOracleExecute() no passo SEAL_TABLE das tabelas no modo DATA_REFERENCIA. As duas ações conferem o dicionário antes, para que o passo possa ser repetido. Partição somente leitura exige Oracle 12.2 ou superior.\nTags: tag_table_name, tag_partition_name e tag_data_reference_date (YYYY-MM-DD).\nReferências\nOracle Database VLDB and Partitioning Guide 19c: Read-only partitions. https://docs.oracle.com/en/database/oracle/oracle-database/19/vldbg/\nDECLARE\n  v_n_partition NUMBER;\n  v_text_read_only ALL_TAB_PARTITIONS.READ_ONLY%TYPE;\nBEGIN\n  -- Renomeia a particao do mes, se ainda nao tiver o nome padrao\n  SELECT COUNT(*) INTO v_n_partition\n  FROM ALL_TAB_PARTITIONS\n  WHERE TABLE_OWNER = 'BDQ'\n    AND TABLE_NAME = '{{tag_table_name}}'\n    AND PARTITION_NAME = '{{tag_partition_name}}';\n  IF v_n_partition = 0 THEN\n    EXECUTE IMMEDIATE 'ALTER TABLE BDQ.{{tag_table_name}} RENAME PARTITION FOR '\n      || '(DATE ''{{tag_data_reference_date}}'') TO {{tag_partition_name}}';\n  END IF;\n  -- Fecha a particao para escrita, se ainda estiver aberta\n  SELECT READ_ONLY INTO v_text_read_only\n  FROM ALL_TAB_PARTITIONS\n  WHERE TABLE_OWNER = 'BDQ'\n    AND TABLE_NAME = '{{tag_table_name}}'\n    AND PARTITION_NAME = '{{tag_partition_name}}';\n  IF v_text_read_only &lt;&gt; 'YES' THEN\n    EXECUTE IMMEDIATE 'ALTER TABLE BDQ.{{tag_table_name}} MODIFY PARTITION '\n      || '{{tag_partition_name}} READ ONLY';\n  END IF;\nEND;\n\n\n12.2.2 oracle_alter_TABLE_READ_ONLY\nFechamento da tabela final para escrita\nColoca a tabela em READ ONLY somente se ela estiver READ WRITE.\nBloco PL/SQL único, executado por DuckdbOracleExecute() no passo SEAL_TABLE das tabelas no modo PRIMARY_KEY. A conferência em ALL_TABLES permite repetir o passo.\nTag: tag_table_name.\nReferências\nOracle Database SQL Language Reference 19c: ALTER TABLE (READ ONLY e READ WRITE). https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/ALTER-TABLE.html\nDECLARE\n  v_text_read_only ALL_TABLES.READ_ONLY%TYPE;\nBEGIN\n  -- Estado atual da tabela\n  SELECT READ_ONLY INTO v_text_read_only\n  FROM ALL_TABLES\n  WHERE OWNER = 'BDQ' AND TABLE_NAME = '{{tag_table_name}}';\n  -- Fecha para escrita somente se estiver aberta\n  IF v_text_read_only &lt;&gt; 'YES' THEN\n    EXECUTE IMMEDIATE 'ALTER TABLE BDQ.{{tag_table_name}} READ ONLY';\n  END IF;\nEND;\n\n\n12.2.3 oracle_alter_TABLE_READ_WRITE\nAbertura da tabela final para escrita\nColoca a tabela em READ WRITE somente se ela estiver READ ONLY.\nBloco PL/SQL único, executado por DuckdbOracleExecute() no passo INSERT_TABLE das tabelas no modo PRIMARY_KEY. A conferência em ALL_TABLES permite repetir o passo.\nTag: tag_table_name.\nReferências\nOracle Database SQL Language Reference 19c: ALTER TABLE (READ ONLY e READ WRITE). https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/ALTER-TABLE.html\nDECLARE\n  v_text_read_only ALL_TABLES.READ_ONLY%TYPE;\nBEGIN\n  -- Estado atual da tabela\n  SELECT READ_ONLY INTO v_text_read_only\n  FROM ALL_TABLES\n  WHERE OWNER = 'BDQ' AND TABLE_NAME = '{{tag_table_name}}';\n  -- Abre para escrita somente se estiver fechada\n  IF v_text_read_only = 'YES' THEN\n    EXECUTE IMMEDIATE 'ALTER TABLE BDQ.{{tag_table_name}} READ WRITE';\n  END IF;\nEND;\n\n\n12.2.4 oracle_create_TABLE_LOAD\nRecriação da tabela _LOAD\nRemove a BDQ.&lt;TABELA&gt;_LOAD, se existir, e a cria vazia, sem índices, com as colunas carregáveis da tabela final.\nBloco PL/SQL único, executado por DuckdbOracleExecute() no passo COPY_LOAD. Recriar a cada execução mantém a _LOAD igual à estrutura atual da tabela final e permite repetir o passo. Oracle 19 não tem CREATE TABLE IF NOT EXISTS; a existência é conferida no dicionário.\nTags: tag_table_name e tag_column_names (colunas da tabela final, separadas por vírgula).\nReferências\nOracle Database PL/SQL Language Reference 19c: EXECUTE IMMEDIATE. https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpls/EXECUTE-IMMEDIATE-statement.html\nDECLARE\n  v_n_table NUMBER;\nBEGIN\n  -- Remove a _LOAD anterior, se existir\n  SELECT COUNT(*) INTO v_n_table\n  FROM ALL_TABLES\n  WHERE OWNER = 'BDQ' AND TABLE_NAME = '{{tag_table_name}}_LOAD';\n  IF v_n_table &gt; 0 THEN\n    EXECUTE IMMEDIATE 'DROP TABLE BDQ.{{tag_table_name}}_LOAD PURGE';\n  END IF;\n  -- Cria a _LOAD vazia, sem indices, com as colunas da tabela final\n  EXECUTE IMMEDIATE 'CREATE TABLE BDQ.{{tag_table_name}}_LOAD NOLOGGING AS '\n    || 'SELECT {{tag_column_names}} FROM BDQ.{{tag_table_name}} WHERE 1 = 0';\nEND;\n\n\n12.2.5 oracle_delete_DI_LOAD_AUDIT\nLimpeza da auditoria de um manifesto\nApaga as não conformidades já gravadas para o manifesto, antes de gravá-las de novo.\nComando Oracle único, executado por DuckdbOracleExecute() no passo VALIDATE_STAGE. Garante que a repetição do passo não duplique a auditoria. Atua só em DI_LOAD_AUDIT, tabela de controle, nunca em tabela de dados.\nTag: tag_manifest_id.\nReferências\nPlano de produção, seção 7 (passos que podem ser repetidos).\nDELETE FROM BDQ.DI_LOAD_AUDIT\nWHERE ID_DI_LOAD_MANIFEST = '{{tag_manifest_id}}'\n\n\n12.2.6 oracle_drop_TABLE_LOAD\nRemoção da tabela _LOAD\nRemove a BDQ.&lt;TABELA&gt;_LOAD, se existir, depois que a tabela foi reconciliada.\nBloco PL/SQL único, executado por DuckdbOracleExecute() no passo SEAL_TABLE. A conferência em ALL_TABLES permite repetir o passo.\nTag: tag_table_name.\nReferências\nOracle Database SQL Language Reference 19c: DROP TABLE. https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/DROP-TABLE.html\nDECLARE\n  v_n_table NUMBER;\nBEGIN\n  -- Remove a _LOAD somente se ela existir\n  SELECT COUNT(*) INTO v_n_table\n  FROM ALL_TABLES\n  WHERE OWNER = 'BDQ' AND TABLE_NAME = '{{tag_table_name}}_LOAD';\n  IF v_n_table &gt; 0 THEN\n    EXECUTE IMMEDIATE 'DROP TABLE BDQ.{{tag_table_name}}_LOAD PURGE';\n  END IF;\nEND;\n\n\n12.2.7 oracle_gather_TABLE_STATS\nEstatísticas da partição do mês ou da tabela\nAtualiza as estatísticas do otimizador para a partição carregada (DATA_REFERENCIA) ou para a tabela inteira (PRIMARY_KEY).\nBloco PL/SQL único, executado por DuckdbOracleExecute() no passo SEAL_TABLE. Pode ser repetido.\nTags: tag_table_name e tag_partition_literal (nome da partição entre aspas simples, ou NULL para a tabela inteira).\nReferências\nOracle Database PL/SQL Packages and Types Reference 19c: DBMS_STATS. https://docs.oracle.com/en/database/oracle/oracle-database/19/arpls/DBMS_STATS.html\nBEGIN\n  -- Estatisticas da particao do mes ou da tabela inteira\n  DBMS_STATS.GATHER_TABLE_STATS(\n    ownname =&gt; 'BDQ',\n    tabname =&gt; '{{tag_table_name}}',\n    partname =&gt; {{tag_partition_literal}}\n  );\nEND;\n\n\n12.2.8 oracle_insert_DI_LOAD_RUN\nAbertura da execução em DI_LOAD_RUN\nInsere a execução do mês com RUN_STATE = 'RUNNING'.\nComando Oracle único, executado por DuckdbOracleExecute(). A unicidade de DATA_REFERENCIA na tabela impede duas execuções para o mesmo mês.\nTags: tag_run_id (UUIDv7), tag_data_reference_date (YYYY-MM-DD), tag_executed_by (usuário do sistema) e tag_host_name (servidor).\nReferências\nOpenLineage, run states. https://openlineage.io/docs/spec/run-cycle/\nINSERT INTO BDQ.DI_LOAD_RUN (\n  ID_DI_LOAD_RUN, JOB_NAME, DATA_REFERENCIA, RUN_STATE, STARTED_AT, EXECUTED_BY, HOST_NAME\n) VALUES (\n  '{{tag_run_id}}', 'gpc.ingestion', DATE '{{tag_data_reference_date}}', 'RUNNING',\n  SYSTIMESTAMP, '{{tag_executed_by}}', '{{tag_host_name}}'\n)\n\n\n12.2.9 oracle_insert_TABLE_DATA_REFERENCIA\nInserção DATA_REFERENCIA da _LOAD na tabela final\nInsere em direct path todas as linhas da _LOAD na tabela final; a partição do mês é criada pelo particionamento por intervalo.\nHints: APPEND (direct path, como a carga antiga pelo SQL*Loader), ENABLE_PARALLEL_DML (habilita o DML paralelo no próprio comando, pois cada chamada do oracle_execute é independente) e PARALLEL com 8 processos.\nComando Oracle único, executado por DuckdbOracleExecute() no passo INSERT_TABLE, somente quando a partição do mês está vazia. A extensão faz commit ao fim do comando.\nTags: tag_table_name e tag_column_names.\nReferências\nOracle Database SQL Language Reference 19c: INSERT e hints APPEND, PARALLEL e ENABLE_PARALLEL_DML. https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/INSERT.html\nINSERT /*+ APPEND ENABLE_PARALLEL_DML PARALLEL({{tag_table_name}}, 8) */ INTO BDQ.{{tag_table_name}} ({{tag_column_names}})\nSELECT {{tag_column_names}}\nFROM BDQ.{{tag_table_name}}_LOAD\n\n\n12.2.10 oracle_insert_TABLE_PRIMARY_KEY\nInserção PRIMARY_KEY da _LOAD na tabela final\nInsere em direct path só as linhas da _LOAD cuja chave primária ainda não existe na tabela final.\nHints: APPEND (direct path, como a carga antiga pelo SQL*Loader), ENABLE_PARALLEL_DML (habilita o DML paralelo no próprio comando, pois cada chamada do oracle_execute é independente) e PARALLEL com 8 processos.\nComando Oracle único, executado por DuckdbOracleExecute() no passo INSERT_TABLE. Os registros de origem nunca mudam, então a chave basta: nenhuma linha existente é comparada nem alterada. Repetir o comando não duplica dados.\nTags: tag_table_name, tag_column_names, tag_load_column_names (colunas com o prefixo l.) e tag_primary_key_join (igualdade das colunas da PK entre t e l).\nReferências\nOracle Database SQL Language Reference 19c: INSERT e hints APPEND, PARALLEL e ENABLE_PARALLEL_DML. https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/INSERT.html\nINSERT /*+ APPEND ENABLE_PARALLEL_DML PARALLEL({{tag_table_name}}, 8) */ INTO BDQ.{{tag_table_name}} ({{tag_column_names}})\nSELECT {{tag_load_column_names}}\nFROM BDQ.{{tag_table_name}}_LOAD l\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM BDQ.{{tag_table_name}} t\n  WHERE {{tag_primary_key_join}}\n)\n\n\n12.2.11 oracle_merge_DI_LOAD_MANIFEST\nRegistro do início de um passo em DI_LOAD_MANIFEST\nCria o manifesto da tabela na execução, ou o atualiza, com o passo corrente e LOAD_STATUS = 'START'.\nComando Oracle único (MERGE), executado por DuckdbOracleExecute() no início de todo passo de tabela. O manifesto é único por (ID_DI_LOAD_RUN, TABLE_CODE); na reexecução, a mesma linha é reaproveitada e a mensagem de erro anterior é limpa. Manifesto já selado (SEAL_TABLE em COMPLETE) não é alterado: um passo refeito sem mudança de dados, por exemplo pela troca do ZIP do lote, não reabre a tabela.\nTags: tag_manifest_id (UUIDv7, usado só na inserção), tag_run_id, tag_table_code, tag_load_mode, tag_data_reference_date e tag_load_step.\nReferências\nOpenLineage, run states. https://openlineage.io/docs/spec/run-cycle/\nMERGE INTO BDQ.DI_LOAD_MANIFEST m\nUSING (\n  SELECT '{{tag_run_id}}' AS ID_DI_LOAD_RUN, '{{tag_table_code}}' AS TABLE_CODE FROM DUAL\n) s\nON (m.ID_DI_LOAD_RUN = s.ID_DI_LOAD_RUN AND m.TABLE_CODE = s.TABLE_CODE)\nWHEN MATCHED THEN UPDATE SET\n  m.LOAD_STEP = '{{tag_load_step}}',\n  m.LOAD_STATUS = 'START',\n  m.ERROR_MESSAGE = NULL,\n  m.UPDATED_AT = SYSTIMESTAMP\nWHERE NOT (m.LOAD_STEP = 'SEAL_TABLE' AND m.LOAD_STATUS = 'COMPLETE')\nWHEN NOT MATCHED THEN INSERT (\n  ID_DI_LOAD_MANIFEST, ID_DI_LOAD_RUN, TABLE_CODE, LOAD_MODE, DATA_REFERENCIA,\n  LOAD_STEP, LOAD_STATUS\n) VALUES (\n  '{{tag_manifest_id}}', s.ID_DI_LOAD_RUN, s.TABLE_CODE, '{{tag_load_mode}}',\n  DATE '{{tag_data_reference_date}}', '{{tag_load_step}}', 'START'\n)\n\n\n12.2.12 oracle_select_TABLE_CHECKS\nCHECKs da tabela de destino no dicionário Oracle\nLê do dicionário as constraints CHECK habilitadas da tabela, com o texto da condição.\nConsulta nativa, executada por DuckdbOracleQuery() no passo READ_CONSTRAINTS. Só as condições isoladas \"COLUNA\" IS NOT NULL ficam de fora, porque a nulidade é validada pela coluna NULLABLE; CHECKs compostos, ainda que contenham IS NOT NULL, são mantidos e avaliados por inteiro. A coluna SEARCH_CONDITION_VC traz a condição como texto (Oracle 12.1 ou superior).\nTag: tag_table_name.\nReferências\nOracle Database Reference 19c: ALL_CONSTRAINTS. https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_CONSTRAINTS.html\nSELECT\n  CONSTRAINT_NAME,\n  SEARCH_CONDITION_VC AS SEARCH_CONDITION\nFROM ALL_CONSTRAINTS\nWHERE OWNER = 'BDQ'\n  AND TABLE_NAME = '{{tag_table_name}}'\n  AND CONSTRAINT_TYPE = 'C'\n  AND STATUS = 'ENABLED'\n  AND NOT REGEXP_LIKE(SEARCH_CONDITION_VC, '^\\s*\"?[A-Z][A-Z0-9_#$]*\"?\\s+IS\\s+NOT\\s+NULL\\s*$', 'i')\nORDER BY CONSTRAINT_NAME\n\n\n12.2.13 oracle_select_TABLE_COLUMNS\nColunas da tabela de destino no dicionário Oracle\nLê do dicionário as colunas reais da tabela, na ordem de COLUMN_ID, com tipo, precisão, escala, tamanho e nulidade, e o conjunto de caracteres do banco.\nConsulta nativa, executada por DuckdbOracleQuery() no passo READ_CONSTRAINTS. Colunas virtuais e ocultas ficam de fora, porque não recebem carga. DATA_LENGTH é o limite em bytes da coluna; com CHARACTER_SET = AL32UTF8, ele permite validar, nas colunas com semântica de caractere, também o teto em bytes.\nTag: tag_table_name.\nReferências\nOracle Database Reference 19c: ALL_TAB_COLS. https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_TAB_COLS.html\nOracle Database Reference 19c: NLS_DATABASE_PARAMETERS. https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/NLS_DATABASE_PARAMETERS.html\nSELECT\n  COLUMN_NAME,\n  DATA_TYPE,\n  DATA_PRECISION,\n  DATA_SCALE,\n  DATA_LENGTH,\n  CHAR_LENGTH,\n  CHAR_USED,\n  NULLABLE,\n  COLUMN_ID,\n  (SELECT VALUE FROM NLS_DATABASE_PARAMETERS WHERE PARAMETER = 'NLS_CHARACTERSET') AS CHARACTER_SET\nFROM ALL_TAB_COLS\nWHERE OWNER = 'BDQ'\n  AND TABLE_NAME = '{{tag_table_name}}'\n  AND VIRTUAL_COLUMN = 'NO'\n  AND HIDDEN_COLUMN = 'NO'\nORDER BY COLUMN_ID\n\n\n12.2.14 oracle_select_TABLE_LOAD_COUNT\nContagem da tabela _LOAD\nConta as linhas copiadas para BDQ.&lt;TABELA&gt;_LOAD.\nConsulta nativa, executada por DuckdbOracleQuery() no passo COPY_LOAD: a contagem precisa ser igual à da tabela conformada no dk.\nTag: tag_table_name.\nReferências\nPlano de produção, seção 6 (passo COPY_LOAD).\nSELECT COUNT(*) AS N_LOAD\nFROM BDQ.{{tag_table_name}}_LOAD\n\n\n12.2.15 oracle_select_TABLE_LOAD_EXISTING\nLinhas da _LOAD já existentes na tabela final\nConta as linhas da _LOAD cuja chave primária já está na tabela final.\nConsulta nativa, executada por DuckdbOracleQuery() no passo COPY_LOAD, só no modo PRIMARY_KEY. A contagem é feita antes do INSERT_TABLE e guardada no resultado do passo: se o processo cair depois do INSERT e antes do registro do passo, a repetição ainda sabe quantas chaves existiam antes da carga.\nTags: tag_table_name e tag_primary_key_join.\nReferências\nBasel Committee on Banking Supervision (2013). BCBS 239, princípio 3. https://www.bis.org/publ/bcbs239.pdf\nSELECT COUNT(*) AS N_EXISTING\nFROM BDQ.{{tag_table_name}}_LOAD l\nWHERE EXISTS (\n  SELECT 1\n  FROM BDQ.{{tag_table_name}} t\n  WHERE {{tag_primary_key_join}}\n)\n\n\n12.2.16 oracle_select_TABLE_LOAD_MISSING\nLinhas da _LOAD ausentes na tabela final (R4)\nConta as linhas da _LOAD cuja chave primária não está na tabela final.\nConsulta nativa, executada por DuckdbOracleQuery() no passo RECONCILE_TABLE. O resultado precisa ser zero: toda linha válida do arquivo está no destino.\nTags: tag_table_name e tag_primary_key_join.\nReferências\nBasel Committee on Banking Supervision (2013). BCBS 239, princípio 3. https://www.bis.org/publ/bcbs239.pdf\nSELECT COUNT(*) AS N_MISSING\nFROM BDQ.{{tag_table_name}}_LOAD l\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM BDQ.{{tag_table_name}} t\n  WHERE {{tag_primary_key_join}}\n)\n\n\n12.2.17 oracle_select_TABLE_PRIMARY_KEY\nChave primária da tabela de destino no dicionário Oracle\nLê do dicionário o nome da PK e suas colunas, na ordem da chave.\nConsulta nativa, executada por DuckdbOracleQuery() no passo READ_CONSTRAINTS. Toda tabela do processo precisa de PK: ela valida duplicatas, guia a carga incremental e a reconciliação R4.\nTag: tag_table_name.\nReferências\nOracle Database Reference 19c: ALL_CONS_COLUMNS. https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_CONS_COLUMNS.html\nSELECT\n  c.CONSTRAINT_NAME,\n  cc.COLUMN_NAME,\n  cc.POSITION\nFROM ALL_CONSTRAINTS c\nJOIN ALL_CONS_COLUMNS cc\n  ON cc.OWNER = c.OWNER\n AND cc.TABLE_NAME = c.TABLE_NAME\n AND cc.CONSTRAINT_NAME = c.CONSTRAINT_NAME\nWHERE c.OWNER = 'BDQ'\n  AND c.TABLE_NAME = '{{tag_table_name}}'\n  AND c.CONSTRAINT_TYPE = 'P'\nORDER BY cc.POSITION\n\n\n12.2.18 oracle_select_TABLE_REFERENCE_COUNT\nContagem das linhas do mês na tabela final\nConta as linhas da tabela final com a DATA_REFERENCIA do mês.\nConsulta nativa, executada por DuckdbOracleQuery() no passo INSERT_TABLE das tabelas no modo DATA_REFERENCIA: zero linhas permite a inserção; a mesma contagem da _LOAD indica inserção já feita em uma execução anterior; outra contagem é erro.\nTags: tag_table_name e tag_data_reference_date (YYYY-MM-DD).\nReferências\nPlano de produção, seção 7 (passos que podem ser repetidos).\nSELECT COUNT(*) AS N_ROWS\nFROM BDQ.{{tag_table_name}}\nWHERE DATA_REFERENCIA = DATE '{{tag_data_reference_date}}'\n\n\n12.2.19 oracle_update_DI_LOAD_MANIFEST\nRegistro do fim de um passo em DI_LOAD_MANIFEST\nGrava o estado final do passo (COMPLETE ou FAIL) e as colunas devolvidas pelo passo, em uma única atualização.\nComando Oracle único, executado por DuckdbOracleExecute(). A cláusula SET é montada por RunStep() com os valores já formatados como literais Oracle.\nTags: tag_set_clause (pares COLUNA = valor), tag_run_id, tag_table_code e tag_sealed_filter (no fim com sucesso, condição que preserva o manifesto de tabela já selada; no registro de falha, vazio).\nReferências\nPlano de produção, seção 7 (erro e reexecução).\nUPDATE BDQ.DI_LOAD_MANIFEST\nSET {{tag_set_clause}},\n    UPDATED_AT = SYSTIMESTAMP\nWHERE ID_DI_LOAD_RUN = '{{tag_run_id}}'\n  AND TABLE_CODE = '{{tag_table_code}}'\n  {{tag_sealed_filter}}\n\n\n12.2.20 oracle_update_DI_LOAD_RUN\nFechamento da execução em DI_LOAD_RUN\nMarca a execução como COMPLETE e grava o instante de término.\nComando Oracle único, executado por DuckdbOracleExecute() no passo FINISH_RUN, somente depois que todas as tabelas foram concluídas.\nTag: tag_run_id (UUIDv7 da execução).\nReferências\nOpenLineage, run states. https://openlineage.io/docs/spec/run-cycle/\nUPDATE BDQ.DI_LOAD_RUN\nSET RUN_STATE = 'COMPLETE',\n    ENDED_AT = SYSTIMESTAMP\nWHERE ID_DI_LOAD_RUN = '{{tag_run_id}}'",
     "crumbs": [
       "Referências",
       "<span class='chapter-number'>12</span>  <span class='chapter-title'>Templates SQL</span>"

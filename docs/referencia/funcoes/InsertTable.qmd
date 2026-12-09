@@ -1,0 +1,82 @@
+---
+subtitle: "Inserir a _LOAD na tabela final"
+---
+
+# InsertTable {.unnumbered}
+
+## Uso
+
+```r
+InsertTable(run, tableInfo, tableConstraints, loadCounts)
+```
+
+## Descrição
+
+Passo `INSERT_TABLE` (fase Serving, etapa Loading). Insere as linhas da `_LOAD` na
+tabela final conforme o modo de carga e confere R3.
+
+## Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `run` | Lista devolvida por `StartRun()`. |
+| `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
+| `tableConstraints` | Lista devolvida por `ReadConstraints()` em `value`. |
+| `loadCounts` | Lista devolvida por `CopyLoad()` em `value`, com `load_rows` (linhas na `_LOAD`) e `existing_rows` (chaves que já existiam na tabela final antes da carga). |
+
+## Detalhes
+
+**DATA_REFERENCIA:** a partição do mês precisa estar vazia. Se ela já tiver exatamente as
+linhas da `_LOAD`, a inserção foi feita em uma execução anterior e é tratada como
+feita; outra contagem é erro.
+
+**PRIMARY_KEY:** a tabela é aberta para escrita e recebe só as chaves ausentes. Os
+registros de origem nunca mudam, então a chave basta e nada é atualizado. Repetir a
+inserção não duplica dados. As existentes vêm do `COPY_LOAD`, contadas antes do
+`INSERT`; as inseridas esperadas são `load_rows - existing_rows`. Se o `INSERT` não
+inserir nada e nenhuma linha da `_LOAD` faltar na tabela final, a inserção foi feita
+por uma execução que caiu antes de registrar o passo, e as esperadas são registradas.
+
+**R3:** válidas = inseridas + existentes, com existentes = 0 em DATA_REFERENCIA.
+
+## Fluxo lógico
+
+1. Valida o modo de carga e as contagens do `COPY_LOAD`.
+1. DATA_REFERENCIA: conta a partição do mês; insere se vazia; aceita se já completa.
+1. PRIMARY_KEY: abre a tabela e insere as chaves novas; sem inserção, confere se a
+    `_LOAD` inteira já está na tabela final.
+1. Confere R3.
+
+## Estrutura da função
+
+![](figures/InsertTable_fluxo.png){fig-alt="Diagrama InsertTable_fluxo"}
+
+## Funções chamadas
+
+![](figures/InsertTable_dependencias.png){fig-alt="Diagrama InsertTable_dependencias"}
+
+## Retorno
+
+Lista com `value` (número de linhas inseridas) e `manifest`
+(`INSERTED_ROW_COUNT` e `EXISTING_ROW_COUNT`).
+
+## Exemplos
+
+```r
+InsertTable(run, tableInfo, tableConstraints,
+  list(load_rows = 997, existing_rows = 12))
+```
+
+## Ver também
+
+- [CopyLoad](CopyLoad.qmd)
+- [ReconcileTable](ReconcileTable.qmd)
+
+## Referências
+
+Oracle Database SQL Language Reference 19c: INSERT (hint APPEND).
+<https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/INSERT.html>
+
+---
+
+*Gerado a partir de `InsertTable.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*

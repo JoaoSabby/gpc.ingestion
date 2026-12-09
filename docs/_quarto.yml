@@ -55,25 +55,25 @@ book:
     - part: referencia/index.qmd
       chapters:
         # >>> funcoes: lista gerada por scripts/funcoes.R
-        - referencia/funcoes/IngestionFindReferenceDate.qmd
-        - referencia/funcoes/IngestionGetPaths.qmd
-        - referencia/funcoes/IngestionNameZipFile.qmd
-        - referencia/funcoes/IngestionStartRun.qmd
-        - referencia/funcoes/IngestionRunStep.qmd
-        - referencia/funcoes/IngestionExtractZipEntry.qmd
-        - referencia/funcoes/IngestionExtractTxt.qmd
-        - referencia/funcoes/IngestionExtractLayout.qmd
-        - referencia/funcoes/IngestionReadLayout.qmd
-        - referencia/funcoes/IngestionStageTxt.qmd
-        - referencia/funcoes/IngestionCleanseStage.qmd
-        - referencia/funcoes/IngestionReadConstraints.qmd
-        - referencia/funcoes/IngestionValidateStage.qmd
-        - referencia/funcoes/IngestionConformTable.qmd
-        - referencia/funcoes/IngestionCopyLoad.qmd
-        - referencia/funcoes/IngestionInsertTable.qmd
-        - referencia/funcoes/IngestionReconcileTable.qmd
-        - referencia/funcoes/IngestionSealTable.qmd
-        - referencia/funcoes/IngestionFinishRun.qmd
+        - referencia/funcoes/FindReferenceDate.qmd
+        - referencia/funcoes/GetPaths.qmd
+        - referencia/funcoes/NameZipFile.qmd
+        - referencia/funcoes/StartRun.qmd
+        - referencia/funcoes/RunStep.qmd
+        - referencia/funcoes/ExtractZipEntry.qmd
+        - referencia/funcoes/ExtractTxt.qmd
+        - referencia/funcoes/ExtractLayout.qmd
+        - referencia/funcoes/ReadLayout.qmd
+        - referencia/funcoes/StageTxt.qmd
+        - referencia/funcoes/CleanseStage.qmd
+        - referencia/funcoes/ReadConstraints.qmd
+        - referencia/funcoes/ValidateStage.qmd
+        - referencia/funcoes/ConformTable.qmd
+        - referencia/funcoes/CopyLoad.qmd
+        - referencia/funcoes/InsertTable.qmd
+        - referencia/funcoes/ReconcileTable.qmd
+        - referencia/funcoes/SealTable.qmd
+        - referencia/funcoes/FinishRun.qmd
         - referencia/funcoes/DuckdbOracleExecute.qmd
         - referencia/funcoes/DuckdbOracleQuery.qmd
         - referencia/funcoes/FileSha256.qmd

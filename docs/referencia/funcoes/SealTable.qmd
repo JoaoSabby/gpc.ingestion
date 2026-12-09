@@ -1,0 +1,77 @@
+---
+subtitle: "Selar a tabela carregada"
+---
+
+# SealTable {.unnumbered}
+
+## Uso
+
+```r
+SealTable(run, tableInfo, reconciledRows)
+```
+
+## Descrição
+
+Passo `SEAL_TABLE` (fase Serving, etapa Reconciling). Com a reconciliação aprovada,
+sela o que foi carregado (`READ ONLY`), atualiza as estatísticas e remove a `_LOAD`.
+É o último passo da tabela: com ele em `COMPLETE`, a tabela está concluída.
+
+## Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `run` | Lista devolvida por `StartRun()`. |
+| `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
+| `reconciledRows` | Número de linhas inseridas, devolvido por `ReconcileTable()`; zero em uma tabela no modo DATA_REFERENCIA indica que a partição do mês não foi criada. |
+
+## Detalhes
+
+**DATA_REFERENCIA:** a partição do mês é renomeada para
+`P_<TABELA>_DATA_REFERENCIA_YYYYMMDD` e colocada em `READ ONLY`; as estatísticas são
+da partição. **PRIMARY_KEY:** a tabela volta a `READ ONLY` e as estatísticas são da
+tabela inteira. Todos os comandos conferem o dicionário antes de agir e podem ser
+repetidos.
+
+Quando todas as linhas do arquivo de tabela no modo DATA_REFERENCIA foram rejeitadas, nenhuma linha foi
+inserida e a partição do mês não existe (a partição por intervalo só é criada pela
+inserção). Nesse caso não há partição a renomear nem estatística a atualizar; o
+passo só remove a `_LOAD`, e as rejeições ficam em `DI_LOAD_AUDIT`.
+
+## Fluxo lógico
+
+1. Sela a partição (DATA_REFERENCIA) ou a tabela (PRIMARY_KEY).
+1. Atualiza as estatísticas.
+1. Remove a `_LOAD`.
+
+## Estrutura da função
+
+![](figures/SealTable_fluxo.png){fig-alt="Diagrama SealTable_fluxo"}
+
+## Funções chamadas
+
+![](figures/SealTable_dependencias.png){fig-alt="Diagrama SealTable_dependencias"}
+
+## Retorno
+
+Lista com `value` (`TABLE_NAME`, usado no fechamento da execução) e
+`manifest` vazio.
+
+## Exemplos
+
+```r
+SealTable(run, tableInfo, 997)
+```
+
+## Ver também
+
+- [ReconcileTable](ReconcileTable.qmd)
+- [FinishRun](FinishRun.qmd)
+
+## Referências
+
+Oracle Database PL/SQL Packages and Types Reference 19c: DBMS_STATS.
+<https://docs.oracle.com/en/database/oracle/oracle-database/19/arpls/DBMS_STATS.html>
+
+---
+
+*Gerado a partir de `SealTable.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*

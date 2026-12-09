@@ -8,8 +8,8 @@ paralelo entre si. `<T>` é o `TABLE_NAME`.
 
 | Passo | Função | Tarefa |
 | --- | --- | --- |
-| `START_RUN` | `IngestionStartRun()` | abre a execução do mês em `DI_LOAD_RUN`, ou reabre a que está em aberto |
-| `FINISH_RUN` | `IngestionFinishRun()` | com todas as tabelas concluídas, copia e confere os ZIPs no backup, fecha a execução como `COMPLETE` e só então limpa as tabelas de trabalho, `extract/` e os ZIPs da entrada |
+| `START_RUN` | `StartRun()` | abre a execução do mês em `DI_LOAD_RUN`, ou reabre a que está em aberto |
+| `FINISH_RUN` | `FinishRun()` | com todas as tabelas concluídas, copia e confere os ZIPs no backup, fecha a execução como `COMPLETE` e só então limpa as tabelas de trabalho, `extract/` e os ZIPs da entrada |
 
 : Passos da fase Orchestration {#tbl-passos-orchestration}
 
@@ -17,10 +17,10 @@ paralelo entre si. `<T>` é o `TABLE_NAME`.
 
 | Etapa | Passo | Função | Tarefa |
 | --- | --- | --- | --- |
-| Extracting | `EXTRACT_TXT` | `IngestionExtractTxt()` | extrai o TXT, calcula hash e tamanho; no modo DATA_REFERENCIA, recusa arquivo já carregado em outro mês |
-| Extracting | `EXTRACT_LAYOUT` | `IngestionExtractLayout()` | extrai o layout |
-| Staging | `READ_LAYOUT` | `IngestionReadLayout()` | lê os nomes das colunas, na ordem do TXT |
-| Staging | `STAGE_TXT` | `IngestionStageTxt()` | importa cada linha física em `VARCHAR`, com número da linha e quantidade de campos; confere R1 |
+| Extracting | `EXTRACT_TXT` | `ExtractTxt()` | extrai o TXT, calcula hash e tamanho; no modo DATA_REFERENCIA, recusa arquivo já carregado em outro mês |
+| Extracting | `EXTRACT_LAYOUT` | `ExtractLayout()` | extrai o layout |
+| Staging | `READ_LAYOUT` | `ReadLayout()` | lê os nomes das colunas, na ordem do TXT |
+| Staging | `STAGE_TXT` | `StageTxt()` | importa cada linha física em `VARCHAR`, com número da linha e quantidade de campos; confere R1 |
 
 : Passos da fase Ingestion {#tbl-passos-ingestion}
 
@@ -28,10 +28,10 @@ paralelo entre si. `<T>` é o `TABLE_NAME`.
 
 | Etapa | Passo | Função | Tarefa |
 | --- | --- | --- | --- |
-| Cleansing | `CLEANSE_STAGE` | `IngestionCleanseStage()` | padroniza espaços, texto vazio e caracteres de controle |
-| Cleansing | `READ_CONSTRAINTS` | `IngestionReadConstraints()` | lê tipos, tamanhos, NOT NULL, CHECKs e PK do dicionário |
-| Conforming | `VALIDATE_STAGE` | `IngestionValidateStage()` | aplica as regras e grava as não conformidades em `DI_LOAD_AUDIT` |
-| Conforming | `CONFORM_TABLE` | `IngestionConformTable()` | grava só as linhas válidas, com os tipos do Oracle; confere R2 |
+| Cleansing | `CLEANSE_STAGE` | `CleanseStage()` | padroniza espaços, texto vazio e caracteres de controle |
+| Cleansing | `READ_CONSTRAINTS` | `ReadConstraints()` | lê tipos, tamanhos, NOT NULL, CHECKs e PK do dicionário |
+| Conforming | `VALIDATE_STAGE` | `ValidateStage()` | aplica as regras e grava as não conformidades em `DI_LOAD_AUDIT` |
+| Conforming | `CONFORM_TABLE` | `ConformTable()` | grava só as linhas válidas, com os tipos do Oracle; confere R2 |
 
 : Passos da fase Transformation {#tbl-passos-transformation}
 
@@ -39,10 +39,10 @@ paralelo entre si. `<T>` é o `TABLE_NAME`.
 
 | Etapa | Passo | Função | Tarefa |
 | --- | --- | --- | --- |
-| Loading | `COPY_LOAD` | `IngestionCopyLoad()` | recria a `<T>_LOAD` vazia e copia as linhas válidas em direct path |
-| Loading | `INSERT_TABLE` | `IngestionInsertTable()` | insere na tabela final conforme o modo de carga; confere R3 |
-| Reconciling | `RECONCILE_TABLE` | `IngestionReconcileTable()` | confere R4: nenhuma linha da `_LOAD` falta na tabela final |
-| Reconciling | `SEAL_TABLE` | `IngestionSealTable()` | sela a partição ou a tabela em `READ ONLY`, atualiza estatísticas e remove a `_LOAD` |
+| Loading | `COPY_LOAD` | `CopyLoad()` | recria a `<T>_LOAD` vazia e copia as linhas válidas em direct path |
+| Loading | `INSERT_TABLE` | `InsertTable()` | insere na tabela final conforme o modo de carga; confere R3 |
+| Reconciling | `RECONCILE_TABLE` | `ReconcileTable()` | confere R4: nenhuma linha da `_LOAD` falta na tabela final |
+| Reconciling | `SEAL_TABLE` | `SealTable()` | sela a partição ou a tabela em `READ ONLY`, atualiza estatísticas e remove a `_LOAD` |
 
 : Passos da fase Serving {#tbl-passos-serving}
 

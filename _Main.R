@@ -9,7 +9,7 @@
 #' exemplo com `Rscript _Main.R` ou pelo RStudio com a pasta do projeto como diretório
 #' de trabalho.
 #'
-#' 1. `IngestionFindReferenceDate()` decide o mês: o da execução em aberto (reexecução),
+#' 1. `FindReferenceDate()` decide o mês: o da execução em aberto (reexecução),
 #'     o seguinte ao último concluído ou, sem registro, o mais antigo da entrada.
 #' 1. O mês é passado ao pipeline em `INGESTION_DATA_REFERENCIA`, e o store fica em
 #'     `/soft/bdq/data/ufrgs/gpc.ingestion/YYYYMM`.
@@ -38,8 +38,8 @@ targets::tar_source(c(
 ))
 
 # Mes de referencia e store do mes
-dataReferencia <- IngestionFindReferenceDate()
-pathStore <- file.path(IngestionGetPaths()$store, format(dataReferencia, "%Y%m"))
+dataReferencia <- FindReferenceDate()
+pathStore <- file.path(GetPaths()$store, format(dataReferencia, "%Y%m"))
 Sys.setenv(INGESTION_DATA_REFERENCIA = format(dataReferencia))
 cli::cli_inform("Importação do mês {format(dataReferencia, '%Y-%m')}; store {.path {pathStore}}.")
 
