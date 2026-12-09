@@ -24,8 +24,8 @@ O objetivo é um só: a importação mensal funcionar sem erros e poder ser reex
 
 **Nomes**
 
-- Funções: verbo + objeto + qualificador, em inglês e PascalCase (`IngestionExtractTxt`). O mesmo verbo para operações da mesma natureza.
-- Variáveis: inglês, snake_case, substantivos.
+- Funções: verbo + objeto + qualificador, em inglês e PascalCase. As funções exclusivas do projeto levam o prefixo `Ingestion` antes do verbo (`IngestionExtractTxt`). O mesmo verbo para operações da mesma natureza.
+- Variáveis e argumentos: inglês, camelCase, substantivos.
 - Uma função nomeada por arquivo, em `Funcoes/<NomeDaFuncao>.R`.
 
 **Estrutura**
@@ -35,6 +35,9 @@ O objetivo é um só: a importação mensal funcionar sem erros e poder ser reex
 - Retorno antecipado em vez de `if/else` aninhado.
 - Sem `<<-`, `T`/`F`, `1:length(x)` (usar `seq_along()`) e vetor crescendo em iteração.
 - Dependências explícitas: `pacote::funcao()` ou `@importFrom`.
+- Grafia: `if(cond){`, sem espaço antes do parêntese nem antes da chave; `} else {`.
+- Linhas de código com até 100 colunas; recuo de 2 espaços.
+- Todo arquivo de função termina, logo após a chave final, com as linhas `####`, `## Fim` e `#`.
 
 **Robustez**
 
@@ -45,9 +48,14 @@ O objetivo é um só: a importação mensal funcionar sem erros e poder ser reex
 
 **Documentação**
 
-- Toda função: cabeçalho roxygen2 com `@title`, `@usage`, `@description`, `@param`, `@details`, seções de fluxo lógico e de funções chamadas, `@returns`, `@examples`, `@seealso`, `@references`, `@importFrom` e `@export`.
+- Toda função: cabeçalho roxygen2 nesta ordem: `@title`, `@usage`, `@description` (com o selo de ciclo de vida), `@details`, `@section Estrutura da Função:` (`flow_view` com `prefix = "##"`), `@section Funções Chamadas:` (`flow_view_deps`), `@section Ciclo de Vida:`, `@param`, `@returns`, `@family` (fase do processo: Orchestration, Ingestion, Transformation ou Serving; Funções Gerais em `gpc.gerais`), `@seealso`, `@references`, `@author`, `@examples`, `@importFrom` e `@export`.
+- `@author` seguido somente da linha `{{< include /authors/authors.qmd >}}`.
 - Scripts de nível superior (`_Main.R`, `_targets.R`): cabeçalho de arquivo com `@title`, `@description`, `@details`, `@references`, `@md` e `@author`.
-- Um comentário por bloco de código: impessoal, formal e **sem acentos**. Acentos só nos cabeçalhos.
+- Comentários: `##` dá o título de cada bloco no primeiro nível da função (vira caixa do fluxograma); `#` explica passos internos. Impessoais, formais e **sem acentos**. Acentos só nos cabeçalhos.
+
+**Pastas**
+
+- `Funcoes/` (funções do projeto), `Sources/` (DDL e demais fontes), `SandBox/` (scripts de verificação), `docs/` (livro Quarto), `gpc.gerais/Funcoes/` e `gpc.templates/` (cópias com destino nas pastas de mesmo nome do servidor).
 
 ## 4. SQL (templates em `gpc.templates`)
 
@@ -102,7 +110,7 @@ Trate como **P1**:
 1. `for`, `while` ou `repeat` para iterar em R.
 2. Função nomeada dentro de outra, mais de uma função nomeada por arquivo, ou arquivo com nome diferente da função.
 3. Cabeçalho roxygen2 ausente ou incompleto em função; cabeçalho de arquivo ausente em script ou template.
-4. Comentário com acento, ou bloco de código sem comentário.
+4. Comentário com acento, bloco de código sem comentário, ou `if (` e `) {` com espaço.
 5. Tabela sem catálogo no SQL; comando Oracle fora de `DuckdbOracleExecute()` ou `DuckdbOracleQuery()`.
 6. Passo de tabela fora de `IngestionRunStep()`, ou sem `LOAD_STEP` e `LOAD_STATUS` no manifesto.
 7. Reconciliação (R1 a R4) ausente no passo indicado pelo plano.

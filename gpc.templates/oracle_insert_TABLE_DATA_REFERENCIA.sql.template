@@ -23,7 +23,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 */
 INSERT /*+ APPEND ENABLE_PARALLEL_DML PARALLEL({{tag_table_name}}, 8) */ INTO BDQ.{{tag_table_name}} ({{tag_column_names}})
 SELECT {{tag_column_names}}

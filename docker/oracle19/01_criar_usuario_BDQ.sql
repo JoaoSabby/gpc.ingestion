@@ -30,7 +30,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 */
 
 -- Sessao no banco plugavel da imagem oficial

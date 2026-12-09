@@ -24,7 +24,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 */
 SELECT
   CAST({{tag_line_number}} AS BIGINT) AS LINE_NUMBER,

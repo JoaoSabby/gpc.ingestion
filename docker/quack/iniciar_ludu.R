@@ -22,7 +22,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 
 # Catalogos servidos: porta e arquivo do banco (vazio para memoria)
 pathQuack <- "/soft/bdq/quack"
@@ -34,7 +34,7 @@ quackServers <- data.frame(
 dir.create(pathQuack, recursive = TRUE, showWarnings = FALSE)
 
 # Inicia cada servidor em segundo plano, com o log na pasta do quack
-invisible(Map(function(catalogName, portNumber, pathDbdir) {
+invisible(Map(function(catalogName, portNumber, pathDbdir){
   system2(
     "Rscript", "/opt/gi/quack_serve.R",
     stdout = file.path(pathQuack, paste0(catalogName, ".log")),
@@ -45,9 +45,9 @@ invisible(Map(function(catalogName, portNumber, pathDbdir) {
 }, quackServers$catalog, quackServers$port, quackServers$dbdir))
 
 # Espera as duas portas aceitarem conexao, por ate 60 tentativas de 1 segundo
-serversReady <- Find(function(attemptNumber) {
+serversReady <- Find(function(attemptNumber){
   Sys.sleep(1)
-  all(vapply(quackServers$port, function(portNumber) {
+  all(vapply(quackServers$port, function(portNumber){
     tryCatch({
       close(socketConnection("127.0.0.1", portNumber, open = "r+", timeout = 1))
       TRUE
@@ -56,8 +56,8 @@ serversReady <- Find(function(attemptNumber) {
 }, seq_len(60))
 
 # Sem resposta, mostra os logs e encerra com erro
-if (is.null(serversReady)) {
-  invisible(lapply(file.path(pathQuack, paste0(quackServers$catalog, ".log")), function(pathLog) {
+if(is.null(serversReady)){
+  invisible(lapply(file.path(pathQuack, paste0(quackServers$catalog, ".log")), function(pathLog){
     message(paste(readLines(pathLog, warn = FALSE), collapse = "\n"))
   }))
   stop("Servidores quack sem resposta nas portas 9494 e 9495.", call. = FALSE)

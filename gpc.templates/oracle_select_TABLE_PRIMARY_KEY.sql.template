@@ -18,7 +18,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 */
 SELECT
   c.CONSTRAINT_NAME,

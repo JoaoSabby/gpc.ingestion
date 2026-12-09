@@ -4,11 +4,11 @@
 #' IngestionReadConstraints(tableInfo)
 #'
 #' @description
+#' `r lifecycle::badge("homologado")`
+#'
 #' Passo `READ_CONSTRAINTS` (fase Transformation, etapa Cleansing). Lê do dicionário
 #' Oracle as colunas, tipos, tamanhos, nulidade, CHECKs e a chave primária da tabela de
 #' destino e define o tipo DuckDB de cada coluna.
-#'
-#' @param tableInfo Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`.
 #'
 #' @details
 #' Cada tipo Oracle recebe um tipo DuckDB aceito pelo `COPY` do oraduck e uma família,
@@ -37,24 +37,18 @@
 #' precisa existir e ter chave primária: a PK valida duplicatas, guia a carga `PRIMARY_KEY` e a reconciliação
 #' R4. Tabelas no modo `DATA_REFERENCIA` precisam da coluna `DATA_REFERENCIA`.
 #'
-#' @section Fluxo lógico:
-#' 1. Lê colunas, CHECKs e PK do dicionário.
-#' 1. Valida existência da tabela, PK e `DATA_REFERENCIA` nas tabelas no modo `DATA_REFERENCIA`.
-#' 1. Define tipo DuckDB e família de cada coluna; tipo não suportado é erro.
+#' @section Estrutura da Função:
+#' `r flow_embed(flow_view(IngestionReadConstraints, prefix = "##", code = FALSE,
+#'   narrow = TRUE), "IngestionReadConstraints_fluxo")`
 #'
-#' @section Estrutura da função:
-#' `r flow_embed(
-#'   flow_view(IngestionReadConstraints, prefix = "#", code = FALSE, narrow = TRUE),
-#'   "IngestionReadConstraints_fluxo"
-#' )`
+#' @section Funções Chamadas:
+#' `r flow_embed(flow_view_deps(IngestionReadConstraints, max_depth = 2,
+#'   show_imports = "packages", lines = FALSE), "IngestionReadConstraints_dependencias")`
 #'
-#' @section Funções chamadas:
-#' `r flow_embed(
-#'   flow_view_deps(
-#'     IngestionReadConstraints, max_depth = 2, show_imports = "packages", lines = FALSE
-#'   ),
-#'   "IngestionReadConstraints_dependencias"
-#' )`
+#' @section Ciclo de Vida:
+#' Função em estágio homologado.
+#'
+#' @param tableInfo Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`.
 #'
 #' @returns Lista com `value` e `manifest` vazio. `value` é uma lista com `columns`
 #'   (data frame com `COLUMN_NAME`, `DATA_TYPE`, `DATA_LENGTH`, `CHAR_LENGTH`, `CHAR_USED`,
@@ -62,10 +56,7 @@
 #'   `DUCKDB_TYPE` e `TYPE_FAMILY`), `checks` (data frame com `CONSTRAINT_NAME` e
 #'   `SEARCH_CONDITION`), `primary_key` (vetor de colunas) e `primary_key_name`.
 #'
-#' @examples
-#' \dontrun{
-#' IngestionReadConstraints(tableInfo)$value$primary_key
-#' }
+#' @family Transformation
 #'
 #' @seealso \code{\link{IngestionValidateStage}}
 #'
@@ -75,14 +66,23 @@
 #'
 #' OraDuck: tipos aceitos no COPY. \url{https://github.com/hugues31/oraduck}
 #'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' IngestionReadConstraints(tableInfo)$value$primary_key
+#' }
+#'
 #' @importFrom cli cli_abort
+#'
 #' @export
-IngestionReadConstraints <- function(tableInfo) {
+IngestionReadConstraints <- function(tableInfo){
 
-  # Tags comuns das consultas ao dicionario
+  ## Tags comuns das consultas ao dicionario
   tableTags <- list(tag_table_name = tableInfo$TABLE_NAME)
 
-  # Colunas, CHECKs e PK da tabela de destino
+  ## Colunas, CHECKs e PK da tabela de destino
   oracleColumns <- DuckdbOracleQuery(TemplateRender(
     fileTemplate = "oracle_select_TABLE_COLUMNS.sql", tagsTemplate = tableTags
   ))
@@ -93,18 +93,18 @@ IngestionReadConstraints <- function(tableInfo) {
     fileTemplate = "oracle_select_TABLE_PRIMARY_KEY.sql", tagsTemplate = tableTags
   ))
 
-  # A tabela precisa existir, ter PK e, no modo DATA_REFERENCIA, ter a coluna DATA_REFERENCIA
-  if (nrow(oracleColumns) == 0L) {
+  ## A tabela precisa existir, ter PK e, no modo DATA_REFERENCIA, ter a coluna DATA_REFERENCIA
+  if(nrow(oracleColumns) == 0L){
     cli::cli_abort("Tabela {.val BDQ.{tableInfo$TABLE_NAME}} sem colunas no dicionário (inexistente?).")
   }
-  if (nrow(oraclePrimaryKey) == 0L) {
+  if(nrow(oraclePrimaryKey) == 0L){
     cli::cli_abort("Tabela {.val BDQ.{tableInfo$TABLE_NAME}} sem chave primária.")
   }
-  if (identical(tableInfo$LOAD_MODE, "DATA_REFERENCIA") && !"DATA_REFERENCIA" %in% oracleColumns$COLUMN_NAME) {
+  if(identical(tableInfo$LOAD_MODE, "DATA_REFERENCIA") && !"DATA_REFERENCIA" %in% oracleColumns$COLUMN_NAME){
     cli::cli_abort("Tabela no modo DATA_REFERENCIA {.val BDQ.{tableInfo$TABLE_NAME}} sem a coluna DATA_REFERENCIA.")
   }
 
-  # Tipo DuckDB e familia de cada coluna Oracle
+  ## Tipo DuckDB e familia de cada coluna Oracle
   isText <- oracleColumns$DATA_TYPE %in% c("VARCHAR2", "NVARCHAR2", "CHAR", "NCHAR")
   numberScale <- ifelse(is.na(oracleColumns$DATA_SCALE), 0, oracleColumns$DATA_SCALE)
   isDecimal <- oracleColumns$DATA_TYPE == "NUMBER" & !is.na(oracleColumns$DATA_PRECISION) &
@@ -118,13 +118,13 @@ IngestionReadConstraints <- function(tableInfo) {
   isDatetime <- oracleColumns$DATA_TYPE == "DATE" |
     (startsWith(oracleColumns$DATA_TYPE, "TIMESTAMP") & !grepl("TIME ZONE", oracleColumns$DATA_TYPE, fixed = TRUE))
 
-  # Tipos fora da tabela de conversao interrompem a tabela
+  ## Tipos fora da tabela de conversao interrompem a tabela
   unsupportedColumns <- oracleColumns$COLUMN_NAME[!(isText | isDecimal | isInteger | isUnbounded | isDouble | isDatetime)]
-  if (length(unsupportedColumns) > 0L) {
+  if(length(unsupportedColumns) > 0L){
     cli::cli_abort("Colunas com tipo não suportado na carga: {.val {unsupportedColumns}}.")
   }
 
-  # Monta tipo e familia de forma vetorizada
+  ## Monta tipo e familia de forma vetorizada
   oracleColumns$DUCKDB_TYPE <- ifelse(
     isText, "VARCHAR",
     ifelse(isDecimal,

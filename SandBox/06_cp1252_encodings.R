@@ -1,5 +1,5 @@
 #' @title Teste 06: releitura de TXT em CP1252 preservando o numero da linha
-#' @usage Rscript testes/06_cp1252_encodings.R
+#' @usage Rscript SandBox/06_cp1252_encodings.R
 #' @description Confirma que o DuckDB le um TXT em CP1252, com acentos corretos, e mantem o numero de cada linha para a auditoria.
 #' @details
 #' Fluxo logico:
@@ -53,7 +53,7 @@ v_ok <- nrow(v_res) == 5L &&
   v_res$DESCRICAO[4] == "Cartão"
 
 # Encerra com erro indicando o que veio do arquivo
-if (!v_ok) {
+if(!v_ok){
   stop(sprintf(
     "TESTE 06 FALHOU: linhas=%s; descricao linha 2='%s'; linha 4='%s'",
     nrow(v_res), v_res$DESCRICAO[2], v_res$DESCRICAO[4]

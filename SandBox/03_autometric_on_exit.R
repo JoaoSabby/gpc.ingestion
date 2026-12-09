@@ -1,5 +1,5 @@
 #' @title Teste 03: telemetria do autometric gravada no on.exit()
-#' @usage Rscript testes/03_autometric_on_exit.R
+#' @usage Rscript SandBox/03_autometric_on_exit.R
 #' @description Confirma que o autometric grava a telemetria de um node dentro de on.exit(), inclusive quando o node termina com erro, e que um node curto nao gera linhas.
 #' @details
 #' Fluxo logico:
@@ -19,7 +19,7 @@
 #' @references plano_producao.md, secao 9 (telemetria) e secao 13, item 8
 
 # Sem o pacote autometric, a telemetria nao existe: o teste para
-if (!requireNamespace("autometric", quietly = TRUE)) {
+if(!requireNamespace("autometric", quietly = TRUE)){
   stop("TESTE 03 FALHOU: pacote autometric nao instalado", call. = FALSE)
 }
 
@@ -30,7 +30,7 @@ dir.create(v_dir_tel, recursive = TRUE)
 
 # Node normal: roda 3 segundos e termina sem erro
 v_log_ok <- file.path(v_dir_tel, "node_ok.log")
-(function() {
+(function(){
   # Encerra qualquer registro anterior antes de iniciar um novo
   try(autometric::log_stop(), silent = TRUE)
   # Inicia a gravacao a cada 1 segundo, para o processo atual, com o nome do node
@@ -44,7 +44,7 @@ v_log_ok <- file.path(v_dir_tel, "node_ok.log")
 # Node que termina com erro: o registro tem que ser gravado e encerrado mesmo assim
 v_log_erro <- file.path(v_dir_tel, "node_erro.log")
 v_msg_erro <- tryCatch(
-  (function() {
+  (function(){
     # Encerra qualquer registro anterior antes de iniciar um novo
     try(autometric::log_stop(), silent = TRUE)
     # Inicia a gravacao para o processo atual, com o nome do node
@@ -60,7 +60,7 @@ v_msg_erro <- tryCatch(
 
 # Node curto: termina em 0,3 segundo, antes do primeiro intervalo de 1 segundo
 v_log_curto <- file.path(v_dir_tel, "node_curto.log")
-(function() {
+(function(){
   # Encerra qualquer registro anterior antes de iniciar um novo
   try(autometric::log_stop(), silent = TRUE)
   # Inicia a gravacao para o processo atual, com o nome do node
@@ -90,9 +90,9 @@ v_ok_curto <- !v_tem_curto
 unlink(v_dir_store, recursive = TRUE)
 
 # Encerra com erro indicando o criterio que falhou
-if (!v_ok_normal) stop("TESTE 03 FALHOU: node normal sem linhas ou com nome errado", call. = FALSE)
-if (!v_ok_erro) stop("TESTE 03 FALHOU: node com erro sem linhas gravadas ou erro nao preservado", call. = FALSE)
-if (!v_ok_curto) stop("TESTE 03 FALHOU: node curto gerou linhas", call. = FALSE)
+if(!v_ok_normal) stop("TESTE 03 FALHOU: node normal sem linhas ou com nome errado", call. = FALSE)
+if(!v_ok_erro) stop("TESTE 03 FALHOU: node com erro sem linhas gravadas ou erro nao preservado", call. = FALSE)
+if(!v_ok_curto) stop("TESTE 03 FALHOU: node curto gerou linhas", call. = FALSE)
 
 # Confirma o sucesso
 message("TESTE 03 OK: telemetria gravada no on.exit(), inclusive com erro; node curto sem linhas")

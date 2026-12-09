@@ -28,7 +28,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 
 # Funcoes corporativas, funcoes gerais novas e funcoes do ingestion
 targets::tar_source(c(
@@ -59,10 +59,10 @@ runStatus <- DuckdbGetQuery(TemplateRender(
 ))
 
 # Execucao concluida: confirma e encerra
-if (nrow(runStatus) > 0L && all(runStatus$RUN_STATE == "COMPLETE")) {
+if(nrow(runStatus) > 0L && all(runStatus$RUN_STATE == "COMPLETE")){
   cli::cli_alert_success("Execução de {format(dataReferencia, '%Y-%m')} concluída: {nrow(runStatus)} tabelas.")
   # Erro do pipeline com a execucao ja concluida e apenas informado
-  if (!is.null(pipelineError)) {
+  if(!is.null(pipelineError)){
     cli::cli_warn("O pipeline terminou com erro após a conclusão: {conditionMessage(pipelineError)}")
   }
 } else {
@@ -73,7 +73,7 @@ if (nrow(runStatus) > 0L && all(runStatus$RUN_STATE == "COMPLETE")) {
     "%s: %s %s %s", pendingTables$TABLE_CODE, pendingTables$LOAD_STEP, pendingTables$LOAD_STATUS,
     ifelse(is.na(pendingTables$ERROR_MESSAGE), "", pendingTables$ERROR_MESSAGE)
   )
-  generalError <- if (is.null(pipelineError)) character(0) else conditionMessage(pipelineError)
+  generalError <- if(is.null(pipelineError)) character(0) else conditionMessage(pipelineError)
 
   # Chaves nas mensagens de erro sao escapadas para o cli nao interpreta-las
   pendingLines <- gsub("}", "}}", gsub("{", "{{", pendingLines, fixed = TRUE), fixed = TRUE)

@@ -4,13 +4,11 @@
 #' IngestionStageTxt(tableInfo, txtPath, layoutColumns)
 #'
 #' @description
+#' `r lifecycle::badge("homologado")`
+#'
 #' Passo `STAGE_TXT` (fase Ingestion, etapa Staging). Importa o TXT para
 #' `dk.main.<TABELA>_STAGE`, uma linha física por registro, com o número da linha, a
 #' quantidade de campos e as colunas do layout em `VARCHAR`, e confere R1.
-#'
-#' @param tableInfo Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`.
-#' @param txtPath Texto com o caminho do TXT extraído.
-#' @param layoutColumns Vetor de caracteres com os nomes das colunas, na ordem do TXT.
 #'
 #' @details
 #' A leitura é feita primeiro em UTF-8. Se o DuckDB acusar byte inválido para UTF-8, o
@@ -23,32 +21,25 @@
 #'
 #' Como o stage foi refeito, as contagens dos passos seguintes são limpas no manifesto.
 #'
-#' @section Fluxo lógico:
-#' 1. Monta as expressões das colunas do layout.
-#' 1. Lê em UTF-8; com erro de codificação, relê em CP1252.
-#' 1. Conta as linhas e confere R1.
+#' @section Estrutura da Função:
+#' `r flow_embed(flow_view(IngestionStageTxt, prefix = "##", code = FALSE,
+#'   narrow = TRUE), "IngestionStageTxt_fluxo")`
 #'
-#' @section Estrutura da função:
-#' `r flow_embed(
-#'   flow_view(IngestionStageTxt, prefix = "#", code = FALSE, narrow = TRUE),
-#'   "IngestionStageTxt_fluxo"
-#' )`
+#' @section Funções Chamadas:
+#' `r flow_embed(flow_view_deps(IngestionStageTxt, max_depth = 2,
+#'   show_imports = "packages", lines = FALSE), "IngestionStageTxt_dependencias")`
 #'
-#' @section Funções chamadas:
-#' `r flow_embed(
-#'   flow_view_deps(
-#'     IngestionStageTxt, max_depth = 2, show_imports = "packages", lines = FALSE
-#'   ),
-#'   "IngestionStageTxt_dependencias"
-#' )`
+#' @section Ciclo de Vida:
+#' Função em estágio homologado.
+#'
+#' @param tableInfo Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`.
+#' @param txtPath Texto com o caminho do TXT extraído.
+#' @param layoutColumns Vetor de caracteres com os nomes das colunas, na ordem do TXT.
 #'
 #' @returns Lista com `value` (número de linhas lidas) e `manifest` (`TOTAL_ROW_COUNT`,
 #'   `FILE_ENCODING` e as contagens seguintes como `NULL`).
 #'
-#' @examples
-#' \dontrun{
-#' IngestionStageTxt(tableInfo, "/tmp/extract/tstv01.txt", c("COD", "NOME"))
-#' }
+#' @family Ingestion
 #'
 #' @seealso \code{\link{IngestionReadLayout}}, \code{\link{IngestionCleanseStage}}
 #'
@@ -58,11 +49,20 @@
 #' Basel Committee on Banking Supervision (2013). BCBS 239, princípio 3.
 #' \url{https://www.bis.org/publ/bcbs239.pdf}
 #'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' IngestionStageTxt(tableInfo, "/tmp/extract/tstv01.txt", c("COD", "NOME"))
+#' }
+#'
 #' @importFrom cli cli_abort
+#'
 #' @export
-IngestionStageTxt <- function(tableInfo, txtPath, layoutColumns) {
+IngestionStageTxt <- function(tableInfo, txtPath, layoutColumns){
 
-  # Uma coluna VARCHAR por campo do layout, na ordem do TXT
+  ## Uma coluna VARCHAR por campo do layout, na ordem do TXT
   stageTags <- list(
     tag_table_name = tableInfo$TABLE_NAME,
     tag_txt_file_path = txtPath,
@@ -74,7 +74,7 @@ IngestionStageTxt <- function(tableInfo, txtPath, layoutColumns) {
     )
   )
 
-  # Le em UTF-8; somente erro de codificacao leva a releitura em CP1252
+  ## Le em UTF-8; somente erro de codificacao leva a releitura em CP1252
   fileEncoding <- tryCatch(
     {
       DuckdbExecute(TemplateRender(
@@ -83,8 +83,8 @@ IngestionStageTxt <- function(tableInfo, txtPath, layoutColumns) {
       ))
       "UTF-8"
     },
-    error = function(readError) {
-      if (!grepl("invalid unicode", conditionMessage(readError), ignore.case = TRUE)) {
+    error = function(readError){
+      if(!grepl("invalid unicode", conditionMessage(readError), ignore.case = TRUE)){
         stop(readError)
       }
       DuckdbExecute(TemplateRender(
@@ -95,13 +95,13 @@ IngestionStageTxt <- function(tableInfo, txtPath, layoutColumns) {
     }
   )
 
-  # R1: linhas consecutivas de 1 ate a ultima, arquivo nao vazio
+  ## R1: linhas consecutivas de 1 ate a ultima, arquivo nao vazio
   stageCount <- DuckdbGetQuery(TemplateRender(
     fileTemplate = "duckdb_select_TABLE_STAGE_COUNT.sql",
     tagsTemplate = list(tag_table_name = tableInfo$TABLE_NAME)
   ))
   nRows <- as.numeric(stageCount$N_ROWS)
-  if (nRows == 0 || nRows != as.numeric(stageCount$N_LAST_LINE)) {
+  if(nRows == 0 || nRows != as.numeric(stageCount$N_LAST_LINE)){
     cli::cli_abort("R1: linhas lidas ({nRows}) diferem da última linha ({stageCount$N_LAST_LINE}) ou arquivo vazio.")
   }
 

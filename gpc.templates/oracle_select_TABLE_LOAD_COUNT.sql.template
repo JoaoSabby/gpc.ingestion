@@ -16,7 +16,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 */
 SELECT COUNT(*) AS N_LOAD
 FROM BDQ.{{tag_table_name}}_LOAD

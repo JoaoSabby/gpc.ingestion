@@ -1,6 +1,6 @@
 # Instalação {#sec-instalacao}
 
-O script `instalacao/oracle_create_DI_LOAD_TABLES.sql` cria as quatro tabelas de controle,
+O script `Sources/oracle_create_DI_LOAD_TABLES.sql` cria as quatro tabelas de controle,
 seus índices e suas constraints. É executado uma vez pelo responsável do banco, fora do
 pipeline. O cabeçalho do script descreve o armazenamento de cada tabela e as regras
 garantidas pelo banco.

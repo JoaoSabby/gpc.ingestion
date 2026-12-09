@@ -19,7 +19,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 */
 INSERT INTO ora.BDQ.DI_LOAD_AUDIT (
   ID_DI_LOAD_MANIFEST, LINE_NUMBER, CONSTRAINT_NAME, CONSTRAINT_TYPE, SEVERITY,

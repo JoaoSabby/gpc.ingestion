@@ -26,7 +26,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 
 ## Localizar os arquivos gerados pela renderizacao
 # Pasta de saida informada pelo Quarto (padrao: _tech_guide)
@@ -35,7 +35,7 @@ arquivoIndice <- file.path(pastaSaida, "search.json")
 arquivoBusca <- file.path(pastaSaida, "site_libs", "quarto-search", "quarto-search.js")
 
 # Renderizacao parcial (um unico arquivo) pode nao gerar a busca
-if (!file.exists(arquivoIndice) || !file.exists(arquivoBusca)) {
+if(!file.exists(arquivoIndice) || !file.exists(arquivoBusca)){
   message("busca-offline: search.json ou quarto-search.js ausente; nada a fazer.")
   quit(save = "no")
 }
@@ -47,7 +47,7 @@ script <- paste(readLines(arquivoBusca, encoding = "UTF-8", warn = FALSE), colla
 
 # Evita aplicar o ajuste duas vezes no mesmo arquivo
 marcador <- "/* pf: busca offline */"
-if (grepl(marcador, script, fixed = TRUE)) {
+if(grepl(marcador, script, fixed = TRUE)){
   script <- sub("(?s)^.*?/\\* pf: fim do indice \\*/\n", "", script, perl = TRUE)
 }
 
@@ -61,7 +61,7 @@ script <- sub('await fetch(offsetURL("search.json"))',
               '{ status: 200, json: () => Promise.resolve(window.__pfSearchData) }',
               script, fixed = TRUE)
 
-if (!grepl("__pfSearchData", script, fixed = TRUE)) {
+if(!grepl("__pfSearchData", script, fixed = TRUE)){
   warning("busca-offline: trecho do quarto-search.js nao encontrado; ",
           "verifique a versao do Quarto.")
   quit(save = "no")

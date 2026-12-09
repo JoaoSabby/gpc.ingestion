@@ -1,5 +1,5 @@
 #' @title Teste 07: funcao uuidv7() no DuckDB 2.0.1
-#' @usage Rscript testes/07_uuidv7.R
+#' @usage Rscript SandBox/07_uuidv7.R
 #' @description Confirma que uuidv7() gera identificadores no formato UUIDv7 (RFC 9562), com 36 caracteres, versao 7 e sem repeticao.
 #' @details
 #' Fluxo logico:
@@ -36,10 +36,10 @@ v_variante <- all(grepl("^[89ab]$", substr(v_res$ID, 20, 20), ignore.case = TRUE
 v_unicos <- !anyDuplicated(v_res$ID)
 
 # Encerra com erro indicando o criterio que falhou
-if (!v_tamanho) stop("TESTE 07 FALHOU: uuidv7() nao gerou 36 caracteres", call. = FALSE)
-if (!v_versao) stop("TESTE 07 FALHOU: versao 7 ausente na posicao 15", call. = FALSE)
-if (!v_variante) stop("TESTE 07 FALHOU: variante RFC ausente na posicao 20", call. = FALSE)
-if (!v_unicos) stop("TESTE 07 FALHOU: identificadores repetidos", call. = FALSE)
+if(!v_tamanho) stop("TESTE 07 FALHOU: uuidv7() nao gerou 36 caracteres", call. = FALSE)
+if(!v_versao) stop("TESTE 07 FALHOU: versao 7 ausente na posicao 15", call. = FALSE)
+if(!v_variante) stop("TESTE 07 FALHOU: variante RFC ausente na posicao 20", call. = FALSE)
+if(!v_unicos) stop("TESTE 07 FALHOU: identificadores repetidos", call. = FALSE)
 
 # Confirma o sucesso
 message("TESTE 07 OK: uuidv7() gerou 1000 identificadores unicos no formato RFC 9562")

@@ -32,28 +32,28 @@ CREATE TABLE BDQ.TST_COPY_DESTINO (
 
 | Ordem | Script | O que confirma |
 | --- | --- | --- |
-| 1 | `testes/01_oracle_blob.R` | a extensão `oracle` grava e lê BLOB em `ora.BDQ` |
-| 2 | `testes/02_zipfs_store_rejects.R` | a extensão `zipfs` lê TXT dentro do ZIP e `store_rejects` separa as linhas com erro |
-| 3 | `testes/03_autometric_on_exit.R` | o `autometric` grava a telemetria dentro do `on.exit()`, mesmo com erro |
-| 4 | `testes/04_ora_leitura_nativa.R` | `oracle_query()` executa SQL nativo do Oracle e devolve o resultado ao DuckDB |
-| 5 | `testes/05_oraduck_copy.R` | `COPY ... (FORMAT ORADUCK)` grava em tabela sem índice, com contagem, soma e data conferidas |
-| 6 | `testes/06_cp1252_encodings.R` | a releitura de TXT em CP1252 mantém os acentos e o número da linha |
-| 7 | `testes/07_uuidv7.R` | `uuidv7()` gera identificadores UUIDv7 válidos e sem repetição |
-| 8 | `testes/08_leitura_csv_json_xlsx_yaml.R` | CSV, JSON e XLSX são lidos pelo DuckDB, e YAML pelo pacote `yaml` |
+| 1 | `SandBox/01_oracle_blob.R` | a extensão `oracle` grava e lê BLOB em `ora.BDQ` |
+| 2 | `SandBox/02_zipfs_store_rejects.R` | a extensão `zipfs` lê TXT dentro do ZIP e `store_rejects` separa as linhas com erro |
+| 3 | `SandBox/03_autometric_on_exit.R` | o `autometric` grava a telemetria dentro do `on.exit()`, mesmo com erro |
+| 4 | `SandBox/04_ora_leitura_nativa.R` | `oracle_query()` executa SQL nativo do Oracle e devolve o resultado ao DuckDB |
+| 5 | `SandBox/05_oraduck_copy.R` | `COPY ... (FORMAT ORADUCK)` grava em tabela sem índice, com contagem, soma e data conferidas |
+| 6 | `SandBox/06_cp1252_encodings.R` | a releitura de TXT em CP1252 mantém os acentos e o número da linha |
+| 7 | `SandBox/07_uuidv7.R` | `uuidv7()` gera identificadores UUIDv7 válidos e sem repetição |
+| 8 | `SandBox/08_leitura_csv_json_xlsx_yaml.R` | CSV, JSON e XLSX são lidos pelo DuckDB, e YAML pelo pacote `yaml` |
 
 ## Como executar
 
 No terminal, a partir da pasta `gpc.ingestion`:
 
 ```bash
-Rscript testes/01_oracle_blob.R
-Rscript testes/02_zipfs_store_rejects.R
-Rscript testes/03_autometric_on_exit.R
-Rscript testes/04_ora_leitura_nativa.R
-Rscript testes/05_oraduck_copy.R
-Rscript testes/06_cp1252_encodings.R
-Rscript testes/07_uuidv7.R
-Rscript testes/08_leitura_csv_json_xlsx_yaml.R
+Rscript SandBox/01_oracle_blob.R
+Rscript SandBox/02_zipfs_store_rejects.R
+Rscript SandBox/03_autometric_on_exit.R
+Rscript SandBox/04_ora_leitura_nativa.R
+Rscript SandBox/05_oraduck_copy.R
+Rscript SandBox/06_cp1252_encodings.R
+Rscript SandBox/07_uuidv7.R
+Rscript SandBox/08_leitura_csv_json_xlsx_yaml.R
 ```
 
 Cada script termina com uma linha clara. Se passar, ela começa com `TESTE NN OK`. Se falhar, começa com `TESTE NN FALHOU`, seguida do motivo.

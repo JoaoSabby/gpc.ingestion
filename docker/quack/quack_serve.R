@@ -25,12 +25,12 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 
 # Instancia do DuckDB: arquivo nativo ou memoria
 pathDatabase <- Sys.getenv("QUACK_DBDIR", ":memory:")
 quackConnection <- DBI::dbConnect(duckdb::duckdb(
-  dbdir = if (nzchar(pathDatabase)) pathDatabase else ":memory:",
+  dbdir = if(nzchar(pathDatabase)) pathDatabase else ":memory:",
   config = list(
     home_directory = Sys.getenv("DUCKDB_HOME_DIRECTORY"),
     extension_directory = Sys.getenv("DUCKDB_EXTENSION_DIRECTORY")

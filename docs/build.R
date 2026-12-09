@@ -29,7 +29,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 
 # Confere a pasta de execucao e o Quarto CLI
 if(!file.exists("_quarto.yml")){

@@ -38,7 +38,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 
 # Garante leitura e gravacao em UTF-8
 if(!isTRUE(l10n_info()[["UTF-8"]])){

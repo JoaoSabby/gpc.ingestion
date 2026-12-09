@@ -15,7 +15,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 */
 -- Manifesto da tabela na execucao corrente
 SELECT ID_DI_LOAD_MANIFEST

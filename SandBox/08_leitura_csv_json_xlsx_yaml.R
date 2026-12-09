@@ -1,5 +1,5 @@
 #' @title Teste 08: leitura de CSV, JSON, XLSX e YAML
-#' @usage Rscript testes/08_leitura_csv_json_xlsx_yaml.R
+#' @usage Rscript SandBox/08_leitura_csv_json_xlsx_yaml.R
 #' @description Confirma que os formatos de appendix sao lidos: CSV, JSON e XLSX pelas extensoes do DuckDB e YAML pelo pacote yaml do R.
 #' @details
 #' Fluxo logico:
@@ -69,10 +69,10 @@ v_ok_xlsx <- v_xlsx_res$N == 10 && v_xlsx_res$SOMA == 55
 v_ok_yaml <- v_yaml_n == 10 && v_yaml_soma == 55
 
 # Encerra com erro indicando o formato que falhou
-if (!v_ok_csv) stop(sprintf("TESTE 08 FALHOU: CSV N=%s SOMA=%s", v_csv_res$N, v_csv_res$SOMA), call. = FALSE)
-if (!v_ok_json) stop(sprintf("TESTE 08 FALHOU: JSON N=%s SOMA=%s", v_json_res$N, v_json_res$SOMA), call. = FALSE)
-if (!v_ok_xlsx) stop(sprintf("TESTE 08 FALHOU: XLSX N=%s SOMA=%s", v_xlsx_res$N, v_xlsx_res$SOMA), call. = FALSE)
-if (!v_ok_yaml) stop(sprintf("TESTE 08 FALHOU: YAML N=%s SOMA=%s", v_yaml_n, v_yaml_soma), call. = FALSE)
+if(!v_ok_csv) stop(sprintf("TESTE 08 FALHOU: CSV N=%s SOMA=%s", v_csv_res$N, v_csv_res$SOMA), call. = FALSE)
+if(!v_ok_json) stop(sprintf("TESTE 08 FALHOU: JSON N=%s SOMA=%s", v_json_res$N, v_json_res$SOMA), call. = FALSE)
+if(!v_ok_xlsx) stop(sprintf("TESTE 08 FALHOU: XLSX N=%s SOMA=%s", v_xlsx_res$N, v_xlsx_res$SOMA), call. = FALSE)
+if(!v_ok_yaml) stop(sprintf("TESTE 08 FALHOU: YAML N=%s SOMA=%s", v_yaml_n, v_yaml_soma), call. = FALSE)
 
 # Confirma o sucesso
 message("TESTE 08 OK: CSV, JSON, XLSX e YAML lidos com 10 registros e soma 55")

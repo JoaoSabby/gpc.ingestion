@@ -55,11 +55,11 @@
 #' @importFrom cli cli_abort
 #' @importFrom duckdb duckdb
 #' @export
-DuckdbConnection <- function() {
+DuckdbConnection <- function(){
 
   # Reaproveita a conexao ativa
   duckdbConnection <- getOption("gi.duckdb_connection")
-  if (!is.null(duckdbConnection) && DBI::dbIsValid(duckdbConnection)) {
+  if(!is.null(duckdbConnection) && DBI::dbIsValid(duckdbConnection)){
     return(duckdbConnection)
   }
 
@@ -77,7 +77,7 @@ DuckdbConnection <- function() {
 
   # Fecha a conexao nova se a inicializacao falhar antes de ela ser guardada
   isReady <- FALSE
-  on.exit(if (!isReady) DBI::dbDisconnect(duckdbConnection, shutdown = TRUE), add = TRUE)
+  on.exit(if(!isReady) DBI::dbDisconnect(duckdbConnection, shutdown = TRUE), add = TRUE)
 
   # Valores do ambiente, com as aspas simples dobradas para uso em literais SQL
   envValues <- vapply(
@@ -86,7 +86,7 @@ DuckdbConnection <- function() {
     function(envName) gsub("'", "''", Sys.getenv(envName), fixed = TRUE),
     character(1)
   )
-  if (!grepl("^[0-9]+$", envValues[["ORACLE_PORT"]])) {
+  if(!grepl("^[0-9]+$", envValues[["ORACLE_PORT"]])){
     cli::cli_abort("{.envvar ORACLE_PORT} deve ser um número de porta.", call = rlang::caller_env())
   }
 

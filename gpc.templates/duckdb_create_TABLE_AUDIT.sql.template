@@ -19,7 +19,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 */
 CREATE OR REPLACE TABLE dk.main.{{tag_table_name}}_AUDIT AS
 {{tag_rule_selects}}

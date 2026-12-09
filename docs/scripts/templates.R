@@ -9,7 +9,7 @@
 #' Lê os arquivos `*.sql.template` de `../gpc.templates/`. De cada cabeçalho, entre `/*` e
 #' `*/`, usa `@title`, `@description`, `@details` e `@references`; o `@author` fica de fora,
 #' pois os autores estão na página Equipes. O SQL após o cabeçalho entra como bloco de
-#' código. O script `../instalacao/oracle_create_DI_LOAD_TABLES.sql` vai, como bloco de código,
+#' código. O script `../Sources/oracle_create_DI_LOAD_TABLES.sql` vai, como bloco de código,
 #' para `referencia/_instalacao.qmd`. Os templates são agrupados pelo motor (`duckdb_*` e `oracle_*`) e ordenados pelo
 #' nome. A página `referencia/templates.qmd` inclui o arquivo gerado, usado também no PDF.
 #'
@@ -19,7 +19,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 
 # Garante leitura e gravacao em UTF-8
 if(!isTRUE(l10n_info()[["UTF-8"]])){
@@ -85,7 +85,7 @@ writeLines(enc2utf8(saida), saidaPath, useBytes = TRUE)
 message("Referência de templates atualizada: ", length(templateFiles), " templates.")
 
 # Script de instalacao das tabelas de controle, como bloco de codigo
-ddlPath <- file.path("..", "instalacao", "oracle_create_DI_LOAD_TABLES.sql")
+ddlPath <- file.path("..", "Sources", "oracle_create_DI_LOAD_TABLES.sql")
 writeLines(enc2utf8(c(
   "<!-- Gerado por scripts/templates.R a partir de ../instalacao. -->", "",
   "```sql", readLines(ddlPath, encoding = "UTF-8"), "```"

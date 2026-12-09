@@ -36,10 +36,10 @@
 #'
 #' @importFrom DBI dbGetQuery
 #' @export
-DuckdbGetQuery <- function(querySQL) {
+DuckdbGetQuery <- function(querySQL){
 
   # Valida o comando recebido
-  if (length(querySQL) != 1L || is.na(querySQL) || !nzchar(trimws(querySQL))) {
+  if(length(querySQL) != 1L || is.na(querySQL) || !nzchar(trimws(querySQL))){
     cli::cli_abort("{.arg querySQL} deve ser um texto com um comando SQL.", call = rlang::caller_env())
   }
 

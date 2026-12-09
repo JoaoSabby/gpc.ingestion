@@ -1,5 +1,5 @@
 #' @title Teste 01: gravacao de BLOB em ora.BDQ pela extensao oracle
-#' @usage Rscript testes/01_oracle_blob.R
+#' @usage Rscript SandBox/01_oracle_blob.R
 #' @description Confirma que a extensao oracle grava um BLOB, a partir de uma tabela do dk, em uma tabela do schema BDQ do Oracle de teste.
 #' @details
 #' Pre-requisito: tabela BDQ.TST_BLOB_DESTINO criada no Oracle de teste (ver testes.md).
@@ -68,7 +68,7 @@ DuckdbOracleExecute(paste0("DELETE FROM BDQ.TST_BLOB_DESTINO WHERE ID_TESTE = '"
 DuckdbExecute("DROP TABLE IF EXISTS dk.main.TST_BLOB_ORIGEM")
 
 # Encerra com erro se o conteudo nao bateu
-if (!v_ok) stop("TESTE 01 FALHOU: BLOB lido do Oracle difere do original", call. = FALSE)
+if(!v_ok) stop("TESTE 01 FALHOU: BLOB lido do Oracle difere do original", call. = FALSE)
 
 # Confirma o sucesso
 message("TESTE 01 OK: BLOB gravado e lido pela extensao oracle")
