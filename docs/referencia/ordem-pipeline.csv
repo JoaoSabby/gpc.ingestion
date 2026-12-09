@@ -1,23 +1,23 @@
 grupo,funcao
-Orquestração,IngestionFindReferenceDate
-Orquestração,IngestionGetPaths
-Orquestração,IngestionNameZipFile
-Orquestração,IngestionStartRun
-Orquestração,IngestionRunStep
-Ingestion,IngestionExtractZipEntry
-Ingestion,IngestionExtractTxt
-Ingestion,IngestionExtractLayout
-Ingestion,IngestionReadLayout
-Ingestion,IngestionStageTxt
-Transformation,IngestionCleanseStage
-Transformation,IngestionReadConstraints
-Transformation,IngestionValidateStage
-Transformation,IngestionConformTable
-Serving,IngestionCopyLoad
-Serving,IngestionInsertTable
-Serving,IngestionReconcileTable
-Serving,IngestionSealTable
-Orquestração (fechamento),IngestionFinishRun
+Orquestração,FindReferenceDate
+Orquestração,GetPaths
+Orquestração,NameZipFile
+Orquestração,StartRun
+Orquestração,RunStep
+Ingestion,ExtractZipEntry
+Ingestion,ExtractTxt
+Ingestion,ExtractLayout
+Ingestion,ReadLayout
+Ingestion,StageTxt
+Transformation,CleanseStage
+Transformation,ReadConstraints
+Transformation,ValidateStage
+Transformation,ConformTable
+Serving,CopyLoad
+Serving,InsertTable
+Serving,ReconcileTable
+Serving,SealTable
+Orquestração (fechamento),FinishRun
 Funções gerais,DuckdbOracleExecute
 Funções gerais,DuckdbOracleQuery
 Funções gerais,FileSha256

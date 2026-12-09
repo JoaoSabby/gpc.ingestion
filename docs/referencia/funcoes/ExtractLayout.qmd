@@ -1,0 +1,68 @@
+---
+subtitle: "Extrair o layout da tabela do ZIP do lote"
+---
+
+# ExtractLayout {.unnumbered}
+
+## Uso
+
+```r
+ExtractLayout(run, tableInfo, pathInput = GetPaths()$input,
+  pathExtract = file.path(targets::tar_path_store(), "extract"))
+```
+
+## Descrição
+
+Passo `EXTRACT_LAYOUT` (fase Ingestion, etapa Extracting). Extrai o arquivo de layout
+da tabela do ZIP do lote.
+
+## Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `run` | Lista devolvida por `StartRun()`. |
+| `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
+| `pathInput` | Texto com a pasta dos ZIPs de entrada. |
+| `pathExtract` | Texto com a pasta de trabalho dos arquivos extraídos. |
+
+## Detalhes
+
+O layout é o único arquivo do ZIP cujo nome começa por `<TABLE_CODE>` e contém
+`layout`, sem distinção entre maiúsculas e minúsculas. No `_targets.R`, o passo usa
+`format = "file"`.
+
+## Fluxo lógico
+
+1. Monta o caminho do ZIP do lote.
+1. Extrai o layout.
+
+## Estrutura da função
+
+![](figures/ExtractLayout_fluxo.png){fig-alt="Diagrama ExtractLayout_fluxo"}
+
+## Funções chamadas
+
+![](figures/ExtractLayout_dependencias.png){fig-alt="Diagrama ExtractLayout_dependencias"}
+
+## Retorno
+
+Lista com `value` (caminho do layout extraído) e `manifest` vazio.
+
+## Exemplos
+
+```r
+ExtractLayout(run, tableInfo)
+```
+
+## Ver também
+
+- [ReadLayout](ReadLayout.qmd)
+- [RunStep](RunStep.qmd)
+
+## Referências
+
+Kimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (Extracting).
+
+---
+
+*Gerado a partir de `ExtractLayout.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*

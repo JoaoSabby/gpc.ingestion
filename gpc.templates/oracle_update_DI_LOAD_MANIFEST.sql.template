@@ -7,7 +7,7 @@
 #'
 #' @details
 #' Comando Oracle único, executado por `DuckdbOracleExecute()`. A cláusula `SET` é
-#' montada por `IngestionRunStep()` com os valores já formatados como literais Oracle.
+#' montada por `RunStep()` com os valores já formatados como literais Oracle.
 #'
 #' Tags: `tag_set_clause` (pares `COLUNA = valor`), `tag_run_id`, `tag_table_code` e
 #' `tag_sealed_filter` (no fim com sucesso, condição que preserva o manifesto de tabela já

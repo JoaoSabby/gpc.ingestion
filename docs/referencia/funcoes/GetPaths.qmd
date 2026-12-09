@@ -1,0 +1,64 @@
+---
+subtitle: "Obter os caminhos do processo de importação"
+---
+
+# GetPaths {.unnumbered}
+
+## Uso
+
+```r
+GetPaths()
+```
+
+## Descrição
+
+Devolve, em um único lugar, as pastas de entrada dos ZIPs, de backup e do store do
+`targets` usadas pela importação mensal.
+
+## Detalhes
+
+Os caminhos são os do servidor de produção, definidos no plano de produção (seção
+4). Concentrá-los nesta função evita que o mesmo caminho seja escrito em mais de um
+arquivo.
+
+| Elemento | Caminho |
+| --- | --- |
+| `input` | `/soft/bdq/data/Entrada/extratoresantigos` |
+| `backup` | `/soft/bdq/backup/csv` |
+| `store` | `/soft/bdq/data/ufrgs/gpc.ingestion` |
+
+## Fluxo lógico
+
+1. Monta e devolve a lista de caminhos.
+
+## Estrutura da função
+
+![](figures/GetPaths_fluxo.png){fig-alt="Diagrama GetPaths_fluxo"}
+
+## Funções chamadas
+
+![](figures/GetPaths_dependencias.png){fig-alt="Diagrama GetPaths_dependencias"}
+
+## Retorno
+
+Lista nomeada com os elementos `input`, `backup` e `store`, cada um um texto
+com o caminho absoluto da pasta.
+
+## Exemplos
+
+```r
+GetPaths()$input
+```
+
+## Ver também
+
+- [FindReferenceDate](FindReferenceDate.qmd)
+- [FinishRun](FinishRun.qmd)
+
+## Referências
+
+Plano de produção, seção 4 (estrutura e caminhos).
+
+---
+
+*Gerado a partir de `GetPaths.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*

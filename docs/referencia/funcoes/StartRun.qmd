@@ -1,0 +1,66 @@
+---
+subtitle: "Abrir ou reabrir a execução do mês"
+---
+
+# StartRun {.unnumbered}
+
+## Uso
+
+```r
+StartRun(dataReferencia)
+```
+
+## Descrição
+
+Passo `START_RUN` (fase Orchestration, etapa Running). Abre a execução do mês em
+`DI_LOAD_RUN` ou, na reexecução, devolve a execução que está em aberto.
+
+## Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `dataReferencia` | Objeto `Date` de comprimento 1 com o primeiro dia do mês, como devolvido por `FindReferenceDate()`. |
+
+## Detalhes
+
+Só existe uma execução em aberto por vez, e uma execução por mês (restrições de
+`DI_LOAD_RUN`). Se a execução em aberto for de outro mês, a função para com erro.
+A nova execução recebe um UUIDv7 e o estado `RUNNING`.
+
+## Fluxo lógico
+
+1. Lê a última execução.
+1. Em aberto e do mesmo mês: devolve a execução existente.
+1. Em aberto e de outro mês: para com erro.
+1. Caso contrário: gera o identificador e insere a execução.
+
+## Estrutura da função
+
+![](figures/StartRun_fluxo.png){fig-alt="Diagrama StartRun_fluxo"}
+
+## Funções chamadas
+
+![](figures/StartRun_dependencias.png){fig-alt="Diagrama StartRun_dependencias"}
+
+## Retorno
+
+Lista com `id` (texto, `ID_DI_LOAD_RUN`) e `data_referencia` (`Date`).
+
+## Exemplos
+
+```r
+run <- StartRun(as.Date("2026-09-01"))
+```
+
+## Ver também
+
+- [FinishRun](FinishRun.qmd)
+- [FindReferenceDate](FindReferenceDate.qmd)
+
+## Referências
+
+OpenLineage, run states. <https://openlineage.io/docs/spec/run-cycle/>
+
+---
+
+*Gerado a partir de `StartRun.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*

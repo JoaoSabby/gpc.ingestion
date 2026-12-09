@@ -1,0 +1,108 @@
+---
+subtitle: "Validar o stage contra as regras da tabela Oracle"
+---
+
+# ValidateStage {.unnumbered}
+
+## Uso
+
+```r
+ValidateStage(run, tableInfo, layoutColumns, tableConstraints, cleanRows)
+```
+
+## Descrição
+
+Passo `VALIDATE_STAGE` (fase Transformation, etapa Conforming). Converte o stage
+higienizado para os tipos do Oracle, aplica as regras de qualidade, grava as não
+conformidades em `dk.main.<TABELA>_AUDIT` e em `DI_LOAD_AUDIT` e conta as linhas
+rejeitadas.
+
+## Parâmetros
+
+| Parâmetro | Descrição |
+|---|---|
+| `run` | Lista devolvida por `StartRun()`. |
+| `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
+| `layoutColumns` | Vetor de caracteres com os nomes das colunas do layout. |
+| `tableConstraints` | Lista devolvida por `ReadConstraints()` em `value`. |
+| `cleanRows` | Número de linhas higienizadas; liga este passo ao anterior. |
+
+## Detalhes
+
+**Conversão.** A view `<TABELA>_TYPED` traz cada coluna do Oracle como texto de
+origem (`"COLUNA__SOURCE"`) e como valor tipado (`"COLUNA"`). Números aceitam vírgula
+decimal, sem separador de milhar. Datas aceitam `AAAA-MM-DD` (com ou sem hora),
+`DD/MM/AAAA` (com ou sem hora) e `AAAAMMDD`. Colunas do Oracle ausentes do layout
+entram como `NULL`, exceto `DATA_REFERENCIA`, que recebe a data do mês. Em destino `DATE`, a
+fração de segundo é descartada já na conversão, como no Oracle, para que a chave
+primária e os CHECKs sejam avaliados sobre o valor que de fato será gravado.
+Em destino `BINARY_FLOAT`, o número passa pela precisão de 32 bits (`FLOAT`) antes
+de voltar a `DOUBLE`, pelo mesmo motivo.
+
+**Regras** (severidade `ERROR`, exceto quando indicado):
+
+| Código | Tipo | Viola quando |
+| --- | --- | --- |
+| `FC_<T>` | `FIELD_COUNT` | a linha não tem a quantidade de campos do layout |
+| `NN_<T>_<C>` | `NOT_NULL` | coluna obrigatória vazia |
+| `DT_<T>_<C>` | `DATA_TYPE` | texto preenchido que não converte para o tipo, mais de 10 casas decimais em `NUMBER` sem precisão ou `FLOAT`, data fora dos anos 0001 a 9999 (inclusive `infinity`), ou fração de segundo além da precisão de `TIMESTAMP(p)` ou além de 6 casas, limite do DuckDB |
+| `ML_<T>_<C>` | `MAX_LENGTH` | texto maior que o tamanho da coluna; com semântica de caractere em banco `AL32UTF8`, também acima do limite em bytes (`DATA_LENGTH`) |
+| nome da constraint | `CHECK` | a condição CHECK do Oracle é falsa |
+| `DR_<T>` | `CHECK` | `DATA_REFERENCIA` do arquivo diferente do mês (dia 1, 00:00:00) |
+| nome da PK | `PRIMARY_KEY` | a chave repete uma linha anterior |
+| `EX_<T>_<C>` | `EXTRA_COLUMN` (`WARNING`) | coluna do layout ausente no Oracle |
+
+A condição CHECK do Oracle é avaliada no DuckDB sobre os valores tipados; uma
+condição com sintaxe exclusiva do Oracle faz o passo falhar com a mensagem do DuckDB.
+O tamanho usa bytes (`strlen`) quando a coluna Oracle é medida em bytes e caracteres
+(`length`) quando é medida em caracteres.
+
+**Gravação.** As regras são unidas em uma única consulta. A auditoria anterior do
+manifesto é apagada antes da cópia para `DI_LOAD_AUDIT`, o que permite repetir o
+passo.
+
+## Fluxo lógico
+
+1. Monta e cria a view tipada.
+1. Monta a tabela de regras e a seleção de cada regra.
+1. Grava `<TABELA>_AUDIT` com todas as regras.
+1. Substitui a auditoria do manifesto em `DI_LOAD_AUDIT`.
+1. Conta as linhas rejeitadas.
+
+## Estrutura da função
+
+![](figures/ValidateStage_fluxo.png){fig-alt="Diagrama ValidateStage_fluxo"}
+
+## Funções chamadas
+
+![](figures/ValidateStage_dependencias.png){fig-alt="Diagrama ValidateStage_dependencias"}
+
+## Retorno
+
+Lista com `value` (número de linhas rejeitadas) e `manifest`
+(`REJECTED_ROW_COUNT` e as contagens seguintes como `NULL`).
+
+## Exemplos
+
+```r
+ValidateStage(run, tableInfo, c("COD", "NOME"), tableConstraints, 1000)
+```
+
+## Ver também
+
+- [ReadConstraints](ReadConstraints.qmd)
+- [ConformTable](ConformTable.qmd)
+
+## Referências
+
+ISO/IEC 25012:2008. Software engineering: Data quality model.
+
+ISO 9000:2015. Quality management systems: Fundamentals and vocabulary
+(não conformidade).
+
+DuckDB. Casting e funções de data.
+<https://duckdb.org/docs/stable/sql/expressions/cast>
+
+---
+
+*Gerado a partir de `ValidateStage.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*

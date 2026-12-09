@@ -1,6 +1,6 @@
 <!-- Gerado por scripts/funcoes.R a partir de referencia/ordem-pipeline.csv. -->
 
-## IngestionFindReferenceDate {#fn-IngestionFindReferenceDate .unnumbered}
+## FindReferenceDate {#fn-FindReferenceDate .unnumbered}
 
 *Decidir o mês de referência da execução*
 
@@ -8,7 +8,7 @@
 ### Uso
 
 ```r
-IngestionFindReferenceDate(pathInput = IngestionGetPaths()$input)
+FindReferenceDate(pathInput = GetPaths()$input)
 ```
 
 ### Descrição
@@ -43,11 +43,11 @@ posteriores ficam na entrada para as próximas execuções.
 
 ### Estrutura da função
 
-![](referencia/funcoes/figures/IngestionFindReferenceDate_fluxo.png){fig-alt="Diagrama IngestionFindReferenceDate_fluxo"}
+![](referencia/funcoes/figures/FindReferenceDate_fluxo.png){fig-alt="Diagrama FindReferenceDate_fluxo"}
 
 ### Funções chamadas
 
-![](referencia/funcoes/figures/IngestionFindReferenceDate_dependencias.png){fig-alt="Diagrama IngestionFindReferenceDate_dependencias"}
+![](referencia/funcoes/figures/FindReferenceDate_dependencias.png){fig-alt="Diagrama FindReferenceDate_dependencias"}
 
 ### Retorno
 
@@ -56,13 +56,13 @@ Objeto `Date` com o primeiro dia do mês de referência.
 ### Exemplos
 
 ```r
-IngestionFindReferenceDate()
+FindReferenceDate()
 ```
 
 ### Ver também
 
-- [IngestionStartRun](#fn-IngestionStartRun)
-- [IngestionNameZipFile](#fn-IngestionNameZipFile)
+- [StartRun](#fn-StartRun)
+- [NameZipFile](#fn-NameZipFile)
 
 ### Referências
 
@@ -70,9 +70,9 @@ Plano de produção, seção 5 (data de referência).
 
 ---
 
-*Gerado a partir de `IngestionFindReferenceDate.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+*Gerado a partir de `FindReferenceDate.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
 
-## IngestionGetPaths {#fn-IngestionGetPaths .unnumbered}
+## GetPaths {#fn-GetPaths .unnumbered}
 
 *Obter os caminhos do processo de importação*
 
@@ -80,7 +80,7 @@ Plano de produção, seção 5 (data de referência).
 ### Uso
 
 ```r
-IngestionGetPaths()
+GetPaths()
 ```
 
 ### Descrição
@@ -106,11 +106,11 @@ arquivo.
 
 ### Estrutura da função
 
-![](referencia/funcoes/figures/IngestionGetPaths_fluxo.png){fig-alt="Diagrama IngestionGetPaths_fluxo"}
+![](referencia/funcoes/figures/GetPaths_fluxo.png){fig-alt="Diagrama GetPaths_fluxo"}
 
 ### Funções chamadas
 
-![](referencia/funcoes/figures/IngestionGetPaths_dependencias.png){fig-alt="Diagrama IngestionGetPaths_dependencias"}
+![](referencia/funcoes/figures/GetPaths_dependencias.png){fig-alt="Diagrama GetPaths_dependencias"}
 
 ### Retorno
 
@@ -120,13 +120,13 @@ com o caminho absoluto da pasta.
 ### Exemplos
 
 ```r
-IngestionGetPaths()$input
+GetPaths()$input
 ```
 
 ### Ver também
 
-- [IngestionFindReferenceDate](#fn-IngestionFindReferenceDate)
-- [IngestionFinishRun](#fn-IngestionFinishRun)
+- [FindReferenceDate](#fn-FindReferenceDate)
+- [FinishRun](#fn-FinishRun)
 
 ### Referências
 
@@ -134,9 +134,9 @@ Plano de produção, seção 4 (estrutura e caminhos).
 
 ---
 
-*Gerado a partir de `IngestionGetPaths.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+*Gerado a partir de `GetPaths.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
 
-## IngestionNameZipFile {#fn-IngestionNameZipFile .unnumbered}
+## NameZipFile {#fn-NameZipFile .unnumbered}
 
 *Montar o nome do ZIP mensal de um lote*
 
@@ -144,7 +144,7 @@ Plano de produção, seção 4 (estrutura e caminhos).
 ### Uso
 
 ```r
-IngestionNameZipFile(batchNum, dataReferencia)
+NameZipFile(batchNum, dataReferencia)
 ```
 
 ### Descrição
@@ -170,11 +170,11 @@ arquivam os ZIPs usam esta função. Vetorizada em `batchNum`.
 
 ### Estrutura da função
 
-![](referencia/funcoes/figures/IngestionNameZipFile_fluxo.png){fig-alt="Diagrama IngestionNameZipFile_fluxo"}
+![](referencia/funcoes/figures/NameZipFile_fluxo.png){fig-alt="Diagrama NameZipFile_fluxo"}
 
 ### Funções chamadas
 
-![](referencia/funcoes/figures/IngestionNameZipFile_dependencias.png){fig-alt="Diagrama IngestionNameZipFile_dependencias"}
+![](referencia/funcoes/figures/NameZipFile_dependencias.png){fig-alt="Diagrama NameZipFile_dependencias"}
 
 ### Retorno
 
@@ -183,13 +183,13 @@ Vetor de caracteres com um nome de arquivo por lote.
 ### Exemplos
 
 ```r
-IngestionNameZipFile(1:2, as.Date("2026-09-01"))
+NameZipFile(1:2, as.Date("2026-09-01"))
 ```
 
 ### Ver também
 
-- [IngestionFindReferenceDate](#fn-IngestionFindReferenceDate)
-- [IngestionExtractTxt](#fn-IngestionExtractTxt)
+- [FindReferenceDate](#fn-FindReferenceDate)
+- [ExtractTxt](#fn-ExtractTxt)
 
 ### Referências
 
@@ -197,9 +197,9 @@ Plano de produção, seção 4 (estrutura e caminhos).
 
 ---
 
-*Gerado a partir de `IngestionNameZipFile.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+*Gerado a partir de `NameZipFile.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
 
-## IngestionStartRun {#fn-IngestionStartRun .unnumbered}
+## StartRun {#fn-StartRun .unnumbered}
 
 *Abrir ou reabrir a execução do mês*
 
@@ -207,7 +207,7 @@ Plano de produção, seção 4 (estrutura e caminhos).
 ### Uso
 
 ```r
-IngestionStartRun(dataReferencia)
+StartRun(dataReferencia)
 ```
 
 ### Descrição
@@ -219,7 +219,7 @@ Passo `START_RUN` (fase Orchestration, etapa Running). Abre a execução do mês
 
 | Parâmetro | Descrição |
 |---|---|
-| `dataReferencia` | Objeto `Date` de comprimento 1 com o primeiro dia do mês, como devolvido por `IngestionFindReferenceDate()`. |
+| `dataReferencia` | Objeto `Date` de comprimento 1 com o primeiro dia do mês, como devolvido por `FindReferenceDate()`. |
 
 ### Detalhes
 
@@ -236,11 +236,11 @@ A nova execução recebe um UUIDv7 e o estado `RUNNING`.
 
 ### Estrutura da função
 
-![](referencia/funcoes/figures/IngestionStartRun_fluxo.png){fig-alt="Diagrama IngestionStartRun_fluxo"}
+![](referencia/funcoes/figures/StartRun_fluxo.png){fig-alt="Diagrama StartRun_fluxo"}
 
 ### Funções chamadas
 
-![](referencia/funcoes/figures/IngestionStartRun_dependencias.png){fig-alt="Diagrama IngestionStartRun_dependencias"}
+![](referencia/funcoes/figures/StartRun_dependencias.png){fig-alt="Diagrama StartRun_dependencias"}
 
 ### Retorno
 
@@ -249,13 +249,13 @@ Lista com `id` (texto, `ID_DI_LOAD_RUN`) e `data_referencia` (`Date`).
 ### Exemplos
 
 ```r
-run <- IngestionStartRun(as.Date("2026-09-01"))
+run <- StartRun(as.Date("2026-09-01"))
 ```
 
 ### Ver também
 
-- [IngestionFinishRun](#fn-IngestionFinishRun)
-- [IngestionFindReferenceDate](#fn-IngestionFindReferenceDate)
+- [FinishRun](#fn-FinishRun)
+- [FindReferenceDate](#fn-FindReferenceDate)
 
 ### Referências
 
@@ -263,9 +263,9 @@ OpenLineage, run states. <https://openlineage.io/docs/spec/run-cycle/>
 
 ---
 
-*Gerado a partir de `IngestionStartRun.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+*Gerado a partir de `StartRun.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
 
-## IngestionRunStep {#fn-IngestionRunStep .unnumbered}
+## RunStep {#fn-RunStep .unnumbered}
 
 *Executar e registrar um passo de tabela*
 
@@ -273,7 +273,7 @@ OpenLineage, run states. <https://openlineage.io/docs/spec/run-cycle/>
 ### Uso
 
 ```r
-IngestionRunStep(loadStep, run, tableInfo, stepResult, afterStep = NULL)
+RunStep(loadStep, run, tableInfo, stepResult, afterStep = NULL)
 ```
 
 ### Descrição
@@ -287,7 +287,7 @@ mensagem de erro).
 | Parâmetro | Descrição |
 |---|---|
 | `loadStep` | Texto com o código do passo (`LOAD_STEP`), por exemplo `"EXTRACT_TXT"`. |
-| `run` | Lista devolvida por `IngestionStartRun()`, com `id` e `data_referencia`. |
+| `run` | Lista devolvida por `StartRun()`, com `id` e `data_referencia`. |
 | `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE` da tabela. |
 | `stepResult` | Chamada da função do passo. É avaliada dentro desta função (avaliação tardia do argumento), depois do registro de início. A função do passo devolve uma lista com `value` (valor do `tar_target`) e `manifest` (lista nomeada de colunas do manifesto a gravar). |
 | `afterStep` | Valor (ou lista de valores) de passos anteriores, usado só para que o `targets` execute os passos da tabela em sequência e os refaça quando o TXT extraído mudar, já que as tabelas de trabalho ficam fora do controle do `targets`. Não é lido pela função. |
@@ -324,11 +324,11 @@ ausentes. A mensagem de erro é limitada a 1000 caracteres, para caber em
 
 ### Estrutura da função
 
-![](referencia/funcoes/figures/IngestionRunStep_fluxo.png){fig-alt="Diagrama IngestionRunStep_fluxo"}
+![](referencia/funcoes/figures/RunStep_fluxo.png){fig-alt="Diagrama RunStep_fluxo"}
 
 ### Funções chamadas
 
-![](referencia/funcoes/figures/IngestionRunStep_dependencias.png){fig-alt="Diagrama IngestionRunStep_dependencias"}
+![](referencia/funcoes/figures/RunStep_dependencias.png){fig-alt="Diagrama RunStep_dependencias"}
 
 ### Retorno
 
@@ -337,12 +337,12 @@ O elemento `value` da lista devolvida pelo passo.
 ### Exemplos
 
 ```r
-IngestionRunStep("READ_LAYOUT", run, tableInfo, IngestionReadLayout(tableInfo, pathLayout))
+RunStep("READ_LAYOUT", run, tableInfo, ReadLayout(tableInfo, pathLayout))
 ```
 
 ### Ver também
 
-- [IngestionStartRun](#fn-IngestionStartRun)
+- [StartRun](#fn-StartRun)
 
 ### Referências
 
@@ -352,9 +352,9 @@ Plano de produção, seção 7 (erro e reexecução).
 
 ---
 
-*Gerado a partir de `IngestionRunStep.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+*Gerado a partir de `RunStep.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
 
-## IngestionExtractZipEntry {#fn-IngestionExtractZipEntry .unnumbered}
+## ExtractZipEntry {#fn-ExtractZipEntry .unnumbered}
 
 *Extrair um arquivo do ZIP mensal*
 
@@ -362,7 +362,7 @@ Plano de produção, seção 7 (erro e reexecução).
 ### Uso
 
 ```r
-IngestionExtractZipEntry(zipPath, entryPattern, pathExtract)
+ExtractZipEntry(zipPath, entryPattern, pathExtract)
 ```
 
 ### Descrição
@@ -393,11 +393,11 @@ repetir o passo.
 
 ### Estrutura da função
 
-![](referencia/funcoes/figures/IngestionExtractZipEntry_fluxo.png){fig-alt="Diagrama IngestionExtractZipEntry_fluxo"}
+![](referencia/funcoes/figures/ExtractZipEntry_fluxo.png){fig-alt="Diagrama ExtractZipEntry_fluxo"}
 
 ### Funções chamadas
 
-![](referencia/funcoes/figures/IngestionExtractZipEntry_dependencias.png){fig-alt="Diagrama IngestionExtractZipEntry_dependencias"}
+![](referencia/funcoes/figures/ExtractZipEntry_dependencias.png){fig-alt="Diagrama ExtractZipEntry_dependencias"}
 
 ### Retorno
 
@@ -406,13 +406,13 @@ Texto com o caminho do arquivo extraído.
 ### Exemplos
 
 ```r
-IngestionExtractZipEntry("/tmp/bdqv01_20260901.zip", "^tstv01\\\\.txt$", "/tmp/extract")
+ExtractZipEntry("/tmp/bdqv01_20260901.zip", "^tstv01\\\\.txt$", "/tmp/extract")
 ```
 
 ### Ver também
 
-- [IngestionExtractTxt](#fn-IngestionExtractTxt)
-- [IngestionExtractLayout](#fn-IngestionExtractLayout)
+- [ExtractTxt](#fn-ExtractTxt)
+- [ExtractLayout](#fn-ExtractLayout)
 
 ### Referências
 
@@ -420,9 +420,9 @@ zip: Cross-Platform 'zip' Compression. <https://r-lib.github.io/zip/>
 
 ---
 
-*Gerado a partir de `IngestionExtractZipEntry.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+*Gerado a partir de `ExtractZipEntry.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
 
-## IngestionExtractTxt {#fn-IngestionExtractTxt .unnumbered}
+## ExtractTxt {#fn-ExtractTxt .unnumbered}
 
 *Extrair o TXT da tabela do ZIP do lote*
 
@@ -430,7 +430,7 @@ zip: Cross-Platform 'zip' Compression. <https://r-lib.github.io/zip/>
 ### Uso
 
 ```r
-IngestionExtractTxt(run, tableInfo, pathInput = IngestionGetPaths()$input,
+ExtractTxt(run, tableInfo, pathInput = GetPaths()$input,
   pathExtract = file.path(targets::tar_path_store(), "extract"))
 ```
 
@@ -444,7 +444,7 @@ arquivo idêntico ao de outro mês já carregado.
 
 | Parâmetro | Descrição |
 |---|---|
-| `run` | Lista devolvida por `IngestionStartRun()`. |
+| `run` | Lista devolvida por `StartRun()`. |
 | `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
 | `pathInput` | Texto com a pasta dos ZIPs de entrada. |
 | `pathExtract` | Texto com a pasta de trabalho dos arquivos extraídos, dentro do store do mês. |
@@ -467,11 +467,11 @@ o passo é refeito.
 
 ### Estrutura da função
 
-![](referencia/funcoes/figures/IngestionExtractTxt_fluxo.png){fig-alt="Diagrama IngestionExtractTxt_fluxo"}
+![](referencia/funcoes/figures/ExtractTxt_fluxo.png){fig-alt="Diagrama ExtractTxt_fluxo"}
 
 ### Funções chamadas
 
-![](referencia/funcoes/figures/IngestionExtractTxt_dependencias.png){fig-alt="Diagrama IngestionExtractTxt_dependencias"}
+![](referencia/funcoes/figures/ExtractTxt_dependencias.png){fig-alt="Diagrama ExtractTxt_dependencias"}
 
 ### Retorno
 
@@ -481,13 +481,13 @@ Lista com `value` (caminho do TXT extraído) e `manifest` (`SOURCE_ZIP`,
 ### Exemplos
 
 ```r
-IngestionExtractTxt(run, tableInfo)
+ExtractTxt(run, tableInfo)
 ```
 
 ### Ver também
 
-- [IngestionExtractLayout](#fn-IngestionExtractLayout)
-- [IngestionRunStep](#fn-IngestionRunStep)
+- [ExtractLayout](#fn-ExtractLayout)
+- [RunStep](#fn-RunStep)
 
 ### Referências
 
@@ -495,9 +495,9 @@ Kimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (Extract
 
 ---
 
-*Gerado a partir de `IngestionExtractTxt.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+*Gerado a partir de `ExtractTxt.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
 
-## IngestionExtractLayout {#fn-IngestionExtractLayout .unnumbered}
+## ExtractLayout {#fn-ExtractLayout .unnumbered}
 
 *Extrair o layout da tabela do ZIP do lote*
 
@@ -505,7 +505,7 @@ Kimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (Extract
 ### Uso
 
 ```r
-IngestionExtractLayout(run, tableInfo, pathInput = IngestionGetPaths()$input,
+ExtractLayout(run, tableInfo, pathInput = GetPaths()$input,
   pathExtract = file.path(targets::tar_path_store(), "extract"))
 ```
 
@@ -518,7 +518,7 @@ da tabela do ZIP do lote.
 
 | Parâmetro | Descrição |
 |---|---|
-| `run` | Lista devolvida por `IngestionStartRun()`. |
+| `run` | Lista devolvida por `StartRun()`. |
 | `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
 | `pathInput` | Texto com a pasta dos ZIPs de entrada. |
 | `pathExtract` | Texto com a pasta de trabalho dos arquivos extraídos. |
@@ -536,11 +536,11 @@ O layout é o único arquivo do ZIP cujo nome começa por `<TABLE_CODE>` e cont�
 
 ### Estrutura da função
 
-![](referencia/funcoes/figures/IngestionExtractLayout_fluxo.png){fig-alt="Diagrama IngestionExtractLayout_fluxo"}
+![](referencia/funcoes/figures/ExtractLayout_fluxo.png){fig-alt="Diagrama ExtractLayout_fluxo"}
 
 ### Funções chamadas
 
-![](referencia/funcoes/figures/IngestionExtractLayout_dependencias.png){fig-alt="Diagrama IngestionExtractLayout_dependencias"}
+![](referencia/funcoes/figures/ExtractLayout_dependencias.png){fig-alt="Diagrama ExtractLayout_dependencias"}
 
 ### Retorno
 
@@ -549,13 +549,13 @@ Lista com `value` (caminho do layout extraído) e `manifest` vazio.
 ### Exemplos
 
 ```r
-IngestionExtractLayout(run, tableInfo)
+ExtractLayout(run, tableInfo)
 ```
 
 ### Ver também
 
-- [IngestionReadLayout](#fn-IngestionReadLayout)
-- [IngestionRunStep](#fn-IngestionRunStep)
+- [ReadLayout](#fn-ReadLayout)
+- [RunStep](#fn-RunStep)
 
 ### Referências
 
@@ -563,9 +563,9 @@ Kimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (Extract
 
 ---
 
-*Gerado a partir de `IngestionExtractLayout.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+*Gerado a partir de `ExtractLayout.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
 
-## IngestionReadLayout {#fn-IngestionReadLayout .unnumbered}
+## ReadLayout {#fn-ReadLayout .unnumbered}
 
 *Ler os nomes das colunas do layout*
 
@@ -573,7 +573,7 @@ Kimball, R. e Caserta, J. (2004). The Data Warehouse ETL Toolkit. Wiley (Extract
 ### Uso
 
 ```r
-IngestionReadLayout(layoutPath)
+ReadLayout(layoutPath)
 ```
 
 ### Descrição
@@ -602,11 +602,11 @@ vazios, repetidos ou fora do padrão de identificador Oracle são erro.
 
 ### Estrutura da função
 
-![](referencia/funcoes/figures/IngestionReadLayout_fluxo.png){fig-alt="Diagrama IngestionReadLayout_fluxo"}
+![](referencia/funcoes/figures/ReadLayout_fluxo.png){fig-alt="Diagrama ReadLayout_fluxo"}
 
 ### Funções chamadas
 
-![](referencia/funcoes/figures/IngestionReadLayout_dependencias.png){fig-alt="Diagrama IngestionReadLayout_dependencias"}
+![](referencia/funcoes/figures/ReadLayout_dependencias.png){fig-alt="Diagrama ReadLayout_dependencias"}
 
 ### Retorno
 
@@ -616,13 +616,13 @@ Lista com `value` (vetor de caracteres com os nomes das colunas) e
 ### Exemplos
 
 ```r
-IngestionReadLayout("/tmp/extract/tstv01_layout.txt")
+ReadLayout("/tmp/extract/tstv01_layout.txt")
 ```
 
 ### Ver também
 
-- [IngestionExtractLayout](#fn-IngestionExtractLayout)
-- [IngestionStageTxt](#fn-IngestionStageTxt)
+- [ExtractLayout](#fn-ExtractLayout)
+- [StageTxt](#fn-StageTxt)
 
 ### Referências
 
@@ -630,9 +630,9 @@ DuckDB. CSV Import. <https://duckdb.org/docs/stable/data/csv/overview>
 
 ---
 
-*Gerado a partir de `IngestionReadLayout.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+*Gerado a partir de `ReadLayout.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
 
-## IngestionStageTxt {#fn-IngestionStageTxt .unnumbered}
+## StageTxt {#fn-StageTxt .unnumbered}
 
 *Importar o TXT para o stage no dk*
 
@@ -640,7 +640,7 @@ DuckDB. CSV Import. <https://duckdb.org/docs/stable/data/csv/overview>
 ### Uso
 
 ```r
-IngestionStageTxt(tableInfo, txtPath, layoutColumns)
+StageTxt(tableInfo, txtPath, layoutColumns)
 ```
 
 ### Descrição
@@ -677,11 +677,11 @@ Como o stage foi refeito, as contagens dos passos seguintes são limpas no manif
 
 ### Estrutura da função
 
-![](referencia/funcoes/figures/IngestionStageTxt_fluxo.png){fig-alt="Diagrama IngestionStageTxt_fluxo"}
+![](referencia/funcoes/figures/StageTxt_fluxo.png){fig-alt="Diagrama StageTxt_fluxo"}
 
 ### Funções chamadas
 
-![](referencia/funcoes/figures/IngestionStageTxt_dependencias.png){fig-alt="Diagrama IngestionStageTxt_dependencias"}
+![](referencia/funcoes/figures/StageTxt_dependencias.png){fig-alt="Diagrama StageTxt_dependencias"}
 
 ### Retorno
 
@@ -691,13 +691,13 @@ Lista com `value` (número de linhas lidas) e `manifest` (`TOTAL_ROW_COUNT`,
 ### Exemplos
 
 ```r
-IngestionStageTxt(tableInfo, "/tmp/extract/tstv01.txt", c("COD", "NOME"))
+StageTxt(tableInfo, "/tmp/extract/tstv01.txt", c("COD", "NOME"))
 ```
 
 ### Ver também
 
-- [IngestionReadLayout](#fn-IngestionReadLayout)
-- [IngestionCleanseStage](#fn-IngestionCleanseStage)
+- [ReadLayout](#fn-ReadLayout)
+- [CleanseStage](#fn-CleanseStage)
 
 ### Referências
 
@@ -708,9 +708,9 @@ Basel Committee on Banking Supervision (2013). BCBS 239, princípio 3.
 
 ---
 
-*Gerado a partir de `IngestionStageTxt.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+*Gerado a partir de `StageTxt.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
 
-## IngestionCleanseStage {#fn-IngestionCleanseStage .unnumbered}
+## CleanseStage {#fn-CleanseStage .unnumbered}
 
 *Higienizar e padronizar o stage*
 
@@ -718,7 +718,7 @@ Basel Committee on Banking Supervision (2013). BCBS 239, princípio 3.
 ### Uso
 
 ```r
-IngestionCleanseStage(tableInfo, layoutColumns, stageRows)
+CleanseStage(tableInfo, layoutColumns, stageRows)
 ```
 
 ### Descrição
@@ -732,7 +732,7 @@ Passo `CLEANSE_STAGE` (fase Transformation, etapa Cleansing). Grava
 |---|---|
 | `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
 | `layoutColumns` | Vetor de caracteres com os nomes das colunas do layout. |
-| `stageRows` | Número de linhas do stage, devolvido por `IngestionStageTxt()`; liga este passo ao anterior no pipeline e é devolvido sem alteração. |
+| `stageRows` | Número de linhas do stage, devolvido por `StageTxt()`; liga este passo ao anterior no pipeline e é devolvido sem alteração. |
 
 ### Detalhes
 
@@ -746,11 +746,11 @@ e converte texto vazio em `NULL`. Nenhum valor é convertido de tipo nesta etapa
 
 ### Estrutura da função
 
-![](referencia/funcoes/figures/IngestionCleanseStage_fluxo.png){fig-alt="Diagrama IngestionCleanseStage_fluxo"}
+![](referencia/funcoes/figures/CleanseStage_fluxo.png){fig-alt="Diagrama CleanseStage_fluxo"}
 
 ### Funções chamadas
 
-![](referencia/funcoes/figures/IngestionCleanseStage_dependencias.png){fig-alt="Diagrama IngestionCleanseStage_dependencias"}
+![](referencia/funcoes/figures/CleanseStage_dependencias.png){fig-alt="Diagrama CleanseStage_dependencias"}
 
 ### Retorno
 
@@ -759,13 +759,13 @@ Lista com `value` (`stageRows`) e `manifest` vazio.
 ### Exemplos
 
 ```r
-IngestionCleanseStage(tableInfo, c("COD", "NOME"), 1000)
+CleanseStage(tableInfo, c("COD", "NOME"), 1000)
 ```
 
 ### Ver também
 
-- [IngestionStageTxt](#fn-IngestionStageTxt)
-- [IngestionValidateStage](#fn-IngestionValidateStage)
+- [StageTxt](#fn-StageTxt)
+- [ValidateStage](#fn-ValidateStage)
 
 ### Referências
 
@@ -774,9 +774,9 @@ cleansing system).
 
 ---
 
-*Gerado a partir de `IngestionCleanseStage.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+*Gerado a partir de `CleanseStage.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
 
-## IngestionReadConstraints {#fn-IngestionReadConstraints .unnumbered}
+## ReadConstraints {#fn-ReadConstraints .unnumbered}
 
 *Ler as regras da tabela de destino no dicionário Oracle*
 
@@ -784,7 +784,7 @@ cleansing system).
 ### Uso
 
 ```r
-IngestionReadConstraints(tableInfo)
+ReadConstraints(tableInfo)
 ```
 
 ### Descrição
@@ -835,11 +835,11 @@ R4. Tabelas no modo `DATA_REFERENCIA` precisam da coluna `DATA_REFERENCIA`.
 
 ### Estrutura da função
 
-![](referencia/funcoes/figures/IngestionReadConstraints_fluxo.png){fig-alt="Diagrama IngestionReadConstraints_fluxo"}
+![](referencia/funcoes/figures/ReadConstraints_fluxo.png){fig-alt="Diagrama ReadConstraints_fluxo"}
 
 ### Funções chamadas
 
-![](referencia/funcoes/figures/IngestionReadConstraints_dependencias.png){fig-alt="Diagrama IngestionReadConstraints_dependencias"}
+![](referencia/funcoes/figures/ReadConstraints_dependencias.png){fig-alt="Diagrama ReadConstraints_dependencias"}
 
 ### Retorno
 
@@ -852,12 +852,12 @@ Lista com `value` e `manifest` vazio. `value` é uma lista com `columns`
 ### Exemplos
 
 ```r
-IngestionReadConstraints(tableInfo)$value$primary_key
+ReadConstraints(tableInfo)$value$primary_key
 ```
 
 ### Ver também
 
-- [IngestionValidateStage](#fn-IngestionValidateStage)
+- [ValidateStage](#fn-ValidateStage)
 
 ### Referências
 
@@ -868,9 +868,9 @@ OraDuck: tipos aceitos no COPY. <https://github.com/hugues31/oraduck>
 
 ---
 
-*Gerado a partir de `IngestionReadConstraints.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+*Gerado a partir de `ReadConstraints.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
 
-## IngestionValidateStage {#fn-IngestionValidateStage .unnumbered}
+## ValidateStage {#fn-ValidateStage .unnumbered}
 
 *Validar o stage contra as regras da tabela Oracle*
 
@@ -878,7 +878,7 @@ OraDuck: tipos aceitos no COPY. <https://github.com/hugues31/oraduck>
 ### Uso
 
 ```r
-IngestionValidateStage(run, tableInfo, layoutColumns, tableConstraints, cleanRows)
+ValidateStage(run, tableInfo, layoutColumns, tableConstraints, cleanRows)
 ```
 
 ### Descrição
@@ -892,10 +892,10 @@ rejeitadas.
 
 | Parâmetro | Descrição |
 |---|---|
-| `run` | Lista devolvida por `IngestionStartRun()`. |
+| `run` | Lista devolvida por `StartRun()`. |
 | `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
 | `layoutColumns` | Vetor de caracteres com os nomes das colunas do layout. |
-| `tableConstraints` | Lista devolvida por `IngestionReadConstraints()` em `value`. |
+| `tableConstraints` | Lista devolvida por `ReadConstraints()` em `value`. |
 | `cleanRows` | Número de linhas higienizadas; liga este passo ao anterior. |
 
 ### Detalhes
@@ -942,11 +942,11 @@ passo.
 
 ### Estrutura da função
 
-![](referencia/funcoes/figures/IngestionValidateStage_fluxo.png){fig-alt="Diagrama IngestionValidateStage_fluxo"}
+![](referencia/funcoes/figures/ValidateStage_fluxo.png){fig-alt="Diagrama ValidateStage_fluxo"}
 
 ### Funções chamadas
 
-![](referencia/funcoes/figures/IngestionValidateStage_dependencias.png){fig-alt="Diagrama IngestionValidateStage_dependencias"}
+![](referencia/funcoes/figures/ValidateStage_dependencias.png){fig-alt="Diagrama ValidateStage_dependencias"}
 
 ### Retorno
 
@@ -956,13 +956,13 @@ Lista com `value` (número de linhas rejeitadas) e `manifest`
 ### Exemplos
 
 ```r
-IngestionValidateStage(run, tableInfo, c("COD", "NOME"), tableConstraints, 1000)
+ValidateStage(run, tableInfo, c("COD", "NOME"), tableConstraints, 1000)
 ```
 
 ### Ver também
 
-- [IngestionReadConstraints](#fn-IngestionReadConstraints)
-- [IngestionConformTable](#fn-IngestionConformTable)
+- [ReadConstraints](#fn-ReadConstraints)
+- [ConformTable](#fn-ConformTable)
 
 ### Referências
 
@@ -976,9 +976,9 @@ DuckDB. Casting e funções de data.
 
 ---
 
-*Gerado a partir de `IngestionValidateStage.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+*Gerado a partir de `ValidateStage.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
 
-## IngestionConformTable {#fn-IngestionConformTable .unnumbered}
+## ConformTable {#fn-ConformTable .unnumbered}
 
 *Gravar a tabela conformada no dk*
 
@@ -986,7 +986,7 @@ DuckDB. Casting e funções de data.
 ### Uso
 
 ```r
-IngestionConformTable(tableInfo, tableConstraints, rejectedRows)
+ConformTable(tableInfo, tableConstraints, rejectedRows)
 ```
 
 ### Descrição
@@ -1000,8 +1000,8 @@ ordem de colunas do Oracle, e confere R2.
 | Parâmetro | Descrição |
 |---|---|
 | `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
-| `tableConstraints` | Lista devolvida por `IngestionReadConstraints()` em `value`. |
-| `rejectedRows` | Número de linhas rejeitadas, devolvido por `IngestionValidateStage()`. |
+| `tableConstraints` | Lista devolvida por `ReadConstraints()` em `value`. |
+| `rejectedRows` | Número de linhas rejeitadas, devolvido por `ValidateStage()`. |
 
 ### Detalhes
 
@@ -1019,11 +1019,11 @@ Como a tabela conformada foi refeita, as contagens da carga são limpas no manif
 
 ### Estrutura da função
 
-![](referencia/funcoes/figures/IngestionConformTable_fluxo.png){fig-alt="Diagrama IngestionConformTable_fluxo"}
+![](referencia/funcoes/figures/ConformTable_fluxo.png){fig-alt="Diagrama ConformTable_fluxo"}
 
 ### Funções chamadas
 
-![](referencia/funcoes/figures/IngestionConformTable_dependencias.png){fig-alt="Diagrama IngestionConformTable_dependencias"}
+![](referencia/funcoes/figures/ConformTable_dependencias.png){fig-alt="Diagrama ConformTable_dependencias"}
 
 ### Retorno
 
@@ -1033,13 +1033,13 @@ Lista com `value` (número de linhas válidas) e `manifest`
 ### Exemplos
 
 ```r
-IngestionConformTable(tableInfo, tableConstraints, 3)
+ConformTable(tableInfo, tableConstraints, 3)
 ```
 
 ### Ver também
 
-- [IngestionValidateStage](#fn-IngestionValidateStage)
-- [IngestionCopyLoad](#fn-IngestionCopyLoad)
+- [ValidateStage](#fn-ValidateStage)
+- [CopyLoad](#fn-CopyLoad)
 
 ### Referências
 
@@ -1048,9 +1048,9 @@ Basel Committee on Banking Supervision (2013). BCBS 239, princípio 3.
 
 ---
 
-*Gerado a partir de `IngestionConformTable.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+*Gerado a partir de `ConformTable.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
 
-## IngestionCopyLoad {#fn-IngestionCopyLoad .unnumbered}
+## CopyLoad {#fn-CopyLoad .unnumbered}
 
 *Copiar a tabela conformada para a _LOAD no Oracle*
 
@@ -1058,7 +1058,7 @@ Basel Committee on Banking Supervision (2013). BCBS 239, princípio 3.
 ### Uso
 
 ```r
-IngestionCopyLoad(tableInfo, tableConstraints, validRows)
+CopyLoad(tableInfo, tableConstraints, validRows)
 ```
 
 ### Descrição
@@ -1073,8 +1073,8 @@ final.
 | Parâmetro | Descrição |
 |---|---|
 | `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
-| `tableConstraints` | Lista devolvida por `IngestionReadConstraints()` em `value`. |
-| `validRows` | Número de linhas válidas, devolvido por `IngestionConformTable()`. |
+| `tableConstraints` | Lista devolvida por `ReadConstraints()` em `value`. |
+| `validRows` | Número de linhas válidas, devolvido por `ConformTable()`. |
 
 ### Detalhes
 
@@ -1098,11 +1098,11 @@ modo `DATA_REFERENCIA`, a contagem é zero.
 
 ### Estrutura da função
 
-![](referencia/funcoes/figures/IngestionCopyLoad_fluxo.png){fig-alt="Diagrama IngestionCopyLoad_fluxo"}
+![](referencia/funcoes/figures/CopyLoad_fluxo.png){fig-alt="Diagrama CopyLoad_fluxo"}
 
 ### Funções chamadas
 
-![](referencia/funcoes/figures/IngestionCopyLoad_dependencias.png){fig-alt="Diagrama IngestionCopyLoad_dependencias"}
+![](referencia/funcoes/figures/CopyLoad_dependencias.png){fig-alt="Diagrama CopyLoad_dependencias"}
 
 ### Retorno
 
@@ -1113,13 +1113,13 @@ zero no modo `DATA_REFERENCIA`).
 ### Exemplos
 
 ```r
-IngestionCopyLoad(tableInfo, tableConstraints, 997)
+CopyLoad(tableInfo, tableConstraints, 997)
 ```
 
 ### Ver também
 
-- [IngestionConformTable](#fn-IngestionConformTable)
-- [IngestionInsertTable](#fn-IngestionInsertTable)
+- [ConformTable](#fn-ConformTable)
+- [InsertTable](#fn-InsertTable)
 
 ### Referências
 
@@ -1128,9 +1128,9 @@ OraDuck: DuckDB extension for Oracle direct path load.
 
 ---
 
-*Gerado a partir de `IngestionCopyLoad.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+*Gerado a partir de `CopyLoad.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
 
-## IngestionInsertTable {#fn-IngestionInsertTable .unnumbered}
+## InsertTable {#fn-InsertTable .unnumbered}
 
 *Inserir a _LOAD na tabela final*
 
@@ -1138,7 +1138,7 @@ OraDuck: DuckDB extension for Oracle direct path load.
 ### Uso
 
 ```r
-IngestionInsertTable(run, tableInfo, tableConstraints, loadCounts)
+InsertTable(run, tableInfo, tableConstraints, loadCounts)
 ```
 
 ### Descrição
@@ -1150,10 +1150,10 @@ tabela final conforme o modo de carga e confere R3.
 
 | Parâmetro | Descrição |
 |---|---|
-| `run` | Lista devolvida por `IngestionStartRun()`. |
+| `run` | Lista devolvida por `StartRun()`. |
 | `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
-| `tableConstraints` | Lista devolvida por `IngestionReadConstraints()` em `value`. |
-| `loadCounts` | Lista devolvida por `IngestionCopyLoad()` em `value`, com `load_rows` (linhas na `_LOAD`) e `existing_rows` (chaves que já existiam na tabela final antes da carga). |
+| `tableConstraints` | Lista devolvida por `ReadConstraints()` em `value`. |
+| `loadCounts` | Lista devolvida por `CopyLoad()` em `value`, com `load_rows` (linhas na `_LOAD`) e `existing_rows` (chaves que já existiam na tabela final antes da carga). |
 
 ### Detalhes
 
@@ -1180,11 +1180,11 @@ por uma execução que caiu antes de registrar o passo, e as esperadas são regi
 
 ### Estrutura da função
 
-![](referencia/funcoes/figures/IngestionInsertTable_fluxo.png){fig-alt="Diagrama IngestionInsertTable_fluxo"}
+![](referencia/funcoes/figures/InsertTable_fluxo.png){fig-alt="Diagrama InsertTable_fluxo"}
 
 ### Funções chamadas
 
-![](referencia/funcoes/figures/IngestionInsertTable_dependencias.png){fig-alt="Diagrama IngestionInsertTable_dependencias"}
+![](referencia/funcoes/figures/InsertTable_dependencias.png){fig-alt="Diagrama InsertTable_dependencias"}
 
 ### Retorno
 
@@ -1194,14 +1194,14 @@ Lista com `value` (número de linhas inseridas) e `manifest`
 ### Exemplos
 
 ```r
-IngestionInsertTable(run, tableInfo, tableConstraints,
+InsertTable(run, tableInfo, tableConstraints,
   list(load_rows = 997, existing_rows = 12))
 ```
 
 ### Ver também
 
-- [IngestionCopyLoad](#fn-IngestionCopyLoad)
-- [IngestionReconcileTable](#fn-IngestionReconcileTable)
+- [CopyLoad](#fn-CopyLoad)
+- [ReconcileTable](#fn-ReconcileTable)
 
 ### Referências
 
@@ -1210,9 +1210,9 @@ Oracle Database SQL Language Reference 19c: INSERT (hint APPEND).
 
 ---
 
-*Gerado a partir de `IngestionInsertTable.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+*Gerado a partir de `InsertTable.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
 
-## IngestionReconcileTable {#fn-IngestionReconcileTable .unnumbered}
+## ReconcileTable {#fn-ReconcileTable .unnumbered}
 
 *Reconciliar a carga com a tabela final (R4)*
 
@@ -1220,7 +1220,7 @@ Oracle Database SQL Language Reference 19c: INSERT (hint APPEND).
 ### Uso
 
 ```r
-IngestionReconcileTable(tableInfo, tableConstraints, insertedRows)
+ReconcileTable(tableInfo, tableConstraints, insertedRows)
 ```
 
 ### Descrição
@@ -1233,8 +1233,8 @@ Passo `RECONCILE_TABLE` (fase Serving, etapa Reconciling). Confere que toda linh
 | Parâmetro | Descrição |
 |---|---|
 | `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
-| `tableConstraints` | Lista devolvida por `IngestionReadConstraints()` em `value`. |
-| `insertedRows` | Número de linhas inseridas, devolvido por `IngestionInsertTable()`; liga este passo ao anterior. |
+| `tableConstraints` | Lista devolvida por `ReadConstraints()` em `value`. |
+| `insertedRows` | Número de linhas inseridas, devolvido por `InsertTable()`; liga este passo ao anterior. |
 
 ### Detalhes
 
@@ -1250,11 +1250,11 @@ depois, em `SEAL_TABLE`; se a R4 falhar, a tabela continua aberta para correçã
 
 ### Estrutura da função
 
-![](referencia/funcoes/figures/IngestionReconcileTable_fluxo.png){fig-alt="Diagrama IngestionReconcileTable_fluxo"}
+![](referencia/funcoes/figures/ReconcileTable_fluxo.png){fig-alt="Diagrama ReconcileTable_fluxo"}
 
 ### Funções chamadas
 
-![](referencia/funcoes/figures/IngestionReconcileTable_dependencias.png){fig-alt="Diagrama IngestionReconcileTable_dependencias"}
+![](referencia/funcoes/figures/ReconcileTable_dependencias.png){fig-alt="Diagrama ReconcileTable_dependencias"}
 
 ### Retorno
 
@@ -1263,13 +1263,13 @@ Lista com `value` (`insertedRows`) e `manifest` vazio.
 ### Exemplos
 
 ```r
-IngestionReconcileTable(tableInfo, tableConstraints, 997)
+ReconcileTable(tableInfo, tableConstraints, 997)
 ```
 
 ### Ver também
 
-- [IngestionInsertTable](#fn-IngestionInsertTable)
-- [IngestionSealTable](#fn-IngestionSealTable)
+- [InsertTable](#fn-InsertTable)
+- [SealTable](#fn-SealTable)
 
 ### Referências
 
@@ -1278,9 +1278,9 @@ Basel Committee on Banking Supervision (2013). BCBS 239, princípio 3.
 
 ---
 
-*Gerado a partir de `IngestionReconcileTable.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+*Gerado a partir de `ReconcileTable.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
 
-## IngestionSealTable {#fn-IngestionSealTable .unnumbered}
+## SealTable {#fn-SealTable .unnumbered}
 
 *Selar a tabela carregada*
 
@@ -1288,7 +1288,7 @@ Basel Committee on Banking Supervision (2013). BCBS 239, princípio 3.
 ### Uso
 
 ```r
-IngestionSealTable(run, tableInfo, reconciledRows)
+SealTable(run, tableInfo, reconciledRows)
 ```
 
 ### Descrição
@@ -1301,9 +1301,9 @@ sela o que foi carregado (`READ ONLY`), atualiza as estatísticas e remove a `_L
 
 | Parâmetro | Descrição |
 |---|---|
-| `run` | Lista devolvida por `IngestionStartRun()`. |
+| `run` | Lista devolvida por `StartRun()`. |
 | `tableInfo` | Lista com `TABLE_CODE`, `TABLE_NAME`, `BATCH_NUM` e `LOAD_MODE`. |
-| `reconciledRows` | Número de linhas inseridas, devolvido por `IngestionReconcileTable()`; zero em uma tabela no modo DATA_REFERENCIA indica que a partição do mês não foi criada. |
+| `reconciledRows` | Número de linhas inseridas, devolvido por `ReconcileTable()`; zero em uma tabela no modo DATA_REFERENCIA indica que a partição do mês não foi criada. |
 
 ### Detalhes
 
@@ -1326,11 +1326,11 @@ passo só remove a `_LOAD`, e as rejeições ficam em `DI_LOAD_AUDIT`.
 
 ### Estrutura da função
 
-![](referencia/funcoes/figures/IngestionSealTable_fluxo.png){fig-alt="Diagrama IngestionSealTable_fluxo"}
+![](referencia/funcoes/figures/SealTable_fluxo.png){fig-alt="Diagrama SealTable_fluxo"}
 
 ### Funções chamadas
 
-![](referencia/funcoes/figures/IngestionSealTable_dependencias.png){fig-alt="Diagrama IngestionSealTable_dependencias"}
+![](referencia/funcoes/figures/SealTable_dependencias.png){fig-alt="Diagrama SealTable_dependencias"}
 
 ### Retorno
 
@@ -1340,13 +1340,13 @@ Lista com `value` (`TABLE_NAME`, usado no fechamento da execução) e
 ### Exemplos
 
 ```r
-IngestionSealTable(run, tableInfo, 997)
+SealTable(run, tableInfo, 997)
 ```
 
 ### Ver também
 
-- [IngestionReconcileTable](#fn-IngestionReconcileTable)
-- [IngestionFinishRun](#fn-IngestionFinishRun)
+- [ReconcileTable](#fn-ReconcileTable)
+- [FinishRun](#fn-FinishRun)
 
 ### Referências
 
@@ -1355,9 +1355,9 @@ Oracle Database PL/SQL Packages and Types Reference 19c: DBMS_STATS.
 
 ---
 
-*Gerado a partir de `IngestionSealTable.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+*Gerado a partir de `SealTable.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
 
-## IngestionFinishRun {#fn-IngestionFinishRun .unnumbered}
+## FinishRun {#fn-FinishRun .unnumbered}
 
 *Fechar a execução do mês*
 
@@ -1365,7 +1365,7 @@ Oracle Database PL/SQL Packages and Types Reference 19c: DBMS_STATS.
 ### Uso
 
 ```r
-IngestionFinishRun(run, tableNames, paths = IngestionGetPaths(),
+FinishRun(run, tableNames, paths = GetPaths(),
   pathExtract = file.path(targets::tar_path_store(), "extract"))
 ```
 
@@ -1379,9 +1379,9 @@ e só então remove os arquivos e tabelas de trabalho e os ZIPs da entrada.
 
 | Parâmetro | Descrição |
 |---|---|
-| `run` | Lista devolvida por `IngestionStartRun()`. |
+| `run` | Lista devolvida por `StartRun()`. |
 | `tableNames` | Vetor de caracteres com o `TABLE_NAME` de cada tabela concluída (valores de `SEAL_TABLE`). |
-| `paths` | Lista devolvida por `IngestionGetPaths()`. |
+| `paths` | Lista devolvida por `GetPaths()`. |
 | `pathExtract` | Texto com a pasta de trabalho dos arquivos extraídos. |
 
 ### Detalhes
@@ -1405,11 +1405,11 @@ sistemas de arquivos diferentes. A tabela conformada `dk.main.<TABELA>` é manti
 
 ### Estrutura da função
 
-![](referencia/funcoes/figures/IngestionFinishRun_fluxo.png){fig-alt="Diagrama IngestionFinishRun_fluxo"}
+![](referencia/funcoes/figures/FinishRun_fluxo.png){fig-alt="Diagrama FinishRun_fluxo"}
 
 ### Funções chamadas
 
-![](referencia/funcoes/figures/IngestionFinishRun_dependencias.png){fig-alt="Diagrama IngestionFinishRun_dependencias"}
+![](referencia/funcoes/figures/FinishRun_dependencias.png){fig-alt="Diagrama FinishRun_dependencias"}
 
 ### Retorno
 
@@ -1418,13 +1418,13 @@ Lista com `id` e `data_referencia` da execução fechada.
 ### Exemplos
 
 ```r
-IngestionFinishRun(run, c("TST_CONTA", "TST_CANAL"))
+FinishRun(run, c("TST_CONTA", "TST_CANAL"))
 ```
 
 ### Ver também
 
-- [IngestionStartRun](#fn-IngestionStartRun)
-- [IngestionSealTable](#fn-IngestionSealTable)
+- [StartRun](#fn-StartRun)
+- [SealTable](#fn-SealTable)
 
 ### Referências
 
@@ -1432,7 +1432,7 @@ OpenLineage, run states. <https://openlineage.io/docs/spec/run-cycle/>
 
 ---
 
-*Gerado a partir de `IngestionFinishRun.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
+*Gerado a partir de `FinishRun.R` em 08/12/2026. Para alterar, edite o cabeçalho roxygen2 do arquivo de origem.*
 
 ## DuckdbOracleExecute {#fn-DuckdbOracleExecute .unnumbered}
 

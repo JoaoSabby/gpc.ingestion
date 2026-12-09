@@ -27,7 +27,7 @@ de tabela leva o catálogo (`dk.main.TABELA`, `ora.BDQ.TABELA`).
 
 O `_targets.R` lê `DI_LOAD_MAPPING` e monta, com `tar_map()` [@tarchetypes], um ramo por
 tabela com os doze passos em sequência [@targets]. Com `error = "trim"`, a falha de uma
-tabela não interrompe as outras. Cada passo roda dentro de `IngestionRunStep()`, que
+tabela não interrompe as outras. Cada passo roda dentro de `RunStep()`, que
 registra o início, o fim e a falha no manifesto, e é envolvido por `LogNodeRun()`, que grava
 a telemetria de CPU e memória [@autometric].
 

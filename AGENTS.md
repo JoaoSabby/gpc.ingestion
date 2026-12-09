@@ -16,7 +16,7 @@ O objetivo é um só: a importação mensal funcionar sem erros e poder ser reex
 - Escopo: importação mensal de todas as tabelas dos dois ZIPs. As tabelas já existem no Oracle. Os registros de origem só são acrescentados.
 - Mês: consecutivo, decidido por `DI_LOAD_RUN` (seção 5 do plano).
 - Fases Ingestion, Transformation e Serving; etapas e passos da seção 6 do plano. Cada passo é um `tar_target` por tabela e uma função `Ingestion*`.
-- Todo passo de tabela roda dentro de `IngestionRunStep()`, que grava `START`, `COMPLETE` ou `FAIL` no manifesto e repassa o erro.
+- Todo passo de tabela roda dentro de `RunStep()`, que grava `START`, `COMPLETE` ou `FAIL` no manifesto e repassa o erro.
 - `tar_option_set(error = "trim")`: erro em uma tabela não para as outras. A reexecução continua do passo que falhou.
 - Todo passo que grava fora do store pode ser repetido sem duplicar dados (seção 7 do plano).
 
@@ -24,7 +24,7 @@ O objetivo é um só: a importação mensal funcionar sem erros e poder ser reex
 
 **Nomes**
 
-- Funções: verbo + objeto + qualificador, em inglês e PascalCase. As funções exclusivas do projeto levam o prefixo `Ingestion` antes do verbo (`IngestionExtractTxt`). O mesmo verbo para operações da mesma natureza.
+- Funções: verbo + objeto + qualificador, em inglês e PascalCase. As funções exclusivas do projeto levam o prefixo `Ingestion` antes do verbo (`ExtractTxt`). O mesmo verbo para operações da mesma natureza.
 - Variáveis e argumentos: inglês, camelCase, substantivos.
 - Uma função nomeada por arquivo, em `Funcoes/<NomeDaFuncao>.R`.
 
@@ -112,7 +112,7 @@ Trate como **P1**:
 3. Cabeçalho roxygen2 ausente ou incompleto em função; cabeçalho de arquivo ausente em script ou template.
 4. Comentário com acento, bloco de código sem comentário, ou `if (` e `) {` com espaço.
 5. Tabela sem catálogo no SQL; comando Oracle fora de `DuckdbOracleExecute()` ou `DuckdbOracleQuery()`.
-6. Passo de tabela fora de `IngestionRunStep()`, ou sem `LOAD_STEP` e `LOAD_STATUS` no manifesto.
+6. Passo de tabela fora de `RunStep()`, ou sem `LOAD_STEP` e `LOAD_STATUS` no manifesto.
 7. Reconciliação (R1 a R4) ausente no passo indicado pelo plano.
 8. `COPY` oraduck sem `CAST` para `UUID` ou `TIMESTAMPTZ`; `_LOAD` com índice.
 9. Nome de passo, função, template ou tag diferente do plano.

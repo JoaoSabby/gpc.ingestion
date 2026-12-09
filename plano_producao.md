@@ -107,13 +107,13 @@ As pastas `gpc.gerais/Funcoes/` e `gpc.templates/` do repositório têm o mesmo 
 | --- | --- | --- |
 | `Duckdb*` | genérica, executa na `DuckdbConnection()` | `DuckdbExecute()`, `DuckdbOracleExecute()` |
 | Nome comum | genérica, sem conexão | `FileSha256()`, `TemplateRender()` |
-| `Ingestion*` | exclusiva do ingestion; uma por passo | `IngestionExtractTxt()` |
+| `Ingestion*` | exclusiva do ingestion; uma por passo | `ExtractTxt()` |
 
 As funções `Ingestion*` não abrem conexão. Quando precisam de SQL, chamam `Duckdb*`.
 
 ## 5. Data de referência
 
-`IngestionFindReferenceDate()` decide o mês em `DI_LOAD_RUN`:
+`FindReferenceDate()` decide o mês em `DI_LOAD_RUN`:
 
 1. Execução em aberto (`RUNNING`): o mês dela. É uma reexecução.
 2. Senão, última execução `COMPLETE`: o mês seguinte. Ex.: última `2026-11-01`, próxima `2026-12-01`.
@@ -129,28 +129,28 @@ A execução abre e fecha na fase Orchestration. Entre as duas, cada tabela pass
 
 | Fase | Etapa | Passo (`LOAD_STEP`) | Função | Tarefa | Grava |
 | --- | --- | --- | --- | --- | --- |
-| Orchestration | Running | `START_RUN` | `IngestionStartRun()` | Abrir a execução do mês em `DI_LOAD_RUN`, ou reabrir a que está em aberto | `DI_LOAD_RUN` |
-| Ingestion | Extracting | `EXTRACT_TXT` | `IngestionExtractTxt()` | Extrair o TXT do ZIP do lote; calcular hash e tamanho; recusar arquivo de tabela no modo DATA_REFERENCIA já carregado em outro mês | `extract/` |
-| Ingestion | Extracting | `EXTRACT_LAYOUT` | `IngestionExtractLayout()` | Extrair o layout do ZIP do lote | `extract/` |
-| Ingestion | Staging | `READ_LAYOUT` | `IngestionReadLayout()` | Ler os nomes das colunas, na ordem do TXT | store |
-| Ingestion | Staging | `STAGE_TXT` | `IngestionStageTxt()` | Importar cada linha física do TXT, com o número da linha, a quantidade de campos e as colunas em `VARCHAR`; ler em UTF-8 e, com byte inválido, reler o arquivo em CP1252; conferir R1 | `dk.main.<T>_STAGE` |
-| Transformation | Cleansing | `CLEANSE_STAGE` | `IngestionCleanseStage()` | Higienizar e padronizar em `VARCHAR`: espaços, texto vazio como `NULL`, caracteres de controle | `dk.main.<T>_CLEAN` |
-| Transformation | Cleansing | `READ_CONSTRAINTS` | `IngestionReadConstraints()` | Ler do dicionário Oracle os tipos, tamanhos, NOT NULL, CHECKs e a PK | store |
-| Transformation | Conforming | `VALIDATE_STAGE` | `IngestionValidateStage()` | Aplicar as regras sobre a view tipada; gravar as não conformidades; conferir R2 | `dk.main.<T>_AUDIT`, `DI_LOAD_AUDIT` |
-| Transformation | Conforming | `CONFORM_TABLE` | `IngestionConformTable()` | Gravar só as linhas sem `ERROR`, já com os tipos do Oracle | `dk.main.<T>` |
-| Serving | Loading | `COPY_LOAD` | `IngestionCopyLoad()` | Recriar a `_LOAD` vazia e sem índices, copiar as linhas válidas em direct path (oraduck) e conferir a contagem. PRIMARY_KEY: contar as chaves que já existem na tabela final | `BDQ.<T>_LOAD` |
-| Serving | Loading | `INSERT_TABLE` | `IngestionInsertTable()` | DATA_REFERENCIA: inserir se a partição do mês estiver vazia. PRIMARY_KEY: abrir a tabela para escrita e inserir só as chaves novas. Conferir R3 | `BDQ.<T>` |
-| Serving | Reconciling | `RECONCILE_TABLE` | `IngestionReconcileTable()` | Conferir R4: nenhuma linha da `_LOAD` falta na tabela final, pela PK | `DI_LOAD_MANIFEST` |
-| Serving | Reconciling | `SEAL_TABLE` | `IngestionSealTable()` | Com a reconciliação aprovada: DATA_REFERENCIA, renomear a partição e deixá-la `READ ONLY`; PRIMARY_KEY, tabela `READ ONLY`. Atualizar estatísticas; remover a `_LOAD`; tabela concluída | `BDQ.<T>` |
-| Orchestration | Running | `FINISH_RUN` | `IngestionFinishRun()` | Com todas as tabelas concluídas: copiar e conferir os ZIPs no backup, fechar a execução como `COMPLETE` e só então remover as tabelas de trabalho do `dk`, `extract/` e os ZIPs da entrada | `DI_LOAD_RUN` |
+| Orchestration | Running | `START_RUN` | `StartRun()` | Abrir a execução do mês em `DI_LOAD_RUN`, ou reabrir a que está em aberto | `DI_LOAD_RUN` |
+| Ingestion | Extracting | `EXTRACT_TXT` | `ExtractTxt()` | Extrair o TXT do ZIP do lote; calcular hash e tamanho; recusar arquivo de tabela no modo DATA_REFERENCIA já carregado em outro mês | `extract/` |
+| Ingestion | Extracting | `EXTRACT_LAYOUT` | `ExtractLayout()` | Extrair o layout do ZIP do lote | `extract/` |
+| Ingestion | Staging | `READ_LAYOUT` | `ReadLayout()` | Ler os nomes das colunas, na ordem do TXT | store |
+| Ingestion | Staging | `STAGE_TXT` | `StageTxt()` | Importar cada linha física do TXT, com o número da linha, a quantidade de campos e as colunas em `VARCHAR`; ler em UTF-8 e, com byte inválido, reler o arquivo em CP1252; conferir R1 | `dk.main.<T>_STAGE` |
+| Transformation | Cleansing | `CLEANSE_STAGE` | `CleanseStage()` | Higienizar e padronizar em `VARCHAR`: espaços, texto vazio como `NULL`, caracteres de controle | `dk.main.<T>_CLEAN` |
+| Transformation | Cleansing | `READ_CONSTRAINTS` | `ReadConstraints()` | Ler do dicionário Oracle os tipos, tamanhos, NOT NULL, CHECKs e a PK | store |
+| Transformation | Conforming | `VALIDATE_STAGE` | `ValidateStage()` | Aplicar as regras sobre a view tipada; gravar as não conformidades; conferir R2 | `dk.main.<T>_AUDIT`, `DI_LOAD_AUDIT` |
+| Transformation | Conforming | `CONFORM_TABLE` | `ConformTable()` | Gravar só as linhas sem `ERROR`, já com os tipos do Oracle | `dk.main.<T>` |
+| Serving | Loading | `COPY_LOAD` | `CopyLoad()` | Recriar a `_LOAD` vazia e sem índices, copiar as linhas válidas em direct path (oraduck) e conferir a contagem. PRIMARY_KEY: contar as chaves que já existem na tabela final | `BDQ.<T>_LOAD` |
+| Serving | Loading | `INSERT_TABLE` | `InsertTable()` | DATA_REFERENCIA: inserir se a partição do mês estiver vazia. PRIMARY_KEY: abrir a tabela para escrita e inserir só as chaves novas. Conferir R3 | `BDQ.<T>` |
+| Serving | Reconciling | `RECONCILE_TABLE` | `ReconcileTable()` | Conferir R4: nenhuma linha da `_LOAD` falta na tabela final, pela PK | `DI_LOAD_MANIFEST` |
+| Serving | Reconciling | `SEAL_TABLE` | `SealTable()` | Com a reconciliação aprovada: DATA_REFERENCIA, renomear a partição e deixá-la `READ ONLY`; PRIMARY_KEY, tabela `READ ONLY`. Atualizar estatísticas; remover a `_LOAD`; tabela concluída | `BDQ.<T>` |
+| Orchestration | Running | `FINISH_RUN` | `FinishRun()` | Com todas as tabelas concluídas: copiar e conferir os ZIPs no backup, fechar a execução como `COMPLETE` e só então remover as tabelas de trabalho do `dk`, `extract/` e os ZIPs da entrada | `DI_LOAD_RUN` |
 
 `<T>` é o `TABLE_NAME`. Os passos de uma tabela formam uma sequência única, na ordem da tabela: um passo só começa depois do anterior. Assim, o manifesto guarda sempre o passo corrente, e uma falha nunca é sobrescrita por outro passo da mesma tabela. As tabelas seguem em paralelo entre si. `SEAL_TABLE` vem depois de `RECONCILE_TABLE`: se a R4 falhar, a partição continua aberta para correção.
 
-**Conversão de tipos** (`VALIDATE_STAGE`): números aceitam vírgula decimal, sem separador de milhar; datas aceitam `AAAA-MM-DD`, `DD/MM/AAAA` (com ou sem hora) e `AAAAMMDD`. Colunas do Oracle ausentes do layout entram como `NULL`, exceto `DATA_REFERENCIA`, que recebe a data do mês. As regras de validação estão no cabeçalho de `IngestionValidateStage()`.
+**Conversão de tipos** (`VALIDATE_STAGE`): números aceitam vírgula decimal, sem separador de milhar; datas aceitam `AAAA-MM-DD`, `DD/MM/AAAA` (com ou sem hora) e `AAAAMMDD`. Colunas do Oracle ausentes do layout entram como `NULL`, exceto `DATA_REFERENCIA`, que recebe a data do mês. As regras de validação estão no cabeçalho de `ValidateStage()`.
 
 ## 7. Erro e reexecução
 
-**Registro de cada passo.** Todo passo de tabela roda dentro de `IngestionRunStep()`:
+**Registro de cada passo.** Todo passo de tabela roda dentro de `RunStep()`:
 
 1. Antes: grava no manifesto da tabela `LOAD_STEP` = passo e `LOAD_STATUS` = `START`. Na primeira vez, cria o manifesto.
 2. Executa o passo.
@@ -293,17 +293,17 @@ Uma função por arquivo, cabeçalho roxygen2 completo, sem `for`, sem função 
 
 | Função | Faz | Devolve |
 | --- | --- | --- |
-| `IngestionFindReferenceDate()` | Decide o mês pela regra da seção 5 e confere os dois ZIPs | data `YYYY-MM-01` |
-| `IngestionRunStep()` | Registra início, fim ou erro de um passo no manifesto (seção 7) | resultado do passo |
-| `IngestionGetPaths()` | Caminhos de entrada, backup e store, em um único lugar | lista |
-| `IngestionNameZipFile()` | Nome do ZIP do lote no mês (`bdqvNN_YYYYMM01.zip`) | texto |
-| `IngestionExtractZipEntry()` | Extrai do ZIP o único arquivo compatível com um padrão | caminho |
+| `FindReferenceDate()` | Decide o mês pela regra da seção 5 e confere os dois ZIPs | data `YYYY-MM-01` |
+| `RunStep()` | Registra início, fim ou erro de um passo no manifesto (seção 7) | resultado do passo |
+| `GetPaths()` | Caminhos de entrada, backup e store, em um único lugar | lista |
+| `NameZipFile()` | Nome do ZIP do lote no mês (`bdqvNN_YYYYMM01.zip`) | texto |
+| `ExtractZipEntry()` | Extrai do ZIP o único arquivo compatível com um padrão | caminho |
 
 ## 11. Pipeline `targets` e telemetria
 
 `_Main.R`:
 
-1. `IngestionFindReferenceDate()`.
+1. `FindReferenceDate()`.
 2. Aponta o store para `/soft/bdq/data/ufrgs/gpc.ingestion/YYYYMM` e passa a data ao pipeline.
 3. `targets::tar_make()`.
 4. Lista as tabelas com `FAIL` (passo e mensagem) ou informa a execução `COMPLETE`.
@@ -313,7 +313,7 @@ Uma função por arquivo, cabeçalho roxygen2 completo, sem `for`, sem função 
 - `tar_option_set(error = "trim")`.
 - Lê `DI_LOAD_MAPPING` e monta um `tar_map()` com os passos de cada tabela, em ordem.
 - O ZIP do lote de cada tabela é um alvo `format = "file"` (`input_zip`) do qual a extração depende, e os passos depois do `STAGE_TXT` dependem também do `extract_txt`: trocar o ZIP ou o TXT refaz toda a cadeia da tabela, já que as tabelas de trabalho ficam fora do controle do `targets`.
-- Cada passo de tabela é `IngestionRunStep(<LOAD_STEP>, …, <função do passo>)`; o argumento `afterStep` mantém a sequência quando o passo não recebe dados do anterior.
+- Cada passo de tabela é `RunStep(<LOAD_STEP>, …, <função do passo>)`; o argumento `afterStep` mantém a sequência quando o passo não recebe dados do anterior.
 - `EXTRACT_TXT` e `EXTRACT_LAYOUT` usam `format = "file"`: se o arquivo extraído sumir, o passo é refeito.
 - `FINISH_RUN` usa `tar_combine()` sobre todos os `SEAL_TABLE`.
 - `tar_map()`, `tar_combine()` e `tar_hook_outer()` são do pacote `tarchetypes`.
