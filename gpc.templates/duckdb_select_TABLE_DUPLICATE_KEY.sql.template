@@ -2,10 +2,10 @@
 SELECT
   concat_ws('|', {{tag_key_columns}}) AS KEY_VALUE,
   count(*) AS N_LINES
-FROM dk.main.{{tag_table_name}}_TYPED AS t
+FROM qk.main.{{tag_table_name}}_TYPED AS t
 WHERE NOT EXISTS (
   SELECT 1
-  FROM dk.main.{{tag_table_name}}_AUDIT AS a
+  FROM qk.main.{{tag_table_name}}_AUDIT AS a
   WHERE a.LINE_NUMBER = t.LINE_NUMBER
     AND a.SEVERITY = 'ERROR'
 )

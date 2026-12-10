@@ -6,7 +6,7 @@
 #'
 #' @details
 #' Consulta nativa, executada por `DuckdbOracleQuery()` no passo `COPY_LOAD`: a contagem
-#' precisa ser igual à da tabela conformada no `dk`.
+#' precisa ser igual à da tabela conformada no `qk`.
 #'
 #' Tag: `tag_table_name`.
 #'

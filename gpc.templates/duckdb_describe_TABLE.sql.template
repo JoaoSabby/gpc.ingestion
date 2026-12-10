@@ -1,2 +1,2 @@
 SELECT column_name, column_type
-FROM (DESCRIBE dk.main.{{tag_stage_table}})
+FROM (DESCRIBE qk.main.{{tag_stage_table}})

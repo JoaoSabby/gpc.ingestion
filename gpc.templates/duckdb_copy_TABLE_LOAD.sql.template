@@ -1,4 +1,4 @@
 COPY (
   SELECT {{tag_column_names}}
-  FROM dk.main.{{tag_stage_table}}
+  FROM qk.main.{{tag_stage_table}}
 ) TO 'BDQ.{{tag_table_name}}_LOAD' (FORMAT ORADUCK, CONNECTION 'ora_bulk')

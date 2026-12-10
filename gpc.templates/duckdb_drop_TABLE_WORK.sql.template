@@ -1,6 +1,6 @@
-DROP VIEW IF EXISTS dk.main.{{tag_table_name}}_TYPED;
-DROP TABLE IF EXISTS dk.main.{{tag_table_name}}_ENRICHED;
-DROP TABLE IF EXISTS dk.main.{{tag_table_name}}_CONFORMED;
-DROP TABLE IF EXISTS dk.main.{{tag_table_name}}_AUDIT;
-DROP TABLE IF EXISTS dk.main.{{tag_table_name}}_CLEAN;
-DROP TABLE IF EXISTS dk.main.{{tag_table_name}}_STAGE;
+DROP VIEW IF EXISTS qk.main.{{tag_table_name}}_TYPED;
+DROP TABLE IF EXISTS qk.main.{{tag_table_name}}_ENRICHED;
+DROP TABLE IF EXISTS qk.main.{{tag_table_name}}_CONFORMED;
+DROP TABLE IF EXISTS qk.main.{{tag_table_name}}_AUDIT;
+DROP TABLE IF EXISTS qk.main.{{tag_table_name}}_CLEAN;
+DROP TABLE IF EXISTS qk.main.{{tag_table_name}}_STAGE;

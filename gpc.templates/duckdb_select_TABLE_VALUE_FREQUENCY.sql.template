@@ -4,7 +4,7 @@ WITH VALUE_COUNTS AS (
     {{tag_column_name_case}} AS COLUMN_NAME,
     {{tag_column_value_case}} AS COLUMN_VALUE,
     count(*) AS VALUE_COUNT
-  FROM dk.main.{{tag_stage_table}}
+  FROM qk.main.{{tag_stage_table}}
   GROUP BY GROUPING SETS ({{tag_grouping_sets}})
 ),
 VALUE_RANKS AS (

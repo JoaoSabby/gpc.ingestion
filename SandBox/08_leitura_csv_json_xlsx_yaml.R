@@ -36,13 +36,13 @@ v_json <- gsub("\\\\", "/", file.path(v_dir_teste, "tst.json"))
 v_xlsx <- gsub("\\\\", "/", file.path(v_dir_teste, "tst.xlsx"))
 v_yaml <- file.path(v_dir_teste, "tst.yaml")
 
-# Origem comum no dk: 10 linhas com ID e VALOR (1 a 10)
-DuckdbExecute("CREATE OR REPLACE TABLE dk.main.TST_FORMATOS AS SELECT i AS ID, i AS VALOR FROM range(1, 11) t(i)")
+# Origem comum no qk: 10 linhas com ID e VALOR (1 a 10)
+DuckdbExecute("CREATE OR REPLACE TABLE qk.main.TST_FORMATOS AS SELECT i AS ID, i AS VALOR FROM range(1, 11) t(i)")
 
 # Grava a mesma origem em CSV, JSON e XLSX pelas extensoes do DuckDB
-DuckdbExecute(sprintf("COPY dk.main.TST_FORMATOS TO '%s' (FORMAT CSV, HEADER TRUE, DELIMITER ';')", v_csv))
-DuckdbExecute(sprintf("COPY dk.main.TST_FORMATOS TO '%s' (FORMAT JSON)", v_json))
-DuckdbExecute(sprintf("COPY dk.main.TST_FORMATOS TO '%s' (FORMAT XLSX, HEADER TRUE)", v_xlsx))
+DuckdbExecute(sprintf("COPY qk.main.TST_FORMATOS TO '%s' (FORMAT CSV, HEADER TRUE, DELIMITER ';')", v_csv))
+DuckdbExecute(sprintf("COPY qk.main.TST_FORMATOS TO '%s' (FORMAT JSON)", v_json))
+DuckdbExecute(sprintf("COPY qk.main.TST_FORMATOS TO '%s' (FORMAT XLSX, HEADER TRUE)", v_xlsx))
 
 # Grava o mesmo conteudo em YAML com o pacote yaml; uma lista de 10 registros
 v_lista <- lapply(1:10, function(i) list(ID = i, VALOR = i))
@@ -58,9 +58,9 @@ v_yaml_res <- yaml::read_yaml(v_yaml)
 v_yaml_n <- length(v_yaml_res)
 v_yaml_soma <- sum(vapply(v_yaml_res, function(r) as.numeric(r$VALOR), numeric(1)))
 
-# Remove a pasta temporaria e a origem no dk
+# Remove a pasta temporaria e a origem no qk
 unlink(v_dir_teste, recursive = TRUE)
-DuckdbExecute("DROP TABLE IF EXISTS dk.main.TST_FORMATOS")
+DuckdbExecute("DROP TABLE IF EXISTS qk.main.TST_FORMATOS")
 
 # Criterios: 10 linhas e soma 55 em cada formato
 v_ok_csv <- v_csv_res$N == 10 && v_csv_res$SOMA == 55

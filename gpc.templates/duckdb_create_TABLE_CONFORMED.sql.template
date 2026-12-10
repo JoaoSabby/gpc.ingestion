@@ -1,9 +1,9 @@
-CREATE OR REPLACE TABLE dk.main.{{tag_table_name}}_CONFORMED AS
+CREATE OR REPLACE TABLE qk.main.{{tag_table_name}}_CONFORMED AS
 SELECT {{tag_column_names}}
-FROM dk.main.{{tag_table_name}}_TYPED AS t
+FROM qk.main.{{tag_table_name}}_TYPED AS t
 WHERE NOT EXISTS (
   SELECT 1
-  FROM dk.main.{{tag_table_name}}_AUDIT AS a
+  FROM qk.main.{{tag_table_name}}_AUDIT AS a
   WHERE a.LINE_NUMBER = t.LINE_NUMBER
     AND a.SEVERITY = 'ERROR'
 )

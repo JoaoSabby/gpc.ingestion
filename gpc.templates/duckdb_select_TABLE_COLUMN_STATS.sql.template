@@ -19,6 +19,6 @@ FROM (
     SELECT [
       {{tag_column_stats}}
     ] AS COLUMN_STATS
-    FROM dk.main.{{tag_stage_table}}
+    FROM qk.main.{{tag_stage_table}}
   )
 )

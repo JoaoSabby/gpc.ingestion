@@ -1,9 +1,9 @@
 /*
-#' @title Importação do TXT para o stage no dk
+#' @title Importação do TXT para o stage no qk
 #'
 #' @description
 #' Lê o TXT extraído linha a linha, numera as linhas e separa os campos em colunas
-#' `VARCHAR`, na ordem do layout, gravando `dk.main.<TABELA>_STAGE`.
+#' `VARCHAR`, na ordem do layout, gravando `qk.main.<TABELA>_STAGE`.
 #'
 #' @details
 #' Cada linha física do arquivo é lida como um único valor de texto: o delimitador de
@@ -32,7 +32,7 @@
 #' @author
 #' {{< include /authors/authors.qmd >}}
 */
-CREATE OR REPLACE TABLE dk.main.{{tag_table_name}}_STAGE AS
+CREATE OR REPLACE TABLE qk.main.{{tag_table_name}}_STAGE AS
 WITH v_line AS (
   -- Uma linha fisica por registro, numerada na ordem do arquivo
   SELECT row_number() OVER () AS LINE_NUMBER, LINE_TEXT

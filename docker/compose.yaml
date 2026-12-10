@@ -3,7 +3,8 @@
 #' @description
 #' Sobe um Oracle de teste e um contêiner de processamento semelhante ao servidor (R 4.6.1,
 #' DuckDB 2.0.1 com as extensões `quack`, `oracle`, `oraduck` e `encodings`, Instant
-#' Client 19.32 e os servidores quack dos catálogos `im` e `dk`).
+#' Client 19.32 e os servidores Quack `qk` e `im`, iniciados pelos scripts de
+#' `quack_server/`).
 #'
 #' @details
 #' Executado a partir da pasta `docker/`:
@@ -17,7 +18,7 @@
 #' | Serviço | Imagem | Papel |
 #' | --- | --- | --- |
 #' | `oracle` | `gvenzl/oracle-free:23-slim` | Oracle de teste, schema `BDQ` no banco plugável `FREEPDB1` |
-#' | `ludu` | `docker/Dockerfile` | R, DuckDB, extensões e servidores quack |
+#' | `ludu` | `docker/Dockerfile` | R, DuckDB, extensões e servidores Quack |
 #'
 #' Por padrão, o teste usa o Oracle Free, release 23, que não exige conta. O Oracle
 #' Database 19c Enterprise Edition, versão principal do ambiente, entra pelo complemento
@@ -61,7 +62,7 @@ services:
       retries: 30
       start_period: 30s
 
-  # Processamento: R, DuckDB, extensoes e servidores quack
+  # Processamento: R, DuckDB, extensoes e servidores Quack
   ludu:
     build:
       context: .
@@ -84,10 +85,10 @@ services:
       - ./gerais:/soft/bdq/link/ufrgs/gpc.gerais/Funcoes:ro
       - ludu_data:/soft/bdq/data
       - ludu_backup:/soft/bdq/backup
-      - ludu_quack:/soft/bdq/quack
+      - ../quack_server/duckdb_server_startup.sh:/opt/hpc/scripts/duckdb/duckdb_server_startup.sh:ro
+      - ../quack_server/duckdb_server_startup.sql:/opt/hpc/scripts/duckdb/duckdb_server_startup.sql:ro
 
 volumes:
   oracle_data:
   ludu_data:
   ludu_backup:
-  ludu_quack:

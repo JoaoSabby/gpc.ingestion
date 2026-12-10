@@ -18,6 +18,6 @@
 #' {{< include /authors/authors.qmd >}}
 */
 SELECT count(DISTINCT LINE_NUMBER) AS N_REJECTED
-FROM dk.main.{{tag_table_name}}_AUDIT
+FROM qk.main.{{tag_table_name}}_AUDIT
 WHERE SEVERITY = 'ERROR'
   AND LINE_NUMBER > 0

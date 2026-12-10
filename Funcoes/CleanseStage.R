@@ -1,7 +1,7 @@
 CleanseStage <- function(stageTable, sourceLayout){
 
   ## Remove controles, apara espacos e transforma texto vazio em NULL; usa CASE em vez de
-  ## NULLIF porque o quack nao envia NULLIF ao servidor e recusa o CTAS entre tabelas do dk
+  ## NULLIF porque o quack nao envia NULLIF ao servidor e recusa o CTAS entre tabelas do qk
   cleanExpressions <- sprintf(
     paste0(
       "CASE WHEN trim(regexp_replace(\"%1$s\", '[[:cntrl:]]', '', 'g')) = '' THEN NULL ",

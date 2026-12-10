@@ -4,7 +4,8 @@
 #' Constrói uma imagem semelhante ao servidor de processamento do gpc.ingestion: R 4.6.1,
 #' pacote R `duckdb` 2.0.1 com as extensões `quack`, `oracle`, `oraduck` e `encodings`
 #' (e `zipfs`, `json` e `excel`, usadas pelos scripts de `SandBox/`), Oracle Instant
-#' Client 19.32 e os pacotes R usados pelo pipeline.
+#' Client 19.32, os pacotes R usados pelo pipeline e o executável `duckdb` 2.0.1 dos
+#' servidores Quack, com as extensões carregadas por `quack_server/duckdb_server_startup.sql`.
 #'
 #' @details
 #' Usada pelo `docker/compose.yaml`, no serviço `ludu`. A construção precisa de
@@ -13,7 +14,9 @@
 #' | Caminho | Conteúdo |
 #' | --- | --- |
 #' | `/opt/oracle/instantclient_19_32` | Instant Client 19.32 (Basic) |
-#' | `/opt/hpc/devtools/duckdb/extensions` | extensões do DuckDB |
+#' | `/opt/hpc/devtools/duckdb/extensions` | extensões do DuckDB (clientes R) |
+#' | `/opt/hpc/duckdb/latest` | executável `duckdb` e extensões dos servidores Quack |
+#' | `/opt/hpc/scripts/duckdb` | `duckdb_config.sh` de teste e scripts de `quack_server/` (montados pelo compose) |
 #' | `/soft/bdq/link/ufrgs` | projeto e funções corporativas (montados pelo compose) |
 #' | `/soft/bdq/data`, `/soft/bdq/backup` | entrada, store e backup (volumes) |
 #'
@@ -47,6 +50,7 @@ ENV ORACLE_HOME_CLIENT=/opt/oracle/instantclient_19_32 \
     DUCKDB_EXTENSION_DIRECTORY=/opt/hpc/devtools/duckdb/extensions \
     R_DIR_GERAIS=/soft/bdq/link/ufrgs/gpc.gerais/Funcoes \
     R_DIR_TEMPLATE=/soft/bdq/link/ufrgs/gpc.ingestion/gpc.templates \
+    TMPDIR=/tmp \
     TZ=America/Sao_Paulo \
     LANG=C.UTF-8
 
@@ -54,7 +58,7 @@ ENV ORACLE_HOME_CLIENT=/opt/oracle/instantclient_19_32 \
 RUN --mount=type=secret,id=ca_extra,required=false \
     if [ -s /run/secrets/ca_extra ]; then export CURL_CA_BUNDLE=/run/secrets/ca_extra SSL_CERT_FILE=/run/secrets/ca_extra; fi \
     && apt-get update \
-    && apt-get install -y --no-install-recommends libaio1t64 libglpk40 libuv1t64 unzip curl ca-certificates tzdata \
+    && apt-get install -y --no-install-recommends libaio1t64 libglpk40 libuv1t64 unzip curl ca-certificates tzdata procps iproute2 \
     && rm -rf /var/lib/apt/lists/*
 
 # Oracle Instant Client Basic 19.32, com o vinculo do libaio exigido no Ubuntu 24.04
@@ -83,12 +87,36 @@ RUN --mount=type=secret,id=ca_extra,required=false \
     && Rscript -e 'con <- DBI::dbConnect(duckdb::duckdb(config = list(extension_directory = Sys.getenv("DUCKDB_EXTENSION_DIRECTORY")))); invisible(lapply(c("INSTALL quack", "INSTALL encodings", "INSTALL json", "INSTALL excel", "INSTALL oracle FROM community", "INSTALL oraduck FROM community", "INSTALL zipfs FROM community", "INSTALL yaml FROM community"), function(sqlInstall) DBI::dbExecute(con, sqlInstall))); DBI::dbDisconnect(con, shutdown = TRUE)' \
     && rm -rf /tmp/Rtmp*
 
-# Pastas do servidor usadas pelo pipeline
-RUN mkdir -p /soft/bdq/link/ufrgs /soft/bdq/data/Entrada/extratoresantigos \
-      /soft/bdq/data/ufrgs/gpc.ingestion /soft/bdq/backup/csv /soft/bdq/quack
+# Executavel duckdb dos servidores Quack (pacote duckdb-cli do PyPI), na pasta da versao com o link latest, como no servidor
+RUN --mount=type=secret,id=ca_extra,required=false \
+    if [ -s /run/secrets/ca_extra ]; then export CURL_CA_BUNDLE=/run/secrets/ca_extra SSL_CERT_FILE=/run/secrets/ca_extra; fi \
+    && mkdir -p "/opt/hpc/duckdb/v${DUCKDB_R_VERSION}/bin" \
+    && v_url_wheel=$(curl -fsSL "https://pypi.org/pypi/duckdb-cli/${DUCKDB_R_VERSION}/json" | grep -o '"url": *"[^"]*manylinux[^"]*x86_64[^"]*\.whl"' | head -1 | sed 's/.*"\(https[^"]*\)"/\1/') \
+    && curl -fsSL -o /tmp/duckdb_cli.whl "${v_url_wheel:?wheel do duckdb-cli nao encontrada}" \
+    && unzip -q -j /tmp/duckdb_cli.whl duckdb_cli/duckdb -d "/opt/hpc/duckdb/v${DUCKDB_R_VERSION}/bin" \
+    && chmod 755 "/opt/hpc/duckdb/v${DUCKDB_R_VERSION}/bin/duckdb" \
+    && rm -f /tmp/duckdb_cli.whl \
+    && ln -sfn "/opt/hpc/duckdb/v${DUCKDB_R_VERSION}" /opt/hpc/duckdb/latest \
+    && /opt/hpc/duckdb/latest/bin/duckdb -version
 
-# Inicializacao dos servidores quack, que mantem o conteiner ativo
-COPY quack/quack_serve.R quack/iniciar_ludu.R /opt/gi/
+# Extensoes carregadas pelos servidores Quack, na pasta de extension_directories do duckdb_server_startup.sql
+RUN --mount=type=secret,id=ca_extra,required=false \
+    if [ -s /run/secrets/ca_extra ]; then export CURL_CA_BUNDLE=/run/secrets/ca_extra SSL_CERT_FILE=/run/secrets/ca_extra; fi \
+    && for v_name_extension in icu encodings httpfs quack json core_functions; do \
+         /opt/hpc/duckdb/latest/bin/duckdb -c "SET extension_directory = '/opt/hpc/duckdb/latest/extensions'; INSTALL ${v_name_extension};" || exit 1; \
+       done \
+    && for v_name_extension in oracle oraduck yaml; do \
+         /opt/hpc/duckdb/latest/bin/duckdb -c "SET extension_directory = '/opt/hpc/duckdb/latest/extensions'; INSTALL ${v_name_extension} FROM community;" || exit 1; \
+       done
+
+# Pastas do servidor usadas pelo pipeline e pelos servidores Quack
+RUN mkdir -p /soft/bdq/link/ufrgs /soft/bdq/data/Entrada/extratoresantigos \
+      /soft/bdq/data/ufrgs/gpc.ingestion /soft/bdq/data/ufrgs/gpc.duckdb /soft/bdq/backup/csv \
+      /opt/hpc/scripts/duckdb /opt/hpc/oracle
+
+# Inicializacao dos servidores Quack, que mantem o conteiner ativo
+COPY quack/iniciar_ludu.sh /opt/gi/
+COPY quack/duckdb_config.sh /opt/hpc/scripts/duckdb/
 
 WORKDIR /soft/bdq/link/ufrgs/gpc.ingestion
-ENTRYPOINT ["Rscript", "/opt/gi/iniciar_ludu.R"]
+ENTRYPOINT ["bash", "/opt/gi/iniciar_ludu.sh"]

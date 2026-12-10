@@ -33,5 +33,5 @@ SELECT
   '{{tag_severity}}' AS SEVERITY,
   '{{tag_column_name}}' AS COLUMN_NAME,
   left(CAST({{tag_observed_value}} AS VARCHAR), 1000) AS OBSERVED_VALUE
-FROM dk.main.{{tag_table_name}}_TYPED
+FROM qk.main.{{tag_table_name}}_TYPED
 WHERE {{tag_violation_condition}}
