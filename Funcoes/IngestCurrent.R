@@ -20,6 +20,12 @@ IngestCurrent <- function(dataReferencia = NULL, eventReason = "NEW_MONTH", reas
   ingestionTableList <- ListIngestionTables(dataReferencia, pipelineConfig)
   loadUnits <- split(ingestionTableList, seq_len(nrow(ingestionTableList)))
 
+  ## Painel de acompanhamento no modo visual, encerrado ao fim da task
+  monitorProcess <- StartIngestionMonitor(
+    ingestionTableList, sprintf("IngestCurrent %s", format(dataReferencia, "%Y-%m")), pipelineConfig
+  )
+  on.exit(StopPipelineMonitor(monitorProcess), add = TRUE)
+
   ## Processa as tabelas em paralelo; cada processo carrega as funcoes do projeto
   daemons(min(pipelineConfig$ingestion_workers, length(loadUnits)))
   on.exit(daemons(0), add = TRUE)

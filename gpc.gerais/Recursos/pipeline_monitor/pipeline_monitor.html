@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<!--
+  Painel de acompanhamento de pipelines targets organizados em fases BuildPipeline<Fase>.
+  Servido pela ServePipelineMonitor; le /status a cada segundo. Sem requisicoes externas.
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acompanhamento do pipeline</title>
+<style>
+  :root {
+    --bg: #f4f6f9; --surface: #ffffff; --line: #e2e6ec; --line-strong: #c9d0da;
+    --text-1: #172033; --text-2: #5d6778; --text-3: #8a93a3;
+    --accent: #257de0; --accent-soft: #e6f0fc; --accent-strong: #1757ac;
+    --good: #0f9b2c; --good-soft: #e5f5e9; --bad: #dc3c3d; --bad-soft: #fdecec;
+    --wait: #c3cad5; --radius: 12px;
+    --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text-1);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Barra superior */
+  header {
+    display: flex; align-items: center; gap: 24px; padding: 16px 28px;
+    background: var(--surface); border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; flex-direction: column; min-width: 0; }
+  .brand-kicker { font-size: 12px; color: var(--text-3); letter-spacing: .06em; text-transform: uppercase; }
+  .brand-title { font-size: 20px; font-weight: 650; white-space: nowrap; }
+  .live {
+    display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px;
+    background: var(--good-soft); color: var(--good); font-weight: 600; font-size: 13px;
+  }
+  .live::before {
+    content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor;
+    animation: blink 1.4s ease-in-out infinite;
+  }
+  .live.off { background: #eef0f3; color: var(--text-2); }
+  .live.off::before { animation: none; }
+  .overall { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+  .overall-text { text-align: right; }
+  .overall-value { font-size: 20px; font-weight: 650; }
+  .overall-label { font-size: 12px; color: var(--text-2); }
+  .overall-bar { width: 220px; height: 8px; background: #edf0f4; border-radius: 99px; overflow: hidden; }
+  .overall-bar > div { height: 100%; background: var(--accent); border-radius: 99px; transition: width .6s ease; }
+
+  /* Corpo: lista de tabelas e fluxo */
+  main { display: grid; grid-template-columns: 300px 1fr; gap: 20px; padding: 20px 28px 28px; }
+  aside { display: flex; flex-direction: column; gap: 10px; }
+  .aside-head { display: flex; justify-content: space-between; align-items: baseline; color: var(--text-2); }
+  .aside-head b { color: var(--text-1); font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+  .follow { font: inherit; font-size: 12px; color: var(--text-2); background: none; border: 0; cursor: pointer; }
+  .follow[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
+  .unit {
+    display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; padding: 12px 14px; text-align: left;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); cursor: pointer; font: inherit; color: inherit; width: 100%;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .unit:hover { border-color: var(--line-strong); }
+  .unit.selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .unit-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .unit-meta { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 12px; color: var(--text-2); }
+  .unit-bar { grid-column: 1 / -1; height: 5px; background: #edf0f4; border-radius: 99px; overflow: hidden; }
+  .unit-bar > div { height: 100%; border-radius: 99px; transition: width .6s ease; background: var(--accent); }
+  .unit[data-status="done"] .unit-bar > div { background: var(--good); }
+  .unit[data-status="error"] .unit-bar > div { background: var(--bad); }
+  .pill { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 99px; white-space: nowrap; }
+  .pill[data-status="waiting"] { background: #eef0f3; color: var(--text-2); }
+  .pill[data-status="running"] { background: var(--accent-soft); color: var(--accent-strong); }
+  .pill[data-status="done"] { background: var(--good-soft); color: var(--good); }
+  .pill[data-status="error"] { background: var(--bad-soft); color: var(--bad); }
+
+  /* Destaque do passo atual */
+  .now {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 18px 22px; display: grid;
+    grid-template-columns: 1fr auto; gap: 4px 24px; align-items: center; margin-bottom: 16px;
+  }
+  .now-kicker { font-size: 12px; color: var(--text-3); letter-spacing: .06em; text-transform: uppercase; }
+  .now-title { font-size: 22px; font-weight: 650; }
+  .now-step { color: var(--text-2); font-size: 15px; min-height: 22px; }
+  .now-step b { color: var(--text-1); }
+  .now-side { grid-row: 1 / span 3; grid-column: 2; text-align: right; }
+  .now-clock { font-size: 30px; font-weight: 650; }
+  .now-error {
+    grid-column: 1 / -1; margin-top: 10px; padding: 10px 12px; border-radius: 8px;
+    background: var(--bad-soft); color: var(--bad); font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 12.5px; white-space: pre-wrap;
+  }
+
+  /* Fluxo: fases em colunas ligadas por setas */
+  .flow { display: grid; align-items: start; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 28px; }
+  .phase {
+    position: relative; background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 12px 12px;
+    display: flex; flex-direction: column; gap: 10px; transition: border-color .3s, box-shadow .3s;
+  }
+  .phase:not(:last-child)::after {
+    content: ""; position: absolute; right: -21px; top: 26px; width: 14px; height: 14px;
+    border-top: 2.5px solid var(--line-strong); border-right: 2.5px solid var(--line-strong);
+    transform: rotate(45deg);
+  }
+  .phase[data-status="running"] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .phase[data-status="done"]:not(:last-child)::after { border-color: var(--good); }
+  .phase[data-status="error"] { border-color: var(--bad); }
+  .phase-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px; }
+  .phase-name { font-weight: 700; font-size: 15px; }
+  .phase-count { font-size: 12px; color: var(--text-3); }
+  .stage { display: flex; flex-direction: column; gap: 6px; }
+  .stage-name {
+    font-size: 11.5px; font-weight: 600; color: var(--text-3); text-transform: uppercase;
+    letter-spacing: .05em; padding: 0 4px;
+  }
+  .step {
+    display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: center;
+    padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: #fbfcfd;
+    transition: background .3s, border-color .3s, color .3s;
+  }
+  .step-name { font-size: 13px; font-weight: 550; overflow-wrap: anywhere; }
+  .step-fn {
+    font-size: 11px; color: var(--text-3); font-family: ui-monospace, Menlo, Consolas, monospace;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .step > span:last-child { min-width: 0; }
+  .icon { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; }
+  .step[data-status="waiting"] .icon { border: 2px solid var(--wait); }
+  .step[data-status="waiting"] { color: var(--text-2); }
+  .step[data-status="done"] { background: var(--surface); }
+  .step[data-status="done"] .icon { background: var(--good); }
+  .step[data-status="done"] .icon::after {
+    content: ""; width: 5px; height: 9px; margin-top: -2px; border: solid #fff;
+    border-width: 0 2px 2px 0; transform: rotate(45deg);
+  }
+  .step[data-status="running"] {
+    background: var(--accent-soft); border-color: var(--accent); animation: glow 1.6s ease-in-out infinite;
+  }
+  .step[data-status="running"] .icon {
+    border: 2.5px solid var(--accent-soft); border-top-color: var(--accent); animation: spin .8s linear infinite;
+  }
+  .step[data-status="error"] { background: var(--bad-soft); border-color: var(--bad); }
+  .step[data-status="error"] .icon { background: var(--bad); }
+  .step[data-status="error"] .icon::after { content: "!"; color: #fff; font-weight: 800; font-size: 13px; }
+
+  footer { padding: 0 28px 20px; color: var(--text-3); font-size: 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes blink { 50% { opacity: .35; } }
+  @keyframes glow { 50% { box-shadow: 0 0 0 4px rgba(37, 125, 224, .18); } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+  @media (max-width: 1100px) {
+    main { grid-template-columns: 1fr; }
+    .flow { grid-auto-flow: row; }
+    .phase:not(:last-child)::after { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="brand-kicker">Acompanhamento do pipeline</span>
+    <span class="brand-title" id="title">Conectando…</span>
+  </div>
+  <span class="live" id="live">Ao vivo</span>
+  <div class="overall">
+    <div class="overall-text">
+      <div class="overall-value num" id="overall-value">–</div>
+      <div class="overall-label" id="overall-label">concluídas</div>
+    </div>
+    <div class="overall-bar"><div id="overall-bar" style="width:0"></div></div>
+  </div>
+</header>
+<main>
+  <aside>
+    <div class="aside-head">
+      <b id="unit-title">Execuções</b>
+      <button type="button" class="follow" id="follow" aria-pressed="true">Seguir a execução</button>
+    </div>
+    <div id="units"></div>
+  </aside>
+  <section>
+    <div class="now" id="now" aria-live="polite"></div>
+    <div class="flow" id="flow"></div>
+  </section>
+</main>
+<footer id="footer"></footer>
+<script>
+(function(){
+  "use strict";
+
+  // Estado da pagina entre leituras
+  const statusLabels = {waiting: "Aguardando", running: "Em execução", done: "Concluída", error: "Erro"};
+  const stepLabels = {waiting: "aguardando", running: "em execução", done: "concluído", error: "erro"};
+  const labelOf = (status) => status === "waiting" && !view.online ? "Não executada" : statusLabels[status];
+  const stepStatus = {
+    waiting: "waiting", dispatched: "running", completed: "done", skipped: "done",
+    errored: "error", canceled: "error"
+  };
+  const view = {data: null, selected: null, follow: true, receivedAt: 0, online: true, built: false, failures: 0, unitsHtml: ""};
+  const unitKey = (u) => `${u.label}|${u.detail}`;
+  const el = (id) => document.getElementById(id);
+
+  // Texto seguro para HTML
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+  })[c]);
+
+  // Tempo em mm:ss ou h:mm:ss
+  function formatClock(seconds){
+    const s = Math.max(0, Math.floor(seconds));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    return h > 0 ? `${h}:${pad(m)}:${pad(r)}` : `${pad(m)}:${pad(r)}`;
+  }
+
+  // Tempo da tabela, contando desde a ultima leitura quando ainda roda
+  function unitElapsed(unit){
+    const extra = unit.status === "running" && view.online ? (Date.now() - view.receivedAt) / 1000 : 0;
+    return unit.elapsed + extra;
+  }
+
+  // Passos concluidos e passo atual de uma tabela
+  function summarize(unit){
+    const steps = view.data.steps;
+    const states = steps.map((s) => stepStatus[unit.steps[s.STEP]] || "waiting");
+    const doneCount = states.filter((s) => s === "done").length;
+    const currentIndex = states.findIndex((s) => s === "running" || s === "error");
+    return {states, doneCount, current: currentIndex >= 0 ? steps[currentIndex] : null};
+  }
+
+  // Monta uma vez as colunas das fases e as etapas
+  function buildFlow(){
+    const phases = [];
+    view.data.steps.forEach((s, k) => {
+      let phase = phases.find((p) => p.name === s.PHASE);
+      if(!phase){ phase = {name: s.PHASE, stages: []}; phases.push(phase); }
+      let stage = phase.stages.find((g) => g.name === s.STAGE);
+      if(!stage){ stage = {name: s.STAGE, description: s.STAGE_DESCRIPTION, steps: []}; phase.stages.push(stage); }
+      stage.steps.push({...s, index: k});
+    });
+    el("flow").innerHTML = phases.map((p) =>
+      `<div class="phase" data-phase="${esc(p.name)}">` +
+        `<div class="phase-head"><span class="phase-name">${esc(p.name)}</span>` +
+        `<span class="phase-count num"></span></div>` +
+        p.stages.map((g) =>
+          `<div class="stage"><div class="stage-name" title="${esc(g.description)}">${esc(g.name)}</div>` +
+          g.steps.map((s) =>
+            `<div class="step" data-index="${s.index}" title="${esc(s.STEP_DESCRIPTION)}">` +
+              `<span class="icon"></span><span><div class="step-name">${esc(s.STEP)}</div>` +
+              `<div class="step-fn">${esc(s.STEP_FUNCTION)}()</div></span></div>`
+          ).join("") + `</div>`
+        ).join("") +
+      `</div>`
+    ).join("");
+    view.built = true;
+  }
+
+  // Escolhe a tabela exibida: a mais recente em execucao quando seguindo
+  function pickSelected(){
+    const units = view.data.units;
+    if(view.follow){
+      const running = units.filter((u) => u.status === "running");
+      const pick = running.length ? running[running.length - 1]
+        : units.slice().reverse().find((u) => u.status !== "waiting") || units[0];
+      view.selected = pick ? unitKey(pick) : null;
+    }
+    return units.find((u) => unitKey(u) === view.selected) || units[0];
+  }
+
+  // Redesenha cabecalho, lista, destaque e fluxo
+  function render(){
+    if(!view.data) return;
+    if(!view.built) buildFlow();
+    const data = view.data, units = data.units, total = data.steps.length;
+    const finished = units.filter((u) => u.status === "done" || u.status === "error").length;
+    el("title").textContent = data.title;
+    el("unit-title").textContent = data.unitTitle;
+    el("overall-value").textContent = `${finished} de ${units.length}`;
+    el("overall-bar").style.width = `${units.length ? 100 * finished / units.length : 0}%`;
+    el("live").className = view.online ? "live" : "live off";
+    el("live").textContent = view.online ? "Ao vivo" : "Execução encerrada";
+
+    // Lista das tabelas com progresso
+    const unit = pickSelected();
+    const unitsHtml = units.map((u) => {
+      const s = summarize(u), key = unitKey(u);
+      return `<button type="button" class="unit${key === view.selected ? " selected" : ""}" ` +
+        `data-key="${esc(key)}" data-status="${u.status}">` +
+        `<span class="unit-name">${esc(u.label)}</span>` +
+        `<span class="pill" data-status="${u.status}">${labelOf(u.status)}</span>` +
+        `<span class="unit-bar"><div style="width:${100 * s.doneCount / total}%"></div></span>` +
+        `<span class="unit-meta"><span>${esc(u.detail)} · ${s.doneCount}/${total} passos</span>` +
+        `<span class="num">${u.status === "waiting" ? "" : formatClock(unitElapsed(u))}</span></span>` +
+        `</button>`;
+    }).join("");
+    // Recria a lista so quando muda, para nao perder o foco do teclado
+    if(unitsHtml !== view.unitsHtml){ el("units").innerHTML = unitsHtml; view.unitsHtml = unitsHtml; }
+    if(!unit) return;
+
+    // Destaque do passo atual da tabela escolhida
+    const s = summarize(unit);
+    const stepText = unit.status === "done" ? "Todos os passos concluídos."
+      : unit.status === "waiting" ? (view.online ? "Aguardando o início." : "Não executada nesta task.")
+      : s.current ? `<b>${esc(s.current.PHASE)} · ${esc(s.current.STAGE)} · ${esc(s.current.STEP)}</b>` +
+        ` — ${esc(s.current.STEP_DESCRIPTION)}` : "Preparando a execução…";
+    el("now").innerHTML =
+      `<span class="now-kicker">${unit.status === "error" ? "Falhou em" : view.online ? "Agora" : "Último estado"}</span>` +
+      `<span class="now-title">${esc(unit.label)} <span style="color:var(--text-3);font-weight:500">· ${esc(unit.detail)}</span></span>` +
+      `<span class="now-step">${stepText}</span>` +
+      `<div class="now-side"><div class="now-clock num">${unit.status === "waiting" ? "–" : formatClock(unitElapsed(unit))}</div>` +
+      `<span class="pill" data-status="${unit.status}">${labelOf(unit.status)}</span></div>` +
+      (unit.error ? `<div class="now-error">${esc(unit.error)}</div>` : "");
+
+    // Estado de cada passo e de cada fase
+    document.querySelectorAll(".step").forEach((node) => {
+      const state = s.states[Number(node.dataset.index)];
+      node.dataset.status = state;
+      node.setAttribute("aria-label", `${node.querySelector(".step-name").textContent}: ${stepLabels[state]}`);
+    });
+    document.querySelectorAll(".phase").forEach((node) => {
+      const states = [...node.querySelectorAll(".step")].map((n) => n.dataset.status);
+      const done = states.filter((x) => x === "done").length;
+      node.querySelector(".phase-count").textContent = `${done}/${states.length}`;
+      node.dataset.status = states.includes("error") ? "error" : states.includes("running") ? "running"
+        : done === states.length ? "done" : "waiting";
+    });
+    el("footer").textContent = view.online
+      ? `Atualizado às ${new Date(view.receivedAt).toLocaleTimeString("pt-BR")}`
+      : "O painel mostra o último estado lido; a task terminou ou o servidor foi encerrado.";
+  }
+
+  // Le a situacao no servidor a cada segundo
+  async function poll(){
+    try {
+      const response = await fetch("status", {cache: "no-store"});
+      if(!response.ok) throw new Error(String(response.status));
+      view.data = await response.json();
+      view.receivedAt = Date.now();
+      view.online = true;
+      view.failures = 0;
+    } catch(err) {
+      // Uma leitura falha isolada (arquivo em escrita) nao encerra o painel
+      view.failures += 1;
+      view.online = view.failures < 3;
+    }
+    render();
+    setTimeout(poll, 1000);
+  }
+
+  // Escolha manual de tabela e retorno ao modo de seguir
+  el("units").addEventListener("click", (event) => {
+    const button = event.target.closest(".unit");
+    if(!button) return;
+    view.selected = button.dataset.key;
+    view.follow = false;
+    el("follow").setAttribute("aria-pressed", "false");
+    render();
+  });
+  el("follow").addEventListener("click", () => {
+    view.follow = true;
+    el("follow").setAttribute("aria-pressed", "true");
+    render();
+  });
+  poll();
+})();
+</script>
+</body>
+</html>

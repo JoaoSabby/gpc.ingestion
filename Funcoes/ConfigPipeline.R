@@ -8,7 +8,7 @@ ConfigPipeline <- function(configFile = "config.yaml"){
     "path_input", "path_backup", "path_store", "zip_name_format", "zip_name_regex",
     "ingestion_workers", "enum_max_distinct", "top_values_n", "path_report",
     "report_profile_months", "report_audit_sample_lines", "report_drift_min_months",
-    "report_palette"
+    "report_palette", "visual_mode", "visual_host", "visual_port"
   )
   missingKeys <- setdiff(requiredKeys, names(pipelineConfig))
   if(length(missingKeys) > 0L){
@@ -23,6 +23,8 @@ ConfigPipeline <- function(configFile = "config.yaml"){
   pipelineConfig[countKeys] <- lapply(
     pipelineConfig[countKeys], function(keyValue) suppressWarnings(as.integer(keyValue))
   )
+  pipelineConfig$visual_mode <- isTRUE(as.logical(pipelineConfig$visual_mode))
+  pipelineConfig$visual_port <- suppressWarnings(as.integer(pipelineConfig$visual_port))
   maxRejectedPct <- pipelineConfig$max_rejected_pct
   pipelineConfig$max_rejected_pct <- if(length(maxRejectedPct) == 0L){
     NA_real_

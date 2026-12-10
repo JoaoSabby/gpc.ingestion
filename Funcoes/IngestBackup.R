@@ -21,6 +21,12 @@ IngestBackup <- function(tableName, dataReferencia = NULL, eventReason = "HISTOR
     "IngestBackup de {.val {tableName}}: {nrow(backupMonthList)} mes{?es}; execucao {taskRunId}."
   )
 
+  ## Painel de acompanhamento no modo visual, encerrado ao fim da task
+  monitorProcess <- StartIngestionMonitor(
+    backupMonthList, sprintf("IngestBackup %s", tableName), pipelineConfig
+  )
+  on.exit(StopPipelineMonitor(monitorProcess), add = TRUE)
+
   ## Um mes por vez, na ordem; a falha de um mes interrompe os seguintes
   ingestionResults <- Reduce(
     function(previousResults, monthIndex){
