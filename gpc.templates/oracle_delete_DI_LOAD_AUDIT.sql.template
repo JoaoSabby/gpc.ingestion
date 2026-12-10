@@ -1,23 +1,2 @@
-/*
-#' @title Limpeza da auditoria de um manifesto
-#'
-#' @description
-#' Apaga as não conformidades já gravadas para o manifesto, antes de gravá-las de novo.
-#'
-#' @details
-#' Comando Oracle único, executado por `DuckdbOracleExecute()` no passo
-#' `VALIDATE_STAGE`. Garante que a repetição do passo não duplique a auditoria. Atua só
-#' em `DI_LOAD_AUDIT`, tabela de controle, nunca em tabela de dados.
-#'
-#' Tag: `tag_manifest_id`.
-#'
-#' @references
-#' Plano de produção, seção 7 (passos que podem ser repetidos).
-#'
-#' @md
-#'
-#' @author
-#' {{< include /authors/authors.qmd >}}
-*/
 DELETE FROM BDQ.DI_LOAD_AUDIT
-WHERE ID_DI_LOAD_MANIFEST = '{{tag_manifest_id}}'
+WHERE ID_DI_LOAD_EVENT = '{{tag_event_id}}'

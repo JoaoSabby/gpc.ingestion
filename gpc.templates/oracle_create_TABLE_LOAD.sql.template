@@ -1,28 +1,3 @@
-/*
-#' @title Recriação da tabela _LOAD
-#'
-#' @description
-#' Remove a `BDQ.<TABELA>_LOAD`, se existir, e a cria vazia, sem índices, com as colunas
-#' carregáveis da tabela final.
-#'
-#' @details
-#' Bloco PL/SQL único, executado por `DuckdbOracleExecute()` no passo `COPY_LOAD`.
-#' Recriar a cada execução mantém a `_LOAD` igual à estrutura atual da tabela final e
-#' permite repetir o passo. Oracle 19 não tem `CREATE TABLE IF NOT EXISTS`; a existência
-#' é conferida no dicionário.
-#'
-#' Tags: `tag_table_name` e `tag_column_names` (colunas da tabela final, separadas por
-#' vírgula).
-#'
-#' @references
-#' Oracle Database PL/SQL Language Reference 19c: EXECUTE IMMEDIATE.
-#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpls/EXECUTE-IMMEDIATE-statement.html}
-#'
-#' @md
-#'
-#' @author
-#' {{< include /authors/authors.qmd >}}
-*/
 DECLARE
   v_n_table NUMBER;
 BEGIN
@@ -33,7 +8,7 @@ BEGIN
   IF v_n_table > 0 THEN
     EXECUTE IMMEDIATE 'DROP TABLE BDQ.{{tag_table_name}}_LOAD PURGE';
   END IF;
-  -- Cria a _LOAD vazia, sem indices, com as colunas da tabela final
-  EXECUTE IMMEDIATE 'CREATE TABLE BDQ.{{tag_table_name}}_LOAD NOLOGGING AS '
-    || 'SELECT {{tag_column_names}} FROM BDQ.{{tag_table_name}} WHERE 1 = 0';
+  -- Cria a _LOAD vazia com as colunas, a compressao e a subparticao da tabela final
+  EXECUTE IMMEDIATE q'[CREATE TABLE BDQ.{{tag_table_name}}_LOAD NOLOGGING {{tag_storage_clause}}
+    AS SELECT {{tag_column_names}} FROM BDQ.{{tag_table_name}} WHERE 1 = 0]';
 END;

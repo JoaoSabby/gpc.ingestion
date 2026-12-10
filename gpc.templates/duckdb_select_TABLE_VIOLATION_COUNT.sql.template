@@ -1,0 +1,3 @@
+SELECT count(*) AS N_VIOLATION
+FROM dk.main.{{tag_stage_table}}
+WHERE {{tag_violation_condition}}

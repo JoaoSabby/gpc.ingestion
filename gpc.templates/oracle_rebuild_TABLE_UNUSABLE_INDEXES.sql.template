@@ -1,0 +1,30 @@
+BEGIN
+  -- Subparticoes de indice local inutilizadas pela troca
+  FOR v_data_index IN (
+    SELECT s.INDEX_NAME, s.SUBPARTITION_NAME
+    FROM ALL_IND_SUBPARTITIONS s
+    JOIN ALL_INDEXES i ON i.OWNER = s.INDEX_OWNER AND i.INDEX_NAME = s.INDEX_NAME
+    WHERE i.TABLE_OWNER = 'BDQ' AND i.TABLE_NAME = '{{tag_table_name}}' AND s.STATUS = 'UNUSABLE'
+  ) LOOP
+    EXECUTE IMMEDIATE 'ALTER INDEX BDQ.' || v_data_index.INDEX_NAME
+      || ' REBUILD SUBPARTITION ' || v_data_index.SUBPARTITION_NAME;
+  END LOOP;
+  -- Particoes de indice local inutilizadas pela troca
+  FOR v_data_index IN (
+    SELECT p.INDEX_NAME, p.PARTITION_NAME
+    FROM ALL_IND_PARTITIONS p
+    JOIN ALL_INDEXES i ON i.OWNER = p.INDEX_OWNER AND i.INDEX_NAME = p.INDEX_NAME
+    WHERE i.TABLE_OWNER = 'BDQ' AND i.TABLE_NAME = '{{tag_table_name}}' AND p.STATUS = 'UNUSABLE'
+  ) LOOP
+    EXECUTE IMMEDIATE 'ALTER INDEX BDQ.' || v_data_index.INDEX_NAME
+      || ' REBUILD PARTITION ' || v_data_index.PARTITION_NAME;
+  END LOOP;
+  -- Indices globais inutilizados
+  FOR v_data_index IN (
+    SELECT INDEX_NAME
+    FROM ALL_INDEXES
+    WHERE TABLE_OWNER = 'BDQ' AND TABLE_NAME = '{{tag_table_name}}' AND STATUS = 'UNUSABLE'
+  ) LOOP
+    EXECUTE IMMEDIATE 'ALTER INDEX BDQ.' || v_data_index.INDEX_NAME || ' REBUILD';
+  END LOOP;
+END;

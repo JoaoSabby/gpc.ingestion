@@ -1,0 +1,6 @@
+-- Cargas concluidas de outros meses com o mesmo arquivo
+SELECT COUNT(*) AS N_LOADED
+FROM BDQ.DI_LOAD_MANIFEST
+WHERE TABLE_CODE = '{{tag_table_code}}'
+  AND FILE_SHA256 = '{{tag_file_sha256}}'
+  AND DATA_REFERENCIA <> DATE '{{tag_data_reference_date}}'

@@ -1,0 +1,21 @@
+CREATE OR REPLACE TABLE im.main.{{tag_table_name}}_PROFILE AS
+SELECT
+  s.column_name AS COLUMN_NAME,
+  s.column_type AS COLUMN_TYPE,
+  left(CAST(s.min AS VARCHAR), 4000) AS MIN_VALUE,
+  left(CAST(s.max AS VARCHAR), 4000) AS MAX_VALUE,
+  CAST(s.approx_unique AS BIGINT) AS APPROX_UNIQUE,
+  CAST(s.avg AS VARCHAR) AS AVG_VALUE,
+  CAST(s.std AS VARCHAR) AS STD_VALUE,
+  CAST(s.q25 AS VARCHAR) AS Q25_VALUE,
+  CAST(s.q50 AS VARCHAR) AS Q50_VALUE,
+  CAST(s.q75 AS VARCHAR) AS Q75_VALUE,
+  CAST(s.count AS BIGINT) AS ROW_COUNT,
+  CAST(s.null_percentage AS DOUBLE) AS NULL_PERCENTAGE,
+  u.SUM_VALUE
+FROM (SUMMARIZE SELECT * FROM dk.main.{{tag_stage_table}}) AS s
+LEFT JOIN (
+  -- Soma das colunas numericas, calculada antes em consulta propria
+  {{tag_sum_values}}
+) AS u
+  ON u.COLUMN_NAME = s.column_name

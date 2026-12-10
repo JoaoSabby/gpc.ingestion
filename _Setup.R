@@ -1,0 +1,26 @@
+
+# Pacotes do projeto; conflitos de nomes resolvidos pelo conflicted
+library(conflicted)
+library(cli)
+library(rlang)
+library(DBI)
+library(duckdb)
+library(glue)
+library(digest)
+library(zip)
+library(yaml)
+library(mirai)
+library(autometric)
+library(targets)
+library(tarchetypes)
+conflicts_prefer(zip::unzip, zip::zip, .quiet = TRUE)
+
+# Funcoes corporativas, funcoes gerais novas e funcoes do ingestion
+tar_source(c(
+  Sys.getenv("R_DIR_GERAIS", "/soft/bdq/link/ufrgs/gpc.gerais/Funcoes"),
+  "gpc.gerais/Funcoes",
+  "Funcoes"
+))
+####
+## Fim
+#

@@ -1,0 +1,2 @@
+SELECT {{tag_sum_expressions}}
+FROM dk.main.{{tag_stage_table}}

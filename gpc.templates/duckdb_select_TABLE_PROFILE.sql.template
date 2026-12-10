@@ -1,0 +1,3 @@
+SELECT *
+FROM im.main.{{tag_table_name}}_PROFILE
+ORDER BY COLUMN_NAME

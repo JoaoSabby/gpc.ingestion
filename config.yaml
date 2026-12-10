@@ -1,0 +1,19 @@
+## Pastas do servidor
+# Entrada dos ZIPs do mes corrente
+path_input: /soft/bdq/data/Entrada/extratoresantigos
+# Backup dos ZIPs ja carregados, uma subpasta por mes (AAAAMMDD)
+path_backup: /soft/bdq/backup/csv
+# Store do targets, uma subpasta por tabela, mes e evento
+path_store: /soft/bdq/data/ufrgs/gpc.ingestion
+
+## Arquivos de origem
+# Nome do ZIP: lote (1 ou 2) e data de referencia AAAAMMDD
+zip_name_format: bdqv%02d_%s.zip
+# Padrao do nome do ZIP: grupo 1 = lote, grupo 2 = data de referencia
+zip_name_regex: ^bdqv0([12])_([0-9]{8})\.zip$
+
+## Execucao
+# Tabelas processadas em paralelo pela IngestCurrent
+ingestion_workers: 2
+# Percentual maximo de linhas rejeitadas no lote; vazio desliga a regra
+max_rejected_pct:
