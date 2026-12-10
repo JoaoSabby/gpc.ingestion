@@ -7,4 +7,6 @@ BEGIN
   EXECUTE IMMEDIATE q'[ALTER TABLE BDQ.{{tag_table_name}} EXCHANGE PARTITION {{tag_partition_alter}}
     WITH TABLE BDQ.{{tag_table_name}}_LOAD EXCLUDING INDEXES WITHOUT VALIDATION
     UPDATE GLOBAL INDEXES]';
+  -- Marca a _LOAD como ja trocada pelo evento, para a reexecucao nao desfazer a troca
+  EXECUTE IMMEDIATE q'[COMMENT ON TABLE BDQ.{{tag_table_name}}_LOAD IS 'EXCHANGED {{tag_event_id}}']';
 END;

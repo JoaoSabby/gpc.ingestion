@@ -17,7 +17,7 @@ DefineLoadEvent <- function(lastLoadEvent, loadUnit, sourceKind, eventReason, re
 
   ## Dados comuns da tabela e do mes
   hasLast <- nrow(lastLoadEvent) == 1L
-  hasManifest <- hasLast && as.numeric(lastLoadEvent$HAS_MANIFEST) == 1
+  isComplete <- hasLast && as.numeric(lastLoadEvent$IS_COMPLETE) == 1
   unitFields <- list(
     TABLE_CODE = loadUnit$TABLE_CODE,
     TABLE_NAME = loadUnit$TABLE_NAME,
@@ -25,8 +25,8 @@ DefineLoadEvent <- function(lastLoadEvent, loadUnit, sourceKind, eventReason, re
     DATA_REFERENCIA = as.Date(loadUnit$DATA_REFERENCIA)
   )
 
-  ## Regra 1: ultimo evento sem manifesto e retomado
-  if(hasLast && !hasManifest){
+  ## Regra 1: ultimo evento nao concluido (sem manifesto e perfil) e retomado
+  if(hasLast && !isComplete){
     return(c(unitFields, list(
       ID_DI_LOAD_EVENT = lastLoadEvent$ID_DI_LOAD_EVENT,
       TASK_RUN_ID = lastLoadEvent$TASK_RUN_ID,
@@ -40,7 +40,7 @@ DefineLoadEvent <- function(lastLoadEvent, loadUnit, sourceKind, eventReason, re
   }
 
   ## Regra 2: mes ja carregado e motivo de rotina nao gera evento
-  if(hasManifest && isRoutine){
+  if(isComplete && isRoutine){
     return(NULL)
   }
 

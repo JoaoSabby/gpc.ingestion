@@ -18,35 +18,21 @@ IntegrateLoadTableOracle <- function(loadTable, ingestionContext){
     }
   )
 
-  ## Reexecucao apos a troca: a _LOAD ja tem a versao anterior e a particao a nova
+  ## Reexecucao apos a troca: a _LOAD marcada pelo evento ja guarda a versao anterior
   tableTags <- list(tag_table_name = tableName)
-  nLoad <- as.numeric(DuckdbOracleQuery(TemplateRender(
-    fileTemplate = "oracle_select_TABLE_LOAD_COUNT.sql", tagsTemplate = tableTags
-  ))$N_LOAD)
-  if(nLoad != loadTable$LOAD_ROW_COUNT){
-    nPartition <- as.numeric(DuckdbOracleQuery(TemplateRender(
-      fileTemplate = "oracle_select_TABLE_PARTITION_COUNT.sql",
-      tagsTemplate = c(tableTags, list(tag_partition_query = integratedTable$PARTITION_QUERY))
-    ))$N_ROWS)
-    if(nPartition == loadTable$LOAD_ROW_COUNT){
-      DuckdbOracleExecute(TemplateRender(
-        fileTemplate = "oracle_rebuild_TABLE_UNUSABLE_INDEXES.sql", tagsTemplate = tableTags
+  eventTags <- c(tableTags, list(tag_event_id = ingestionContext$ID_DI_LOAD_EVENT))
+  nExchanged <- as.numeric(DuckdbOracleQuery(TemplateRender(
+    fileTemplate = "oracle_select_TABLE_LOAD_COMMENT.sql", tagsTemplate = eventTags
+  ))$N_EXCHANGED)
+  if(nExchanged == 0){
+    DuckdbOracleExecute(TemplateRender(
+      fileTemplate = "oracle_exchange_TABLE_PARTITION.sql",
+      tagsTemplate = c(eventTags, list(
+        tag_partition_query = integratedTable$PARTITION_QUERY,
+        tag_partition_alter = partitionAlter
       ))
-      return(integratedTable)
-    }
-    cli_abort(
-      "A _LOAD tem {nLoad} linhas e a particao {nPartition}; esperado {loadTable$LOAD_ROW_COUNT}."
-    )
-  }
-
-  ## Troca a particao pela _LOAD
-  DuckdbOracleExecute(TemplateRender(
-    fileTemplate = "oracle_exchange_TABLE_PARTITION.sql",
-    tagsTemplate = c(tableTags, list(
-      tag_partition_query = integratedTable$PARTITION_QUERY,
-      tag_partition_alter = partitionAlter
     ))
-  ))
+  }
 
   ## Reconstroi os indices locais da particao trocada
   DuckdbOracleExecute(TemplateRender(
