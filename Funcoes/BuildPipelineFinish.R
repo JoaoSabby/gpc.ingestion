@@ -19,10 +19,11 @@ BuildPipelineFinish <- function(){
       reconciledCounts = reconciledCounts,
       ingestionContext = ingestionContext
     ),
-    # Grava as estatisticas do lote vinculadas ao manifesto
+    # Grava as estatisticas do lote vinculadas ao manifesto, no lugar das do mesmo mes
     loadProfile = Publish_DI_LOAD_PROFILE(
-      batchProfile = batchProfile,
-      loadManifest = loadManifest
+      batchProfile     = batchProfile,
+      loadManifest     = loadManifest,
+      ingestionContext = ingestionContext
     )
   )
 

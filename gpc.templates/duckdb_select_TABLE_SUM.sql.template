@@ -1,2 +1,0 @@
-SELECT {{tag_sum_expressions}}
-FROM qk.main.{{tag_stage_table}}

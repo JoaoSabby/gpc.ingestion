@@ -1,0 +1,24 @@
+SELECT
+  *,
+  100.0 * QTD_NULL / NULLIF(ROW_COUNT, 0) AS NULL_PERCENTAGE,
+  100.0 * QTD_TRUE / NULLIF(QTD_TRUE + QTD_FALSE, 0) AS TRUE_PERCENTAGE,
+  -- Limites de Tukey: Q25 - 1,5 * IQR e Q75 + 1,5 * IQR
+  CAST(
+    CAST(Q25_VALUE AS DOUBLE) - 1.5 * (CAST(Q75_VALUE AS DOUBLE) - CAST(Q25_VALUE AS DOUBLE))
+    AS VARCHAR
+  ) AS TUKEY_LOWER_FENCE,
+  CAST(
+    CAST(Q75_VALUE AS DOUBLE) + 1.5 * (CAST(Q75_VALUE AS DOUBLE) - CAST(Q25_VALUE AS DOUBLE))
+    AS VARCHAR
+  ) AS TUKEY_UPPER_FENCE
+FROM (
+  -- Uma linha por coluna do stage, com as estatisticas em colunas
+  SELECT unnest(COLUMN_STATS, recursive := true)
+  FROM (
+    -- Uma unica leitura do stage, com uma estrutura de estatisticas por coluna
+    SELECT [
+      {{tag_column_stats}}
+    ] AS COLUMN_STATS
+    FROM qk.main.{{tag_stage_table}}
+  )
+)

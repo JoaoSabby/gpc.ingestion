@@ -17,3 +17,28 @@ zip_name_regex: ^bdqv0([12])_([0-9]{8})\.zip$
 ingestion_workers: 2
 # Percentual maximo de linhas rejeitadas no lote; vazio desliga a regra
 max_rejected_pct:
+
+## Perfil das colunas do lote
+# Texto com ate esta quantidade de valores distintos e tratado como categoria (IS_ENUM)
+enum_max_distinct: 50
+# Quantidade de valores mais frequentes guardados em TOP_VALUES
+top_values_n: 10
+
+## Painel de acompanhamento gerado no fim de cada task
+# Pasta do HTML do painel
+path_report: /soft/bdq/data/ufrgs/gpc.ingestion/painel
+# Meses de perfil exibidos, contados a partir do mes atual
+report_profile_months: 36
+# Linhas reprovadas de cada evento na amostra do audit
+report_audit_sample_lines: 50
+# Meses de historico exigidos para destacar o drift pela faixa de Tukey
+report_drift_min_months: 4
+# Cores das series dos graficos, em ordem fixa
+report_palette: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+
+## Modo visual
+# Abre o painel ao vivo da execucao: fases, passo atual e tempo de cada tabela
+visual_mode: false
+# Endereco e porta do painel, sem senha: 127.0.0.1 so aceita acesso local ou por tunel SSH
+visual_host: 127.0.0.1
+visual_port: 8765
