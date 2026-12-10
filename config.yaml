@@ -35,3 +35,10 @@ report_audit_sample_lines: 50
 report_drift_min_months: 4
 # Cores das series dos graficos, em ordem fixa
 report_palette: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+
+## Modo visual
+# Abre o painel ao vivo da execucao: fases, passo atual e tempo de cada tabela
+visual_mode: false
+# Endereco e porta do painel, sem senha: 127.0.0.1 so aceita acesso local ou por tunel SSH
+visual_host: 127.0.0.1
+visual_port: 8765
