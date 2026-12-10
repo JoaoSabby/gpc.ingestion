@@ -23,3 +23,6 @@ _targets/
 # Sistema
 .DS_Store
 Thumbs.db
+
+# IAs
+.gemini
