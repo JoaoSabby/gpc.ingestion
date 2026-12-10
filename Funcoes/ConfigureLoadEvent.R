@@ -28,7 +28,9 @@ ConfigureLoadEvent <- function(loadEvent, pipelineConfig){
     PATH_EXTRACT = file.path(storePath, "extract"),
     MAX_REJECTED_PCT = ifelse(
       is.na(pipelineConfig$max_rejected_pct), -1, pipelineConfig$max_rejected_pct
-    )
+    ),
+    ENUM_MAX_DISTINCT = pipelineConfig$enum_max_distinct,
+    TOP_VALUES_N = pipelineConfig$top_values_n
   )
   write_yaml(ingestionContext, contextFile)
 
