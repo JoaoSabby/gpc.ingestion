@@ -1,0 +1,101 @@
+/* Aparencia do grafico UpSet; cores em variaveis para o tema do painel */
+.upset {
+  --upset-accent: #257de0;
+  --upset-accent-strong: #1757ac;
+  --upset-set: #8fa3b8;
+  --upset-empty: #e4e7eb;
+  --upset-stripe: #f6f7f9;
+  --upset-axis: #c9ced6;
+  --upset-surface: #ffffff;
+  --upset-text-1: #191919;
+  --upset-text-2: #666666;
+  position: relative;
+  font: 12px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--upset-text-1);
+  background: var(--upset-surface);
+  min-width: 0;
+}
+@media (prefers-color-scheme: dark) {
+  .upset[data-theme="auto"] {
+    --upset-accent: #338ced;
+    --upset-accent-strong: #84b9f3;
+    --upset-set: #6b7c8f;
+    --upset-empty: #34383d;
+    --upset-stripe: #202224;
+    --upset-axis: #4a4f55;
+    --upset-surface: #191919;
+    --upset-text-1: #efefef;
+    --upset-text-2: #9c9c9c;
+  }
+}
+
+/* Cabecalho com titulo e controles */
+.upset-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px 16px; margin-bottom: 8px;
+}
+.upset-title { font-size: 15px; font-weight: 600; }
+.upset-controls { display: flex; align-items: center; gap: 8px; color: var(--upset-text-2); }
+.upset-segment {
+  display: inline-flex; border: 1px solid var(--upset-axis); border-radius: 8px; padding: 2px;
+}
+.upset button {
+  font: inherit; color: var(--upset-text-2); background: transparent; border: 0;
+  border-radius: 6px; padding: 3px 10px; cursor: pointer;
+}
+.upset button:hover { color: var(--upset-text-1); }
+.upset button[aria-pressed="true"] { background: var(--upset-accent); color: #ffffff; }
+.upset .upset-table-toggle { border: 1px solid var(--upset-axis); }
+.upset .upset-table-toggle[aria-expanded="true"] { color: var(--upset-text-1); }
+.upset button:focus-visible { outline: 2px solid var(--upset-accent); outline-offset: 1px; }
+
+/* Grade com os tres paineis alinhados */
+.upset-grid { display: grid; overflow-x: auto; }
+.upset-grid svg { display: block; font: 11px system-ui, sans-serif; }
+.upset-grid svg text { fill: var(--upset-text-2); }
+.upset-grid [aria-label="y-grid"] line, .upset-grid [aria-label="x-grid"] line {
+  stroke: var(--upset-axis); stroke-opacity: 0.6;
+}
+.upset-set-name { font-size: 12px; font-weight: 500; fill: var(--upset-text-1) !important; cursor: default; }
+.upset-summary { align-self: end; padding: 0 12px 10px 8px; }
+.upset-summary-value { font-size: 26px; font-weight: 600; line-height: 1.1; }
+.upset-summary-label { color: var(--upset-text-2); }
+
+/* Destaque cruzado ao passar o ponteiro */
+.upset-bar rect, .upset-set-bar rect, .upset-member circle, .upset-link line, .upset-link path,
+.upset-bar-label text, .upset-set-name {
+  transition: opacity 120ms ease, fill 120ms ease;
+}
+.upset-focus .upset-bar rect:not(.is-on), .upset-focus .upset-set-bar rect:not(.is-on),
+.upset-focus .upset-member circle:not(.is-on), .upset-focus .upset-link :not(.is-on),
+.upset-focus .upset-bar-label text:not(.is-on) {
+  opacity: 0.25;
+}
+.upset-focus .upset-set-name:not(.is-on) { opacity: 0.45; }
+.upset .upset-bar rect.is-on, .upset .upset-member circle.is-on { fill: var(--upset-accent-strong); }
+.upset .upset-link .is-on { stroke: var(--upset-accent-strong); }
+.upset .upset-set-bar rect.is-on { fill: var(--upset-accent); }
+.upset .upset-set-name.is-on { font-weight: 700; }
+.upset .upset-bar-label text.is-on { fill: var(--upset-text-1); font-weight: 600; }
+.upset-col-hit rect { cursor: default; }
+
+/* Dica flutuante */
+.upset-tip {
+  position: absolute; z-index: 10; pointer-events: none; min-width: 160px; max-width: 320px;
+  padding: 8px 10px; border-radius: 8px; background: var(--upset-surface);
+  border: 1px solid var(--upset-axis); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}
+.upset-tip-title { margin-bottom: 4px; }
+.upset-tip-row { display: flex; justify-content: space-between; gap: 16px; color: var(--upset-text-2); }
+.upset-tip-row b { color: var(--upset-text-1); font-variant-numeric: tabular-nums; }
+
+/* Nota de rodape e tabela */
+.upset-note { margin-top: 6px; color: var(--upset-text-2); }
+.upset-table { margin-top: 10px; max-height: 320px; overflow: auto; }
+.upset-table table { border-collapse: collapse; width: 100%; }
+.upset-table th, .upset-table td {
+  padding: 4px 8px; border-bottom: 1px solid var(--upset-axis); text-align: left;
+}
+.upset-table td:nth-child(n+2), .upset-table th:nth-child(n+2) {
+  text-align: right; font-variant-numeric: tabular-nums;
+}
