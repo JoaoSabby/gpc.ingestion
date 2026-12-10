@@ -15,7 +15,10 @@ DefineCurrentReferenceDate <- function(pipelineConfig){
     TemplateRead(fileTemplate = "oracle_select_DI_LOAD_MANIFEST_LAST_MONTH.sql")
   )$DATA_REFERENCIA)
   hasLastMonth <- length(lastMonth) == 1L && !is.na(lastMonth)
-  nextMonth <- if(hasLastMonth) seq(lastMonth, by = "month", length.out = 2L)[2L] else dataReferencia
+  nextMonth <- dataReferencia
+  if(hasLastMonth){
+    nextMonth <- seq(lastMonth, by = "month", length.out = 2L)[2L]
+  }
   if(dataReferencia > nextMonth){
     cli_abort(c(
       "O mes {format(dataReferencia, '%Y-%m')} pula o mes {format(nextMonth, '%Y-%m')}.",

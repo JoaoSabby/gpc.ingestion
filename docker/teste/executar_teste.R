@@ -31,7 +31,11 @@ stopifnot(all(backupReload$LOAD_STATUS == "COMPLETE"))
 message("\n#### 6. Recarga sem justificativa e recusada")
 RunExpectedError(
   "IngestBackup sem reasonText",
-  IngestBackup(tableName = "TST_CONTA", dataReferencia = as.Date("2026-09-01"), eventReason = "LOAD_DEFECT")
+  IngestBackup(
+    tableName = "TST_CONTA",
+    dataReferencia = as.Date("2026-09-01"),
+    eventReason = "LOAD_DEFECT"
+  )
 )
 
 message("\n#### 7. UPSERT com menos linhas que o ultimo manifesto e recusado")
@@ -97,7 +101,8 @@ checkCounts <- DuckdbOracleQuery(paste(
   "  AND PARTITION_NAME NOT LIKE '%LEGACY' AND READ_ONLY <> 'YES') AS N_OPEN,",
   "(SELECT COUNT(*) FROM BDQ.TST_CONTA WHERE DATA_REFERENCIA = DATE '2026-09-01') AS N_CONTA_09,",
   "(SELECT COUNT(*) FROM BDQ.TST_CANAL) AS N_CANAL,",
-  "(SELECT COUNT(*) FROM BDQ.DI_LOAD_MANIFEST m WHERE NOT EXISTS (SELECT 1 FROM BDQ.DI_LOAD_PROFILE p",
+  "(SELECT COUNT(*) FROM BDQ.DI_LOAD_MANIFEST m WHERE NOT EXISTS",
+  "  (SELECT 1 FROM BDQ.DI_LOAD_PROFILE p",
   "  WHERE p.ID_DI_LOAD_MANIFEST = m.ID_DI_LOAD_MANIFEST)) AS N_NO_PROFILE",
   "FROM DUAL"
 ))
