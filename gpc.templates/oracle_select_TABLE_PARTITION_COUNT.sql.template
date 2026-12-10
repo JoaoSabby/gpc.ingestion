@@ -1,0 +1,2 @@
+SELECT COUNT(*) AS N_ROWS
+FROM BDQ.{{tag_table_name}} {{tag_partition_query}}

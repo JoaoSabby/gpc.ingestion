@@ -1,0 +1,2 @@
+ALTER TABLE BDQ.{{tag_table_name}}_LOAD
+ADD CONSTRAINT {{tag_constraint_name}} {{tag_constraint_definition}}

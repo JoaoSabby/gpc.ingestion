@@ -1,0 +1,44 @@
+IngestBackup <- function(tableName, dataReferencia = NULL, eventReason = "HISTORY_LOAD",
+                         reasonText = NULL){
+
+  ## Valida a tabela
+  if(!is.character(tableName) || length(tableName) != 1L || !nzchar(tableName)){
+    cli_abort("{.arg tableName} deve ser o nome de uma tabela.", call = caller_env())
+  }
+
+  ## Configuracao do projeto e trava contra execucoes simultaneas
+  pipelineConfig <- ConfigPipeline()
+  lockFile <- CreatePipelineLock(
+    lockDescription = sprintf("IngestBackup %s", tableName),
+    lockFile = file.path(pipelineConfig$path_store, "pipeline.lock")
+  )
+  on.exit(unlink(lockFile), add = TRUE)
+  taskRunId <- GenerateUUIDv7()
+
+  ## Meses do backup da tabela, em ordem
+  backupMonthList <- ListBackupMonths(tableName, dataReferencia, pipelineConfig)
+  cli_inform(
+    "IngestBackup de {.val {tableName}}: {nrow(backupMonthList)} mes{?es}; execucao {taskRunId}."
+  )
+
+  ## Um mes por vez, na ordem; a falha de um mes interrompe os seguintes
+  ingestionResults <- Reduce(
+    function(previousResults, monthIndex){
+      if(any(previousResults$LOAD_STATUS == "FAIL")){
+        return(previousResults)
+      }
+      rbind(previousResults, IngestTableMonth(
+        backupMonthList[monthIndex, , drop = FALSE], "BACKUP", eventReason, reasonText, taskRunId,
+        pipelineConfig
+      ))
+    },
+    seq_len(nrow(backupMonthList)),
+    NULL
+  )
+
+  ## Relatorio final
+  ShowIngestionReport(ingestionResults)
+}
+####
+## Fim
+#

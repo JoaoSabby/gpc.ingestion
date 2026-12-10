@@ -1,0 +1,2 @@
+SELECT count(*) AS N_ROWS
+FROM dk.main.{{tag_stage_table}}

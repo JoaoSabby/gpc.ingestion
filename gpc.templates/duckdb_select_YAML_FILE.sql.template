@@ -1,0 +1,2 @@
+SELECT *
+FROM read_yaml('{{tag_yaml_file_path}}')

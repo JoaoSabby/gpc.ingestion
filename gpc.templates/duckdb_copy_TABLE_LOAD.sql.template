@@ -1,27 +1,4 @@
-/*
-#' @title Cópia da tabela conformada para a _LOAD no Oracle
-#'
-#' @description
-#' Copia `dk.main.<TABELA>` para `BDQ.<TABELA>_LOAD` em direct path, pelo oraduck.
-#'
-#' @details
-#' O destino do `COPY` é o nome da tabela no Oracle, sem catálogo, e a conexão é o
-#' secret `ora_bulk`. A `_LOAD` precisa existir e não ter índice. Uma linha inválida
-#' derruba o `COPY` inteiro e nada fica visível antes do fim; por isso a validação vem
-#' antes. Os tipos da tabela conformada já são os aceitos pelo oraduck.
-#'
-#' Tags: `tag_table_name` e `tag_column_names`.
-#'
-#' @references
-#' OraDuck: DuckDB extension for Oracle direct path load.
-#' \url{https://github.com/hugues31/oraduck}
-#'
-#' @md
-#'
-#' @author
-#' {{< include /authors/authors.qmd >}}
-*/
 COPY (
   SELECT {{tag_column_names}}
-  FROM dk.main.{{tag_table_name}}
+  FROM dk.main.{{tag_stage_table}}
 ) TO 'BDQ.{{tag_table_name}}_LOAD' (FORMAT ORADUCK, CONNECTION 'ora_bulk')

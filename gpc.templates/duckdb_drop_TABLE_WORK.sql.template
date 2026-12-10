@@ -1,25 +1,7 @@
-/*
-#' @title Remoção das tabelas de trabalho do dk
-#'
-#' @description
-#' Remove a view tipada e as tabelas de stage, higienização e auditoria da tabela,
-#' mantendo a tabela conformada.
-#'
-#' @details
-#' Executado no passo `FINISH_RUN`, depois que todas as tabelas foram concluídas. Os
-#' comandos usam `IF EXISTS` e podem ser repetidos.
-#'
-#' Tag: `tag_table_name`.
-#'
-#' @references
-#' Plano de produção, seção 6 (passo `FINISH_RUN`).
-#'
-#' @md
-#'
-#' @author
-#' {{< include /authors/authors.qmd >}}
-*/
 DROP VIEW IF EXISTS dk.main.{{tag_table_name}}_TYPED;
+DROP TABLE IF EXISTS im.main.{{tag_table_name}}_PROFILE;
+DROP TABLE IF EXISTS dk.main.{{tag_table_name}}_ENRICHED;
+DROP TABLE IF EXISTS dk.main.{{tag_table_name}}_CONFORMED;
 DROP TABLE IF EXISTS dk.main.{{tag_table_name}}_AUDIT;
 DROP TABLE IF EXISTS dk.main.{{tag_table_name}}_CLEAN;
 DROP TABLE IF EXISTS dk.main.{{tag_table_name}}_STAGE;

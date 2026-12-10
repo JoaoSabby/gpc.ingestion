@@ -1,15 +1,18 @@
-# Orchestration: abertura da execucao do mes informado pelo _Main.R (START_RUN)
 BuildPipelineBegin <- function(){
 
-  # Mes de referencia informado pelo _Main.R
-  dataReferencia <- as.Date(Sys.getenv("INGESTION_DATA_REFERENCIA"))
-  if(is.na(dataReferencia)){
-    cli::cli_abort("Execute o pipeline pelo {.file _Main.R}, que informa o mês de referência.")
-  }
+  ## Monta os targets da fase Begin
+  pipelineBegin <- tar_plan(
 
-  tarchetypes::tar_plan(
-    targets::tar_target_raw("start_run", rlang::expr(StartRun(!!dataReferencia)))
+    ## Contexting: contexto do evento gravado pela RunPipeline
+
+    # Le o contexto do evento e devolve tabela, mes, modo de carga e ZIP de origem
+    ingestionContext = ReadIngestionContext(
+      contextFile = contextFile
+    )
   )
+
+  ## Retorna a lista de targets da fase Begin para o BuildPipeline
+  return(pipelineBegin)
 }
 ####
 ## Fim

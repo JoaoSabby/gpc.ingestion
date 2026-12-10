@@ -1,0 +1,15 @@
+INSERT INTO BDQ.DI_LOAD_MANIFEST (
+  ID_DI_LOAD_MANIFEST, ID_DI_LOAD_EVENT, TABLE_CODE, DATA_REFERENCIA, LOAD_MODE,
+  SOURCE_ZIP, SOURCE_FILE, FILE_SHA256, FILE_SIZE_BYTES, FILE_ENCODING,
+  TOTAL_ROW_COUNT, VALID_ROW_COUNT, REJECTED_ROW_COUNT, LOADED_ROW_COUNT, PARTITION_NAME
+)
+SELECT
+  '{{tag_manifest_id}}', '{{tag_event_id}}', '{{tag_table_code}}',
+  DATE '{{tag_data_reference_date}}', '{{tag_load_mode}}', '{{tag_source_zip}}',
+  '{{tag_source_file}}', '{{tag_file_sha256}}', {{tag_file_size_bytes}}, '{{tag_file_encoding}}',
+  {{tag_total_row_count}}, {{tag_valid_row_count}}, {{tag_rejected_row_count}},
+  {{tag_loaded_row_count}}, '{{tag_partition_name}}'
+FROM DUAL
+WHERE NOT EXISTS (
+  SELECT 1 FROM BDQ.DI_LOAD_MANIFEST WHERE ID_DI_LOAD_EVENT = '{{tag_event_id}}'
+)
