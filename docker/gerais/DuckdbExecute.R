@@ -26,7 +26,7 @@
 #'
 #' @examples
 #' \dontrun{
-#' DuckdbExecute("CREATE TABLE dk.main.T AS SELECT 1 AS ID")
+#' DuckdbExecute("CREATE TABLE qk.main.T AS SELECT 1 AS ID")
 #' }
 #'
 #' @seealso \code{\link{DuckdbGetQuery}}

@@ -205,7 +205,7 @@ ValidateStageConstraints <- function(cleanStage, tableConstraints, ingestionCont
     character(1)
   )
 
-  ## Grava todas as nao conformidades no dk em uma unica consulta
+  ## Grava todas as nao conformidades no qk em uma unica consulta
   DuckdbExecute(TemplateRender(
     fileTemplate = "duckdb_create_TABLE_AUDIT.sql",
     tagsTemplate = list(

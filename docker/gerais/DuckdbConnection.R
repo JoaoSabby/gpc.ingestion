@@ -1,4 +1,4 @@
-#' @title Conexão de teste com o DuckDB e os catálogos im, dk, ora e ora_bulk
+#' @title Conexão de teste com o DuckDB e os catálogos im, qk, ora e ora_bulk
 #'
 #' @usage
 #' DuckdbConnection()
@@ -15,8 +15,8 @@
 #'
 #' | Catálogo | Origem |
 #' | --- | --- |
-#' | `im` | servidor quack em memória (`quack:localhost:9494`); catálogo padrão |
-#' | `dk` | servidor quack com arquivo nativo (`quack:localhost:9495`) |
+#' | `im` | servidor Quack em memória (`quack:localhost:9696`); catálogo padrão |
+#' | `qk` | servidor Quack com arquivo nativo (`quack:localhost:9494`) |
 #' | `ora` | extensão `oracle`, secret do tipo `oracle` |
 #' | `ora_bulk` | secret do tipo `oraduck`, usado em `COPY ... (FORMAT ORADUCK)` |
 #'
@@ -35,7 +35,7 @@
 #' @section Funções chamadas:
 #' \code{\link[DBI]{dbConnect}}, \code{\link[duckdb]{duckdb}}.
 #'
-#' @returns Objeto `duckdb_connection` com os catálogos `im`, `dk`, `ora` e `ora_bulk`.
+#' @returns Objeto `duckdb_connection` com os catálogos `im`, `qk`, `ora` e `ora_bulk`.
 #'
 #' @examples
 #' \dontrun{
@@ -103,8 +103,8 @@ DuckdbConnection <- function(){
     "LOAD oraduck",
     "LOAD encodings",
     sprintf("CREATE SECRET quack_local (TYPE quack, TOKEN '%s')", envValues[["QUACK_SERVER_TOKEN"]]),
-    "ATTACH 'quack:localhost:9494' AS im",
-    "ATTACH 'quack:localhost:9495' AS dk",
+    "ATTACH 'quack:localhost:9494' AS qk",
+    "ATTACH 'quack:localhost:9696' AS im",
     sprintf(
       "CREATE SECRET ora_secret (TYPE oracle, HOST '%s', PORT %s, SERVICE '%s', USER '%s', PASSWORD '%s')",
       envValues[["ORACLE_HOST"]], envValues[["ORACLE_PORT"]], envValues[["ORACLE_SERVICE"]],

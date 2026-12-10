@@ -5,4 +5,4 @@ INSERT INTO ora.BDQ.DI_LOAD_AUDIT (
 SELECT
   '{{tag_event_id}}', LINE_NUMBER, CONSTRAINT_NAME, CONSTRAINT_TYPE, SEVERITY,
   COLUMN_NAME, OBSERVED_VALUE, CAST(current_timestamp AS TIMESTAMPTZ)
-FROM dk.main.{{tag_table_name}}_AUDIT
+FROM qk.main.{{tag_table_name}}_AUDIT

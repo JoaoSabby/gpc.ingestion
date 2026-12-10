@@ -40,7 +40,7 @@ ProfileStage <- function(enrichedStage, ingestionContext){
   }
 
   ## Estatisticas descritivas por coluna do lote; o SUMMARIZE le o stage mais de uma vez,
-  ## o que o dk recusa em CTAS, por isso o perfil fica no catalogo im
+  ## o que o qk recusa em CTAS, por isso o perfil fica no catalogo im
   DuckdbExecute(TemplateRender(
     fileTemplate = "duckdb_create_TABLE_PROFILE.sql",
     tagsTemplate = list(

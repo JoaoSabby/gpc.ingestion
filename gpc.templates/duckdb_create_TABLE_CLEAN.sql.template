@@ -2,7 +2,7 @@
 #' @title Higienização e padronização do stage
 #'
 #' @description
-#' Grava `dk.main.<TABELA>_CLEAN` com os campos do stage higienizados, ainda em
+#' Grava `qk.main.<TABELA>_CLEAN` com os campos do stage higienizados, ainda em
 #' `VARCHAR`.
 #'
 #' @details
@@ -21,9 +21,9 @@
 #' @author
 #' {{< include /authors/authors.qmd >}}
 */
-CREATE OR REPLACE TABLE dk.main.{{tag_table_name}}_CLEAN AS
+CREATE OR REPLACE TABLE qk.main.{{tag_table_name}}_CLEAN AS
 SELECT
   LINE_NUMBER,
   FIELD_COUNT,
   {{tag_column_expressions}}
-FROM dk.main.{{tag_table_name}}_STAGE
+FROM qk.main.{{tag_table_name}}_STAGE

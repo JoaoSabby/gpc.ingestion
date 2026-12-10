@@ -1,8 +1,8 @@
 /*
-#' @title Gravação das não conformidades no dk
+#' @title Gravação das não conformidades no qk
 #'
 #' @description
-#' Grava `dk.main.<TABELA>_AUDIT` com o resultado de todas as regras de validação em
+#' Grava `qk.main.<TABELA>_AUDIT` com o resultado de todas as regras de validação em
 #' uma única consulta.
 #'
 #' @details
@@ -21,5 +21,5 @@
 #' @author
 #' {{< include /authors/authors.qmd >}}
 */
-CREATE OR REPLACE TABLE dk.main.{{tag_table_name}}_AUDIT AS
+CREATE OR REPLACE TABLE qk.main.{{tag_table_name}}_AUDIT AS
 {{tag_rule_selects}}

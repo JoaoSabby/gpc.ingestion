@@ -508,13 +508,13 @@ LOAD encodings;
 LOAD icu;
 
 -- Extensao para conexao com oracle (integracao ampla)
-LOAD oracle';
+LOAD oracle;
 
 -- Extensao para conexao com oracle bulk
 LOAD oraduck;
 
 -- Protocolo cliente-servidor Quack
-LOAD quack';
+LOAD quack;
 
 -- Inspecao de linhas de arquivos de texto
 LOAD read_lines;
@@ -573,9 +573,6 @@ LOAD fts;
 
 -- Funcoes estatisticas
 LOAD stats_duck;
-
--- Aprende filtros recorrentes e evita reler vetores sem correspondencia
-SET use_query_condition_cache = true;
 
 -- ─────────────────────────────────────────────────────────────────────────────────────────────────
 -- QUACK

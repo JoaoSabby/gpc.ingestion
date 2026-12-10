@@ -2,7 +2,7 @@
 #' @title View tipada pelo dicionário Oracle
 #'
 #' @description
-#' Cria a view `dk.main.<TABELA>_TYPED`, com cada coluna da tabela Oracle em dois
+#' Cria a view `qk.main.<TABELA>_TYPED`, com cada coluna da tabela Oracle em dois
 #' formatos: o texto de origem (`"COLUNA__SOURCE"`) e o valor convertido para o tipo
 #' do Oracle (`"COLUNA"`).
 #'
@@ -22,9 +22,9 @@
 #' @author
 #' {{< include /authors/authors.qmd >}}
 */
-CREATE OR REPLACE VIEW dk.main.{{tag_table_name}}_TYPED AS
+CREATE OR REPLACE VIEW qk.main.{{tag_table_name}}_TYPED AS
 SELECT
   LINE_NUMBER,
   FIELD_COUNT,
   {{tag_column_expressions}}
-FROM dk.main.{{tag_table_name}}_CLEAN
+FROM qk.main.{{tag_table_name}}_CLEAN

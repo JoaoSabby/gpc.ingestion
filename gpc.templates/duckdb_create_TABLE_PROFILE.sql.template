@@ -13,7 +13,7 @@ SELECT
   CAST(s.count AS BIGINT) AS ROW_COUNT,
   CAST(s.null_percentage AS DOUBLE) AS NULL_PERCENTAGE,
   u.SUM_VALUE
-FROM (SUMMARIZE SELECT * FROM dk.main.{{tag_stage_table}}) AS s
+FROM (SUMMARIZE SELECT * FROM qk.main.{{tag_stage_table}}) AS s
 LEFT JOIN (
   -- Soma das colunas numericas, calculada antes em consulta propria
   {{tag_sum_values}}

@@ -17,8 +17,8 @@
 #'
 #' 1. O motor DuckDB não lê estas variáveis diretamente. Os scripts bash as repassam ao
 #'    executável, e `duckdb_server_startup.sql` lê threads e memória por `getenv`.
-#' 1. `DUCKDB_SERVER_SHUTDOWN` e `DUCKDB_SERVER_CHECK` apontam para arquivos ainda não
-#'    criados; o encerramento e a verificação usam hoje apenas comandos bash e SQL embutido.
+#' 1. `DUCKDB_SERVER_SHUTDOWN` e `DUCKDB_SERVER_CHECK` apontam para os scripts bash de
+#'    encerramento e de verificação, que usam apenas comandos bash e SQL embutido.
 #' 1. `DUCKDB_QK_DATABASE_LOB` fica vazia: base nativa para objetos LOB, em definição.
 #'
 #' @references
@@ -53,13 +53,13 @@ export DUCKDB_THREADS_LIMIT="32"
 # Configuracao de inicializacao dos servidores qk e im
 export DUCKDB_SERVER_STARTUP="/opt/hpc/scripts/duckdb/duckdb_server_startup.sql"
 
-# Consultas SQL de verificacao dos servidores (arquivo ainda nao criado)
+# Script de verificacao dos servidores
 export DUCKDB_SERVER_CHECK="/opt/hpc/scripts/duckdb/duckdb_server_check.sh"
 
 # Configuracao de inicializacao das sessoes cliente (R, Python, DBeaver)
 export DUCKDB_CLIENT_STARTUP="/soft/bdq/link/ufrgs/gpc.templates/duckdb_client_startup.sql.template"
 
-# Comandos SQL de encerramento dos servidores (arquivo ainda nao criado)
+# Script de encerramento dos servidores
 export DUCKDB_SERVER_SHUTDOWN="/opt/hpc/scripts/duckdb/duckdb_server_shutdown.sh"
 
 # ──────────────────────────────────────────────────────────────────────────────────────────────────

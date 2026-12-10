@@ -2,7 +2,7 @@
 #' @title Contagem do stage
 #'
 #' @description
-#' Conta as linhas de `dk.main.<TABELA>_STAGE` e devolve o maior número de linha.
+#' Conta as linhas de `qk.main.<TABELA>_STAGE` e devolve o maior número de linha.
 #'
 #' @details
 #' Usado na reconciliação R1 do passo `STAGE_TXT`: as linhas lidas precisam ser
@@ -23,4 +23,4 @@
 SELECT
   count(*) AS N_ROWS,
   coalesce(max(LINE_NUMBER), 0) AS N_LAST_LINE
-FROM dk.main.{{tag_table_name}}_STAGE
+FROM qk.main.{{tag_table_name}}_STAGE
