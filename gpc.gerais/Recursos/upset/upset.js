@@ -47,7 +47,7 @@
     return `<div class="upset-tip-title">${onlyText} ${setNames}</div>` +
       `<div class="upset-tip-row"><span>${escapeHtml(spec.countLabel)}</span>` +
       `<b>${formatInteger.format(intersection.count)}</b></div>` +
-      `<div class="upset-tip-row"><span>Participacao</span>` +
+      `<div class="upset-tip-row"><span>Participação</span>` +
       `<b>${formatPercent.format(intersection.count / spec.total)}</b></div>` +
       `<div class="upset-tip-row"><span>Grau</span><b>${intersection.degree}</b></div>`;
   }
@@ -58,9 +58,9 @@
     return `<div class="upset-tip-title"><b>${escapeHtml(set.name)}</b></div>` +
       `<div class="upset-tip-row"><span>${escapeHtml(spec.countLabel)}</span>` +
       `<b>${formatInteger.format(set.size)}</b></div>` +
-      `<div class="upset-tip-row"><span>Participacao</span>` +
+      `<div class="upset-tip-row"><span>Participação</span>` +
       `<b>${formatPercent.format(set.size / spec.total)}</b></div>` +
-      `<div class="upset-tip-row"><span>Combinacoes</span><b>${intersectionCount}</b></div>`;
+      `<div class="upset-tip-row"><span>Combinações</span><b>${intersectionCount}</b></div>`;
   }
 
   // Escapa texto vindo dos dados antes de entrar em HTML
@@ -85,7 +85,7 @@
     const setBarWidth = Math.max(90, Math.min(170, availableWidth * 0.16));
     const leftWidth = setBarWidth + labelWidth;
     const axisWidth = 48;
-    const columnStep = Math.max(16, Math.min(44,
+    const columnStep = Math.max(16, Math.min(72,
       (availableWidth - leftWidth - axisWidth) / intersections.length));
     const matrixWidth = columnStep * intersections.length + axisWidth;
     const rowStep = 28;
@@ -144,6 +144,9 @@
           intersectionKeys.map((key) => ({key, set: s}))), {
           x: "key", y: "set", fill: "var(--upset-stripe)", inset: 0
         }),
+        Plot.cell(matrixCells, {
+          x: "key", y: "set", fill: "transparent", inset: 0, className: "upset-col-hit"
+        }),
         Plot.dot(emptyCells, {
           x: "key", y: "set", r: dotRadius, fill: "var(--upset-empty)", className: "upset-empty"
         }),
@@ -155,9 +158,6 @@
           x: "key", y: "set", r: dotRadius, fill: "var(--upset-accent)",
           stroke: "var(--upset-surface)", strokeWidth: 1.5, className: "upset-member"
         }),
-        Plot.cell(intersections, {
-          x: "key", y: () => setNames[0], fill: "transparent", className: "upset-col-hit"
-        })
       ]
     });
 
@@ -189,7 +189,7 @@
     summary.innerHTML =
       `<div class="upset-summary-value">${formatInteger.format(spec.total)}</div>` +
       `<div class="upset-summary-label">${escapeHtml(spec.countLabel)} em ` +
-      `${spec.intersectionCount} combinac${spec.intersectionCount === 1 ? "ao" : "oes"}</div>`;
+      `${spec.intersectionCount} combinaç${spec.intersectionCount === 1 ? "ão" : "ões"}</div>`;
     grid.append(summary, topPlot, setPlot, matrixPlot);
 
     // Liga os elementos desenhados aos dados, na ordem em que o Plot os criou
@@ -197,7 +197,7 @@
       .each(function(_, k){ this.dataset[field] = rows[k]; });
     tag(topPlot, ".upset-bar rect", intersectionKeys, "key");
     tag(topPlot, ".upset-bar-label text", intersectionKeys, "key");
-    tag(matrixPlot, ".upset-col-hit rect", intersectionKeys, "key");
+    tag(matrixPlot, ".upset-col-hit rect", matrixCells.map((c) => c.key), "key");
     tag(matrixPlot, ".upset-link line, .upset-link path", connectors.map((c) => c.key), "key");
     tag(matrixPlot, ".upset-member circle", memberCells.map((c) => c.key), "key");
     tag(matrixPlot, ".upset-member circle", memberCells.map((c) => c.set), "set");
@@ -260,8 +260,8 @@
       `<td>${formatInteger.format(i.count)}</td>` +
       `<td>${formatPercent.format(i.count / spec.total)}</td></tr>`).join("");
     root.querySelector(".upset-table").innerHTML =
-      `<table><thead><tr><th>Combinacao</th><th>Grau</th>` +
-      `<th>${escapeHtml(spec.countLabel)}</th><th>Participacao</th></tr></thead>` +
+      `<table><thead><tr><th>Combinação</th><th>Grau</th>` +
+      `<th>${escapeHtml(spec.countLabel)}</th><th>Participação</th></tr></thead>` +
       `<tbody>${rows}</tbody></table>`;
   }
 
@@ -273,8 +273,8 @@
     ).join("");
     const notes = [];
     if(spec.omittedCount > 0){
-      notes.push(`${spec.omittedCount} combinac${spec.omittedCount === 1 ? "ao menor omitida" :
-        "oes menores omitidas"} (${formatInteger.format(spec.omittedTotal)} ${escapeHtml(spec.countLabel).toLowerCase()})`);
+      notes.push(`${spec.omittedCount} combinaç${spec.omittedCount === 1 ? "ão menor omitida" :
+        "ões menores omitidas"} (${formatInteger.format(spec.omittedTotal)} ${escapeHtml(spec.countLabel).toLowerCase()})`);
     }
     if(spec.noneTotal > 0){
       notes.push(`${formatInteger.format(spec.noneTotal)} ${escapeHtml(spec.countLabel).toLowerCase()} ` +

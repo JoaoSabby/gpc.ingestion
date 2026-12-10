@@ -42,6 +42,9 @@ IngestCurrent <- function(dataReferencia = NULL, eventReason = "NEW_MONTH", reas
   )[.stop]
   ingestionResults <- do.call(rbind, ingestionResults)
 
+  ## Painel de acompanhamento com todo o historico, gerado tambem quando ha falha
+  CreateIngestionDashboard(ingestionResults, taskRunId, pipelineConfig)
+
   ## Relatorio final; com todas as tabelas concluidas, os ZIPs vao para o backup
   ShowIngestionReport(ingestionResults)
   ArchiveCurrentSourceZips(dataReferencia, pipelineConfig)

@@ -13,6 +13,11 @@ library(mirai)
 library(autometric)
 library(targets)
 library(tarchetypes)
+library(jsonlite)
+library(htmltools)
+library(bslib)
+library(reactable)
+library(echarts4r)
 conflicts_prefer(zip::unzip, zip::zip, .quiet = TRUE)
 
 # Funcoes corporativas, funcoes gerais novas e funcoes do ingestion

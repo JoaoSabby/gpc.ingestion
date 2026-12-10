@@ -1,0 +1,23 @@
+# Pacotes e funcoes do projeto
+source("_Setup.R")
+
+# Painel com o resultado da execucao mais recente entre as que carregaram mais tabelas
+pipelineConfig <- ConfigPipeline()
+lastRun <- DuckdbOracleQuery(paste(
+  "SELECT TASK_RUN_ID FROM BDQ.DI_LOAD_EVENT GROUP BY TASK_RUN_ID",
+  "ORDER BY COUNT(*) DESC, MAX(CREATED_AT) DESC FETCH FIRST 1 ROW ONLY"
+))$TASK_RUN_ID
+runEvents <- DuckdbOracleQuery(paste0(
+  "SELECT e.TABLE_CODE, TO_CHAR(e.DATA_REFERENCIA, 'YYYY-MM-DD') AS DATA_REFERENCIA, ",
+  "e.ID_DI_LOAD_EVENT, m.LOADED_ROW_COUNT FROM BDQ.DI_LOAD_EVENT e LEFT JOIN BDQ.DI_LOAD_MANIFEST m ",
+  "ON m.ID_DI_LOAD_EVENT = e.ID_DI_LOAD_EVENT WHERE e.TASK_RUN_ID = '", lastRun, "'"
+))
+ingestionResults <- data.frame(
+  TABLE_CODE = runEvents$TABLE_CODE,
+  DATA_REFERENCIA = runEvents$DATA_REFERENCIA,
+  ID_DI_LOAD_EVENT = runEvents$ID_DI_LOAD_EVENT,
+  LOAD_STATUS = ifelse(is.na(runEvents$LOADED_ROW_COUNT), "FAIL", "COMPLETE"),
+  LOADED_ROW_COUNT = runEvents$LOADED_ROW_COUNT,
+  MESSAGE = ""
+)
+print(CreateIngestionDashboard(ingestionResults, lastRun, pipelineConfig))
