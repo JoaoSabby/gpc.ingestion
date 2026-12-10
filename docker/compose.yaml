@@ -85,7 +85,8 @@ services:
       - ./gerais:/soft/bdq/link/ufrgs/gpc.gerais/Funcoes:ro
       - ludu_data:/soft/bdq/data
       - ludu_backup:/soft/bdq/backup
-      - ../quack_server:/opt/hpc/scripts/duckdb:ro
+      - ../quack_server/duckdb_server_startup.sh:/opt/hpc/scripts/duckdb/duckdb_server_startup.sh:ro
+      - ../quack_server/duckdb_server_startup.sql:/opt/hpc/scripts/duckdb/duckdb_server_startup.sql:ro
 
 volumes:
   oracle_data:

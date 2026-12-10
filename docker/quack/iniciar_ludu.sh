@@ -1,21 +1,22 @@
 #' @title Inicialização do contêiner de processamento de teste
 #'
 #' @description
-#' Inicia os servidores Quack de teste (`qk` e `im`) com os scripts de `quack_server/`,
-#' os mesmos do servidor de processamento, confere que respondem e mantém o contêiner
-#' ativo.
+#' Inicia os servidores Quack de teste (`qk` e `im`) com `quack_server/duckdb_server_startup.sh`,
+#' o mesmo script do servidor de processamento, confere que as portas respondem e mantém o
+#' contêiner ativo.
 #'
 #' @details
-#' Ponto de entrada da imagem de `docker/Dockerfile`. Os scripts de `quack_server/` são
-#' montados pelo compose em `/opt/hpc/scripts/duckdb`, o caminho do servidor.
+#' Ponto de entrada da imagem de `docker/Dockerfile`. O compose monta
+#' `duckdb_server_startup.sh` e `duckdb_server_startup.sql` em `/opt/hpc/scripts/duckdb`,
+#' onde a imagem já tem o `duckdb_config.sh` de teste.
 #'
 #' 1. Grava o token de `QUACK_SERVER_TOKEN` em `/opt/hpc/oracle/secrets.env`, arquivo
-#'    lido pelos scripts como `DUCKDB_QUACK_TOKEN`.
+#'    lido pelo startup como `DUCKDB_QUACK_TOKEN`.
 #' 1. Cria a pasta da base nativa (`qk`), que no servidor já existe.
-#' 1. Executa `duckdb_server_startup.sh` e `duckdb_server_check.sh`; se algum servidor
-#'    não responder, mostra os logs e encerra com erro.
-#' 1. Mantém o processo ativo; ao parar o contêiner, executa `duckdb_server_shutdown.sh`,
-#'    que fecha a base nativa de forma limpa.
+#' 1. Executa `duckdb_server_startup.sh` e espera até 60 s que as portas 9494 e 9696
+#'    aceitem conexão; sem resposta, mostra os logs e encerra com erro.
+#' 1. Mantém o processo ativo; ao parar o contêiner, finaliza os `keepalive`, como o
+#'    startup faz antes de reiniciar, e o `duckdb` fecha a base nativa de forma limpa.
 #'
 #' @references
 #' - DuckDB, Quack Remote Protocol: https://duckdb.org/docs/2.0/quack/overview
@@ -40,16 +41,15 @@ mkdir -p "$(dirname "${DUCKDB_QK_DATABASE}")"
 # Inicia os servidores qk e im
 bash "${v_path_scripts}/duckdb_server_startup.sh"
 
-# Confere que os dois servidores respondem; sem resposta, mostra os logs e encerra com erro
-v_text_check=$(bash "${v_path_scripts}/duckdb_server_check.sh")
-echo "${v_text_check}"
-if [ "$(grep -c " ATIVO" <<< "${v_text_check}")" -ne 2 ]; then
+# Espera ate 60 s que as duas portas aceitem conexao; sem resposta, mostra os logs e encerra com erro
+if ! timeout 60 bash -c "until [ \"\$(ss -ltnH | grep -cE ':(${DUCKDB_QK_PORT}|${DUCKDB_IM_PORT})\\b')\" -eq 2 ]; do sleep 1; done"; then
   cat "${DUCKDB_LOG}/qk.log" "${DUCKDB_LOG}/im.log"
   exit 1
 fi
+echo "Servidores Quack ativos: qk na porta ${DUCKDB_QK_PORT} e im na porta ${DUCKDB_IM_PORT}"
 
-# Ao parar o conteiner, encerra os servidores de forma limpa
-trap 'bash "${v_path_scripts}/duckdb_server_shutdown.sh"; exit 0' TERM INT
+# Ao parar o conteiner, finaliza os keepalive e espera o duckdb fechar a base de forma limpa
+trap 'pkill -f duckdb_qk_keepalive; pkill -f duckdb_im_keepalive; timeout 120 bash -c "while pgrep -f \"[u]nsigned -init\" > /dev/null; do sleep 1; done"; exit 0' TERM INT
 
 # Mantem o conteiner ativo enquanto os servidores atendem
 sleep infinity & wait

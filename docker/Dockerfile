@@ -16,7 +16,7 @@
 #' | `/opt/oracle/instantclient_19_32` | Instant Client 19.32 (Basic) |
 #' | `/opt/hpc/devtools/duckdb/extensions` | extensões do DuckDB (clientes R) |
 #' | `/opt/hpc/duckdb/latest` | executável `duckdb` e extensões dos servidores Quack |
-#' | `/opt/hpc/scripts/duckdb` | scripts de `quack_server/` (montados pelo compose) |
+#' | `/opt/hpc/scripts/duckdb` | `duckdb_config.sh` de teste e scripts de `quack_server/` (montados pelo compose) |
 #' | `/soft/bdq/link/ufrgs` | projeto e funções corporativas (montados pelo compose) |
 #' | `/soft/bdq/data`, `/soft/bdq/backup` | entrada, store e backup (volumes) |
 #'
@@ -115,6 +115,7 @@ RUN mkdir -p /soft/bdq/link/ufrgs /soft/bdq/data/Entrada/extratoresantigos \
 
 # Inicializacao dos servidores Quack, que mantem o conteiner ativo
 COPY quack/iniciar_ludu.sh /opt/gi/
+COPY quack/duckdb_config.sh /opt/hpc/scripts/duckdb/
 
 WORKDIR /soft/bdq/link/ufrgs/gpc.ingestion
 ENTRYPOINT ["bash", "/opt/gi/iniciar_ludu.sh"]
