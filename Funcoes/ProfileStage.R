@@ -88,7 +88,11 @@ ProfileStage <- function(enrichedStage, ingestionContext){
   textColumns <- quotedColumns[profileKinds == "TEXT"]
   textNames <- gsub("'", "''", stageColumns$column_name[profileKinds == "TEXT"], fixed = TRUE)
   valueFrequency <- if(length(textColumns) == 0L){
-    data.frame(COLUMN_NAME = character(0))
+    data.frame(
+      COLUMN_NAME = character(0), IS_ENUM = character(0), MODE_VALUE = character(0),
+      MODE_COUNT = numeric(0), TOP_VALUES = character(0), ENTROPY = numeric(0),
+      CATEGORY_VALUES = character(0)
+    )
   } else {
     DuckdbGetQuery(TemplateRender(
       fileTemplate = "duckdb_select_TABLE_VALUE_FREQUENCY.sql",
