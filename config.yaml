@@ -17,3 +17,9 @@ zip_name_regex: ^bdqv0([12])_([0-9]{8})\.zip$
 ingestion_workers: 2
 # Percentual maximo de linhas rejeitadas no lote; vazio desliga a regra
 max_rejected_pct:
+
+## Perfil das colunas do lote
+# Texto com ate esta quantidade de valores distintos e tratado como categoria (IS_ENUM)
+enum_max_distinct: 50
+# Quantidade de valores mais frequentes guardados em TOP_VALUES
+top_values_n: 10

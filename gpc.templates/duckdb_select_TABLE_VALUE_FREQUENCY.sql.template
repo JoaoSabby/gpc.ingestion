@@ -1,0 +1,46 @@
+WITH VALUE_COUNTS AS (
+  -- Uma unica leitura do stage, com a contagem de valores de cada coluna de texto
+  SELECT
+    {{tag_column_name_case}} AS COLUMN_NAME,
+    {{tag_column_value_case}} AS COLUMN_VALUE,
+    count(*) AS VALUE_COUNT
+  FROM dk.main.{{tag_stage_table}}
+  GROUP BY GROUPING SETS ({{tag_grouping_sets}})
+),
+VALUE_RANKS AS (
+  -- Frequencia relativa aos valores nao nulos e posicao de cada valor na coluna
+  SELECT
+    COLUMN_NAME,
+    COLUMN_VALUE,
+    VALUE_COUNT,
+    VALUE_COUNT / sum(VALUE_COUNT) OVER (PARTITION BY COLUMN_NAME) AS VALUE_SHARE,
+    count(*) OVER (PARTITION BY COLUMN_NAME) AS DISTINCT_COUNT,
+    row_number() OVER (
+      PARTITION BY COLUMN_NAME ORDER BY VALUE_COUNT DESC, COLUMN_VALUE
+    ) AS VALUE_RANK
+  FROM VALUE_COUNTS
+  WHERE COLUMN_VALUE IS NOT NULL
+)
+SELECT
+  COLUMN_NAME,
+  CASE WHEN max(DISTINCT_COUNT) <= {{tag_enum_max_distinct}} THEN 'Y' ELSE 'N' END AS IS_ENUM,
+  left(max(COLUMN_VALUE) FILTER (WHERE VALUE_RANK = 1), 4000) AS MODE_VALUE,
+  max(VALUE_COUNT) FILTER (WHERE VALUE_RANK = 1) AS MODE_COUNT,
+  CAST(to_json(
+    list({
+      'value': COLUMN_VALUE, 'count': VALUE_COUNT, 'pct': round(100 * VALUE_SHARE, 4)
+    } ORDER BY VALUE_RANK) FILTER (WHERE VALUE_RANK <= {{tag_top_values_n}})
+  ) AS VARCHAR) AS TOP_VALUES,
+  -- Entropia de Shannon em bits e distribuicao completa, so para categorias
+  CASE WHEN max(DISTINCT_COUNT) <= {{tag_enum_max_distinct}}
+    THEN -sum(VALUE_SHARE * log2(VALUE_SHARE))
+  END AS ENTROPY,
+  CASE WHEN max(DISTINCT_COUNT) <= {{tag_enum_max_distinct}}
+    THEN CAST(to_json(
+      list({
+        'value': COLUMN_VALUE, 'count': VALUE_COUNT, 'pct': round(100 * VALUE_SHARE, 4)
+      } ORDER BY VALUE_RANK)
+    ) AS VARCHAR)
+  END AS CATEGORY_VALUES
+FROM VALUE_RANKS
+GROUP BY COLUMN_NAME
