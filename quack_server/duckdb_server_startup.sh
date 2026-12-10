@@ -9,8 +9,14 @@
 #' ### Funcionamento
 #'
 #' 1. Cada servidor é um processo `duckdb` que lê `duckdb_server_startup.sql` (`-init`),
-#'    com threads e memória em `DUCKDB_THREADS_LIMIT` e `DUCKDB_MEMORY_LIMIT`, e recebe o
-#'    segredo e o `quack_serve` por `-cmd`.
+#'    com threads, memória e temporários em `DUCKDB_THREADS_LIMIT`, `DUCKDB_MEMORY_LIMIT`,
+#'    `DUCKDB_SPILL_DIR` e `DUCKDB_SPILL_LIMIT`, e recebe o segredo e o `quack_serve` por
+#'    `-cmd`.
+#' 1. Cada servidor roda sob `numactl` com as opções de `DUCKDB_QK_NUMA` e
+#'    `DUCKDB_IM_NUMA` (por exemplo `--cpunodebind=0 --membind=0` ou `--interleave=all`);
+#'    com a variável vazia, roda sem `numactl`.
+#' 1. A pasta de temporários de cada servidor fica em `DUCKDB_SPILL/qk` e
+#'    `DUCKDB_SPILL/im`, no NVMe, e é esvaziada depois que o servidor anterior termina.
 #' 1. O token é lido de `DUCKDB_QUACK_TOKEN`, definido em `/opt/hpc/oracle/secrets.env`, pela
 #'    função `getenv` do executável `duckdb`; o valor não aparece na lista de processos nem
 #'    nos logs.
@@ -28,16 +34,19 @@
 #' | :--- | :--- |
 #' | Base nativa (`qk`) | `/soft/bdq/data/ufrgs/gpc.duckdb/analytics.duckdb` |
 #' | Logs | `/soft/bdq/log/ufrgs/gpc.duckdb/qk.log` e `im.log` |
-#' | Temporários | `$TMPDIR/duckdb_spill_<uuid>`, um por processo (até 45 GB cada) |
+#' | Temporários | `DUCKDB_SPILL/qk` e `DUCKDB_SPILL/im`, no NVMe |
 #' | Token | `DUCKDB_QUACK_TOKEN` em `/opt/hpc/oracle/secrets.env` |
 #'
-#' ### Memória (1,6 TB)
+#' ### Memória (1,6 TB, 2 nós NUMA)
 #'
-#' | Processo | `memory_limit` |
-#' | :--- | :--- |
-#' | servidor `qk` | 32% (cerca de 512 GB) |
-#' | servidor `im` | 64% (cerca de 1024 GB) |
-#' | sessões cliente (`duckdb_client_startup.sql`) | 16% (cerca de 256 GB) |
+#' `DUCKDB_QK_MEMORY_LIMIT` e `DUCKDB_IM_MEMORY_LIMIT` ficam em valor absoluto. A soma dos
+#' dois servidores, das sessões cliente (`duckdb_client_startup.sql`) e do Oracle (SGA e
+#' PGA), que roda na mesma máquina, com folga para o sistema, não pode passar da RAM.
+#'
+#' ### Transparent Huge Pages
+#'
+#' O script só mostra a configuração de THP do kernel (`enabled` e `defrag`), para
+#' registro no terminal; alterá-la exige `sudo`.
 #'
 #' @references
 #' - DuckDB, Quack Remote Protocol: https://duckdb.org/docs/2.0/quack/overview
@@ -57,13 +66,16 @@
 source "/opt/hpc/scripts/duckdb/duckdb_config.sh"
 
 # Confere se cada caminho informado existe
-for v_path_check in "${DUCKDB_BIN}" "${DUCKDB_SERVER_STARTUP:?DUCKDB_SERVER_STARTUP vazio}" "$(dirname "${DUCKDB_QK_DATABASE}")" "${DUCKDB_SECRET}"; do [ -e "${v_path_check}" ] && echo "OK: ${v_path_check}" || echo "ERRO: ${v_path_check}"; done
+for v_path_check in "${DUCKDB_BIN}" "${DUCKDB_SERVER_STARTUP:?DUCKDB_SERVER_STARTUP vazio}" "$(dirname "${DUCKDB_QK_DATABASE}")" "${DUCKDB_SECRET}" "${DUCKDB_SPILL:?DUCKDB_SPILL vazio}"; do [ -e "${v_path_check}" ] && echo "OK: ${v_path_check}" || echo "ERRO: ${v_path_check}"; done
+
+# Confere o numactl quando a afinidade NUMA esta definida
+[ -z "${DUCKDB_QK_NUMA}${DUCKDB_IM_NUMA}" ] || command -v numactl || echo "ERRO: numactl nao encontrado"
+
+# Mostra a configuracao de Transparent Huge Pages do kernel (somente registro)
+echo "THP enabled: $(cat /sys/kernel/mm/transparent_hugepage/enabled); defrag: $(cat /sys/kernel/mm/transparent_hugepage/defrag)"
 
 # Carrega o token e o exporta para os processos duckdb
 source "${DUCKDB_SECRET}" && export DUCKDB_QUACK_TOKEN && echo "Token: ${DUCKDB_QUACK_TOKEN:+definido}"
-
-# Confere a pasta temporaria do ambiente
-echo "TMPDIR: ${TMPDIR:?TMPDIR nao definido}"
 
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 # PREPARACAO
@@ -82,15 +94,20 @@ pkill -f duckdb_qk_keepalive; pkill -f duckdb_im_keepalive; echo "Servidores ati
 # Aguarda ate 120 s o fim dos processos duckdb (checkpoint) antes de reabrir a base
 timeout 120 bash -c "while pgrep -f \"[u]nsigned -init ${DUCKDB_SERVER_STARTUP}\" > /dev/null; do sleep 1; done" && echo "Processos duckdb finalizados" || echo "ERRO: processo duckdb ainda ativo; ver pgrep -af duckdb. PARE AQUI"
 
+# Esvazia as pastas de temporarios dos servidores encerrados
+rm -rf "${DUCKDB_SPILL:?}/qk" "${DUCKDB_SPILL:?}/im" && mkdir -p "${DUCKDB_SPILL}/qk" "${DUCKDB_SPILL}/im" && echo "Temporarios em ${DUCKDB_SPILL}"
+
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 # INICIO
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 # Inicia o servidor da base nativa (qk) em segundo plano
 nohup bash -c "exec -a duckdb_qk_keepalive sleep infinity | \
-  DUCKDB_THREADS_LIMIT='${DUCKDB_THREADS_LIMIT}' \
+  DUCKDB_THREADS_LIMIT='${DUCKDB_QK_THREADS}' \
   DUCKDB_MEMORY_LIMIT='${DUCKDB_QK_MEMORY_LIMIT}' \
-  '${DUCKDB_BIN}' -unsigned -init '${DUCKDB_SERVER_STARTUP}' \
+  DUCKDB_SPILL_DIR='${DUCKDB_SPILL}/qk' \
+  DUCKDB_SPILL_LIMIT='${DUCKDB_QK_SPILL_LIMIT}' \
+  ${DUCKDB_QK_NUMA:+numactl ${DUCKDB_QK_NUMA}} '${DUCKDB_BIN}' -unsigned -init '${DUCKDB_SERVER_STARTUP}' \
   -cmd \"CREATE SECRET quack_hpc (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'))\" \
   -cmd \"SELECT listen_url FROM quack_serve('quack:localhost:${DUCKDB_QK_PORT}', secret = 'quack_hpc')\" \
   '${DUCKDB_QK_DATABASE}'" \
@@ -101,9 +118,11 @@ echo "qk iniciado (porta ${DUCKDB_QK_PORT})"
 
 # Inicia o servidor da base em memoria (im) em segundo plano
 nohup bash -c "exec -a duckdb_im_keepalive sleep infinity | \
-  DUCKDB_THREADS_LIMIT='${DUCKDB_THREADS_LIMIT}' \
+  DUCKDB_THREADS_LIMIT='${DUCKDB_IM_THREADS}' \
   DUCKDB_MEMORY_LIMIT='${DUCKDB_IM_MEMORY_LIMIT}' \
-  '${DUCKDB_BIN}' -unsigned -init '${DUCKDB_SERVER_STARTUP}' \
+  DUCKDB_SPILL_DIR='${DUCKDB_SPILL}/im' \
+  DUCKDB_SPILL_LIMIT='${DUCKDB_IM_SPILL_LIMIT}' \
+  ${DUCKDB_IM_NUMA:+numactl ${DUCKDB_IM_NUMA}} '${DUCKDB_BIN}' -unsigned -init '${DUCKDB_SERVER_STARTUP}' \
   -cmd \"CREATE SECRET quack_hpc (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'))\" \
   -cmd \"SELECT listen_url FROM quack_serve('quack:localhost:${DUCKDB_IM_PORT}', secret = 'quack_hpc')\"" \
   > "${DUCKDB_LOG}/im.log" 2>&1 &

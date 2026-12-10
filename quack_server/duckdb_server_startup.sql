@@ -11,14 +11,17 @@
 #' ### Uso
 #'
 #' Lido por `duckdb_server_startup.sh` com `-init`, antes de `quack_serve`. O executável
-#' é iniciado com `-unsigned`. Variáveis de ambiente lidas com `getenv` (função do
-#' executável `duckdb`), definidas a partir de `duckdb_config.sh`:
+#' é iniciado com `-unsigned`. `.bail on` encerra o processo no primeiro comando com erro:
+#' uma configuração recusada impede a subida do servidor em vez de passar sem aviso.
+#' Variáveis de ambiente lidas com `getenv` (função do executável `duckdb`), definidas
+#' pelo script de inicialização para cada servidor a partir de `duckdb_config.sh`:
 #'
 #' | Variável | Conteúdo |
 #' | :--- | :--- |
-#' | `DUCKDB_THREADS_LIMIT` | threads do processo (`DUCKDB_THREADS_LIMIT`) |
-#' | `DUCKDB_MEMORY_LIMIT` | memória do processo em percentual da RAM (`32%` em `qk`, `64%` em `im`) |
-#' | `TMPDIR` | raiz dos temporários; cada processo usa uma subpasta própria (`uuid`) |
+#' | `DUCKDB_THREADS_LIMIT` | threads do processo |
+#' | `DUCKDB_MEMORY_LIMIT` | memória do processo, em valor absoluto (por exemplo `400GB`) |
+#' | `DUCKDB_SPILL_DIR` | pasta exclusiva de temporários do processo, no NVMe |
+#' | `DUCKDB_SPILL_LIMIT` | limite de temporários do processo em disco |
 #'
 #' ### Configurações explícitas
 #'
@@ -36,8 +39,8 @@
 #' 1. Calculadas a partir da máquina: `async_threads`, `http_client_pool_capacity`,
 #'    `write_buffer_row_group_memory_limit`.
 #' 1. Caminhos e credenciais do usuário: `home_directory`, `secret_directory`,
-#'    `extension_directories`, `file_search_path`, `schema`, `search_path`, `user`,
-#'    `username`, `password`, `http_proxy`, `http_proxy_username`, `http_proxy_password`.
+#'    `file_search_path`, `schema`, `search_path`, `user`, `username`, `password`,
+#'    `http_proxy`, `http_proxy_username`, `http_proxy_password`.
 #' 1. Sinônimos ou obsoletas: `max_memory`, `worker_threads`, `null_order`,
 #'    `wal_autocheckpoint`, `streaming_buffer_size`, `profile_output`,
 #'    `prefetch_all_parquet_files`, `scalar_subquery_error_on_multiple_rows`,
@@ -51,10 +54,19 @@
 #'
 #' ### Decisões
 #'
-#' 1. `pin_threads = 'off'`: dois servidores e as sessões cliente dividem a máquina; com
-#'    96 threads lógicas o padrão `auto` fixaria todos nos mesmos núcleos.
-#' 1. `max_temp_directory_size = '45GB'`: os dois servidores dividem o tmpfs de 100 GB.
-#' 1. `checkpoint_threshold = '256MiB'`: agrupa mais alterações no WAL em cargas mensais.
+#' 1. Extensões carregadas antes das demais configurações, para que `Calendar` e
+#'    `TimeZone` encontrem a `icu` na pasta do servidor.
+#' 1. `memory_limit` em valor absoluto: a soma dos servidores, das sessões cliente e do
+#'    Oracle (SGA e PGA), que roda na mesma máquina, não pode passar da RAM.
+#' 1. `pin_threads = 'off'`: a afinidade de CPU e memória é dada por `numactl` no script
+#'    de inicialização, por nó NUMA.
+#' 1. `temp_directory` em pasta própria de cada servidor no NVMe (XFS), e não no tmpfs,
+#'    que ocupa RAM; o script de inicialização esvazia a pasta antes de subir.
+#' 1. `preserve_insertion_order = true` (padrão): o stage numera as linhas com
+#'    `row_number() OVER ()` na ordem de leitura do arquivo; sem a ordem preservada, o
+#'    `LINE_NUMBER` deixa de corresponder à linha física do TXT.
+#' 1. `checkpoint_threshold = '1GiB'`: agrupa mais alterações no WAL em cargas mensais.
+#' 1. `enable_external_file_cache = false`: os TXT são lidos uma vez, do disco local.
 #' 1. `quack_server_stream_buffer_bytes = 1 GiB` por fluxo (padrão 256 MiB): resultados
 #'    grandes em `localhost`; o limite da extensão é um quarto de `memory_limit`.
 #' 1. Extensões carregadas: `quack` (protocolo), `encodings` (leitura dos TXT em
@@ -75,6 +87,40 @@
 #' {{< include /docs/authors.qmd >}}
 */
 
+-- Encerra o processo no primeiro comando com erro (o servidor nao sobe com configuracao recusada)
+.bail on
+
+-- ─────────────────────────────────────────────────────────────────────────────────────────────────
+-- EXTENSOES
+-- ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+-- Define o caminho padrao das extensoes
+SET extension_directories = ['/opt/hpc/duckdb/latest/extensions'];
+
+-- Fusos horarios e calendarios
+LOAD icu;
+
+-- Codificacoes de texto legadas na leitura de CSV
+LOAD encodings;
+
+-- Extensao para conexao com oracle (integracao ampla; testes de desempenho)
+LOAD oracle;
+
+-- Extensao para conexao com oracle bulk (testes de desempenho)
+LOAD oraduck;
+
+-- Protocolo cliente-servidor Quack
+LOAD quack;
+
+-- Leitura e escrita de JSON
+LOAD json;
+
+-- Leitura de YAML
+LOAD yaml;
+
+-- core_functions
+LOAD core_functions;
+
 -- ─────────────────────────────────────────────────────────────────────────────────────────────────
 -- RECURSOS
 -- ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -85,13 +131,13 @@ SET threads = CAST(getenv('DUCKDB_THREADS_LIMIT') AS INTEGER);
 -- Threads externas que tambem executam tarefas do DuckDB (padrao: 1)
 SET external_threads = 1;
 
--- Limite de memoria do processo (aceita percentual da RAM) (padrao: 80% da RAM; ajustado: percentual da RAM, definido pelo script de inicializacao)
+-- Limite de memoria do processo (padrao: 80% da RAM; ajustado: valor absoluto, definido pelo script de inicializacao)
 SET memory_limit = getenv('DUCKDB_MEMORY_LIMIT');
 
 -- Limite de memoria por conexao para intermediarios (ordenacao, hash); NULL = sem limite proprio (padrao: NULL)
 SET operator_memory_limit = NULL;
 
--- Fixacao de threads em nucleos (auto, on, off) (padrao: auto; ajustado: varios processos DuckDB na mesma maquina)
+-- Fixacao de threads em nucleos (auto, on, off) (padrao: auto; ajustado: afinidade dada por numactl no script de inicializacao)
 SET pin_threads = 'off';
 
 -- Threads de segundo plano do alocador (padrao: false; ajustado: libera memoria em segundo plano)
@@ -106,11 +152,11 @@ SET allocator_bulk_deallocation_flush_threshold = '512.0 MiB';
 -- Memoria fisica reservada uma unica vez para o alocador de blocos (padrao: 0 bytes)
 SET block_allocator_memory = '0 bytes';
 
--- Pasta de temporarios (spill) (padrao: .tmp na base em memoria, <base>.tmp na base em arquivo; ajustado: pasta exclusiva do processo em $TMPDIR)
-SET temp_directory = rtrim(getenv('TMPDIR'), '/') || '/duckdb_spill_' || uuid()::VARCHAR;
+-- Pasta de temporarios (spill) (padrao: .tmp na base em memoria, <base>.tmp na base em arquivo; ajustado: pasta exclusiva do servidor no NVMe)
+SET temp_directory = getenv('DUCKDB_SPILL_DIR');
 
--- Limite de temporarios em disco (padrao: 90% of available disk space; ajustado: dois servidores no tmpfs de 100 GB)
-SET max_temp_directory_size = '45GB';
+-- Limite de temporarios em disco (padrao: 90% of available disk space; ajustado: definido pelo script de inicializacao)
+SET max_temp_directory_size = getenv('DUCKDB_SPILL_LIMIT');
 
 -- Criptografia dos temporarios (so com base criptografada) (padrao: false)
 SET temp_file_encryption = false;
@@ -119,8 +165,8 @@ SET temp_file_encryption = false;
 -- EXECUCAO
 -- ─────────────────────────────────────────────────────────────────────────────────────────────────
 
--- Preservacao da ordem de insercao nos resultados (padrao: true; ajustado: mais paralelismo e menos memoria; usar ORDER BY quando a ordem importar)
-SET preserve_insertion_order = false;
+-- Preservacao da ordem de insercao nos resultados (padrao: true; mantido: o stage numera as linhas na ordem do arquivo)
+SET preserve_insertion_order = true;
 
 -- Processamento parcial de tarefas antes de reagendar (justica entre consultas) (padrao: false)
 SET scheduler_process_partial = false;
@@ -254,7 +300,7 @@ SET enable_fsst_vectors = false;
 -- ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 -- Tamanho do WAL que dispara checkpoint automatico (padrao: 16.0 MiB; ajustado: agrupa mais alteracoes no WAL em cargas mensais)
-SET checkpoint_threshold = '256MiB';
+SET checkpoint_threshold = '1GiB';
 
 -- Entradas no WAL que disparam checkpoint (0 = desativado) (padrao: 0)
 SET wal_autocheckpoint_entries = 0;
@@ -314,8 +360,8 @@ SET variant_minimum_shredding_size = 30000;
 -- ARQUIVOS EXTERNOS E CACHE
 -- ─────────────────────────────────────────────────────────────────────────────────────────────────
 
--- Cache em memoria de arquivos externos (padrao: true)
-SET enable_external_file_cache = true;
+-- Cache em memoria de arquivos externos (padrao: true; ajustado: TXT lidos uma vez, do disco local)
+SET enable_external_file_cache = false;
 
 -- Cache tambem de arquivos locais (padrao: false)
 SET cache_local_files = false;
@@ -488,37 +534,6 @@ SET disabled_log_types = '';
 
 -- Arquivo de log de consultas (vazio = desativado) (padrao: vazio)
 SET log_query_path = '';
-
--- ─────────────────────────────────────────────────────────────────────────────────────────────────
--- EXTENSOES
--- ─────────────────────────────────────────────────────────────────────────────────────────────────
-
--- Define a caminho padrao das extensoes
-SET extension_directories = ['/opt/hpc/duckdb/latest/extensions'];
-
--- Fusos horarios e calendarios
-LOAD icu;
-
--- Codificacoes de texto legadas na leitura de CSV
-LOAD encodings;
-
--- Extensao para conexao com oracle (integracao ampla; testes de desempenho)
-LOAD oracle;
-
--- Extensao para conexao com oracle bulk (testes de desempenho)
-LOAD oraduck;
-
--- Protocolo cliente-servidor Quack
-LOAD quack;
-
--- Leitura e escrita de JSON
-LOAD json;
-
--- Leitura de YAML
-LOAD yaml;
-
--- core_functions
-LOAD core_functions;
 
 -- ─────────────────────────────────────────────────────────────────────────────────────────────────
 -- QUACK

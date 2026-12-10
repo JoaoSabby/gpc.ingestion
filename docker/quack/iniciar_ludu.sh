@@ -12,7 +12,7 @@
 #'
 #' 1. Grava o token de `QUACK_SERVER_TOKEN` em `/opt/hpc/oracle/secrets.env`, arquivo
 #'    lido pelo startup como `DUCKDB_QUACK_TOKEN`.
-#' 1. Cria a pasta da base nativa (`qk`), que no servidor já existe.
+#' 1. Cria as pastas da base nativa (`qk`) e dos temporários, que no servidor já existem.
 #' 1. Executa `duckdb_server_startup.sh` e espera até 60 s que as portas 9494 e 9696
 #'    aceitem conexão; sem resposta, mostra os logs e encerra com erro.
 #' 1. Mantém o processo ativo; ao parar o contêiner, finaliza os `keepalive`, como o
@@ -35,8 +35,8 @@ source "${v_path_scripts}/duckdb_config.sh"
 # Grava o token no arquivo de segredos lido pelos scripts
 mkdir -p "$(dirname "${DUCKDB_SECRET}")" && printf "DUCKDB_QUACK_TOKEN='%s'\n" "${QUACK_SERVER_TOKEN:?QUACK_SERVER_TOKEN vazio}" > "${DUCKDB_SECRET}" && chmod 600 "${DUCKDB_SECRET}"
 
-# Cria a pasta da base nativa (qk)
-mkdir -p "$(dirname "${DUCKDB_QK_DATABASE}")"
+# Cria a pasta da base nativa (qk) e a dos temporarios, que no servidor ja existem
+mkdir -p "$(dirname "${DUCKDB_QK_DATABASE}")" "${DUCKDB_SPILL}"
 
 # Inicia os servidores qk e im
 bash "${v_path_scripts}/duckdb_server_startup.sh"

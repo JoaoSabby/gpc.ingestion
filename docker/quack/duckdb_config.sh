@@ -28,8 +28,8 @@ export DUCKDB_LOG="/soft/bdq/log/ufrgs/gpc.duckdb"
 # Arquivo com a variavel DUCKDB_QUACK_TOKEN
 export DUCKDB_SECRET="/opt/hpc/oracle/secrets.env"
 
-# Threads de cada servidor (reduzido para o conteiner)
-export DUCKDB_THREADS_LIMIT="4"
+# Pasta dos temporarios, uma subpasta por servidor
+export DUCKDB_SPILL="/soft/bdq/data/ufrgs/gpc.duckdb/spill"
 
 # Configuracao de inicializacao dos servidores qk e im
 export DUCKDB_SERVER_STARTUP="/opt/hpc/scripts/duckdb/duckdb_server_startup.sql"
@@ -40,11 +40,21 @@ export DUCKDB_QK_DATABASE="/soft/bdq/data/ufrgs/gpc.duckdb/analytics.duckdb/duck
 # Porta do servidor qk
 export DUCKDB_QK_PORT="9494"
 
-# Limite de memoria do servidor qk (reduzido para o conteiner)
-export DUCKDB_QK_MEMORY_LIMIT="25%"
+# Threads, memoria e temporarios do servidor qk (reduzidos para o conteiner)
+export DUCKDB_QK_THREADS="2"
+export DUCKDB_QK_MEMORY_LIMIT="2GB"
+export DUCKDB_QK_SPILL_LIMIT="10GB"
+
+# Afinidade NUMA do servidor qk (vazio: sem numactl)
+export DUCKDB_QK_NUMA=""
 
 # Porta do servidor im
 export DUCKDB_IM_PORT="9696"
 
-# Limite de memoria do servidor im (reduzido para o conteiner)
-export DUCKDB_IM_MEMORY_LIMIT="25%"
+# Threads, memoria e temporarios do servidor im (reduzidos para o conteiner)
+export DUCKDB_IM_THREADS="2"
+export DUCKDB_IM_MEMORY_LIMIT="2GB"
+export DUCKDB_IM_SPILL_LIMIT="10GB"
+
+# Afinidade NUMA do servidor im (vazio: sem numactl)
+export DUCKDB_IM_NUMA=""
