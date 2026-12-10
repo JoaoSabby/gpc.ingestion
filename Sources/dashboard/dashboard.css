@@ -76,3 +76,6 @@ body { background: var(--gi-plane); }
 .gi-footer { color: var(--gi-ink-2); font-size: .78rem; text-align: center; padding: 1.5rem 0 1rem; }
 .reactable { font-size: .875rem; }
 .card-body .upset, .card-body .upset-grid svg { font-family: var(--bs-body-font-family); }
+.gi-detail .gi-bar-cell { max-width: 42rem; margin-bottom: .35rem; }
+.gi-detail .gi-bar-cell .gi-bar-label { min-width: 16rem; text-align: left; order: -1; }
+.gi-detail { position: sticky; left: 0; max-width: min(100%, 90vw); }

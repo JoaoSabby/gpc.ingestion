@@ -77,7 +77,7 @@ CreateDashboardEvents <- function(loadEvents, tableNames){
         )
         detailFields[is.na(detailFields)] <- "—"
         div(class = "gi-detail", tags$dl(lapply(names(detailFields), function(fieldName){
-          tagList(tags$dt(fieldName), tags$dd(class = "gi-mono", detailFields[[fieldName]]))
+          div(tags$dt(fieldName), tags$dd(class = "gi-mono", detailFields[[fieldName]]))
         })))
       },
       highlight = TRUE,

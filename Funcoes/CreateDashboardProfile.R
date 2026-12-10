@@ -100,17 +100,20 @@ CreateDashboardProfile <- function(profileHistory, tableNames, pipelineConfig){
         profileRow <- tableProfile[rowIndex, , drop = FALSE]
         detailValues <- vapply(names(detailLabels), function(fieldName){
           fieldValue <- profileRow[[fieldName]]
-          if(is.numeric(fieldValue)) FormatDashboardNumber(fieldValue, 2L) else
-            ifelse(is.na(fieldValue), "—", as.character(fieldValue))
+          if(is.numeric(fieldValue)){
+            FormatDashboardNumber(fieldValue, if(isTRUE(fieldValue %% 1 == 0)) 0L else 2L)
+          } else {
+            ifelse(is.na(fieldValue), "\u2014", as.character(fieldValue))
+          }
         }, character(1))
-        isShown <- detailValues != "—"
+        isShown <- detailValues != "\u2014"
         categoryJson <- if(is.na(profileRow$CATEGORY_VALUES)) profileRow$TOP_VALUES else
           profileRow$CATEGORY_VALUES
         categoryValues <- if(is.na(categoryJson)) NULL else head(fromJSON(categoryJson), 20L)
         div(
           class = "gi-detail",
-          tags$dl(lapply(which(isShown), function(fieldIndex){
-            tagList(tags$dt(detailLabels[[fieldIndex]]), tags$dd(detailValues[[fieldIndex]]))
+          tags$dl(lapply(unname(which(isShown)), function(fieldIndex){
+            div(tags$dt(detailLabels[[fieldIndex]]), tags$dd(detailValues[[fieldIndex]]))
           })),
           if(length(categoryValues) > 0L){
             tagList(
