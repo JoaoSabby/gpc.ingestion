@@ -41,7 +41,6 @@ ProfileStage <- function(enrichedStage, ingestionContext){
 
   ## Estatisticas descritivas por coluna do lote; o SUMMARIZE le o stage mais de uma vez,
   ## o que o dk recusa em CTAS, por isso o perfil fica no catalogo im
-  profileTable <- sprintf("%s_PROFILE", enrichedStage$TABLE_NAME)
   DuckdbExecute(TemplateRender(
     fileTemplate = "duckdb_create_TABLE_PROFILE.sql",
     tagsTemplate = list(
@@ -51,11 +50,19 @@ ProfileStage <- function(enrichedStage, ingestionContext){
     )
   ))
 
-  list(
-    TABLE_NAME = enrichedStage$TABLE_NAME,
-    PROFILE_TABLE = profileTable,
-    COLUMN_COUNT = nrow(stageColumns)
-  )
+  ## Leva o perfil para o store do targets e descarta a tabela de trabalho
+  profileTags <- list(tag_table_name = enrichedStage$TABLE_NAME)
+  profileData <- DuckdbGetQuery(TemplateRender(
+    fileTemplate = "duckdb_select_TABLE_PROFILE.sql", tagsTemplate = profileTags
+  ))
+  DuckdbExecute(TemplateRender(
+    fileTemplate = "duckdb_drop_TABLE_PROFILE.sql", tagsTemplate = profileTags
+  ))
+  if(nrow(profileData) != nrow(stageColumns)){
+    cli_abort("Perfil com {nrow(profileData)} colunas; esperado {nrow(stageColumns)}.")
+  }
+
+  profileData
 }
 ####
 ## Fim

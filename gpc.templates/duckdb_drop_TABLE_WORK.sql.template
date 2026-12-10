@@ -1,5 +1,4 @@
 DROP VIEW IF EXISTS dk.main.{{tag_table_name}}_TYPED;
-DROP TABLE IF EXISTS im.main.{{tag_table_name}}_PROFILE;
 DROP TABLE IF EXISTS dk.main.{{tag_table_name}}_ENRICHED;
 DROP TABLE IF EXISTS dk.main.{{tag_table_name}}_CONFORMED;
 DROP TABLE IF EXISTS dk.main.{{tag_table_name}}_AUDIT;

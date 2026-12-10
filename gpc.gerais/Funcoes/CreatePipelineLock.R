@@ -1,35 +1,38 @@
-CreatePipelineLock <- function(lockDescription, lockFile){
+CreatePipelineLock <- function(lockDescription, lockPath){
 
   ## Valida os argumentos
   if(!is.character(lockDescription) || length(lockDescription) != 1L || !nzchar(lockDescription)){
     cli_abort("{.arg lockDescription} deve ser um texto.", call = caller_env())
   }
-  if(!is.character(lockFile) || length(lockFile) != 1L || !nzchar(lockFile)){
-    cli_abort("{.arg lockFile} deve ser um caminho.", call = caller_env())
+  if(!is.character(lockPath) || length(lockPath) != 1L || !nzchar(lockPath)){
+    cli_abort("{.arg lockPath} deve ser um caminho.", call = caller_env())
   }
 
-  ## Trava existente de processo ativo impede a execucao
-  if(file.exists(lockFile)){
-    lockLines <- readLines(lockFile, warn = FALSE)
-    lockPid <- suppressWarnings(as.integer(lockLines[1L]))
-    isActive <- !is.na(lockPid) && dir.exists(sprintf("/proc/%d", lockPid))
-    if(isActive){
-      cli_abort(c(
-        "Outra execucao esta ativa (PID {lockPid}).",
-        "i" = "Trava: {.path {lockFile}} ({lockLines[2L]})."
-      ), call = caller_env())
-    }
-    unlink(lockFile)
+  ## Trava de processo encerrado e liberada; a de processo ativo impede a execucao
+  lockFile <- file.path(lockPath, "owner")
+  lockLines <- if(file.exists(lockFile)) readLines(lockFile, warn = FALSE) else character(0)
+  lockPid <- suppressWarnings(as.integer(lockLines[1L]))
+  isStale <- dir.exists(lockPath) && !is.na(lockPid) && !dir.exists(sprintf("/proc/%d", lockPid))
+  if(isStale){
+    unlink(lockPath, recursive = TRUE)
   }
 
-  ## Grava PID, descricao e instante da trava
-  dir.create(dirname(lockFile), recursive = TRUE, showWarnings = FALSE)
+  ## Criacao atomica da pasta da trava: so um processo consegue cria-la
+  dir.create(dirname(lockPath), recursive = TRUE, showWarnings = FALSE)
+  if(!dir.create(lockPath, showWarnings = FALSE)){
+    cli_abort(c(
+      "Outra execucao esta ativa.",
+      "i" = "Trava: {.path {lockPath}} ({paste(lockLines, collapse = ' ')})."
+    ), call = caller_env())
+  }
+
+  ## Registra PID, descricao e instante do dono da trava
   writeLines(
     c(as.character(Sys.getpid()), lockDescription, format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z")),
     lockFile
   )
 
-  lockFile
+  lockPath
 }
 ####
 ## Fim

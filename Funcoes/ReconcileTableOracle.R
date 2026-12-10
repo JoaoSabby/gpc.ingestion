@@ -15,6 +15,11 @@ ReconcileTableOracle <- function(integratedTable, enrichedStage){
     cli_abort("R3: a particao tem {nPartition} linhas; esperado {validRows} (linhas validas).")
   }
 
+  ## R4: o segmento com o lote copiado pertence a tabela final, e nao a _LOAD
+  if(!IsLoadSegmentInTableOracle(integratedTable)){
+    cli_abort("R4: o segmento do lote nao esta na tabela {.val {integratedTable$TABLE_NAME}}.")
+  }
+
   ## Contagens do manifesto, acrescidas das linhas carregadas e da particao
   c(
     enrichedStage$MANIFEST,

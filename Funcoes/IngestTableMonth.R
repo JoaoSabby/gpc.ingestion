@@ -14,12 +14,17 @@ IngestTableMonth <- function(loadUnit, sourceKind, eventReason, reasonText, task
   ## Erro de uma tabela e registrado no resultado, sem parar as outras
   tryCatch(
     {
-      ## Define o evento: retoma, abre novo ou pula o mes ja carregado
+      ## Define o evento: retoma, abre novo ou pula o mes ja carregado, refazendo a limpeza
       lastLoadEvent <- Read_DI_LOAD_EVENT(loadUnit$TABLE_CODE, loadUnit$DATA_REFERENCIA)
       loadEvent <- DefineLoadEvent(
         lastLoadEvent, loadUnit, sourceKind, eventReason, reasonText, taskRunId
       )
       if(is.null(loadEvent)){
+        DropStageTables(
+          c(as.list(loadUnit[c("TABLE_CODE", "TABLE_NAME", "DATA_REFERENCIA")]),
+            list(ID_DI_LOAD_EVENT = lastLoadEvent$ID_DI_LOAD_EVENT)),
+          pipelineConfig
+        )
         ingestionResult$LOAD_STATUS <- "SKIPPED"
         ingestionResult$MESSAGE <- "Mes ja carregado"
         return(ingestionResult)

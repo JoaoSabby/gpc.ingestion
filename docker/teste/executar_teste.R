@@ -2,21 +2,9 @@
 # Pacotes e funcoes do projeto
 source("_Setup.R")
 
-# Executa um passo do teste e devolve o erro esperado, sem interromper o roteiro
-RunExpectedError <- function(stepLabel, stepCall){
-  stepError <- tryCatch({stepCall; NULL}, error = function(caughtError) caughtError)
-  if(is.null(stepError)){
-    stop(sprintf("Passo '%s' deveria falhar e terminou sem erro.", stepLabel), call. = FALSE)
-  }
-  message(sprintf("[OK] %s falhou como esperado: %s", stepLabel, conditionMessage(stepError)))
-  invisible(stepError)
-}
-
-# Mostra uma consulta ao Oracle como tabela no log
-ShowOracle <- function(queryTitle, querySQL){
-  message("\n== ", queryTitle)
-  print(DuckdbOracleQuery(querySQL), row.names = FALSE)
-}
+# Funcoes auxiliares do roteiro de teste
+source("docker/teste/RunExpectedError.R")
+source("docker/teste/ShowOracle.R")
 
 message("\n#### 1. IngestCurrent: mes 2026-09, tres tabelas em paralelo")
 IngestCurrent()

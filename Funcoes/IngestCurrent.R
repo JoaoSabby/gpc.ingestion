@@ -2,11 +2,11 @@ IngestCurrent <- function(dataReferencia = NULL, eventReason = "NEW_MONTH", reas
 
   ## Configuracao do projeto e trava contra execucoes simultaneas
   pipelineConfig <- ConfigPipeline()
-  lockFile <- CreatePipelineLock(
+  lockPath <- CreatePipelineLock(
     lockDescription = "IngestCurrent",
-    lockFile = file.path(pipelineConfig$path_store, "pipeline.lock")
+    lockPath = file.path(pipelineConfig$path_store, "pipeline.lock")
   )
-  on.exit(unlink(lockFile), add = TRUE)
+  on.exit(unlink(lockPath, recursive = TRUE), add = TRUE)
 
   ## Mes corrente: o informado ou o mais antigo na entrada
   if(is.null(dataReferencia)){

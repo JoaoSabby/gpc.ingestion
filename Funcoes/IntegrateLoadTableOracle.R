@@ -18,16 +18,14 @@ IntegrateLoadTableOracle <- function(loadTable, ingestionContext){
     }
   )
 
-  ## Reexecucao apos a troca: a _LOAD marcada pelo evento ja guarda a versao anterior
+  ## Reexecucao apos a troca: o segmento do lote novo ja pertence a tabela final
   tableTags <- list(tag_table_name = tableName)
-  eventTags <- c(tableTags, list(tag_event_id = ingestionContext$ID_DI_LOAD_EVENT))
-  nExchanged <- as.numeric(DuckdbOracleQuery(TemplateRender(
-    fileTemplate = "oracle_select_TABLE_LOAD_COMMENT.sql", tagsTemplate = eventTags
-  ))$N_EXCHANGED)
-  if(nExchanged == 0){
+  integratedTable$LOAD_DATA_OBJECT_ID <- loadTable$LOAD_DATA_OBJECT_ID
+  isExchanged <- IsLoadSegmentInTableOracle(integratedTable)
+  if(!isExchanged){
     DuckdbOracleExecute(TemplateRender(
       fileTemplate = "oracle_exchange_TABLE_PARTITION.sql",
-      tagsTemplate = c(eventTags, list(
+      tagsTemplate = c(tableTags, list(
         tag_partition_query = integratedTable$PARTITION_QUERY,
         tag_partition_alter = partitionAlter
       ))

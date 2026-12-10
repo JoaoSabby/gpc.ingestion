@@ -60,7 +60,21 @@ CopyLoadTableOracle <- function(enrichedStage, tableConstraints){
     ))
   }, constraintNames, constraintDefinitions))
 
-  list(TABLE_NAME = tableName, LOAD_TABLE = sprintf("%s_LOAD", tableName), LOAD_ROW_COUNT = nLoad)
+  ## Segmento da _LOAD com o lote novo; apos a troca, ele passa a pertencer a tabela final
+  loadDataObjectId <- as.numeric(DuckdbOracleQuery(TemplateRender(
+    fileTemplate = "oracle_select_TABLE_DATA_OBJECT_ID.sql",
+    tagsTemplate = list(
+      tag_object_name = sprintf("%s_LOAD", tableName),
+      tag_data_object_filter = "IS NOT NULL"
+    )
+  ))$MIN_DATA_OBJECT_ID)
+
+  list(
+    TABLE_NAME = tableName,
+    LOAD_TABLE = sprintf("%s_LOAD", tableName),
+    LOAD_ROW_COUNT = nLoad,
+    LOAD_DATA_OBJECT_ID = loadDataObjectId
+  )
 }
 ####
 ## Fim
