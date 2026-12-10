@@ -53,10 +53,9 @@ que fica só no servidor e define:
 | `DUCKDB_SPILL` | pasta no NVMe com os temporários, uma subpasta por servidor (`qk`, `im`) |
 | `DUCKDB_QK_DATABASE` | arquivo da base nativa (`.../analytics.duckdb/duckdb`) |
 | `DUCKDB_QK_PORT`, `DUCKDB_IM_PORT` | portas dos servidores |
-| `DUCKDB_QK_THREADS`, `DUCKDB_IM_THREADS` | threads de cada servidor |
 | `DUCKDB_QK_MEMORY_LIMIT`, `DUCKDB_IM_MEMORY_LIMIT` | memória de cada servidor, em valor absoluto (`400GB`) |
 | `DUCKDB_QK_SPILL_LIMIT`, `DUCKDB_IM_SPILL_LIMIT` | limite de temporários de cada servidor |
-| `DUCKDB_QK_NUMA`, `DUCKDB_IM_NUMA` | opções do `numactl` de cada servidor; vazio = sem `numactl` |
+| `DUCKDB_QK_NUMA`, `DUCKDB_IM_NUMA` | perfil NUMA de cada servidor (`numa_0`, `numa_1`, `numa_all`), que define núcleos, memória e threads como no wrapper `R`; vazio = sem `numactl` |
 
 A soma das memórias dos servidores, das sessões cliente e do Oracle (SGA e PGA), que roda
 na mesma máquina, não pode passar da RAM.
@@ -65,7 +64,7 @@ Também precisam existir no servidor:
 
 1. O executável `duckdb` 2.0.1 e as extensões carregadas pelo SQL na pasta de
    `extension_directories` (`/opt/hpc/duckdb/latest/extensions`).
-1. `pkill`, `pgrep`, `ss`, `timeout` e, com afinidade NUMA, `numactl`.
+1. `pkill`, `pgrep`, `ss`, `timeout` e, com perfil NUMA, `/usr/bin/numactl`.
 
 ## Uso
 

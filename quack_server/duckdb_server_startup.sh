@@ -12,9 +12,16 @@
 #'    com threads, memória e temporários em `DUCKDB_THREADS_LIMIT`, `DUCKDB_MEMORY_LIMIT`,
 #'    `DUCKDB_SPILL_DIR` e `DUCKDB_SPILL_LIMIT`, e recebe o segredo e o `quack_serve` por
 #'    `-cmd`.
-#' 1. Cada servidor roda sob `numactl` com as opções de `DUCKDB_QK_NUMA` e
-#'    `DUCKDB_IM_NUMA` (por exemplo `--cpunodebind=0 --membind=0` ou `--interleave=all`);
-#'    com a variável vazia, roda sem `numactl`.
+#' 1. Cada servidor roda sob `numactl` no perfil NUMA de `DUCKDB_QK_NUMA` e
+#'    `DUCKDB_IM_NUMA`, com os mesmos núcleos e a mesma política de memória do wrapper
+#'    `R` do HPC; as threads do processo seguem o perfil. Com a variável vazia, o servidor
+#'    roda sem `numactl`, com uma thread por CPU visível (ambiente de teste).
+#'
+#' | Perfil | `numactl` | Threads |
+#' | :--- | :--- | :--- |
+#' | `numa_0` | `--membind=0 --physcpubind=0,2,...,46` | 24 |
+#' | `numa_1` | `--membind=1 --physcpubind=1,3,...,47` | 24 |
+#' | `numa_all` | `--interleave=all --physcpubind=2-47` | 46 |
 #' 1. A pasta de temporários de cada servidor fica em `DUCKDB_SPILL/qk` e
 #'    `DUCKDB_SPILL/im`, no NVMe, e é esvaziada depois que o servidor anterior termina.
 #' 1. O token é lido de `DUCKDB_QUACK_TOKEN`, definido em `/opt/hpc/oracle/secrets.env`, pela
@@ -68,8 +75,14 @@ source "/opt/hpc/scripts/duckdb/duckdb_config.sh"
 # Confere se cada caminho informado existe
 for v_path_check in "${DUCKDB_BIN}" "${DUCKDB_SERVER_STARTUP:?DUCKDB_SERVER_STARTUP vazio}" "$(dirname "${DUCKDB_QK_DATABASE}")" "${DUCKDB_SECRET}" "${DUCKDB_SPILL:?DUCKDB_SPILL vazio}"; do [ -e "${v_path_check}" ] && echo "OK: ${v_path_check}" || echo "ERRO: ${v_path_check}"; done
 
-# Confere o numactl quando a afinidade NUMA esta definida
-[ -z "${DUCKDB_QK_NUMA}${DUCKDB_IM_NUMA}" ] || command -v numactl || echo "ERRO: numactl nao encontrado"
+# Opcoes do numactl de cada perfil NUMA (mesma convencao do wrapper R do HPC)
+declare -A v_list_numa_options=([numa_0]="--membind=0 --physcpubind=0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46" [numa_1]="--membind=1 --physcpubind=1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47" [numa_all]="--interleave=all --physcpubind=2-47")
+
+# Threads de cada perfil NUMA (nucleos fisicos do perfil); sem perfil, uma por CPU visivel
+declare -A v_list_numa_threads=([numa_0]=24 [numa_1]=24 [numa_all]=46 [none]=$(nproc))
+
+# Confere o perfil NUMA de cada servidor e o numactl
+for v_name_numa in "${DUCKDB_QK_NUMA:-none}" "${DUCKDB_IM_NUMA:-none}"; do [ -n "${v_list_numa_threads[${v_name_numa}]}" ] && echo "OK: perfil ${v_name_numa}" || echo "ERRO: perfil NUMA invalido: ${v_name_numa}"; done; [ -z "${DUCKDB_QK_NUMA}${DUCKDB_IM_NUMA}" ] || [ -x /usr/bin/numactl ] || echo "ERRO: /usr/bin/numactl nao encontrado"
 
 # Mostra a configuracao de Transparent Huge Pages do kernel (somente registro)
 echo "THP enabled: $(cat /sys/kernel/mm/transparent_hugepage/enabled); defrag: $(cat /sys/kernel/mm/transparent_hugepage/defrag)"
@@ -103,11 +116,11 @@ rm -rf "${DUCKDB_SPILL:?}/qk" "${DUCKDB_SPILL:?}/im" && mkdir -p "${DUCKDB_SPILL
 
 # Inicia o servidor da base nativa (qk) em segundo plano
 nohup bash -c "exec -a duckdb_qk_keepalive sleep infinity | \
-  DUCKDB_THREADS_LIMIT='${DUCKDB_QK_THREADS}' \
+  DUCKDB_THREADS_LIMIT='${v_list_numa_threads[${DUCKDB_QK_NUMA:-none}]}' \
   DUCKDB_MEMORY_LIMIT='${DUCKDB_QK_MEMORY_LIMIT}' \
   DUCKDB_SPILL_DIR='${DUCKDB_SPILL}/qk' \
   DUCKDB_SPILL_LIMIT='${DUCKDB_QK_SPILL_LIMIT}' \
-  ${DUCKDB_QK_NUMA:+numactl ${DUCKDB_QK_NUMA}} '${DUCKDB_BIN}' -unsigned -init '${DUCKDB_SERVER_STARTUP}' \
+  ${DUCKDB_QK_NUMA:+/usr/bin/numactl ${v_list_numa_options[${DUCKDB_QK_NUMA}]}} '${DUCKDB_BIN}' -unsigned -init '${DUCKDB_SERVER_STARTUP}' \
   -cmd \"CREATE SECRET quack_hpc (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'))\" \
   -cmd \"SELECT listen_url FROM quack_serve('quack:localhost:${DUCKDB_QK_PORT}', secret = 'quack_hpc')\" \
   '${DUCKDB_QK_DATABASE}'" \
@@ -118,11 +131,11 @@ echo "qk iniciado (porta ${DUCKDB_QK_PORT})"
 
 # Inicia o servidor da base em memoria (im) em segundo plano
 nohup bash -c "exec -a duckdb_im_keepalive sleep infinity | \
-  DUCKDB_THREADS_LIMIT='${DUCKDB_IM_THREADS}' \
+  DUCKDB_THREADS_LIMIT='${v_list_numa_threads[${DUCKDB_IM_NUMA:-none}]}' \
   DUCKDB_MEMORY_LIMIT='${DUCKDB_IM_MEMORY_LIMIT}' \
   DUCKDB_SPILL_DIR='${DUCKDB_SPILL}/im' \
   DUCKDB_SPILL_LIMIT='${DUCKDB_IM_SPILL_LIMIT}' \
-  ${DUCKDB_IM_NUMA:+numactl ${DUCKDB_IM_NUMA}} '${DUCKDB_BIN}' -unsigned -init '${DUCKDB_SERVER_STARTUP}' \
+  ${DUCKDB_IM_NUMA:+/usr/bin/numactl ${v_list_numa_options[${DUCKDB_IM_NUMA}]}} '${DUCKDB_BIN}' -unsigned -init '${DUCKDB_SERVER_STARTUP}' \
   -cmd \"CREATE SECRET quack_hpc (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'))\" \
   -cmd \"SELECT listen_url FROM quack_serve('quack:localhost:${DUCKDB_IM_PORT}', secret = 'quack_hpc')\"" \
   > "${DUCKDB_LOG}/im.log" 2>&1 &
