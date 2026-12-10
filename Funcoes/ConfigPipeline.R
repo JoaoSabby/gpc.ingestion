@@ -6,7 +6,9 @@ ConfigPipeline <- function(configFile = "config.yaml"){
   ## Chaves obrigatorias
   requiredKeys <- c(
     "path_input", "path_backup", "path_store", "zip_name_format", "zip_name_regex",
-    "ingestion_workers", "enum_max_distinct", "top_values_n"
+    "ingestion_workers", "enum_max_distinct", "top_values_n", "path_report",
+    "report_profile_months", "report_audit_sample_lines", "report_drift_min_months",
+    "report_palette"
   )
   missingKeys <- setdiff(requiredKeys, names(pipelineConfig))
   if(length(missingKeys) > 0L){
@@ -14,7 +16,10 @@ ConfigPipeline <- function(configFile = "config.yaml"){
   }
 
   ## Tipos dos valores numericos; chave vazia vira NA
-  countKeys <- c("ingestion_workers", "enum_max_distinct", "top_values_n")
+  countKeys <- c(
+    "ingestion_workers", "enum_max_distinct", "top_values_n", "report_profile_months",
+    "report_audit_sample_lines", "report_drift_min_months"
+  )
   pipelineConfig[countKeys] <- lapply(
     pipelineConfig[countKeys], function(keyValue) suppressWarnings(as.integer(keyValue))
   )
@@ -32,6 +37,15 @@ ConfigPipeline <- function(configFile = "config.yaml"){
   if(!all(isPositiveCount)){
     cli_abort(
       "Devem ser inteiros positivos: {.field {countKeys[!isPositiveCount]}}.",
+      call = caller_env()
+    )
+  }
+
+  ## Paleta do painel: ao menos oito cores hexadecimais, na ordem das series
+  reportPalette <- pipelineConfig$report_palette
+  if(length(reportPalette) < 8L || !all(grepl("^#[0-9A-Fa-f]{6}$", reportPalette))){
+    cli_abort(
+      "{.field report_palette} deve ter ao menos oito cores no formato #RRGGBB.",
       call = caller_env()
     )
   }

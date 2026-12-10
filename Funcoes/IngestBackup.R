@@ -36,6 +36,9 @@ IngestBackup <- function(tableName, dataReferencia = NULL, eventReason = "HISTOR
     NULL
   )
 
+  ## Painel de acompanhamento com todo o historico, gerado tambem quando ha falha
+  CreateIngestionDashboard(ingestionResults, taskRunId, pipelineConfig)
+
   ## Relatorio final
   ShowIngestionReport(ingestionResults)
 }

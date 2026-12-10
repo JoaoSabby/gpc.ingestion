@@ -23,3 +23,15 @@ max_rejected_pct:
 enum_max_distinct: 50
 # Quantidade de valores mais frequentes guardados em TOP_VALUES
 top_values_n: 10
+
+## Painel de acompanhamento gerado no fim de cada task
+# Pasta do HTML do painel
+path_report: /soft/bdq/data/ufrgs/gpc.ingestion/painel
+# Meses de perfil exibidos, contados a partir do mes atual
+report_profile_months: 36
+# Linhas reprovadas de cada evento na amostra do audit
+report_audit_sample_lines: 50
+# Meses de historico exigidos para destacar o drift pela faixa de Tukey
+report_drift_min_months: 4
+# Cores das series dos graficos, em ordem fixa
+report_palette: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
