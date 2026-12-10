@@ -4,8 +4,8 @@
 #' @description
 #' Configura a sessão de cada processo `duckdb` que publica uma base pelo protocolo Quack
 #' no HPC: a base nativa (`qk`, porta 9494) e a base em memória (`im`, porta 9696). Define
-#' recursos, temporários e cache e carrega todas as extensões instaladas, pois as consultas
-#' enviadas pelos clientes às bases `qk` e `im` são executadas neste processo.
+#' recursos, temporários e cache e carrega as extensões usadas pelo gpc.ingestion, pois as
+#' consultas enviadas pelos clientes às bases `qk` e `im` são executadas neste processo.
 #'
 #' @details
 #' ### Uso
@@ -57,10 +57,11 @@
 #' 1. `checkpoint_threshold = '256MiB'`: agrupa mais alterações no WAL em cargas mensais.
 #' 1. `quack_server_stream_buffer_bytes = 1 GiB` por fluxo (padrão 256 MiB): resultados
 #'    grandes em `localhost`; o limite da extensão é um quarto de `memory_limit`.
-#' 1. Extensões não carregadas: `oracle`, `oraduck`, `oracle_scanner` e `orkidea` (o
-#'    acesso ao Oracle fica nos clientes), `ui` (interface baixada da internet) e
-#'    `autocomplete` e `fuzzycomplete` (autocompletar do terminal interativo) e
-#'    `lance_conversion` (registra a mesma função `COPY ... (FORMAT lance)` da `lance`).
+#' 1. Extensões carregadas: `quack` (protocolo), `encodings` (leitura dos TXT em
+#'    codificações legadas), `icu` (`TIMESTAMPTZ` e fuso horário), `json` (`to_json` no
+#'    perfil), `yaml` (`read_yaml` dos arquivos de configuração), `core_functions` e
+#'    `oracle` e `oraduck`, mantidas no servidor para testes de desempenho. As demais
+#'    extensões instaladas não são usadas pelo gpc.ingestion e não são carregadas.
 #'
 #' @references
 #' - DuckDB, Configuration: https://duckdb.org/docs/2.0/configuration/overview
@@ -489,90 +490,35 @@ SET disabled_log_types = '';
 SET log_query_path = '';
 
 -- ─────────────────────────────────────────────────────────────────────────────────────────────────
--- EXTENSOES BASICAS
+-- EXTENSOES
 -- ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 -- Define a caminho padrao das extensoes
 SET extension_directories = ['/opt/hpc/duckdb/latest/extensions'];
 
--- Acesso a arquivos HTTP e S3
-LOAD httpfs;
-
--- Cache local de arquivos remotos (depende de httpfs)
-LOAD cache_httpfs;
+-- Fusos horarios e calendarios
+LOAD icu;
 
 -- Codificacoes de texto legadas na leitura de CSV
 LOAD encodings;
 
--- Fusos horarios e calendarios (carregada antes das configuracoes Calendar e TimeZone)
-LOAD icu;
-
--- Extensao para conexao com oracle (integracao ampla)
+-- Extensao para conexao com oracle (integracao ampla; testes de desempenho)
 LOAD oracle;
 
--- Extensao para conexao com oracle bulk
+-- Extensao para conexao com oracle bulk (testes de desempenho)
 LOAD oraduck;
 
 -- Protocolo cliente-servidor Quack
 LOAD quack;
 
--- Inspecao de linhas de arquivos de texto
-LOAD read_lines;
-
 -- Leitura e escrita de JSON
 LOAD json;
-
--- Validacao de JSON por JSON Schema
-LOAD json_schema;
-
--- Leitura e escrita de Parquet
-LOAD parquet;
-
--- Leitura e escrita de planilhas XLSX
-LOAD excel;
-
--- Leitura de PDF
-LOAD pdf;
 
 -- Leitura de YAML
 LOAD yaml;
 
--- Leitura de Markdown
-LOAD markdown;
-
--- Leitura de arquivos dentro de ZIP
-LOAD zipfs;
-
--- Leitura de arquivos comprimidos pelo sistema de arquivos
-LOAD compression_fs;
-
 -- core_functions
 LOAD core_functions;
-
--- Estimativas de cardinalidade aprendidas para o otimizador de juncoes
-LOAD cardinal;
-
--- Leitura e escrita de Arrow IPC
-LOAD nanoarrow;
-
--- Preaquecimento do cache de arquivos
-LOAD cache_prewarm;
-
--- Reuso de predicados seletivos em tabelas nativas
-LOAD query_condition_cache;
-
--- Aprende filtros recorrentes e evita reler vetores sem correspondencia
-SET use_query_condition_cache = true;
-
--- ─────────────────────────────────────────────────────────────────────────────────────────────────
--- EXTENSOES OFICIAIS INSTALADAS (CARREGADAS PELO CAMINHO)
--- ─────────────────────────────────────────────────────────────────────────────────────────────────
-
--- Busca textual
-LOAD fts;
-
--- Funcoes estatisticas
-LOAD stats_duck;
 
 -- ─────────────────────────────────────────────────────────────────────────────────────────────────
 -- QUACK

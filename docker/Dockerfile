@@ -98,14 +98,14 @@ RUN --mount=type=secret,id=ca_extra,required=false \
     && ln -sfn "/opt/hpc/duckdb/v${DUCKDB_R_VERSION}" /opt/hpc/duckdb/latest \
     && /opt/hpc/duckdb/latest/bin/duckdb -version
 
-# Extensoes carregadas pelos servidores Quack, na pasta de extension_directories do duckdb_server_startup.sql; a ausente fica como aviso e aparece como erro de LOAD no log do servidor
+# Extensoes carregadas pelos servidores Quack, na pasta de extension_directories do duckdb_server_startup.sql
 RUN --mount=type=secret,id=ca_extra,required=false \
     if [ -s /run/secrets/ca_extra ]; then export CURL_CA_BUNDLE=/run/secrets/ca_extra SSL_CERT_FILE=/run/secrets/ca_extra; fi \
-    && for v_name_extension in httpfs encodings icu quack json parquet excel fts core_functions; do \
-         /opt/hpc/duckdb/latest/bin/duckdb -c "SET extension_directory = '/opt/hpc/duckdb/latest/extensions'; INSTALL ${v_name_extension};" || echo "AVISO: extensao ${v_name_extension} indisponivel"; \
+    && for v_name_extension in icu encodings quack json core_functions; do \
+         /opt/hpc/duckdb/latest/bin/duckdb -c "SET extension_directory = '/opt/hpc/duckdb/latest/extensions'; INSTALL ${v_name_extension};" || exit 1; \
        done \
-    && for v_name_extension in cache_httpfs oracle oraduck read_lines json_schema pdf yaml markdown zipfs compression_fs cardinal nanoarrow cache_prewarm query_condition_cache stats_duck; do \
-         /opt/hpc/duckdb/latest/bin/duckdb -c "SET extension_directory = '/opt/hpc/duckdb/latest/extensions'; INSTALL ${v_name_extension} FROM community;" || echo "AVISO: extensao ${v_name_extension} indisponivel"; \
+    && for v_name_extension in oracle oraduck yaml; do \
+         /opt/hpc/duckdb/latest/bin/duckdb -c "SET extension_directory = '/opt/hpc/duckdb/latest/extensions'; INSTALL ${v_name_extension} FROM community;" || exit 1; \
        done
 
 # Pastas do servidor usadas pelo pipeline e pelos servidores Quack

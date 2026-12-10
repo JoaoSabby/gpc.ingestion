@@ -35,7 +35,7 @@ export DUCKDB_THREADS_LIMIT="4"
 export DUCKDB_SERVER_STARTUP="/opt/hpc/scripts/duckdb/duckdb_server_startup.sql"
 
 # Base nativa do DuckDB servida pelo servidor qk
-export DUCKDB_QK_DATABASE="/soft/bdq/data/ufrgs/gpc.duckdb/analytics.duckdb"
+export DUCKDB_QK_DATABASE="/soft/bdq/data/ufrgs/gpc.duckdb/analytics.duckdb/duckdb"
 
 # Porta do servidor qk
 export DUCKDB_QK_PORT="9494"
