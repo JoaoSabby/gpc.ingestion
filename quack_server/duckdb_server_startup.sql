@@ -56,8 +56,8 @@
 #'
 #' 1. Extensões carregadas antes das demais configurações, para que `Calendar` e
 #'    `TimeZone` encontrem a `icu` na pasta do servidor.
-#' 1. `memory_limit` em valor absoluto: a soma dos servidores, das sessões cliente e do
-#'    Oracle (SGA e PGA), que roda na mesma máquina, não pode passar da RAM.
+#' 1. `memory_limit` em valor absoluto: a soma dos servidores e das sessões cliente,
+#'    com folga para o sistema, não pode passar da RAM.
 #' 1. `pin_threads = 'off'`: a afinidade de CPU e memória é dada por `numactl` no script
 #'    de inicialização, por nó NUMA.
 #' 1. `temp_directory` em pasta própria de cada servidor no NVMe (XFS), e não no tmpfs,
@@ -69,11 +69,12 @@
 #' 1. `enable_external_file_cache = false`: os TXT são lidos uma vez, do disco local.
 #' 1. `quack_server_stream_buffer_bytes = 1 GiB` por fluxo (padrão 256 MiB): resultados
 #'    grandes em `localhost`; o limite da extensão é um quarto de `memory_limit`.
-#' 1. Extensões carregadas: `quack` (protocolo), `encodings` (leitura dos TXT em
-#'    codificações legadas), `icu` (`TIMESTAMPTZ` e fuso horário), `json` (`to_json` no
-#'    perfil), `yaml` (`read_yaml` dos arquivos de configuração), `core_functions` e
-#'    `oracle` e `oraduck`, mantidas no servidor para testes de desempenho. As demais
-#'    extensões instaladas não são usadas pelo gpc.ingestion e não são carregadas.
+#' 1. Extensões carregadas: `quack` (protocolo), `httpfs` (criptografia exigida pelo
+#'    `quack_serve`), `encodings` (leitura dos TXT em codificações legadas), `icu`
+#'    (`TIMESTAMPTZ` e fuso horário), `json` (`to_json` no perfil), `yaml` (`read_yaml`
+#'    dos arquivos de configuração), `core_functions` e `oracle` e `oraduck`, mantidas
+#'    no servidor para testes de desempenho. As demais extensões instaladas não são
+#'    usadas pelo gpc.ingestion e não são carregadas.
 #'
 #' @references
 #' - DuckDB, Configuration: https://duckdb.org/docs/2.0/configuration/overview
@@ -108,6 +109,9 @@ LOAD oracle;
 
 -- Extensao para conexao com oracle bulk (testes de desempenho)
 LOAD oraduck;
+
+-- Criptografia completa (OpenSSL), exigida pelo quack_serve; sem ela o DuckDB so tem o modulo de leitura
+LOAD httpfs;
 
 -- Protocolo cliente-servidor Quack
 LOAD quack;

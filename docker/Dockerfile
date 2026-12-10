@@ -87,21 +87,22 @@ RUN --mount=type=secret,id=ca_extra,required=false \
     && Rscript -e 'con <- DBI::dbConnect(duckdb::duckdb(config = list(extension_directory = Sys.getenv("DUCKDB_EXTENSION_DIRECTORY")))); invisible(lapply(c("INSTALL quack", "INSTALL encodings", "INSTALL json", "INSTALL excel", "INSTALL oracle FROM community", "INSTALL oraduck FROM community", "INSTALL zipfs FROM community", "INSTALL yaml FROM community"), function(sqlInstall) DBI::dbExecute(con, sqlInstall))); DBI::dbDisconnect(con, shutdown = TRUE)' \
     && rm -rf /tmp/Rtmp*
 
-# Executavel duckdb dos servidores Quack, na pasta da versao com o link latest, como no servidor
+# Executavel duckdb dos servidores Quack (pacote duckdb-cli do PyPI), na pasta da versao com o link latest, como no servidor
 RUN --mount=type=secret,id=ca_extra,required=false \
     if [ -s /run/secrets/ca_extra ]; then export CURL_CA_BUNDLE=/run/secrets/ca_extra SSL_CERT_FILE=/run/secrets/ca_extra; fi \
     && mkdir -p "/opt/hpc/duckdb/v${DUCKDB_R_VERSION}/bin" \
-    && curl -fsSL -o /tmp/duckdb_cli.zip \
-       "https://github.com/duckdb/duckdb/releases/download/v${DUCKDB_R_VERSION}/duckdb_cli-linux-amd64.zip" \
-    && unzip -q /tmp/duckdb_cli.zip -d "/opt/hpc/duckdb/v${DUCKDB_R_VERSION}/bin" \
-    && rm -f /tmp/duckdb_cli.zip \
+    && v_url_wheel=$(curl -fsSL "https://pypi.org/pypi/duckdb-cli/${DUCKDB_R_VERSION}/json" | grep -o '"url": *"[^"]*manylinux[^"]*x86_64[^"]*\.whl"' | head -1 | sed 's/.*"\(https[^"]*\)"/\1/') \
+    && curl -fsSL -o /tmp/duckdb_cli.whl "${v_url_wheel:?wheel do duckdb-cli nao encontrada}" \
+    && unzip -q -j /tmp/duckdb_cli.whl duckdb_cli/duckdb -d "/opt/hpc/duckdb/v${DUCKDB_R_VERSION}/bin" \
+    && chmod 755 "/opt/hpc/duckdb/v${DUCKDB_R_VERSION}/bin/duckdb" \
+    && rm -f /tmp/duckdb_cli.whl \
     && ln -sfn "/opt/hpc/duckdb/v${DUCKDB_R_VERSION}" /opt/hpc/duckdb/latest \
     && /opt/hpc/duckdb/latest/bin/duckdb -version
 
 # Extensoes carregadas pelos servidores Quack, na pasta de extension_directories do duckdb_server_startup.sql
 RUN --mount=type=secret,id=ca_extra,required=false \
     if [ -s /run/secrets/ca_extra ]; then export CURL_CA_BUNDLE=/run/secrets/ca_extra SSL_CERT_FILE=/run/secrets/ca_extra; fi \
-    && for v_name_extension in icu encodings quack json core_functions; do \
+    && for v_name_extension in icu encodings httpfs quack json core_functions; do \
          /opt/hpc/duckdb/latest/bin/duckdb -c "SET extension_directory = '/opt/hpc/duckdb/latest/extensions'; INSTALL ${v_name_extension};" || exit 1; \
        done \
     && for v_name_extension in oracle oraduck yaml; do \

@@ -44,11 +44,11 @@
 #' | Temporários | `DUCKDB_SPILL/qk` e `DUCKDB_SPILL/im`, no NVMe |
 #' | Token | `DUCKDB_QUACK_TOKEN` em `/opt/hpc/oracle/secrets.env` |
 #'
-#' ### Memória (1,6 TB, 2 nós NUMA)
+#' ### Memória (1,4 TB, 2 nós NUMA)
 #'
 #' `DUCKDB_QK_MEMORY_LIMIT` e `DUCKDB_IM_MEMORY_LIMIT` ficam em valor absoluto. A soma dos
-#' dois servidores, das sessões cliente (`duckdb_client_startup.sql`) e do Oracle (SGA e
-#' PGA), que roda na mesma máquina, com folga para o sistema, não pode passar da RAM.
+#' dois servidores e das sessões cliente (`duckdb_client_startup.sql`), com folga para o
+#' sistema, não pode passar da RAM; o Oracle roda em outro servidor.
 #'
 #' ### Transparent Huge Pages
 #'

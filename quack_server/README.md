@@ -57,8 +57,8 @@ que fica só no servidor e define:
 | `DUCKDB_QK_SPILL_LIMIT`, `DUCKDB_IM_SPILL_LIMIT` | limite de temporários de cada servidor |
 | `DUCKDB_QK_NUMA`, `DUCKDB_IM_NUMA` | perfil NUMA de cada servidor (`numa_0`, `numa_1`, `numa_all`), que define núcleos, memória e threads como no wrapper `R`; vazio = sem `numactl` |
 
-A soma das memórias dos servidores, das sessões cliente e do Oracle (SGA e PGA), que roda
-na mesma máquina, não pode passar da RAM.
+A soma das memórias dos servidores e das sessões cliente, com folga para o sistema, não
+pode passar da RAM.
 
 Também precisam existir no servidor:
 
