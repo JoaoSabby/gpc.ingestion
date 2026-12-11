@@ -55,11 +55,30 @@ stopifnot(is.null(ConfigGet("teste_integer")))
 ConfigDel("teste_logical")
 stopifnot(is.null(ConfigGet("teste_logical")))
 
+# Load grava cada no do primeiro nivel da lista como chave; nome invalido e ignorado
+ConfigLoad(
+  configList = list(
+    load_numero = 7,
+    load_lista  = list(a = 1L, b = "x"),
+    ab          = 1
+  ),
+  configNamespace = "carga"
+)
+stopifnot(
+  identical(ConfigGet("load_numero", configNamespace = "carga"), 7),
+  identical(ConfigGet("load_lista", configNamespace = "carga"), list(a = 1L, b = "x")),
+  is.null(ConfigGet("ab", configNamespace = "carga"))
+)
+
+# Lista sem nomes nao grava nada e nao aborta
+ConfigLoad(list(1, 2))
+
 # Reset apaga todas as chaves de todos os espacos de nomes
 ConfigReset()
 stopifnot(
   is.null(ConfigGet("teste_double")),
-  is.null(ConfigGet("teste_double", configNamespace = "outro"))
+  is.null(ConfigGet("teste_double", configNamespace = "outro")),
+  is.null(ConfigGet("load_numero", configNamespace = "carga"))
 )
 
 message("TESTE CONFIG CONCLUIDO: todas as verificacoes passaram.")
