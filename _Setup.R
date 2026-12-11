@@ -20,7 +20,13 @@ library(htmltools)
 library(bslib)
 library(reactable)
 library(echarts4r)
-conflicts_prefer(zip::unzip, zip::zip, .quiet = TRUE)
+library(tibble)
+library(dplyr)
+library(dbplyr)
+library(purrr)
+library(stringr)
+library(snakecase)
+conflicts_prefer(zip::unzip, zip::zip, dplyr::filter, dplyr::lag, purrr::set_names, .quiet = TRUE)
 
 # Funcoes corporativas, funcoes gerais novas e funcoes do ingestion
 tar_source(c(
