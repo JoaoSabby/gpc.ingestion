@@ -1,14 +1,11 @@
-ConfigStoreRead <- function(configKey, configNamespace){
+ConfigStoreRead <- function(configKey){
 
   ## Garante a tabela, para que a chave de um armazenamento novo tambem devolva NULL
   DuckdbExecute(TemplateRead(fileTemplate = "duckdb_create_CONFIG_STORE.sql"))
 
   ## Le a linha da chave
   configRow <- tbl(DuckdbConnection(), I("im.main.CONFIG_STORE")) |>
-    filter(
-      CONFIG_NAMESPACE == !!configNamespace,
-      CONFIG_KEY == !!configKey
-    ) |>
+    filter(CONFIG_KEY == !!configKey) |>
     select(DOUBLE_VALUE, INTEGER_VALUE, LOGICAL_VALUE, CHARACTER_VALUE, RAW_VALUE) |>
     collect()
 

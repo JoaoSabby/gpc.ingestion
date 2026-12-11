@@ -1,29 +1,22 @@
-ConfigSet <- function(configKey, configValue, configNamespace = "default"){
+ConfigSet <- function(configKey, configValue){
 
   ## Valor NULL nao grava: a chave e apagada, pois o que nao esta gravado e NULL
   if(is.null(configValue)){
-    return(ConfigDel(
-      configKey       = configKey,
-      configNamespace = configNamespace
-    ))
+    return(ConfigDel(configKey = configKey))
   }
 
-  ## Normaliza chave e espaco de nomes para snake_case
-  configNames <- map_chr(
-    .x = list(configKey, configNamespace),
-    .f = ConfigNormalizeName
-  )
+  ## Normaliza a chave para snake_case
+  configKey <- ConfigNormalizeName(configName = configKey)
 
-  # Nome invalido nao grava nada e devolve NULL, o valor de toda chave nao gravada
-  if(anyNA(configNames)){
+  # Chave invalida nao grava nada e devolve NULL
+  if(is.na(configKey)){
     return(invisible(NULL))
   }
 
   ## Grava o valor no armazenamento da configuracao
   ConfigStoreWrite(
-    configKey       = configNames[[1L]],
-    configValue     = configValue,
-    configNamespace = configNames[[2L]]
+    configKey   = configKey,
+    configValue = configValue
   )
 
   # Retorna o valor gravado

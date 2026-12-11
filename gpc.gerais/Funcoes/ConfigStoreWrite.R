@@ -1,4 +1,4 @@
-ConfigStoreWrite <- function(configKey, configValue, configNamespace){
+ConfigStoreWrite <- function(configKey, configValue){
 
   ## Identifica a coluna do valor
 
@@ -83,10 +83,7 @@ ConfigStoreWrite <- function(configKey, configValue, configNamespace){
   DuckdbExecute(TemplateRender(
     fileTemplate = "duckdb_insert_CONFIG_STORE.sql",
     tagsTemplate = c(
-      list(
-        tag_config_namespace = configNamespace,
-        tag_config_key       = configKey
-      ),
+      list(tag_config_key = configKey),
       set_names(as.list(valueLiterals), valueColumns$TEMPLATE_TAG)
     )
   ))

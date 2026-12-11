@@ -1,4 +1,4 @@
-ConfigLoad <- function(configList, configNamespace = "default"){
+ConfigLoad <- function(configList){
 
   ## Lista sem nomes nao tem chaves: nada e gravado
   if(is.null(names(configList))){
@@ -7,10 +7,9 @@ ConfigLoad <- function(configList, configNamespace = "default"){
 
   ## Grava cada no do primeiro nivel da lista como uma chave, pelo ConfigSet
   walk2(
-    .x              = names(configList),
-    .y              = configList,
-    .f              = ConfigSet,
-    configNamespace = configNamespace
+    .x = names(configList),
+    .y = configList,
+    .f = ConfigSet
   )
 
   # Retorna a lista recebida

@@ -31,10 +31,6 @@ stopifnot(
 # Nome normalizado para snake_case: "Teste Lista" e a mesma chave que teste_lista
 stopifnot(identical(ConfigGet("Teste Lista"), ConfigGet("teste_lista")))
 
-# Espaco de nomes separa chaves de mesmo nome
-ConfigSet("teste_double", 2, configNamespace = "outro")
-stopifnot(identical(ConfigGet("teste_double", configNamespace = "outro"), 2))
-
 # Nome invalido: nao grava, nao aborta e devolve NULL
 stopifnot(
   is.null(ConfigSet("ab", 1)),
@@ -61,24 +57,22 @@ ConfigLoad(
     load_numero = 7,
     load_lista  = list(a = 1L, b = "x"),
     ab          = 1
-  ),
-  configNamespace = "carga"
+  )
 )
 stopifnot(
-  identical(ConfigGet("load_numero", configNamespace = "carga"), 7),
-  identical(ConfigGet("load_lista", configNamespace = "carga"), list(a = 1L, b = "x")),
-  is.null(ConfigGet("ab", configNamespace = "carga"))
+  identical(ConfigGet("load_numero"), 7),
+  identical(ConfigGet("load_lista"), list(a = 1L, b = "x")),
+  is.null(ConfigGet("ab"))
 )
 
 # Lista sem nomes nao grava nada e nao aborta
 ConfigLoad(list(1, 2))
 
-# Reset apaga todas as chaves de todos os espacos de nomes
+# Reset apaga todas as chaves
 ConfigReset()
 stopifnot(
   is.null(ConfigGet("teste_double")),
-  is.null(ConfigGet("teste_double", configNamespace = "outro")),
-  is.null(ConfigGet("load_numero", configNamespace = "carga"))
+  is.null(ConfigGet("load_numero"))
 )
 
 message("TESTE CONFIG CONCLUIDO: todas as verificacoes passaram.")

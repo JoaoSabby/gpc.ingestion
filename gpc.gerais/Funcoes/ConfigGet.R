@@ -1,21 +1,15 @@
-ConfigGet <- function(configKey, configNamespace = "default"){
+ConfigGet <- function(configKey){
 
-  ## Normaliza chave e espaco de nomes para snake_case
-  configNames <- map_chr(
-    .x = list(configKey, configNamespace),
-    .f = ConfigNormalizeName
-  )
+  ## Normaliza a chave para snake_case
+  configKey <- ConfigNormalizeName(configName = configKey)
 
-  # Nome invalido nao existe no armazenamento e devolve NULL, como chave inexistente
-  if(anyNA(configNames)){
+  # Chave invalida nao existe no armazenamento e devolve NULL
+  if(is.na(configKey)){
     return(NULL)
   }
 
   ## Le o valor no armazenamento da configuracao
-  configValue <- ConfigStoreRead(
-    configKey       = configNames[[1L]],
-    configNamespace = configNames[[2L]]
-  )
+  configValue <- ConfigStoreRead(configKey = configKey)
 
   # Retorna o valor da chave; chave inexistente devolve NULL
   return(configValue)

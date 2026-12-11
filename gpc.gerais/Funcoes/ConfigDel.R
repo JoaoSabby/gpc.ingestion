@@ -1,21 +1,15 @@
-ConfigDel <- function(configKey, configNamespace = "default"){
+ConfigDel <- function(configKey){
 
-  ## Normaliza chave e espaco de nomes para snake_case
-  configNames <- map_chr(
-    .x = list(configKey, configNamespace),
-    .f = ConfigNormalizeName
-  )
+  ## Normaliza a chave para snake_case
+  configKey <- ConfigNormalizeName(configName = configKey)
 
-  # Nome invalido nao existe no armazenamento: nada a apagar
-  if(anyNA(configNames)){
+  # Chave invalida nao existe no armazenamento: nada a apagar
+  if(is.na(configKey)){
     return(invisible(NULL))
   }
 
   ## Apaga a chave no armazenamento da configuracao
-  ConfigStoreRemove(
-    configKey       = configNames[[1L]],
-    configNamespace = configNames[[2L]]
-  )
+  ConfigStoreRemove(configKey = configKey)
 
   # Retorna sem valor
   return(invisible(NULL))
