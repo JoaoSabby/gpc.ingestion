@@ -19,7 +19,7 @@ CreateDashboardProfileDetail <- function(profileRow, detailLabels){
         if(isTRUE(fieldValue %% 1 == 0)){
           decimalDigits <- 0L
         }
-        fieldText <- FormatDashboardNumber(fieldValue, decimalDigits)
+        fieldText <- FormatDashboardNumber(numberValue = fieldValue, decimalDigits = decimalDigits)
       }
 
       # Retorna o texto do campo
@@ -34,8 +34,14 @@ CreateDashboardProfileDetail <- function(profileRow, detailLabels){
 
   # Categorias da coluna enum; sem elas, os valores mais frequentes
   hasCategories <- !is.na(profileRow$CATEGORY_VALUES)
+
+  # JSON padrao: valores mais frequentes
   categoryJson <- profileRow$TOP_VALUES
+
+  # Titulo padrao: valores mais frequentes
   categoryTitle <- "Valores mais frequentes"
+
+  # Coluna enum usa as categorias
   if(hasCategories){
     categoryJson <- profileRow$CATEGORY_VALUES
     categoryTitle <- "Distribuição das categorias"
@@ -43,12 +49,16 @@ CreateDashboardProfileDetail <- function(profileRow, detailLabels){
 
   # Ate 20 valores; sem JSON, nenhum
   categoryValues <- tibble()
+
+  # Com JSON, le ate 20 valores
   if(!is.na(categoryJson)){
     categoryValues <- head(as_tibble(fromJSON(categoryJson)), 20L)
   }
 
   ## Monta as barras dos valores
   categoryBars <- NULL
+
+  # Com valores, monta as barras
   if(nrow(categoryValues) > 0L){
     categoryBars <- tagList(
       h6(categoryTitle),
@@ -61,7 +71,7 @@ CreateDashboardProfileDetail <- function(profileRow, detailLabels){
             cellLabel = paste0(
               categoryValue, " · ",
               FormatDashboardNumber(categoryCount), " (",
-              FormatDashboardNumber(categoryPct, 1L), "%)"
+              FormatDashboardNumber(numberValue = categoryPct, decimalDigits = 1L), "%)"
             )
           )
         }

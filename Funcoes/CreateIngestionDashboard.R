@@ -48,6 +48,8 @@ CreateIngestionDashboard <- function(ingestionResults){
 
       # Tabelas desta execucao seguidas das demais, em ordem
       runTables <- unique(loadEvents$TABLE_NAME[loadEvents$ID_DI_LOAD_EVENT %in% runEventIds])
+
+      # Acrescenta as demais tabelas, em ordem
       tableNames <- unique(c(runTables, sort(unique(loadEvents$TABLE_NAME))))
 
       # Seletor
@@ -173,7 +175,7 @@ CreateIngestionDashboard <- function(ingestionResults){
       errorMessage <- conditionMessage(dashboardError)
 
       # Avisa sem interromper a task
-      cli_warn("O painel de acompanhamento nao foi gerado: {errorMessage}")
+      cli_warn("O painel de acompanhamento não foi gerado: {errorMessage}")
 
       # Retorna ausente
       return(NA_character_)

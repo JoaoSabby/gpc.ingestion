@@ -16,9 +16,8 @@ ValidateStageBatch <- function(validStage, tableConstraints){
 
   ## Regra 1: coluna do arquivo fora da tabela de destino reprova a carga
 
-  # Auditoria e view tipada do stage no catalogo qk
+  # Auditoria do stage no catalogo qk
   auditTable <- paste0("qk.main.", validStage$TABLE_NAME, "_AUDIT")
-  typedTable <- paste0("qk.main.", validStage$TABLE_NAME, "_TYPED")
 
   # Colunas do arquivo que nao existem no destino
   extraColumns <- tbl(DuckdbConnection(), I(auditTable)) |>
@@ -35,8 +34,10 @@ ValidateStageBatch <- function(validStage, tableConstraints){
   # Modo de carga total
   isUpsert <- identical(ingestionTable$LOAD_MODE, "UPSERT")
 
-  # Ultimo manifesto da tabela, pelo mes e pelo UUIDv7 ordenado no tempo; vazio fora do UPSERT
+  # Ultimo manifesto da tabela; fora do UPSERT, nenhum
   lastManifest <- tibble(VALID_ROW_COUNT = numeric(0))
+
+  # No UPSERT, le o ultimo manifesto pelo mes e pelo UUIDv7, ordenado no tempo
   if(isUpsert){
     lastManifest <- Db("DI_INGEST_MANIFEST", exibirTabela = FALSE) |>
       filter(
@@ -50,6 +51,8 @@ ValidateStageBatch <- function(validStage, tableConstraints){
 
   # Linhas validas do ultimo manifesto; ausente quando nao ha manifesto anterior
   lastValidRows <- NA_real_
+
+  # Usa a contagem do manifesto anterior, quando existir
   if(nrow(lastManifest) == 1L){
     lastValidRows <- as.numeric(lastManifest$VALID_ROW_COUNT)
   }
@@ -69,13 +72,18 @@ ValidateStageBatch <- function(validStage, tableConstraints){
   # Colunas da chave do lote
   batchKey <- tableConstraints$batch_key
 
+  # View tipada do stage no catalogo qk
+  typedTable <- paste0("qk.main.", validStage$TABLE_NAME, "_TYPED")
+
   # Linhas rejeitadas, fora da conferencia da chave
   errorLines <- tbl(DuckdbConnection(), I(auditTable)) |>
     filter(LINE_NUMBER > 0) |>
     select(LINE_NUMBER)
 
-  # Ate dez valores da chave repetidos entre as linhas validas; sem chave, nenhum
+  # Valores da chave repetidos entre as linhas validas; sem chave, nenhum
   duplicateKeys <- tibble(N_LINES = numeric(0))
+
+  # Com chave, le ate dez valores repetidos, dos mais frequentes aos menos frequentes
   if(length(batchKey) > 0L){
     duplicateKeys <- tbl(DuckdbConnection(), I(typedTable)) |>
       anti_join(errorLines, by = "LINE_NUMBER") |>
@@ -106,20 +114,26 @@ ValidateStageBatch <- function(validStage, tableConstraints){
   # Percentual de linhas rejeitadas
   rejectedPct <- 100 * rejectedRows / totalRows
 
+  # Percentual com duas casas decimais, para a mensagem
+  rejectedPctText <- round(rejectedPct, 2L)
+
   # Limite definido com um unico valor nao negativo
   hasLimit <- length(maxRejectedPct) == 1L && !is.na(maxRejectedPct) && maxRejectedPct >= 0
 
+  # Rejeicao acima do limite definido
+  isAboveLimit <- hasLimit && rejectedPct > maxRejectedPct
+
   # Interrompe quando a rejeicao passa do limite
-  if(hasLimit && rejectedPct > maxRejectedPct){
-    cli_abort("Lote com {round(rejectedPct, 2)}% de linhas rejeitadas; limite {maxRejectedPct}%.")
+  if(isAboveLimit){
+    cli_abort("Lote com {rejectedPctText}% de linhas rejeitadas; limite {maxRejectedPct}%.")
   }
 
   ## Reune o resultado da validacao do lote
   validBatch <- list(
-    VALID_ROW_COUNT = validRows,
-    REJECTED_PCT = rejectedPct,
+    VALID_ROW_COUNT      = validRows,
+    REJECTED_PCT         = rejectedPct,
     LAST_VALID_ROW_COUNT = lastValidRows,
-    BATCH_KEY = batchKey
+    BATCH_KEY            = batchKey
   )
 
   # Retorna as contagens e a chave do lote

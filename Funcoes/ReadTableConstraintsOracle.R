@@ -77,21 +77,31 @@ ReadTableConstraintsOracle <- function(){
   # Modo de carga da tabela
   loadMode <- ingestionTable$LOAD_MODE
 
+  # Tabela em carga por mes
+  isAppend <- identical(loadMode, "APPEND")
+
+  # Tabela em carga total
+  isUpsert <- identical(loadMode, "UPSERT")
+
   # Interrompe quando a tabela APPEND nao tem particao interval por DATA_REFERENCIA
-  if(identical(loadMode, "APPEND") && !isAppendReady){
+  if(isAppend && !isAppendReady){
     cli_abort("Tabela APPEND {.val BDQ.{tableName}} sem partição interval por DATA_REFERENCIA.")
   }
 
   # Interrompe quando a tabela UPSERT nao tem a particao unica P_ALL
-  if(identical(loadMode, "UPSERT") && !isUpsertReady){
+  if(isUpsert && !isUpsertReady){
     cli_abort("Tabela UPSERT {.val BDQ.{tableName}} deve ter uma única partição P_ALL.")
   }
 
   ## Classifica cada coluna Oracle numa familia de tipo
 
-  # Tipo, precisao e escala de cada coluna
+  # Tipo de cada coluna
   dataType <- oracleColumns$DATA_TYPE
+
+  # Precisao de cada coluna
   dataPrecision <- oracleColumns$DATA_PRECISION
+
+  # Escala de cada coluna
   dataScale <- oracleColumns$DATA_SCALE
 
   # Escala ausente equivale a zero
@@ -124,7 +134,7 @@ ReadTableConstraintsOracle <- function(){
   # Colunas com tipo fora da tabela de conversao
   unsupportedColumns <- oracleColumns$COLUMN_NAME[!isSupported]
 
-  # Interrompe quando ha coluna com tipo não suportado
+  # Interrompe quando ha coluna com tipo nao suportado
   if(length(unsupportedColumns) > 0L){
     cli_abort("Colunas com tipo não suportado na carga: {.val {unsupportedColumns}}.")
   }
@@ -172,16 +182,23 @@ ReadTableConstraintsOracle <- function(){
   # Nome da primeira chave natural
   naturalKeyName <- head(oracleKeys$CONSTRAINT_NAME[isNaturalKey], 1L)
 
-  # Colunas da chave natural
+  # Linhas das colunas da chave natural
   isNaturalKeyColumn <- isNaturalKey & oracleKeys$CONSTRAINT_NAME %in% naturalKeyName
+
+  # Colunas da chave natural
   naturalKey <- oracleKeys$COLUMN_NAME[isNaturalKeyColumn]
 
   # PK de uma unica coluna ID_, que e surrogate
   isSurrogateKey <- length(primaryKey) == 1L && str_starts(primaryKey, "ID_")
 
-  # Chave do lote: a PK, ou a chave natural quando a PK e surrogate
+  # Chave do lote padrao: a PK
   batchKey <- primaryKey
-  if(isSurrogateKey && length(naturalKey) > 0L){
+
+  # Tabela com chave natural declarada
+  hasNaturalKey <- length(naturalKey) > 0L
+
+  # Chave natural no lugar da PK surrogate
+  if(isSurrogateKey && hasNaturalKey){
     batchKey <- naturalKey
   }
 

@@ -14,6 +14,8 @@ CreateDashboardEvents <- function(loadEvents, tableNames){
 
   # Rotulo e classe de cada situacao
   statusLabels <- c(CURRENT = "Vigente", REPLACED = "Substituído", PENDING = "Sem manifesto")
+
+  # Classe de cada situacao
   statusClasses <- c(CURRENT = "good", REPLACED = "neutral", PENDING = "warning")
 
   # Rotulo de cada motivo
@@ -42,6 +44,8 @@ CreateDashboardEvents <- function(loadEvents, tableNames){
 
       # Cor do indicador de pendentes: alerta quando houver algum
       pendingStatus <- "good"
+
+      # Com evento pendente, a cor vira alerta
       if(pendingCount > 0L){
         pendingStatus <- "warning"
       }
@@ -146,8 +150,8 @@ CreateDashboardEvents <- function(loadEvents, tableNames){
           )
           detailFields[is.na(detailFields)] <- "—"
 
-          # Retorna a lista de definicoes do evento
-          return(div(
+          # Monta a lista de definicoes do evento
+          eventDetail <- div(
             class = "gi-detail",
             tags$dl(map2(
               .x = names(detailFields),
@@ -156,15 +160,18 @@ CreateDashboardEvents <- function(loadEvents, tableNames){
                 div(tags$dt(fieldName), tags$dd(class = "gi-mono", fieldValue))
               }
             ))
-          ))
+          )
+
+          # Retorna a lista de definicoes do evento
+          return(eventDetail)
         },
         highlight = TRUE,
         compact = TRUE,
         defaultPageSize = 12
       )
 
-      # Retorna cabecalho, indicadores e eventos da tabela
-      return(tagList(
+      # Monta cabecalho, indicadores e eventos da tabela
+      tablePanel <- tagList(
         div(
           class = "gi-page-head",
           h2(tableName),
@@ -178,7 +185,10 @@ CreateDashboardEvents <- function(loadEvents, tableNames){
           ),
           card_body(eventTable)
         )
-      ))
+      )
+
+      # Retorna o painel da tabela
+      return(tablePanel)
     }
   )
 

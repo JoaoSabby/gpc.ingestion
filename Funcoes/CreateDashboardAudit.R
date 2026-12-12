@@ -39,18 +39,24 @@ CreateDashboardAudit <- function(ingestionHistory, tableNames){
 
       # Linhas rejeitadas e lidas na versao vigente
       rejectedRows <- sum(tableEvents$REJECTED_ROW_COUNT, na.rm = TRUE)
+
+      # Linhas lidas na versao vigente
       totalRows <- sum(tableEvents$TOTAL_ROW_COUNT, na.rm = TRUE)
 
       ## Calcula os indicadores da tabela
 
       # Percentual rejeitado; sem linhas lidas fica ausente
       rejectedPct <- NA_real_
+
+      # Com linhas lidas, calcula o percentual
       if(totalRows > 0){
         rejectedPct <- 100 * rejectedRows / totalRows
       }
 
       # Cor das rejeitadas: alerta quando houver alguma
       rejectedStatus <- "good"
+
+      # Com linha rejeitada, a cor vira alerta
       if(rejectedRows > 0){
         rejectedStatus <- "warning"
       }
@@ -61,7 +67,13 @@ CreateDashboardAudit <- function(ingestionHistory, tableNames){
         CreateDashboardKpi(
           kpiLabel  = "Linhas rejeitadas",
           kpiValue  = FormatDashboardNumber(rejectedRows),
-          kpiNote   = paste0(FormatDashboardNumber(rejectedPct, 2L), "% das lidas"),
+          kpiNote   = paste0(
+            FormatDashboardNumber(
+              numberValue   = rejectedPct,
+              decimalDigits = 2L
+            ),
+            "% das lidas"
+          ),
           kpiStatus = rejectedStatus
         ),
         CreateDashboardKpi(
@@ -91,11 +103,16 @@ CreateDashboardAudit <- function(ingestionHistory, tableNames){
 
       # Sem linha reprovada, so os indicadores e a mensagem
       if(nrow(errorAudit) == 0L){
-        return(tagList(
+
+        # Monta indicadores e mensagem de tabela sem linha reprovada
+        emptyPanel <- tagList(
           div(class = "gi-page-head", h2(tableName)),
           tableKpis,
           card(card_body(div(class = "gi-empty", "Nenhuma linha reprovada no histórico.")))
-        ))
+        )
+
+        # Retorna o painel sem reprovacao
+        return(emptyPanel)
       }
 
       ## Monta o grafico de violacoes por mes e tipo de restricao
@@ -269,8 +286,8 @@ CreateDashboardAudit <- function(ingestionHistory, tableNames){
         "até", ConfigGet("report_audit_sample_lines"), "linhas por evento, todo o histórico"
       )
 
-      # Retorna cabecalho, indicadores, graficos e tabelas da tabela
-      return(tagList(
+      # Monta cabecalho, indicadores, graficos e tabelas da tabela
+      tablePanel <- tagList(
         div(
           class = "gi-page-head",
           h2(tableName),
@@ -297,7 +314,10 @@ CreateDashboardAudit <- function(ingestionHistory, tableNames){
           card_header("Amostra das linhas reprovadas", span(class = "gi-card-note", sampleNote)),
           card_body(sampleTable)
         )
-      ))
+      )
+
+      # Retorna o painel da tabela
+      return(tablePanel)
     }
   )
 

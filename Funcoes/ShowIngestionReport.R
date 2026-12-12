@@ -42,13 +42,13 @@ ShowIngestionReport <- function(ingestionResults){
   # Falha em qualquer tabela encerra a task com erro
   if(failCount > 0L){
     cli_abort(
-      "Ingestao com {failCount} falha{?s} em {tableCount} tabela{?s}.",
+      "Ingestão com {failCount} falha{?s} em {tableCount} tabela{?s}.",
       call = caller_env()
     )
   }
 
   ## Informa a conclusao
-  cli_inform("Ingestao concluida: {tableCount} tabela{?s}.")
+  cli_inform("Ingestão concluída: {tableCount} tabela{?s}.")
 
   # Retorna os resultados exibidos
   return(invisible(ingestionResults))

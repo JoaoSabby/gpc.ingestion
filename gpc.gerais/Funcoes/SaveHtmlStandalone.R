@@ -1,7 +1,12 @@
 SaveHtmlStandalone <- function(htmlPage, htmlFile, pageTitle){
 
   ## Valida o destino
-  if(!is_string(htmlFile) || !nzchar(htmlFile)){
+
+  # Destino informado como texto preenchido
+  isHtmlFile <- is_string(htmlFile) && nzchar(htmlFile)
+
+  # Interrompe sem destino valido
+  if(!isHtmlFile){
     cli_abort("{.arg htmlFile} deve ser o caminho de um arquivo HTML.", call = caller_env())
   }
 
@@ -14,21 +19,27 @@ SaveHtmlStandalone <- function(htmlPage, htmlFile, pageTitle){
   htmlDependencies <- resolveDependencies(renderedPage$dependencies)
 
   ## Embute cada dependencia como estilo e script na pagina
+
+  # Ambiente da chamada, para o erro apontar a funcao chamadora
   callerEnv <- caller_env()
+
+  # Monta estilo e script de cada dependencia
   inlineHead <- map_chr(
     .x = htmlDependencies,
     .f = function(htmlDependency){
 
       # Pasta dos arquivos da dependencia, local ou do pacote
       dependencyDir <- htmlDependency$src$file
+
+      # Dependencia de pacote fica na pasta do pacote
       if(!is.null(htmlDependency$package)){
         dependencyDir <- system.file(htmlDependency$src$file, package = htmlDependency$package)
       }
 
       # Interrompe quando a dependencia nao tem arquivos locais
-      if(is.null(dependencyDir) || !nzchar(dependencyDir)){
+      if(!isTRUE(nzchar(dependencyDir))){
         cli_abort(
-          "A dependencia {.val {htmlDependency$name}} nao tem arquivos locais.",
+          "A dependência {.val {htmlDependency$name}} não tem arquivos locais.",
           call = callerEnv
         )
       }
@@ -43,8 +54,11 @@ SaveHtmlStandalone <- function(htmlPage, htmlFile, pageTitle){
             str_flatten(collapse = "\n") |>
             EmbedCssUrls(styleDir = dirname(styleFile))
 
+          # Monta o estilo embutido
+          styleTag <- paste0("<style>\n", styleText, "\n</style>")
+
           # Retorna o estilo embutido
-          return(paste0("<style>\n", styleText, "\n</style>"))
+          return(styleTag)
         }
       )
 
@@ -69,13 +83,22 @@ SaveHtmlStandalone <- function(htmlPage, htmlFile, pageTitle){
             str_flatten(collapse = "\n") |>
             str_replace_all(fixed("</script"), "<\\\\/script")
 
+          # Monta o script embutido
+          scriptTag <- paste0("<script>\n", scriptText, "\n</script>")
+
           # Retorna o script embutido
-          return(paste0("<script>\n", scriptText, "\n</script>"))
+          return(scriptTag)
         }
       )
 
-      # Retorna estilos, scripts e cabecalho proprio da dependencia
-      return(str_flatten(c(styleTags, scriptTags, unlist(htmlDependency$head)), collapse = "\n"))
+      # Junta estilos, scripts e cabecalho da dependencia
+      dependencyHead <- str_flatten(
+        string   = c(styleTags, scriptTags, unlist(htmlDependency$head)),
+        collapse = "\n"
+      )
+
+      # Retorna o trecho da dependencia
+      return(dependencyHead)
     }
   )
 
@@ -113,7 +136,7 @@ SaveHtmlStandalone <- function(htmlPage, htmlFile, pageTitle){
   # Interrompe quando resta alguma referencia externa
   if(length(externalRefs) > 0L){
     cli_abort(
-      "A pagina ainda referencia arquivos externos: {.val {externalRefs}}.",
+      "A página ainda referencia arquivos externos: {.val {externalRefs}}.",
       call = caller_env()
     )
   }
@@ -141,7 +164,7 @@ SaveHtmlStandalone <- function(htmlPage, htmlFile, pageTitle){
   # Interrompe e remove o parcial quando a troca falha
   if(!isRenamed){
     unlink(partialFile)
-    cli_abort("Nao foi possivel gravar {.file {htmlFile}}.", call = caller_env())
+    cli_abort("Não foi possível gravar {.file {htmlFile}}.", call = caller_env())
   }
 
   # Retorna o caminho do arquivo gravado

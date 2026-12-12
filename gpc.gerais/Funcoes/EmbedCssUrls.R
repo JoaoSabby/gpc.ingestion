@@ -12,6 +12,8 @@ EmbedCssUrls <- function(styleText, styleDir){
 
   # Caminho de cada referencia, sem url(), aspas, consulta e ancora
   urlPaths <- str_remove_all(styleUrls, "^url\\(\\s*['\"]?|['\"]?\\s*\\)$")
+
+  # Arquivo de cada referencia, sem consulta e ancora
   urlFiles <- file.path(styleDir, str_remove(urlPaths, "[?#].*$"))
 
   # Referencia a arquivo local, e nao a data URI, endereco externo ou ancora
@@ -22,7 +24,7 @@ EmbedCssUrls <- function(styleText, styleDir){
 
   # Interrompe quando falta algum arquivo local
   if(length(missingFiles) > 0L){
-    cli_abort("Arquivos do CSS nao encontrados: {.path {missingFiles}}.", call = caller_env())
+    cli_abort("Arquivos do CSS não encontrados: {.path {missingFiles}}.", call = caller_env())
   }
 
   ## Identifica o tipo de cada arquivo pela extensao
@@ -58,8 +60,11 @@ EmbedCssUrls <- function(styleText, styleDir){
       # Conteudo do arquivo em base64
       fileBase64 <- base64_enc(readBin(urlFile, "raw", file.size(urlFile)))
 
+      # Monta a referencia como data URI
+      dataUri <- paste0("url(data:", urlMime, ";base64,", fileBase64, ")")
+
       # Retorna a referencia como data URI
-      return(paste0("url(data:", urlMime, ";base64,", fileBase64, ")"))
+      return(dataUri)
     }
   )
 

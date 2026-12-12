@@ -26,33 +26,47 @@ CreateDashboardOverview <- function(ingestionResults, taskRunId, loadEvents){
 
   # Rotulo e classe de cada situacao
   statusLabels <- c(COMPLETE = "Carregada", SKIPPED = "Pulada", FAIL = "Falhou")
+
+  # Classe de cada situacao
   statusClasses <- c(COMPLETE = "good", SKIPPED = "neutral", FAIL = "critical")
 
   ## Calcula os indicadores da execucao
 
   # Quantidade de tabelas por situacao
   completeCount <- sum(runResults$LOAD_STATUS == "COMPLETE")
+
+  # Quantidade de tabelas puladas
   skippedCount <- sum(runResults$LOAD_STATUS == "SKIPPED")
+
+  # Quantidade de tabelas com falha
   failCount <- sum(runResults$LOAD_STATUS == "FAIL")
 
   # Linhas lidas e rejeitadas
   totalRows <- sum(runEvents$TOTAL_ROW_COUNT)
+
+  # Linhas rejeitadas
   rejectedRows <- sum(runEvents$REJECTED_ROW_COUNT)
 
   # Percentual rejeitado; sem linhas lidas fica ausente
   rejectedPct <- NA_real_
+
+  # Com linhas lidas, calcula o percentual
   if(totalRows > 0){
     rejectedPct <- 100 * rejectedRows / totalRows
   }
 
   # Cor das falhas: critica quando houve alguma
   failStatus <- "good"
+
+  # Com falha, a cor vira critica
   if(failCount > 0L){
     failStatus <- "critical"
   }
 
   # Cor das rejeitadas: alerta quando houve alguma
   rejectedStatus <- "good"
+
+  # Com linha rejeitada, a cor vira alerta
   if(rejectedRows > 0){
     rejectedStatus <- "warning"
   }
@@ -88,7 +102,13 @@ CreateDashboardOverview <- function(ingestionResults, taskRunId, loadEvents){
     CreateDashboardKpi(
       kpiLabel  = "Linhas rejeitadas",
       kpiValue  = FormatDashboardNumber(rejectedRows),
-      kpiNote   = paste0(FormatDashboardNumber(rejectedPct, 2L), "% das lidas"),
+      kpiNote   = paste0(
+        FormatDashboardNumber(
+          numberValue   = rejectedPct,
+          decimalDigits = 2L
+        ),
+        "% das lidas"
+      ),
       kpiStatus = rejectedStatus
     )
   )

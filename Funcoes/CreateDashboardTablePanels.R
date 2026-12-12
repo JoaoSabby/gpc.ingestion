@@ -7,22 +7,30 @@ CreateDashboardTablePanels <- function(tableNames, createTablePanel){
 
       # Somente o bloco da primeira tabela comeca visivel
       isHidden <- NULL
+
+      # As demais tabelas comecam ocultas
       if(tableName != tableNames[[1L]]){
         isHidden <- NA
       }
 
-      # Retorna o bloco da tabela
-      return(div(
+      # Monta o bloco da tabela
+      tablePanel <- div(
         class        = "gi-table-panel",
         `data-table` = tableName,
         hidden       = isHidden,
         createTablePanel(tableName)
-      ))
+      )
+
+      # Retorna o bloco da tabela
+      return(tablePanel)
     }
   )
 
+  # Junta os blocos de todas as tabelas
+  tablePanelList <- tagList(tablePanels)
+
   # Retorna os blocos de todas as tabelas
-  return(tagList(tablePanels))
+  return(tablePanelList)
 }
 ####
 ## Fim

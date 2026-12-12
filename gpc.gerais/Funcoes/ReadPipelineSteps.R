@@ -10,6 +10,8 @@ ReadPipelineSteps <- function(dirFunctions = "Funcoes"){
 
   # Nome de cada fase chamada na BuildPipeline
   phaseNames <- str_match(buildLines, "BuildPipeline([A-Za-z]+)\\(\\)")[, 2L]
+
+  # Descarta as linhas sem fase
   phaseNames <- phaseNames[!is.na(phaseNames)]
 
   # Interrompe quando nenhuma fase foi encontrada
@@ -45,6 +47,8 @@ ReadPipelineSteps <- function(dirFunctions = "Funcoes"){
 
       # No no formato do tar_target: "name = nome," seguido de "command = Funcao("
       targetName <- str_match(phaseLines, paste0("^\\s*name\\s*=\\s*", namePattern, "\\s*,"))[, 2L]
+
+      # Funcao do no na linha seguinte ao nome
       targetFunction <- str_match(
         string  = nextLines,
         pattern = paste0("^\\s*command\\s*=\\s*", namePattern, "\\(")
@@ -53,16 +57,22 @@ ReadPipelineSteps <- function(dirFunctions = "Funcoes"){
       # Argumentos do tar_target nao sao nos
       isTargetArgument <- planParts[, 2L] %in% c("name", "command", "pattern", "cue")
 
-      # Linhas que declaram um no, em qualquer dos dois formatos
+      # Linhas que declaram um no no formato do tar_plan
       isPlanNode <- !is.na(planParts[, 2L]) & !isTargetArgument
+
+      # Linhas que declaram um no no formato do tar_target
       isTargetNode <- !is.na(targetName) & !is.na(targetFunction)
 
-      # Posicao de cada no e da linha de descricao, logo antes do no ou do tar_target
+      # Posicao de cada no, em qualquer dos dois formatos
       nodeLines <- which(isPlanNode | isTargetNode)
+
+      # Linha de descricao de cada no, logo antes do no ou do tar_target
       descriptionLines <- nodeLines - 1L - isTargetNode[nodeLines]
 
-      # Ultima etapa declarada antes de cada no
+      # Linhas que declaram uma etapa
       isStage <- !is.na(stageParts[, 2L])
+
+      # Linha da ultima etapa antes de cada no
       stageLines <- which(isStage)[cumsum(isStage)[nodeLines]]
 
       # Descricao do no; vazia quando a linha anterior nao e comentario

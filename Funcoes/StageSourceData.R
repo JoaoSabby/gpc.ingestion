@@ -42,8 +42,14 @@ StageSourceData <- function(sourceDataFile, sourceLayout){
   # Numero da ultima linha lida
   lastLine <- as.numeric(rawCount$N_LAST_LINE)
 
+  # Arquivo sem linhas
+  isEmptyFile <- rowCount == 0
+
+  # Lacuna na numeracao das linhas
+  hasLineGap <- rowCount != lastLine
+
   # Interrompe quando o arquivo esta vazio ou ha lacuna na numeracao
-  if(rowCount == 0 || rowCount != lastLine){
+  if(isEmptyFile || hasLineGap){
     cli_abort(
       "R1: linhas lidas ({rowCount}) diferem da última linha ({lastLine}) ou arquivo vazio."
     )

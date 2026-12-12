@@ -11,8 +11,10 @@ Publish_DI_INGEST_MANIFEST <- function(sealedTable, reconciledCounts){
   # Identificador UUIDv7 do manifesto gerado no DuckDB
   manifestId <- DuckdbGetQueryTemplate("duckdb_select_UUIDV7.sql")$ID
 
-  # Caminho do ZIP e nome do arquivo com aspas simples dobradas, para o literal SQL
+  # Caminho do ZIP com aspas simples dobradas, para o literal SQL
   sourceZip <- str_replace_all(reconciledCounts$SOURCE_ZIP, fixed("'"), "''")
+
+  # Nome do arquivo com aspas simples dobradas, para o literal SQL
   sourceFile <- str_replace_all(reconciledCounts$SOURCE_FILE, fixed("'"), "''")
 
   ## Registra a entrega da tabela no mes

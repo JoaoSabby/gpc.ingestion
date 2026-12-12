@@ -47,10 +47,14 @@ CreateDashboardProfile <- function(profileHistory, tableNames){
 
         # Texto no formato numerico; os demais ficam como estao
         isNumberText <- str_detect(textValue, "^-?[0-9]+([.][0-9]+)?([eE][-+]?[0-9]+)?$")
+
+        # Texto ausente nao e numerico
         isNumberText <- fcoalesce(isNumberText, FALSE)
 
         # Converte so os textos numericos
         formattedValue <- textValue
+
+        # Formata os textos numericos
         formattedValue[isNumberText] <- FormatDashboardNumber(
           numberValue   = as.numeric(textValue[isNumberText]),
           decimalDigits = 4L
@@ -72,18 +76,27 @@ CreateDashboardProfile <- function(profileHistory, tableNames){
 
       # Sem perfil, so a mensagem
       if(nrow(tableProfile) == 0L){
-        return(tagList(
+
+        # Monta o cabecalho com a mensagem de tabela sem perfil
+        emptyPanel <- tagList(
           div(class = "gi-page-head", h2(tableName)),
           card(card_body(div(
             class = "gi-empty",
             paste("Sem perfil nos últimos", ConfigGet("report_profile_months"), "meses.")
           )))
-        ))
+        )
+
+        # Retorna o painel sem perfil
+        return(emptyPanel)
       }
 
       # Meses do mais recente ao mais antigo e o perfil do ultimo
       profileMonths <- sort(unique(tableProfile$DATA_REFERENCIA), decreasing = TRUE)
+
+      # Mes mais recente
       lastMonth <- profileMonths[[1L]]
+
+      # Perfil do mes mais recente
       lastProfile <- tableProfile |>
         filter(DATA_REFERENCIA == lastMonth)
 
@@ -97,16 +110,22 @@ CreateDashboardProfile <- function(profileHistory, tableNames){
 
       # Coluna vazia: so conta com linhas no lote
       isEmptyColumn <- lastProfile$ROW_COUNT > 0 & lastProfile$QTD_NULL == lastProfile$ROW_COUNT
+
+      # Quantidade de colunas vazias
       emptyColumnCount <- sum(isEmptyColumn)
 
       # Cor das colunas com nulos: alerta quando houver alguma
       nullStatus <- "good"
+
+      # Com coluna com nulos, a cor vira alerta
       if(nullColumnCount > 0L){
         nullStatus <- "warning"
       }
 
       # Cor das colunas vazias: critica quando houver alguma
       emptyStatus <- "good"
+
+      # Com coluna vazia, a cor vira critica
       if(emptyColumnCount > 0L){
         emptyStatus <- "critical"
       }
@@ -197,23 +216,36 @@ CreateDashboardProfile <- function(profileHistory, tableNames){
 
               # Rotulo do percentual; ausente vira travessao
               nullLabel <- "—"
+
+              # Com percentual, monta o rotulo
               if(!is.na(nullPercentage)){
-                nullLabel <- paste0(FormatDashboardNumber(nullPercentage, 1L), "%")
+                nullLabel <- paste0(
+                  FormatDashboardNumber(
+                    numberValue   = nullPercentage,
+                    decimalDigits = 1L
+                  ),
+                  "%"
+                )
               }
 
               # Barra critica a partir de 50%
               nullStatus <- NULL
+
+              # A partir de 50%, a barra fica critica
               if(isTRUE(nullPercentage >= 50)){
                 nullStatus <- "critical"
               }
 
-              # Retorna a barra do percentual
-              return(CreateDashboardBarCell(
+              # Monta a barra do percentual
+              nullBar <- CreateDashboardBarCell(
                 cellValue = nullPercentage,
                 maxValue  = 100,
                 cellLabel = nullLabel,
                 barStatus = nullStatus
-              ))
+              )
+
+              # Retorna a barra do percentual
+              return(nullBar)
             }
           ),
           QTD_DISTINCT = colDef(
@@ -259,8 +291,8 @@ CreateDashboardProfile <- function(profileHistory, tableNames){
         )
       )
 
-      # Retorna cabecalho, indicadores, grafico e tabela da tabela
-      return(tagList(
+      # Monta cabecalho, indicadores, grafico e tabela da tabela
+      tablePanel <- tagList(
         div(
           class = "gi-page-head",
           h2(tableName),
@@ -285,7 +317,10 @@ CreateDashboardProfile <- function(profileHistory, tableNames){
             card_body(monthPicker, profileTable)
           )
         )
-      ))
+      )
+
+      # Retorna o painel da tabela
+      return(tablePanel)
     }
   )
 

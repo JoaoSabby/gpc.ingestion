@@ -18,6 +18,8 @@ CreateDashboardDrift <- function(profileDrift, tableNames){
 
   # Rotulo e classe de cada situacao
   statusLabels <- c(OUT = "Fora da faixa", IN = "Dentro da faixa", SHORT = "Histórico curto")
+
+  # Classe de cada situacao
   statusClasses <- c(OUT = "critical", IN = "good", SHORT = "neutral")
 
   ## Monta um bloco por tabela
@@ -31,16 +33,23 @@ CreateDashboardDrift <- function(profileDrift, tableNames){
 
       # Sem perfil, so a mensagem
       if(nrow(tableDrift) == 0L){
-        return(tagList(
+
+        # Monta o cabecalho com a mensagem de tabela sem perfil
+        emptyPanel <- tagList(
           div(class = "gi-page-head", h2(tableName)),
           card(card_body(div(class = "gi-empty", "Sem perfil para acompanhar o drift.")))
-        ))
+        )
+
+        # Retorna o painel sem perfil
+        return(emptyPanel)
       }
 
       ## Calcula os indicadores do ultimo mes
 
       # Meses do historico e o ultimo deles
       driftMonths <- sort(unique(tableDrift$MONTH))
+
+      # Ultimo mes do historico
       lastMonth <- last(driftMonths)
 
       # Metricas do ultimo mes, as fora da faixa primeiro
@@ -53,12 +62,16 @@ CreateDashboardDrift <- function(profileDrift, tableNames){
 
       # Cor do historico: bom quando ja basta para o destaque
       historyStatus <- "neutral"
+
+      # Historico suficiente deixa a cor boa
       if(length(driftMonths) >= minMonths){
         historyStatus <- "good"
       }
 
       # Cor das metricas fora da faixa: critica quando houver alguma
       outStatus <- "good"
+
+      # Com metrica fora da faixa, a cor vira critica
       if(lastOutCount > 0L){
         outStatus <- "critical"
       }
@@ -180,7 +193,12 @@ CreateDashboardDrift <- function(profileDrift, tableNames){
       ## Monta a tabela das metricas do ultimo mes frente ao historico
 
       # Celula de metrica com duas casas
-      metricCell <- function(metricValue) FormatDashboardNumber(metricValue, 2L)
+      metricCell <- function(metricValue){
+        FormatDashboardNumber(
+          numberValue   = metricValue,
+          decimalDigits = 2L
+        )
+      }
 
       # Tabela das metricas
       driftTable <- reactable(
@@ -224,8 +242,8 @@ CreateDashboardDrift <- function(profileDrift, tableNames){
         " meses ou mais"
       )
 
-      # Retorna cabecalho, indicadores, graficos e tabela da tabela
-      return(tagList(
+      # Monta cabecalho, indicadores, graficos e tabela da tabela
+      tablePanel <- tagList(
         div(class = "gi-page-head", h2(tableName), div(class = "gi-meta", driftNote)),
         tableKpis,
         layout_columns(
@@ -238,7 +256,10 @@ CreateDashboardDrift <- function(profileDrift, tableNames){
           card_header(paste("Métricas de", lastMonth, "frente ao histórico")),
           card_body(driftTable)
         )
-      ))
+      )
+
+      # Retorna o painel da tabela
+      return(tablePanel)
     }
   )
 

@@ -1,0 +1,1 @@
+SELECT oracle_execute('ora', '{{tag_query_literal}}') AS RESULT_MESSAGE

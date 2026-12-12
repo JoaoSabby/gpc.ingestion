@@ -1,0 +1,2 @@
+SELECT *
+FROM oracle_query('ora', '{{tag_query_literal}}')

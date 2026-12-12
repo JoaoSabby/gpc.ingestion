@@ -3,18 +3,10 @@ HashSourceZip <- function(){
   ## Le a tabela do mes gravada pela IngestCurrent
   ingestionTable <- ConfigGet("ingestion_table")
 
-  # Caminho do ZIP da tabela
-  zipPath <- ingestionTable$SOURCE_ZIP
-
-  # Interrompe quando o ZIP nao esta na entrada
-  if(!file.exists(zipPath)){
-    cli_abort("ZIP inexistente: {.path {zipPath}}.")
-  }
-
-  ## Descreve o ZIP com o hash SHA-256 do arquivo inteiro
+  ## Descreve o ZIP com o hash SHA-256 do arquivo inteiro; ZIP ausente interrompe no calculo
   sourceZip <- list(
-    SOURCE_ZIP = zipPath,
-    ZIP_SHA256 = FileSha256(zipPath)
+    SOURCE_ZIP = ingestionTable$SOURCE_ZIP,
+    ZIP_SHA256 = FileSha256(ingestionTable$SOURCE_ZIP)
   )
 
   # Retorna o caminho e o hash do ZIP

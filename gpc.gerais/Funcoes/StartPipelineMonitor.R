@@ -54,13 +54,15 @@ StartPipelineMonitor <- function(
 
   # Interrompe quando a pagina nao existe
   if(!file.exists(pageFile)){
-    cli_abort("Pagina do painel ausente: {.path {pageFile}}.", call = caller_env())
+    cli_abort("Página do painel ausente: {.path {pageFile}}.", call = caller_env())
   }
 
   ## Confere se a porta esta livre, pois o servidor em segundo plano falharia sem aviso
 
-  # Abre um servidor de teste na porta; a falha diz que a porta esta ocupada
+  # Ambiente da chamada, para o erro apontar a funcao chamadora
   callerEnv <- caller_env()
+
+  # Abre um servidor de teste na porta; a falha diz que a porta esta ocupada
   portCheck <- tryCatch(
     expr = startServer(
       host = visualHost,
@@ -69,7 +71,7 @@ StartPipelineMonitor <- function(
     ),
     error = function(portError){
       cli_abort(
-        "Porta {.val {visualPort}} indisponivel em {.val {visualHost}}.",
+        "Porta {.val {visualPort}} indisponível em {.val {visualHost}}.",
         parent = portError,
         call = callerEnv
       )
@@ -137,7 +139,11 @@ StartPipelineMonitor <- function(
 
   ## Informa o endereco e o acesso remoto pelo tunel
   sshTunnel <- paste0("ssh -L ", visualPort, ":127.0.0.1:", visualPort, " <servidor>")
+
+  # Endereco do painel
   monitorUrl <- paste0("http://", visualHost, ":", visualPort)
+
+  # Informa o endereco e o tunel
   cli_inform("Painel em {.url {monitorUrl}}; acesso remoto: {.code {sshTunnel}}.")
 
   # Retorna o processo do servidor, encerrado pela task com StopPipelineMonitor

@@ -23,14 +23,17 @@ EnrichStage <- function(conformedStage, tableConstraints){
   enrichedTable <- tbl(DuckdbConnection(), I(paste0("qk.main.", enrichedStage$STAGE_TABLE)))
 
   # Linhas da tabela enriquecida
-  nEnriched <- enrichedTable |>
+  enrichedRows <- enrichedTable |>
     count() |>
     pull(n) |>
     as.numeric()
 
+  # Enriquecimento com a mesma quantidade de linhas validas
+  hasSameRows <- enrichedRows == conformedStage$MANIFEST$VALID_ROW_COUNT
+
   # Interrompe quando o enriquecimento mudou a quantidade de linhas
-  if(nEnriched != conformedStage$MANIFEST$VALID_ROW_COUNT){
-    cli_abort("{.fn {enrichFunction}} mudou a quantidade de linhas: {nEnriched}.")
+  if(!hasSameRows){
+    cli_abort("{.fn {enrichFunction}} mudou a quantidade de linhas: {enrichedRows}.")
   }
 
   ## Confere NOT NULL e tamanho maximo do Oracle nas colunas preenchidas
@@ -38,8 +41,10 @@ EnrichStage <- function(conformedStage, tableConstraints){
   # Colunas da tabela de destino
   oracleColumns <- tableConstraints$columns
 
-  # Colunas NOT NULL e colunas de texto
+  # Colunas NOT NULL
   requiredColumns <- oracleColumns$COLUMN_NAME[oracleColumns$NULLABLE == "N"]
+
+  # Colunas de texto
   isText <- oracleColumns$TYPE_FAMILY == "TEXT"
 
   # Condicoes de violacao: coluna obrigatoria nula ou texto acima do tamanho
@@ -53,9 +58,11 @@ EnrichStage <- function(conformedStage, tableConstraints){
   )
 
   # Linhas que violam alguma condicao; sem condicoes, nenhuma
-  nViolation <- 0
+  violationCount <- 0
+
+  # Com condicoes, conta as linhas que violam ao menos uma
   if(length(violationConditions) > 0L){
-    nViolation <- enrichedTable |>
+    violationCount <- enrichedTable |>
       filter(sql(str_flatten(violationConditions, collapse = " OR "))) |>
       count() |>
       pull(n) |>
@@ -63,8 +70,10 @@ EnrichStage <- function(conformedStage, tableConstraints){
   }
 
   # Interrompe quando o enriquecimento gerou linhas fora das restricoes
-  if(nViolation > 0){
-    cli_abort("{.fn {enrichFunction}} gerou {nViolation} linhas fora das restrições da tabela.")
+  if(violationCount > 0){
+    cli_abort(
+      "{.fn {enrichFunction}} gerou {violationCount} linhas fora das restrições da tabela."
+    )
   }
 
   # Retorna o stage enriquecido

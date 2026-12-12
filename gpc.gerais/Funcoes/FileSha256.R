@@ -1,7 +1,12 @@
 FileSha256 <- function(filePath){
 
   ## Valida o caminho do arquivo
-  if(!is_string(filePath) || !file.exists(filePath)){
+
+  # Caminho informado como texto de um arquivo existente
+  isExistingFile <- is_string(filePath) && file.exists(filePath)
+
+  # Interrompe quando o arquivo nao existe
+  if(!isExistingFile){
     cli_abort("Arquivo inexistente: {.path {filePath}}.", call = caller_env())
   }
 

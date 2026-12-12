@@ -9,8 +9,11 @@ PlotUpSet <- function(
 
   ## Valida os argumentos
 
+  # Pertinencia informada como tabela com colunas
+  isMembershipTable <- is.data.frame(dataMembership) && ncol(dataMembership) > 0L
+
   # Interrompe quando a pertinencia nao e uma tabela com colunas
-  if(!is.data.frame(dataMembership) || ncol(dataMembership) == 0L){
+  if(!isMembershipTable){
     cli_abort("{.arg dataMembership} deve ser uma tabela com colunas.", call = caller_env())
   }
 
@@ -37,8 +40,11 @@ PlotUpSet <- function(
     )
   }
 
+  # Limite de combinacoes inteiro e positivo
+  isIntersectionLimit <- is_scalar_integerish(maxIntersections) && maxIntersections >= 1L
+
   # Interrompe quando o limite de combinacoes nao e inteiro positivo
-  if(!is_scalar_integerish(maxIntersections) || maxIntersections < 1L){
+  if(!isIntersectionLimit){
     cli_abort("{.arg maxIntersections} deve ser um inteiro positivo.", call = caller_env())
   }
 
@@ -50,7 +56,7 @@ PlotUpSet <- function(
 
   # Interrompe quando falta algum arquivo
   if(length(missingAssets) > 0L){
-    cli_abort("Arquivos do grafico ausentes: {.path {missingAssets}}.", call = caller_env())
+    cli_abort("Arquivos do gráfico ausentes: {.path {missingAssets}}.", call = caller_env())
   }
 
   ## Valida as colunas de pertinencia e os pesos
@@ -62,8 +68,15 @@ PlotUpSet <- function(
   isMembership <- map_lgl(
     .x = dataMembership[setColumns],
     .f = function(setValues){
+
+      # Coluna logica ou numerica so com 0 e 1
       isFlag <- is.logical(setValues) || (is.numeric(setValues) && all(setValues %in% c(0, 1)))
-      return(isFlag && !anyNA(setValues))
+
+      # Coluna de pertinencia nao tem ausentes
+      isMembershipColumn <- isFlag && !anyNA(setValues)
+
+      # Retorna se a coluna e de pertinencia
+      return(isMembershipColumn)
     }
   )
 
@@ -78,13 +91,15 @@ PlotUpSet <- function(
   # Interrompe quando as colunas de conjuntos sao invalidas
   if(!isValidSets){
     cli_abort(
-      "Conjuntos: nome unico, valores logicos ou 0/1 sem NA; invalidos: {.field {invalidColumns}}.",
+      "Conjuntos inválidos (nome único, lógico ou 0/1, sem NA): {.field {invalidColumns}}.",
       call = caller_env()
     )
   }
 
   # Peso de cada linha; sem coluna de peso, cada linha vale 1
   rowWeights <- rep(1, nrow(dataMembership))
+
+  # Com coluna de peso, usa o peso informado
   if(!is.null(countColumn)){
     rowWeights <- dataMembership[[countColumn]]
   }
@@ -95,7 +110,7 @@ PlotUpSet <- function(
   # Interrompe quando os pesos sao invalidos
   if(!isValidWeight){
     cli_abort(
-      "{.arg countColumn} deve ser numerica, sem NA e sem valores negativos.",
+      "{.arg countColumn} deve ser numérica, sem NA e sem valores negativos.",
       call = caller_env()
     )
   }
@@ -107,6 +122,8 @@ PlotUpSet <- function(
     .x = dataMembership[setColumns],
     .f = function(setValues) fifelse(as.logical(setValues), "1", "0")
   )
+
+  # Junta os digitos de cada linha na chave
   membershipKeys <- exec(paste0, !!!unname(membershipFlags))
 
   # Peso de cada combinacao com peso positivo
@@ -120,6 +137,8 @@ PlotUpSet <- function(
     .x = str_split(combinations$COMBINATION_KEY, ""),
     .f = function(setFlags) setColumns[setFlags == "1"]
   )
+
+  # Grau de cada combinacao
   combinations$DEGREE <- lengths(combinationSets)
 
   ## Separa as linhas fora de todos os conjuntos
@@ -130,13 +149,20 @@ PlotUpSet <- function(
   # Peso das linhas fora de todos os conjuntos
   noneTotal <- sum(combinations$COMBINATION_COUNT[isNone])
 
-  # Mantem so as combinacoes com algum conjunto
+  # Conjuntos das combinacoes com algum conjunto
   combinationSets <- combinationSets[!isNone]
+
+  # Mantem so as combinacoes com algum conjunto
   combinations <- combinations[!isNone, ]
 
   # Sem combinacao, mensagem no lugar do grafico
   if(nrow(combinations) == 0L){
-    return(browsable(div(class = "upset-empty", "Sem combinações para exibir.")))
+
+    # Monta a mensagem de grafico sem combinacao
+    emptyPlot <- browsable(div(class = "upset-empty", "Sem combinações para exibir."))
+
+    # Retorna a mensagem
+    return(emptyPlot)
   }
 
   ## Ordena as combinacoes e limita as exibidas
@@ -144,16 +170,25 @@ PlotUpSet <- function(
   # Ordem: maior peso e menor grau primeiro
   combinationOrder <- order(-combinations$COMBINATION_COUNT, combinations$DEGREE)
 
-  # Combinacoes exibidas e omitidas
+  # Combinacoes exibidas
   shownIndex <- head(combinationOrder, maxIntersections)
+
+  # Combinacoes omitidas
   omittedIndex <- setdiff(combinationOrder, shownIndex)
 
   # Peso total de cada conjunto
   setSizes <- map_dbl(
     .x = setColumns,
     .f = function(setName){
+
+      # Combinacoes que contem o conjunto
       hasSet <- map_lgl(.x = combinationSets, .f = function(lineSet) setName %in% lineSet)
-      return(sum(combinations$COMBINATION_COUNT[hasSet]))
+
+      # Soma o peso das combinacoes com o conjunto
+      setTotal <- sum(combinations$COMBINATION_COUNT[hasSet])
+
+      # Retorna o peso do conjunto
+      return(setTotal)
     }
   )
 

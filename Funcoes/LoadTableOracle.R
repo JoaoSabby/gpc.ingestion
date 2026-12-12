@@ -14,9 +14,13 @@ LoadTableOracle <- function(stageTableOracle){
   # Modo de carga por mes de referencia
   isAppend <- identical(ingestionTable$LOAD_MODE, "APPEND")
 
-  # Particao nos comandos ALTER, nas consultas e nome final no UPSERT
+  # Particao do UPSERT nos comandos ALTER
   partitionAlter <- "P_ALL"
+
+  # Particao do UPSERT nas consultas
   partitionQuery <- "PARTITION (P_ALL)"
+
+  # Nome final da particao do UPSERT
   partitionName <- "P_ALL"
 
   # Particao do mes no APPEND, nomeada pela tabela e pela data
