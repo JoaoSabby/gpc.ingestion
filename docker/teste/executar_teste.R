@@ -13,7 +13,8 @@ print(resultSeptember)
 stopifnot(all(resultSeptember$LOAD_STATUS == "COMPLETE"), nrow(resultSeptember) == 3L)
 
 message("\n#### 2. IngestCurrent: mes 2026-10, TST_CONTA com coluna nova reprova a carga")
-RunExpectedError("IngestCurrent com coluna nova", IngestCurrent())
+columnError <- RunExpectedError("IngestCurrent com coluna nova", IngestCurrent())
+stopifnot(grepl("tstv01: .*coluna fora da tabela de destino", conditionMessage(columnError)))
 stopifnot(length(list.files("/soft/bdq/data/Entrada/extratoresantigos")) == 2L)
 
 message("\n#### 3. ZIP corrigido sem a coluna nova; so a TST_CONTA e processada")
