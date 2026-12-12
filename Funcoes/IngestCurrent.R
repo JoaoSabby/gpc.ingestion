@@ -1,61 +1,88 @@
-IngestCurrent <- function(dataReferencia = NULL, eventReason = "NEW_MONTH", reasonText = NULL){
+IngestCurrent <- function(){
 
-  ## Configuracao do projeto e trava contra execucoes simultaneas
-  pipelineConfig <- ConfigPipeline()
-  lockPath <- CreatePipelineLock(
+  ## Limpa o armazenamento da configuracao
+  ConfigReset()
+
+  ## Grava as configuracoes iniciais do projeto
+  ConfigPipeline()
+
+  ## Monta tabela de zips para processar
+  zipFilesTable <- GenerateZipFilesTable()
+
+  # Se nao possui zips para processar
+  if(nrow(zipFilesTable) == 0L){
+    return(FALSE)
+  }
+
+  ## Definicao do periodo corrente de ingestao
+  DefineIngestCurrent(zipFilesTable)
+
+  ## Tabelas qualificadas com o ZIP do mes na entrada
+  ingestionTableList <- ComposeIngestionTableList(zipFilesTable) |>
+    mutate(
+      STORE_PIPELINE = file.path(
+        ConfigGet("path_store"),
+        TABLE_CODE,
+        str_remove_all(ConfigGet("data_referencia_edit"), "-")
+      )
+    )
+
+  # Arquivo de bloqueio
+  lockPath <- CreateIngestionLock(
     lockDescription = "IngestCurrent",
-    lockPath = file.path(pipelineConfig$path_store, "pipeline.lock")
+    lockPath = file.path(ConfigGet("path_store"), "pipeline.lock")
   )
   on.exit(unlink(lockPath, recursive = TRUE), add = TRUE)
 
-  ## Mes corrente: o informado ou o mais antigo na entrada
-  if(is.null(dataReferencia)){
-    dataReferencia <- DefineCurrentReferenceDate(pipelineConfig)
+  ## Registro da execucao
+
+  # Identificador UUIDv7 gerado no DuckDB
+  ingestRunId <- DuckdbGetQueryTemplate("duckdb_select_UUIDV7.sql")$ID
+
+  # Grava o identificador no armazenamento da configuracao
+  ConfigSet(
+    configKey   = "ingest_run_id",
+    configValue = ingestRunId
+  )
+
+  # Registra a execucao no Oracle, antes dos pipelines das tabelas
+  Publish_DI_INGEST_RUN(
+    ingestRunId = ingestRunId,
+    sourceKind  = "CURRENT",
+    runReason   = "NEW_MONTH"
+  )
+
+  # Informa o mes e a execucao
+  cli_inform("IngestCurrent do mês {ConfigGet('data_referencia_edit')}; execução {ingestRunId}.")
+
+  ## Processamento do pipeline de cada ingestao de tabela
+  ingestionResults <- map(
+    .x = split(ingestionTableList, seq_row(ingestionTableList)),
+    .f = RunPipeline
+  ) |>
+    bind_rows()
+
+  # Adiciona o identificador da execucao
+  ingestionResults$ID_DI_INGEST_RUN <- ingestRunId
+
+  ## Mantem os ZIPs na entrada quando alguma tabela falhou
+
+  # Quantidade de tabelas com falha
+  failCount <- sum(ingestionResults$LOAD_STATUS == "FAIL")
+
+  # Interrompe sem transferir os ZIPs para o backup
+  if(failCount > 0L){
+    cli_abort(
+      "Ingestão com {failCount} falha{?s}; os ZIPs permanecem na entrada.",
+      call = caller_env()
+    )
   }
-  dataReferencia <- as.Date(dataReferencia)
-  taskRunId <- GenerateUUIDv7()
-  cli_inform("IngestCurrent do mes {format(dataReferencia, '%Y-%m')}; execucao {taskRunId}.")
 
-  ## Tabelas qualificadas com o ZIP do mes na entrada
-  ingestionTableList <- ListIngestionTables(dataReferencia, pipelineConfig)
-  loadUnits <- split(ingestionTableList, seq_len(nrow(ingestionTableList)))
+  # Transfere zip em backup
+  ArchiveCurrentSourceZips(zipFilesTable)
 
-  ## Painel de acompanhamento no modo visual, encerrado ao fim da task
-  monitorProcess <- StartIngestionMonitor(
-    ingestionTableList, sprintf("IngestCurrent %s", format(dataReferencia, "%Y-%m")), pipelineConfig
-  )
-  on.exit(StopPipelineMonitor(monitorProcess), add = TRUE)
-
-  ## Processa as tabelas em paralelo; cada processo carrega as funcoes do projeto
-  daemons(min(pipelineConfig$ingestion_workers, length(loadUnits)))
-  on.exit(daemons(0), add = TRUE)
-  everywhere(
-    {
-      setwd(projectDir)
-      source("_Setup.R")
-    },
-    projectDir = getwd()
-  )
-  ingestionResults <- mirai_map(
-    loadUnits,
-    function(loadUnit){
-      IngestTableMonth(loadUnit, "CURRENT", eventReason, reasonText, taskRunId, pipelineConfig)
-    },
-    eventReason = eventReason,
-    reasonText = reasonText,
-    taskRunId = taskRunId,
-    pipelineConfig = pipelineConfig
-  )[.stop]
-  ingestionResults <- do.call(rbind, ingestionResults)
-
-  ## Painel de acompanhamento com todo o historico, gerado tambem quando ha falha
-  CreateIngestionDashboard(ingestionResults, taskRunId, pipelineConfig)
-
-  ## Relatorio final; com todas as tabelas concluidas, os ZIPs vao para o backup
-  ShowIngestionReport(ingestionResults)
-  ArchiveCurrentSourceZips(dataReferencia, pipelineConfig)
-
-  invisible(ingestionResults)
+  # Retorna resultdos do pipeline
+  return(ingestionResults)
 }
 ####
 ## Fim

@@ -1,3 +1,0 @@
-DELETE FROM BDQ.DI_LOAD_PROFILE
-WHERE DATA_REFERENCIA = DATE '{{tag_data_reference_date}}'
-  AND TABLE_NAME = '{{tag_table_name}}'

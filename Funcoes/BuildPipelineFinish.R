@@ -5,29 +5,33 @@ BuildPipelineFinish <- function(){
 
     ## Sealing: particao fechada para escrita
 
-    # Nomeia e fecha a particao, coleta estatisticas e descarta a _LOAD
+    # Nomeia e fecha a particao, coleta estatisticas e descarta a _STAGE do Oracle
     sealedTable = SealTableOracle(
-      reconciledCounts = reconciledCounts,
-      ingestionContext = ingestionContext
+      reconciledCounts = reconciledCounts
     ),
 
-    ## Publishing: registros de rastreabilidade do evento
+    ## Publishing: registros de rastreabilidade da entrega
 
-    # Grava o manifesto do evento concluido
-    loadManifest = Publish_DI_LOAD_MANIFEST(
+    # Grava o manifesto da entrega da tabela no mes
+    ingestManifest = Publish_DI_INGEST_MANIFEST(
       sealedTable      = sealedTable,
-      reconciledCounts = reconciledCounts,
-      ingestionContext = ingestionContext
+      reconciledCounts = reconciledCounts
     ),
-    # Grava as estatisticas do lote vinculadas ao manifesto, no lugar das do mesmo mes
-    loadProfile = Publish_DI_LOAD_PROFILE(
-      batchProfile     = batchProfile,
-      loadManifest     = loadManifest,
-      ingestionContext = ingestionContext
+    # Grava as estatisticas das colunas do lote vinculadas ao manifesto
+    profileColumn = Publish_DQ_PROFILE_COLUMN(
+      batchProfile   = batchProfile,
+      ingestManifest = ingestManifest
+    ),
+
+    ## Cleaning: tabelas de trabalho e arquivos extraidos removidos
+
+    # Remove as tabelas de trabalho e os arquivos extraidos da tabela concluida
+    droppedStage = DropStageTables(
+      profileColumn = profileColumn
     )
   )
 
-  ## Retorna a lista de targets da fase Finish para o BuildPipeline
+  # Retorna a lista de targets da fase Finish para o BuildPipeline
   return(pipelineFinish)
 }
 ####

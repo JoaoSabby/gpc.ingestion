@@ -1,3 +1,0 @@
-SELECT count(*) AS N_VIOLATION
-FROM qk.main.{{tag_stage_table}}
-WHERE {{tag_violation_condition}}

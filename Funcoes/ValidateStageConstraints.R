@@ -1,239 +1,310 @@
-ValidateStageConstraints <- function(cleanStage, tableConstraints, ingestionContext){
+ValidateStageConstraints <- function(cleanStage, tableConstraints){
 
-  ## Colunas do Oracle, nome da tabela e data do mes
+  ## Le a tabela do mes gravada pela IngestCurrent
+  ingestionTable <- ConfigGet("ingestion_table")
+
+  ## Reune as colunas do destino e os dados da tabela no mes
+
+  # Colunas da tabela de destino, com tipo e familia
   oracleColumns <- tableConstraints$columns
-  columnNames <- oracleColumns$COLUMN_NAME
-  tableName <- cleanStage$TABLE_NAME
-  layoutColumns <- cleanStage$SOURCE_LAYOUT
-  referenceDate <- format(ingestionContext$DATA_REFERENCIA)
 
-  ## Texto de origem: campo do layout, data do mes ou NULL
-  sourceExpressions <- ifelse(
-    columnNames %in% layoutColumns, sprintf('"%s"', columnNames),
-    ifelse(
-      columnNames == "DATA_REFERENCIA", sprintf("'%s'", referenceDate), "CAST(NULL AS VARCHAR)"
-    )
+  # Nomes das colunas da tabela de destino
+  columnNames <- oracleColumns$COLUMN_NAME
+
+  # Tabela de destino
+  tableName <- cleanStage$TABLE_NAME
+
+  # Colunas presentes no layout do arquivo
+  layoutColumns <- cleanStage$SOURCE_LAYOUT
+
+  # Data do mes de referencia no formato ISO
+  referenceDate <- as.character(as_date(ingestionTable$DATA_REFERENCIA))
+
+  ## Monta as expressoes da view tipada
+
+  # Texto de origem: campo do layout, data do mes ou NULL
+  sourceExpressions <- fcase(
+    columnNames %in% layoutColumns, paste0('"', columnNames, '"'),
+    columnNames == "DATA_REFERENCIA", paste0("'", referenceDate, "'"),
+    default = "CAST(NULL AS VARCHAR)"
   )
 
-  ## Valor tipado conforme a familia do tipo Oracle
-  typedExpressions <- ifelse(
+  # Numero com virgula decimal convertido para o tipo do motor
+  numberExpressions <- paste0(
+    "TRY_CAST(replace(", sourceExpressions, ", ',', '.') AS ", oracleColumns$DUCKDB_TYPE, ")"
+  )
+
+  # BINARY_FLOAT passa por FLOAT para manter a precisao do Oracle
+  floatExpressions <- paste0(
+    "CAST(TRY_CAST(replace(", sourceExpressions, ", ',', '.') AS FLOAT) AS DOUBLE)"
+  )
+
+  # Data e hora nos formatos ISO, dd/mm/aaaa, dd/mm/aaaa hh:mm:ss e aaaammdd
+  datetimeCoalesce <- paste0(
+    "coalesce(TRY_CAST(", sourceExpressions, " AS TIMESTAMP), ",
+    "try_strptime(", sourceExpressions, ", '%d/%m/%Y'), ",
+    "try_strptime(", sourceExpressions, ", '%d/%m/%Y %H:%M:%S'), ",
+    "try_strptime(", sourceExpressions, ", '%Y%m%d'))"
+  )
+
+  # DATE do Oracle nao guarda fracao de segundo
+  datetimeExpressions <- fifelse(
+    oracleColumns$DATA_TYPE == "DATE",
+    paste0("date_trunc('second', ", datetimeCoalesce, ")"),
+    datetimeCoalesce
+  )
+
+  # Valor tipado conforme a familia do tipo Oracle
+  typedExpressions <- fcase(
     oracleColumns$TYPE_FAMILY == "TEXT", sourceExpressions,
-    ifelse(
-      oracleColumns$TYPE_FAMILY == "NUMBER",
-      ifelse(
-        oracleColumns$DATA_TYPE == "BINARY_FLOAT",
-        sprintf("CAST(TRY_CAST(replace(%s, ',', '.') AS FLOAT) AS DOUBLE)", sourceExpressions),
-        sprintf(
-          "TRY_CAST(replace(%s, ',', '.') AS %s)", sourceExpressions, oracleColumns$DUCKDB_TYPE
-        )
-      ),
-      sprintf(paste0(
-        ifelse(oracleColumns$DATA_TYPE == "DATE", "date_trunc('second', ", "("),
-        "coalesce(TRY_CAST(%1$s AS TIMESTAMP), try_strptime(%1$s, '%%d/%%m/%%Y'), ",
-        "try_strptime(%1$s, '%%d/%%m/%%Y %%H:%%M:%%S'), try_strptime(%1$s, '%%Y%%m%%d')))"
-      ), sourceExpressions)
-    )
+    oracleColumns$DATA_TYPE == "BINARY_FLOAT", floatExpressions,
+    oracleColumns$TYPE_FAMILY == "NUMBER", numberExpressions,
+    default = datetimeExpressions
+  )
+
+  # Cada coluna com o texto de origem e o valor tipado
+  columnExpressions <- paste0(
+    sourceExpressions, ' AS "', columnNames, '__SOURCE", ',
+    typedExpressions, ' AS "', columnNames, '"'
   )
 
   ## Cria a view tipada com o texto de origem e o valor tipado
-  DuckdbExecute(TemplateRender(
+  DuckdbExecuteTemplate(
     fileTemplate = "duckdb_create_TABLE_TYPED.sql",
     tagsTemplate = list(
-      tag_table_name = tableName,
-      tag_column_expressions = paste(
-        sprintf(
-          '%s AS "%s__SOURCE", %s AS "%s"',
-          sourceExpressions, columnNames, typedExpressions, columnNames
-        ),
-        collapse = ",\n  "
-      )
+      tag_table_name         = tableName,
+      tag_column_expressions = str_flatten(columnExpressions, collapse = ",\n  ")
     )
-  ))
-
-  ## Regras de coluna conforme o dicionario Oracle
-  isRequired <- oracleColumns$NULLABLE == "N"
-  isTyped <- oracleColumns$TYPE_FAMILY != "TEXT"
-  isText <- oracleColumns$TYPE_FAMILY == "TEXT" & !is.na(oracleColumns$CHAR_LENGTH)
-  lengthFunctions <- ifelse(oracleColumns$CHAR_USED %in% "B", "strlen", "length")
-  ## Teto em bytes das colunas VARCHAR2 e CHAR com semantica de caractere em banco
-  ## AL32UTF8, onde o tamanho em UTF-8 do DuckDB coincide com o do Oracle
-  byteLimits <- ifelse(
-    oracleColumns$CHAR_USED %in% "C" & oracleColumns$DATA_TYPE %in% c("VARCHAR2", "CHAR") &
-      oracleColumns$CHARACTER_SET %in% "AL32UTF8",
-    oracleColumns$DATA_LENGTH, NA
   )
+
+  ## Classifica as colunas para as regras
+
+  # Colunas NOT NULL
+  isRequired <- oracleColumns$NULLABLE == "N"
+
+  # Colunas que passam por conversao de tipo
+  isTyped <- oracleColumns$TYPE_FAMILY != "TEXT"
+
+  # Colunas de texto com tamanho maximo
+  isText <- oracleColumns$TYPE_FAMILY == "TEXT" & !is.na(oracleColumns$CHAR_LENGTH)
+
+  # Tamanho em bytes (B) ou em caracteres (C), conforme a semantica da coluna
+  lengthFunctions <- fifelse(oracleColumns$CHAR_USED %in% "B", "strlen", "length")
+
+  # VARCHAR2 e CHAR com semantica de caractere em banco AL32UTF8
+  hasByteLimit <- oracleColumns$CHAR_USED %in% "C" &
+    oracleColumns$DATA_TYPE %in% c("VARCHAR2", "CHAR") &
+    oracleColumns$CHARACTER_SET %in% "AL32UTF8"
+
+  # Teto em bytes dessas colunas, onde o tamanho em UTF-8 do motor coincide com o do Oracle
+  byteLimits <- fifelse(hasByteLimit, as.integer(oracleColumns$DATA_LENGTH), NA_integer_)
+
+  # Colunas do layout que nao existem no destino
   extraColumns <- setdiff(layoutColumns, columnNames)
+
+  # Layout traz a coluna DATA_REFERENCIA
   hasReferenceColumn <- "DATA_REFERENCIA" %in% intersect(columnNames, layoutColumns)
 
-  ## Condicao de tipo: data e hora no intervalo e na precisao do Oracle, numero com escala
-  datetimeConditions <- sprintf(
-    paste0(
-      '"%1$s__SOURCE" IS NOT NULL AND ("%1$s" IS NULL OR CASE WHEN "%1$s" BETWEEN ',
-      'TIMESTAMP \'0001-01-01 00:00:00\' AND TIMESTAMP \'9999-12-31 23:59:59.999999\' ',
-      'THEN epoch_us("%1$s") %% %2$s <> 0 ELSE TRUE END%3$s)'
-    ),
-    columnNames,
-    ifelse(
-      oracleColumns$DATA_TYPE != "DATE" & oracleColumns$TIME_PRECISION %in% 0:5,
-      format(10^(6 - oracleColumns$TIME_PRECISION), scientific = FALSE), "1"
-    ),
-    ifelse(
-      oracleColumns$DATA_TYPE != "DATE",
-      sprintf(' OR regexp_matches("%s__SOURCE", \':[0-9]{2}[.,][0-9]{6}0*[1-9]\')', columnNames),
-      ""
-    )
+  ## Monta a condicao de violacao de tipo
+
+  # Coluna de origem e coluna tipada entre aspas
+  sourceColumns <- paste0('"', columnNames, '__SOURCE"')
+  typedColumns <- paste0('"', columnNames, '"')
+
+  # Divisor em microssegundos da precisao do TIMESTAMP; 1 para DATE e precisao 6
+  hasFractionLimit <- oracleColumns$DATA_TYPE != "DATE" & oracleColumns$TIME_PRECISION %in% 0:5
+  fractionDivisor <- fifelse(
+    hasFractionLimit,
+    as.character(as.integer(10^(6 - oracleColumns$TIME_PRECISION))),
+    "1"
   )
-  scaleConditions <- sprintf(
-    paste0(
-      '"%1$s__SOURCE" IS NOT NULL AND ("%1$s" IS NULL OR ',
-      'NOT regexp_full_match("%1$s__SOURCE", \'[+-]?[0-9]*([.,][0-9]{0,%2$d}0*)?\'))'
-    ),
-    columnNames, oracleColumns$MAX_SCALE
+
+  # TIMESTAMP com mais de seis digitos de fracao no texto de origem
+  fractionExcess <- fifelse(
+    oracleColumns$DATA_TYPE != "DATE",
+    paste0(" OR regexp_matches(", sourceColumns, ", ':[0-9]{2}[.,][0-9]{6}0*[1-9]')"),
+    ""
   )
-  typeConditions <- ifelse(
+
+  # Data e hora fora do intervalo do Oracle ou com fracao alem da precisao
+  datetimeConditions <- paste0(
+    sourceColumns, " IS NOT NULL AND (", typedColumns, " IS NULL OR CASE WHEN ", typedColumns,
+    " BETWEEN TIMESTAMP '0001-01-01 00:00:00' AND TIMESTAMP '9999-12-31 23:59:59.999999'",
+    " THEN epoch_us(", typedColumns, ") % ", fractionDivisor, " <> 0 ELSE TRUE END",
+    fractionExcess, ")"
+  )
+
+  # Numero sem precisao declarada com escala acima do limite
+  scaleConditions <- paste0(
+    sourceColumns, " IS NOT NULL AND (", typedColumns, " IS NULL OR NOT regexp_full_match(",
+    sourceColumns, ", '[+-]?[0-9]*([.,][0-9]{0,", oracleColumns$MAX_SCALE, "}0*)?'))"
+  )
+
+  # Valor preenchido que nao converte para o tipo
+  castConditions <- paste0(sourceColumns, " IS NOT NULL AND ", typedColumns, " IS NULL")
+
+  # Condicao de tipo conforme a familia
+  typeConditions <- fcase(
     !is.na(oracleColumns$MAX_SCALE), scaleConditions,
-    ifelse(
-      oracleColumns$TYPE_FAMILY == "DATETIME", datetimeConditions,
-      sprintf('"%1$s__SOURCE" IS NOT NULL AND "%1$s" IS NULL', columnNames)
-    )
+    oracleColumns$TYPE_FAMILY == "DATETIME", datetimeConditions,
+    default = castConditions
   )
 
-  ## Condicao de tamanho: caracteres ou bytes, conforme a semantica da coluna
+  ## Monta a condicao de violacao de tamanho
+
+  # Teto em bytes, quando existir
+  byteConditions <- fifelse(
+    is.na(byteLimits),
+    "",
+    paste0(" OR strlen(", sourceColumns, ") > ", byteLimits)
+  )
+
+  # Caracteres ou bytes acima do tamanho da coluna
   lengthConditions <- paste0(
-    sprintf(
-      '%s("%s__SOURCE") > %d',
-      lengthFunctions, columnNames, as.integer(oracleColumns$CHAR_LENGTH)
-    ),
-    ifelse(
-      is.na(byteLimits), "",
-      sprintf(' OR strlen("%s__SOURCE") > %d', columnNames, as.integer(byteLimits))
-    )
+    lengthFunctions, "(", sourceColumns, ") > ", as.integer(oracleColumns$CHAR_LENGTH),
+    byteConditions
   )
 
-  ## Tabela de regras: nome, tipo, coluna, valor observado e condicao de violacao
+  ## Monta a tabela de regras: nome, tipo, coluna, valor observado e condicao
+
+  # CHECKs da tabela de destino
   checkTable <- tableConstraints$checks
-  referenceCondition <- sprintf(
-    "\"DATA_REFERENCIA\" IS NOT NULL AND \"DATA_REFERENCIA\" <> TIMESTAMP '%s 00:00:00'",
-    referenceDate
+
+  # Data de referencia do arquivo diferente do mes da carga
+  referenceCondition <- paste0(
+    "\"DATA_REFERENCIA\" IS NOT NULL AND \"DATA_REFERENCIA\" <> TIMESTAMP '",
+    referenceDate, " 00:00:00'"
   )
-  ruleTable <- rbind(
-    data.frame(
-      name = sprintf("FC_%s", tableName),
+
+  # Uma linha por regra
+  ruleTable <- bind_rows(
+    tibble(
+      name = paste0("FC_", tableName),
       type = "FIELD_COUNT",
       column = "",
       observed = "FIELD_COUNT",
-      condition = sprintf("FIELD_COUNT IS DISTINCT FROM %d", length(layoutColumns))
+      condition = paste("FIELD_COUNT IS DISTINCT FROM", length(layoutColumns))
     ),
-    data.frame(
-      name = sprintf("NN_%s_%s", tableName, columnNames[isRequired]),
-      type = rep("NOT_NULL", sum(isRequired)),
+    tibble(
+      name = paste0("NN_", tableName, "_", columnNames[isRequired], recycle0 = TRUE),
+      type = "NOT_NULL",
       column = columnNames[isRequired],
-      observed = rep("NULL", sum(isRequired)),
-      condition = sprintf('"%s__SOURCE" IS NULL', columnNames[isRequired])
+      observed = "NULL",
+      condition = paste(sourceColumns[isRequired], "IS NULL", recycle0 = TRUE)
     ),
-    data.frame(
-      name = sprintf("DT_%s_%s", tableName, columnNames[isTyped]),
-      type = rep("DATA_TYPE", sum(isTyped)),
+    tibble(
+      name = paste0("DT_", tableName, "_", columnNames[isTyped], recycle0 = TRUE),
+      type = "DATA_TYPE",
       column = columnNames[isTyped],
-      observed = sprintf('"%s__SOURCE"', columnNames[isTyped]),
+      observed = sourceColumns[isTyped],
       condition = typeConditions[isTyped]
     ),
-    data.frame(
-      name = sprintf("ML_%s_%s", tableName, columnNames[isText]),
-      type = rep("MAX_LENGTH", sum(isText)),
+    tibble(
+      name = paste0("ML_", tableName, "_", columnNames[isText], recycle0 = TRUE),
+      type = "MAX_LENGTH",
       column = columnNames[isText],
-      observed = sprintf('"%s__SOURCE"', columnNames[isText]),
+      observed = sourceColumns[isText],
       condition = lengthConditions[isText]
     ),
-    data.frame(
+    tibble(
       name = checkTable$CONSTRAINT_NAME,
-      type = rep("CHECK", nrow(checkTable)),
-      column = rep("", nrow(checkTable)),
-      observed = rep("NULL", nrow(checkTable)),
-      condition = sprintf("NOT coalesce((%s), TRUE)", checkTable$SEARCH_CONDITION)
+      type = "CHECK",
+      column = "",
+      observed = "NULL",
+      condition = paste0("NOT coalesce((", checkTable$SEARCH_CONDITION, "), TRUE)", recycle0 = TRUE)
     ),
-    data.frame(
-      name = rep(sprintf("DR_%s", tableName), hasReferenceColumn),
-      type = rep("CHECK", hasReferenceColumn),
-      column = rep("DATA_REFERENCIA", hasReferenceColumn),
-      observed = rep('"DATA_REFERENCIA__SOURCE"', hasReferenceColumn),
-      condition = rep(referenceCondition, hasReferenceColumn)
+    tibble(
+      name = rep(paste0("DR_", tableName), hasReferenceColumn),
+      type = "CHECK",
+      column = "DATA_REFERENCIA",
+      observed = '"DATA_REFERENCIA__SOURCE"',
+      condition = referenceCondition
     ),
-    data.frame(
-      name = sprintf("EX_%s_%s", tableName, extraColumns),
-      type = rep("EXTRA_COLUMN", length(extraColumns)),
+    tibble(
+      name = paste0("EX_", tableName, "_", extraColumns, recycle0 = TRUE),
+      type = "EXTRA_COLUMN",
       column = extraColumns,
-      observed = rep("NULL", length(extraColumns)),
-      condition = rep("LINE_NUMBER = 1", length(extraColumns))
+      observed = "NULL",
+      condition = "LINE_NUMBER = 1"
     )
   )
 
-  ## Coluna extra e aviso na linha 0; as demais regras sao erro na linha do arquivo
-  isExtra <- ruleTable$type == "EXTRA_COLUMN"
-  ruleTable$line <- ifelse(isExtra, "0", "LINE_NUMBER")
-  ruleTable$severity <- ifelse(isExtra, "WARNING", "ERROR")
+  # Coluna extra fica na linha 0 (cabecalho); as demais regras, na linha do arquivo
+  ruleTable$line <- fifelse(ruleTable$type == "EXTRA_COLUMN", "0", "LINE_NUMBER")
 
-  ## Nomes acima de 128 caracteres sao encurtados com sufixo CRC32 do nome completo,
-  ## para que regras distintas nunca compartilhem o mesmo CONSTRAINT_NAME
-  ruleNames <- ifelse(
+  ## Encurta nomes acima de 128 caracteres
+
+  # CRC32 do nome completo, para que regras distintas nunca compartilhem o mesmo nome
+  nameHashes <- map_chr(
+    .x = ruleTable$name,
+    .f = function(ruleName) digest(ruleName, algo = "crc32", serialize = FALSE)
+  )
+
+  # Nome encurtado com sufixo CRC32 quando passa do limite do Oracle
+  ruleTable$name <- fifelse(
     nchar(ruleTable$name) > 128L,
-    sprintf(
-      "%s_%s", substr(ruleTable$name, 1L, 119L),
-      vapply(ruleTable$name, digest, character(1), algo = "crc32", serialize = FALSE)
-    ),
+    paste0(str_sub(ruleTable$name, 1L, 119L), "_", nameHashes),
     ruleTable$name
   )
 
-  ## Selecao de cada regra
-  ruleSelects <- vapply(
-    seq_len(nrow(ruleTable)),
-    function(ruleIndex){
+  ## Grava todas as nao conformidades no qk em uma unica consulta
+
+  # Selecao de cada regra
+  ruleSelects <- pmap_chr(
+    .l = ruleTable,
+    .f = function(name, type, column, observed, condition, line){
       TemplateRender(
         fileTemplate = "duckdb_select_TABLE_AUDIT_RULE.sql",
         tagsTemplate = list(
           tag_table_name = tableName,
-          tag_line_number = ruleTable$line[[ruleIndex]],
-          tag_constraint_name = ruleNames[[ruleIndex]],
-          tag_constraint_type = ruleTable$type[[ruleIndex]],
-          tag_severity = ruleTable$severity[[ruleIndex]],
-          tag_column_name = ruleTable$column[[ruleIndex]],
-          tag_observed_value = ruleTable$observed[[ruleIndex]],
-          tag_violation_condition = ruleTable$condition[[ruleIndex]]
+          tag_line_number = line,
+          tag_constraint_name = name,
+          tag_constraint_type = type,
+          tag_column_name = column,
+          tag_observed_value = observed,
+          tag_violation_condition = condition
         )
       )
-    },
-    character(1)
+    }
   )
 
-  ## Grava todas as nao conformidades no qk em uma unica consulta
-  DuckdbExecute(TemplateRender(
+  # Tabela de auditoria com todas as regras unidas
+  DuckdbExecuteTemplate(
     fileTemplate = "duckdb_create_TABLE_AUDIT.sql",
     tagsTemplate = list(
-      tag_table_name = tableName,
-      tag_rule_selects = paste(ruleSelects, collapse = "\nUNION ALL\n")
+      tag_table_name   = tableName,
+      tag_rule_selects = str_flatten(ruleSelects, collapse = "\nUNION ALL\n")
     )
-  ))
+  )
 
-  ## Substitui a auditoria do evento no Oracle
-  eventTags <- list(tag_event_id = ingestionContext$ID_DI_LOAD_EVENT)
-  DuckdbOracleExecute(TemplateRender(
-    fileTemplate = "oracle_delete_DI_LOAD_AUDIT.sql", tagsTemplate = eventTags
-  ))
-  DuckdbExecute(TemplateRender(
-    fileTemplate = "duckdb_insert_DI_LOAD_AUDIT.sql",
-    tagsTemplate = c(eventTags, list(tag_table_name = tableName))
-  ))
+  ## Grava a auditoria da tabela no mes, vinculada a execucao
+  DuckdbExecuteTemplate(
+    fileTemplate = "duckdb_insert_DI_INGEST_AUDIT.sql",
+    tagsTemplate = list(
+      tag_ingest_run_id   = ConfigGet("ingest_run_id"),
+      tag_table_code      = ingestionTable$TABLE_CODE,
+      tag_data_referencia = referenceDate,
+      tag_table_name      = tableName
+    )
+  )
 
-  ## Linhas rejeitadas: ao menos uma nao conformidade ERROR
-  nRejected <- as.numeric(DuckdbGetQuery(TemplateRender(
-    fileTemplate = "duckdb_select_TABLE_AUDIT_COUNT.sql",
-    tagsTemplate = list(tag_table_name = tableName)
-  ))$N_REJECTED)
+  ## Conta as linhas rejeitadas: ao menos uma nao conformidade na linha do arquivo
+  rejectedCount <- tbl(DuckdbConnection(), I(paste0("qk.main.", tableName, "_AUDIT"))) |>
+    filter(LINE_NUMBER > 0) |>
+    summarise(N_REJECTED = n_distinct(LINE_NUMBER)) |>
+    pull(N_REJECTED) |>
+    as.numeric()
 
-  ## Mesmo stage, agora apontando para a view tipada
-  cleanStage$STAGE_TABLE <- sprintf("%s_TYPED", tableName)
-  cleanStage$MANIFEST$REJECTED_ROW_COUNT <- nRejected
-  cleanStage
+  ## Aponta o stage para a view tipada
+
+  # View tipada no catalogo qk
+  cleanStage$STAGE_TABLE <- paste0(tableName, "_TYPED")
+
+  # Linhas rejeitadas, para o manifesto
+  cleanStage$MANIFEST$REJECTED_ROW_COUNT <- rejectedCount
+
+  # Retorna o stage validado
+  return(cleanStage)
 }
 ####
 ## Fim

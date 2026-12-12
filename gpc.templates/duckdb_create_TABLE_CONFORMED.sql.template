@@ -5,6 +5,5 @@ WHERE NOT EXISTS (
   SELECT 1
   FROM qk.main.{{tag_table_name}}_AUDIT AS a
   WHERE a.LINE_NUMBER = t.LINE_NUMBER
-    AND a.SEVERITY = 'ERROR'
 )
 ORDER BY t.LINE_NUMBER

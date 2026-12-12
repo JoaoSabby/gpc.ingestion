@@ -8,7 +8,7 @@
 #' @details
 #' As seleções de `duckdb_select_TABLE_AUDIT_RULE` e
 #' `duckdb_select_TABLE_AUDIT_PRIMARY_KEY` chegam unidas por `UNION ALL` na tag
-#' `tag_rule_selects`. A tabela depois é copiada para `DI_LOAD_AUDIT` em um único
+#' `tag_rule_selects`. A tabela depois é copiada para `DI_INGEST_AUDIT` em um único
 #' `INSERT`.
 #'
 #' Tags: `tag_table_name` e `tag_rule_selects`.

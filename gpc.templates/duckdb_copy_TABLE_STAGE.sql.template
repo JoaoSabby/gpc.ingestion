@@ -1,0 +1,4 @@
+COPY (
+  SELECT {{tag_column_names}}
+  FROM qk.main.{{tag_stage_table}}
+) TO 'BDQ.{{tag_table_name}}_STAGE' (FORMAT ORADUCK, CONNECTION 'ora_bulk')

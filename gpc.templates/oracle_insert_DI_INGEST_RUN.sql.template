@@ -1,0 +1,2 @@
+INSERT INTO BDQ.DI_INGEST_RUN (ID_DI_INGEST_RUN, SOURCE_KIND, RUN_REASON, REASON_TEXT)
+VALUES ('{{tag_ingest_run_id}}', '{{tag_source_kind}}', '{{tag_run_reason}}', NULL)

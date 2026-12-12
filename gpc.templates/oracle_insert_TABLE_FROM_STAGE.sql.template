@@ -1,0 +1,15 @@
+BEGIN
+  -- Cria a particao do mes, quando ainda nao existir, travando-a para a carga
+  EXECUTE IMMEDIATE
+    q'[LOCK TABLE BDQ.{{tag_table_name}} {{tag_partition_query}} IN EXCLUSIVE MODE]';
+  -- Abre para escrita a particao selada em carga anterior
+  EXECUTE IMMEDIATE
+    q'[ALTER TABLE BDQ.{{tag_table_name}} MODIFY PARTITION {{tag_partition_alter}} READ WRITE]';
+  -- Remove as linhas da particao: restos de execucao sem manifesto no APPEND e a versao
+  -- anterior no UPSERT; a remocao e a insercao formam uma unica transacao
+  DELETE FROM BDQ.{{tag_table_name}} {{tag_partition_query}};
+  -- Insere o lote da _STAGE na tabela oficial, com os indices ativos
+  INSERT /*+ APPEND */ INTO BDQ.{{tag_table_name}} ({{tag_column_names}})
+  SELECT {{tag_column_names}} FROM BDQ.{{tag_table_name}}_STAGE;
+  COMMIT;
+END;

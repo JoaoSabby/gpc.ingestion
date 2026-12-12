@@ -3,19 +3,19 @@
 #'
 #' @description
 #' Cria no schema `BDQ` do Oracle de teste as três tabelas de dados usadas pelo teste
-#' integrado, registra as três em `DI_LOAD_MAPPING` e cria os destinos dos scripts de
+#' integrado, registra as três em `DI_INGEST_MAPPING` e cria os destinos dos scripts de
 #' `SandBox/`.
 #'
 #' @details
 #' Executado pelo `docker/teste/preparar_teste.R`, depois do
-#' `Sources/oracle_create_DI_LOAD_TABLES.sql`. As tabelas cobrem os dois modos de
+#' DDL das tabelas de controle em `Sources/`. As tabelas cobrem os dois modos de
 #' carga:
 #'
 #' | Tabela | Código | Lote | Modo | Particularidade |
 #' | --- | --- | --- | --- | --- |
-#' | `TST_CONTA` | `tstv01` | 1 | `DATA_REFERENCIA` | partição mensal por intervalo, subpartição por `HASH`, CHECK de domínio |
-#' | `TST_CANAL` | `tstv02` | 2 | `PRIMARY_KEY` | arquivo em CP1252, `VARCHAR2` em caracteres, duas linhas já carregadas |
-#' | `TST_BORDA` | `tstv03` | 1 | `PRIMARY_KEY` | tipos de borda: `BINARY_FLOAT`, `NUMBER` sem precisão, `TIMESTAMP(3)` |
+#' | `TST_CONTA` | `tstv01` | 1 | `APPEND` | partição mensal por intervalo, subpartição por `HASH`, CHECK de domínio |
+#' | `TST_CANAL` | `tstv02` | 2 | `UPSERT` | `VARCHAR2` em caracteres, duas linhas já carregadas |
+#' | `TST_BORDA` | `tstv03` | 1 | `UPSERT` | tipos de borda: `BINARY_FLOAT`, `NUMBER` sem precisão, `TIMESTAMP(3)` |
 #'
 #' Exclusivo do ambiente de teste.
 #'
@@ -120,11 +120,11 @@ CREATE TABLE BDQ.TST_COPY_DESTINO (
 TABLESPACE BDQ_001_DUUD;
 
 -- Mapeamento das tabelas do teste
-INSERT INTO BDQ.DI_LOAD_MAPPING (TABLE_CODE, TABLE_NAME, BATCH_NUM, LOAD_MODE, LIFECYCLE_STAGE)
+INSERT INTO BDQ.DI_INGEST_MAPPING (TABLE_CODE, TABLE_NAME, BATCH_NUM, LOAD_MODE, LIFECYCLE_STAGE)
 VALUES ('tstv01', 'TST_CONTA', 1, 'APPEND', 'QUALIFIED');
-INSERT INTO BDQ.DI_LOAD_MAPPING (TABLE_CODE, TABLE_NAME, BATCH_NUM, LOAD_MODE, LIFECYCLE_STAGE)
+INSERT INTO BDQ.DI_INGEST_MAPPING (TABLE_CODE, TABLE_NAME, BATCH_NUM, LOAD_MODE, LIFECYCLE_STAGE)
 VALUES ('tstv02', 'TST_CANAL', 2, 'UPSERT', 'QUALIFIED');
-INSERT INTO BDQ.DI_LOAD_MAPPING (TABLE_CODE, TABLE_NAME, BATCH_NUM, LOAD_MODE, LIFECYCLE_STAGE)
+INSERT INTO BDQ.DI_INGEST_MAPPING (TABLE_CODE, TABLE_NAME, BATCH_NUM, LOAD_MODE, LIFECYCLE_STAGE)
 VALUES ('tstv03', 'TST_BORDA', 1, 'UPSERT', 'QUALIFIED');
 
 COMMIT;

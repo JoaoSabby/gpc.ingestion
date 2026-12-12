@@ -88,6 +88,7 @@ services:
       ORACLE_PASSWORD: ${GI_BDQ_PASSWORD:-BdqTeste_2026}
       QUACK_SERVER_TOKEN: ${GI_QUACK_TOKEN:-QuackTeste_2026}
       NLS_LANG: AMERICAN_AMERICA.AL32UTF8
+      R_DB_KEY_VALUE: valkey
     volumes:
       - ..:/soft/bdq/link/ufrgs/gpc.ingestion
       - ./gerais:/soft/bdq/link/ufrgs/gpc.gerais/Funcoes:ro

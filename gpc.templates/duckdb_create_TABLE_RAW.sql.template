@@ -1,0 +1,59 @@
+/*
+#' @title Importação do TXT para o stage no qk
+#'
+#' @description
+#' Lê o TXT extraído linha a linha, numera as linhas e separa os campos em colunas
+#' `VARCHAR`, na ordem do layout, gravando `qk.main.<TABELA>_RAW`.
+#'
+#' @details
+#' Cada linha física do arquivo é lida como um único valor de texto: o delimitador de
+#' leitura é o caractere separador de unidade (código 31), que não ocorre em arquivos
+#' de texto, e aspas e escape ficam desligados. Assim nenhuma linha é descartada pelo
+#' leitor, inclusive linhas vazias ou com número errado de campos, e `LINE_NUMBER`
+#' corresponde à linha física do arquivo. A ordem das linhas é preservada pela opção
+#' padrão `preserve_insertion_order` do DuckDB.
+#'
+#' Os campos são separados por `string_split()`; `FIELD_COUNT` guarda a quantidade de
+#' campos de cada linha, conferida depois em `VALIDATE_STAGE`. Os arquivos são
+#' sempre UTF-8: uma linha com codificação inválida faz a leitura falhar.
+#'
+#' Tags: `tag_table_name`, `tag_txt_file_path`, `tag_line_delimiter` (caractere 31),
+#' `tag_field_delimiter` (`;`) e
+#' `tag_column_expressions` (`FIELDS[n] AS "COLUNA"`, uma por coluna do layout).
+#'
+#' @references
+#' DuckDB. CSV Import. \url{https://duckdb.org/docs/stable/data/csv/overview}
+#'
+#' DuckDB. Text Functions (`string_split`).
+#' \url{https://duckdb.org/docs/stable/sql/functions/text}
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+CREATE OR REPLACE TABLE qk.main.{{tag_table_name}}_RAW AS
+WITH v_line AS (
+  -- Uma linha fisica por registro, numerada na ordem do arquivo
+  SELECT row_number() OVER () AS LINE_NUMBER, LINE_TEXT
+  FROM read_csv(
+    '{{tag_txt_file_path}}',
+    columns = {'LINE_TEXT': 'VARCHAR'},
+    header = false,
+    auto_detect = false,
+    delim = '{{tag_line_delimiter}}',
+    quote = '',
+    escape = '',
+    encoding = 'utf-8'
+  )
+),
+v_field AS (
+  -- Separacao dos campos pelo delimitador do TXT
+  SELECT LINE_NUMBER, string_split(LINE_TEXT, '{{tag_field_delimiter}}') AS FIELDS
+  FROM v_line
+)
+SELECT
+  LINE_NUMBER,
+  len(FIELDS) AS FIELD_COUNT,
+  {{tag_column_expressions}}
+FROM v_field

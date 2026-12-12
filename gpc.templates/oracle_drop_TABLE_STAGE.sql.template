@@ -1,0 +1,32 @@
+/*
+#' @title Remoção da tabela _STAGE
+#'
+#' @description
+#' Remove a `BDQ.<TABELA>_STAGE`, se existir, depois que a tabela foi reconciliada.
+#'
+#' @details
+#' Bloco PL/SQL único, executado por `DuckdbOracleExecute()` no passo de selo da tabela. A
+#' conferência em `ALL_TABLES` permite repetir o passo.
+#'
+#' Tag: `tag_table_name`.
+#'
+#' @references
+#' Oracle Database SQL Language Reference 19c: DROP TABLE.
+#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/DROP-TABLE.html}
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+DECLARE
+  v_n_table NUMBER;
+BEGIN
+  -- Remove a _STAGE somente se ela existir
+  SELECT COUNT(*) INTO v_n_table
+  FROM ALL_TABLES
+  WHERE OWNER = 'BDQ' AND TABLE_NAME = '{{tag_table_name}}_STAGE';
+  IF v_n_table > 0 THEN
+    EXECUTE IMMEDIATE 'DROP TABLE BDQ.{{tag_table_name}}_STAGE PURGE';
+  END IF;
+END;

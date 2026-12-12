@@ -1,38 +1,52 @@
-RunPipeline <- function(loadEvent, pipelineConfig){
+RunPipeline <- function(ingestionTable){
 
-  ## Contexto e store do evento
-  contextFile <- ConfigureLoadEvent(loadEvent, pipelineConfig)
+  ## Encerra sem processar a tabela que ja tem manifesto no mes
 
-  ## Executa o pipeline de uma tabela em um mes no store do evento
-  previousContextFile <- Sys.getenv("INGESTION_CONTEXT_FILE", unset = NA)
-  Sys.setenv(INGESTION_CONTEXT_FILE = contextFile)
-  on.exit(
-    if(is.na(previousContextFile)){
-      Sys.unsetenv("INGESTION_CONTEXT_FILE")
-    } else {
-      Sys.setenv(INGESTION_CONTEXT_FILE = previousContextFile)
-    },
-    add = TRUE
-  )
-  tar_make(
-    script = "_targets.R",
-    store = file.path(dirname(contextFile), "_targets"),
-    reporter = "timestamp"
-  )
+  # Tabela com entrega registrada no mes
+  isLoaded <- IsIngestionTableLoaded(ingestionTable)
 
-  ## O pipeline so termina com o manifesto do evento gravado
-  loadManifest <- DuckdbOracleQuery(TemplateRender(
-    fileTemplate = "oracle_select_DI_LOAD_MANIFEST_EVENT.sql",
-    tagsTemplate = list(tag_event_id = loadEvent$ID_DI_LOAD_EVENT)
-  ))
-  if(nrow(loadManifest) != 1L){
-    cli_abort(
-      "O evento {.val {loadEvent$ID_DI_LOAD_EVENT}} terminou sem manifesto.",
-      call = caller_env()
+  # Resultado da tabela ja carregada
+  if(isLoaded){
+    ingestionResult <- tibble(
+      TABLE_CODE       = ingestionTable$TABLE_CODE,
+      DATA_REFERENCIA  = as.character(ingestionTable$DATA_REFERENCIA),
+      LOAD_STATUS      = "SKIPPED",
+      LOADED_ROW_COUNT = NA_real_,
+      MESSAGE          = "Mês já carregado"
     )
+    return(ingestionResult)
   }
 
-  loadManifest
+  ## Grava a tabela a processar, lida pelos nos do pipeline em outros processos
+  ConfigSet(
+    configKey   = "ingestion_table",
+    configValue = ingestionTable
+  )
+
+  ## Descarta o store anterior da tabela no mes, pois toda execucao comeca do zero
+  unlink(ingestionTable$STORE_PIPELINE, recursive = TRUE)
+
+  ## Executa o pipeline no store da tabela e mes
+
+  # O erro de um no vira falha da tabela, com a mensagem no resultado, e as demais
+  # tabelas seguem; sem erro, a mensagem fica NULL
+  pipelineMessage <- tryCatch(
+    expr = tar_make(
+      script   = "/soft/bdq/link/ufrgs/gpc.ingestion/_targets.R",
+      store    = ingestionTable$STORE_PIPELINE,
+      reporter = "timestamp"
+    ),
+    error = function(pipelineError) conditionMessage(pipelineError)
+  )
+
+  ## Le o resultado da tabela no Oracle
+  ingestionResult <- ReadIngestionResult(
+    ingestionTable  = ingestionTable,
+    pipelineMessage = pipelineMessage
+  )
+
+  # Retorna o resultado da tabela no mes
+  return(ingestionResult)
 }
 ####
 ## Fim

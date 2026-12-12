@@ -9,8 +9,12 @@ StopPipelineMonitor <- function(monitorProcess, graceSeconds = 3){
   if(monitorProcess$is_alive()){
     Sys.sleep(graceSeconds)
   }
+
+  ## Encerra o processo do servidor
   monitorProcess$kill()
-  invisible(NULL)
+
+  # Retorna sem valor
+  return(invisible(NULL))
 }
 ####
 ## Fim

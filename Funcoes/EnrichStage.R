@@ -1,51 +1,74 @@
-EnrichStage <- function(conformedStage, tableConstraints, ingestionContext){
+EnrichStage <- function(conformedStage, tableConstraints){
 
-  ## Sem funcao de enriquecimento da tabela, o stage segue como esta
-  enrichFunction <- sprintf("EnrichStage_%s", conformedStage$TABLE_NAME)
+  ## Localiza a funcao de enriquecimento propria da tabela
+
+  # Nome da funcao de enriquecimento da tabela
+  enrichFunction <- paste0("EnrichStage_", conformedStage$TABLE_NAME)
+
+  # Sem funcao de enriquecimento, o stage segue como esta
   if(!exists(enrichFunction, mode = "function")){
     return(conformedStage)
   }
 
-  ## Enriquecimento proprio da tabela, que devolve o stage com a nova tabela
-  enrichedStage <- do.call(enrichFunction, list(
-    conformedStage = conformedStage,
-    tableConstraints = tableConstraints,
-    ingestionContext = ingestionContext
-  ))
+  ## Aplica o enriquecimento, que devolve o stage com a nova tabela
+  enrichedStage <- exec(
+    enrichFunction,
+    conformedStage   = conformedStage,
+    tableConstraints = tableConstraints
+  )
 
-  ## O enriquecimento nao muda a quantidade de linhas
-  nEnriched <- as.numeric(DuckdbGetQuery(TemplateRender(
-    fileTemplate = "duckdb_select_TABLE_COUNT.sql",
-    tagsTemplate = list(tag_stage_table = enrichedStage$STAGE_TABLE)
-  ))$N_ROWS)
+  ## Confere que o enriquecimento nao mudou a quantidade de linhas
+
+  # Tabela enriquecida no catalogo qk
+  enrichedTable <- tbl(DuckdbConnection(), I(paste0("qk.main.", enrichedStage$STAGE_TABLE)))
+
+  # Linhas da tabela enriquecida
+  nEnriched <- enrichedTable |>
+    count() |>
+    pull(n) |>
+    as.numeric()
+
+  # Interrompe quando o enriquecimento mudou a quantidade de linhas
   if(nEnriched != conformedStage$MANIFEST$VALID_ROW_COUNT){
     cli_abort("{.fn {enrichFunction}} mudou a quantidade de linhas: {nEnriched}.")
   }
 
-  ## Colunas preenchidas respeitam NOT NULL e tamanho maximo do Oracle
+  ## Confere NOT NULL e tamanho maximo do Oracle nas colunas preenchidas
+
+  # Colunas da tabela de destino
   oracleColumns <- tableConstraints$columns
+
+  # Colunas NOT NULL e colunas de texto
+  requiredColumns <- oracleColumns$COLUMN_NAME[oracleColumns$NULLABLE == "N"]
+  isText <- oracleColumns$TYPE_FAMILY == "TEXT"
+
+  # Condicoes de violacao: coluna obrigatoria nula ou texto acima do tamanho
   violationConditions <- c(
-    sprintf('"%s" IS NULL', oracleColumns$COLUMN_NAME[oracleColumns$NULLABLE == "N"]),
-    sprintf(
-      'length(CAST("%s" AS VARCHAR)) > %d',
-      oracleColumns$COLUMN_NAME[oracleColumns$TYPE_FAMILY == "TEXT"],
-      as.integer(oracleColumns$CHAR_LENGTH[oracleColumns$TYPE_FAMILY == "TEXT"])
+    paste0('"', requiredColumns, '" IS NULL', recycle0 = TRUE),
+    paste0(
+      'length(CAST("', oracleColumns$COLUMN_NAME[isText], '" AS VARCHAR)) > ',
+      as.integer(oracleColumns$CHAR_LENGTH[isText]),
+      recycle0 = TRUE
     )
   )
+
+  # Linhas que violam alguma condicao; sem condicoes, nenhuma
+  nViolation <- 0
   if(length(violationConditions) > 0L){
-    nViolation <- as.numeric(DuckdbGetQuery(TemplateRender(
-      fileTemplate = "duckdb_select_TABLE_VIOLATION_COUNT.sql",
-      tagsTemplate = list(
-        tag_stage_table = enrichedStage$STAGE_TABLE,
-        tag_violation_condition = paste(violationConditions, collapse = " OR ")
-      )
-    ))$N_VIOLATION)
-    if(nViolation > 0){
-      cli_abort("{.fn {enrichFunction}} gerou {nViolation} linhas fora das restricoes da tabela.")
-    }
+    nViolation <- enrichedTable |>
+      filter(sql(str_flatten(violationConditions, collapse = " OR "))) |>
+      count() |>
+      pull(n) |>
+      as.numeric()
   }
 
-  enrichedStage
+  # Interrompe quando o enriquecimento gerou linhas fora das restricoes
+  if(nViolation > 0){
+    cli_abort("{.fn {enrichFunction}} gerou {nViolation} linhas fora das restrições da tabela.")
+  }
+
+  # Retorna o stage enriquecido
+  return(enrichedStage)
 }
 ####
 ## Fim

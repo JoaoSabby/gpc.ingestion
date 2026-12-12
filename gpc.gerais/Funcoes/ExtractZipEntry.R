@@ -1,78 +1,55 @@
-#' @title Extrair um arquivo do ZIP mensal
-#'
-#' @usage
-#' ExtractZipEntry(zipPath, entryPattern, pathExtract)
-#'
-#' @description
-#' `r lifecycle::badge("homologado")`
-#'
-#' Localiza no ZIP o único arquivo cujo nome atende ao padrão informado e o extrai para
-#' a pasta de trabalho.
-#'
-#' @details
-#' Usa o pacote `zip`, que lê ZIPs grandes (ZIP64). Nenhum ou mais de um arquivo
-#' compatível com o padrão é erro, assim como um ZIP corrompido; o erro é registrado no
-#' passo que chamou a função. Arquivos já extraídos são sobrescritos, o que permite
-#' repetir o passo.
-#'
-#' @section Estrutura da Função:
-#' `r flow_embed(flow_view(ExtractZipEntry, prefix = "##", code = FALSE,
-#'   narrow = TRUE), "ExtractZipEntry_fluxo")`
-#'
-#' @section Funções Chamadas:
-#' `r flow_embed(flow_view_deps(ExtractZipEntry, max_depth = 2,
-#'   show_imports = "packages", lines = FALSE), "ExtractZipEntry_dependencias")`
-#'
-#' @section Ciclo de Vida:
-#' Função em estágio homologado.
-#'
-#' @param zipPath Texto com o caminho do ZIP.
-#' @param entryPattern Texto com a expressão regular aplicada, sem distinção entre
-#'   maiúsculas e minúsculas, ao nome do arquivo dentro do ZIP (sem pastas).
-#' @param pathExtract Texto com a pasta de destino; é criada se não existir.
-#'
-#' @returns Texto com o caminho do arquivo extraído.
-#'
-#' @family Ingestion
-#'
-#' @seealso \code{\link{ExtractTxt}}, \code{\link{ExtractLayout}}
-#'
-#' @references
-#' zip: Cross-Platform 'zip' Compression. \url{https://r-lib.github.io/zip/}
-#'
-#' @author
-#' {{< include /authors/authors.qmd >}}
-#'
-#' @examples
-#' \dontrun{
-#' ExtractZipEntry("/tmp/bdqv01_20260901.zip", "^tstv01\\.txt$", "/tmp/extract")
-#' }
-#'
-#' @importFrom cli cli_abort
-#'
-#' @export
 ExtractZipEntry <- function(zipPath, entryPattern, pathExtract){
 
   ## Confere a existencia do ZIP
   if(!file.exists(zipPath)){
-    cli::cli_abort("ZIP inexistente: {.path {zipPath}}.")
+    cli_abort("ZIP inexistente: {.path {zipPath}}.", call = caller_env())
   }
 
   ## Localiza o unico arquivo compativel com o padrao
-  zipEntries <- zip::zip_list(zipPath)$filename
-  matchedEntries <- zipEntries[grepl(entryPattern, basename(zipEntries), ignore.case = TRUE)]
-  if(length(matchedEntries) != 1L){
-    cli::cli_abort(c(
-      "Esperado 1 arquivo com o padrão {.val {entryPattern}} em {.file {basename(zipPath)}}.",
-      "x" = "Encontrados: {length(matchedEntries)}."
-    ))
+
+  # Arquivos contidos no ZIP
+  zipEntries <- zip_list(zipPath)$filename
+
+  # Arquivos cujo nome casa com o padrao
+  isMatched <- str_detect(
+    string  = basename(zipEntries),
+    pattern = regex(entryPattern, ignore_case = TRUE)
+  )
+  matchedEntries <- zipEntries[isMatched]
+
+  # Nome do ZIP, exibido na mensagem de erro
+  zipName <- basename(zipPath)
+
+  # Quantidade de arquivos encontrados
+  matchedCount <- length(matchedEntries)
+
+  # Interrompe quando nao ha exatamente um arquivo
+  if(matchedCount != 1L){
+    cli_abort(
+      "Esperado 1 arquivo {.val {entryPattern}} em {.file {zipName}}; encontrados {matchedCount}.",
+      call = caller_env()
+    )
   }
 
   ## Extrai o arquivo sem a estrutura de pastas do ZIP
-  dir.create(pathExtract, recursive = TRUE, showWarnings = FALSE)
-  zip::unzip(zipPath, files = matchedEntries, exdir = pathExtract, junkpaths = TRUE)
 
-  file.path(pathExtract, basename(matchedEntries))
+  # Garante a pasta de extracao
+  dir.create(
+    path         = pathExtract,
+    recursive    = TRUE,
+    showWarnings = FALSE
+  )
+
+  # Extrai o arquivo
+  unzip(
+    zipfile   = zipPath,
+    files     = matchedEntries,
+    exdir     = pathExtract,
+    junkpaths = TRUE
+  )
+
+  # Retorna o caminho do arquivo extraido
+  return(file.path(pathExtract, basename(matchedEntries)))
 }
 ####
 ## Fim

@@ -52,28 +52,44 @@
 #' }
 #'
 #' @importFrom cli cli_abort
+#' @importFrom stringr str_match str_replace_all str_trim
 #'
 #' @export
 DuckdbOracleExecute <- function(querySQL){
 
   ## Valida o comando recebido
-  if(!is.character(querySQL) || length(querySQL) != 1L || is.na(querySQL) ||
-      !nzchar(trimws(querySQL))){
-    cli::cli_abort("{.arg querySQL} deve ser um texto com um comando Oracle.")
+
+  # Comando como um unico texto nao vazio
+  isQueryText <- is_string(querySQL) && nzchar(str_trim(querySQL))
+
+  # Interrompe quando o comando e invalido
+  if(!isQueryText){
+    cli_abort("{.arg querySQL} deve ser um texto com um comando Oracle.", call = caller_env())
   }
 
-  ## Envia o comando como literal do DuckDB, com as aspas simples dobradas
-  resultMessage <- DuckdbGetQuery(sprintf(
-    "SELECT oracle_execute('ora', '%s') AS RESULT_MESSAGE",
-    gsub("'", "''", querySQL, fixed = TRUE)
-  ))$RESULT_MESSAGE
+  ## Envia o comando como literal do DuckDB
 
-  ## Extrai as linhas afetadas da mensagem; comandos sem contagem devolvem zero
-  rowsText <- regmatches(resultMessage, regexpr("[0-9]+(?= rows affected)", resultMessage, perl = TRUE))
-  if(length(rowsText) == 0L){
-    return(0)
+  # Comando com as aspas simples dobradas
+  queryLiteral <- str_replace_all(querySQL, fixed("'"), "''")
+
+  # Mensagem devolvida pela extensao
+  resultMessage <- DuckdbGetQuery(
+    paste0("SELECT oracle_execute('ora', '", queryLiteral, "') AS RESULT_MESSAGE")
+  )$RESULT_MESSAGE
+
+  ## Extrai as linhas afetadas da mensagem
+
+  # Numero antes de "rows affected"; ausente em DDL e blocos PL/SQL
+  rowsText <- str_match(resultMessage, "([0-9]+) rows affected")[, 2L]
+
+  # Comandos sem contagem devolvem zero
+  affectedRows <- 0
+  if(!is.na(rowsText)){
+    affectedRows <- as.numeric(rowsText)
   }
-  as.numeric(rowsText)
+
+  # Retorna as linhas afetadas
+  return(affectedRows)
 }
 ####
 ## Fim

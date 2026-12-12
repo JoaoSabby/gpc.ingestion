@@ -9,52 +9,119 @@ StartPipelineMonitor <- function(
 ){
 
   ## Valida os argumentos
-  callerEnv <- caller_env()
-  unitColumns <- c("UNIT_LABEL", "UNIT_DETAIL", "STORE_GLOB")
-  if(!is.data.frame(monitorUnits) || nrow(monitorUnits) == 0L ||
-    !all(unitColumns %in% names(monitorUnits))){
-    cli_abort("{.arg monitorUnits} deve ter linhas e as colunas {.field {unitColumns}}.",
-      call = callerEnv)
+
+  # Colunas exigidas das unidades monitoradas
+  unitColumns <- c("UNIT_LABEL", "UNIT_DETAIL", "STORE_PIPELINE")
+
+  # Unidades em tabela com linhas
+  hasUnits <- is.data.frame(monitorUnits) && nrow(monitorUnits) > 0L
+
+  # Todas as colunas exigidas presentes
+  hasUnitColumns <- all(unitColumns %in% names(monitorUnits))
+
+  # Interrompe quando as unidades sao invalidas
+  if(!hasUnits || !hasUnitColumns){
+    cli_abort(
+      "{.arg monitorUnits} deve ter linhas e as colunas {.field {unitColumns}}.",
+      call = caller_env()
+    )
   }
-  if(!is_string(monitorTitle) || !is_string(unitTitle) || !is_string(visualHost)){
-    cli_abort("{.arg monitorTitle}, {.arg unitTitle} e {.arg visualHost} devem ser textos.",
-      call = callerEnv)
+
+  # Titulos e endereco informados como texto
+  isTextArgs <- is_string(monitorTitle) && is_string(unitTitle) && is_string(visualHost)
+
+  # Interrompe quando algum titulo ou o endereco nao e texto
+  if(!isTextArgs){
+    cli_abort(
+      "{.arg monitorTitle}, {.arg unitTitle} e {.arg visualHost} devem ser textos.",
+      call = caller_env()
+    )
   }
-  isValidPort <- is_scalar_integerish(visualPort) && !is.na(visualPort) &&
-    visualPort >= 1024L && visualPort <= 65535L
-  if(!isValidPort){
-    cli_abort("{.arg visualPort} deve ser uma porta entre 1024 e 65535.", call = callerEnv)
+
+  # Porta como um unico inteiro
+  isIntegerPort <- is_scalar_integerish(visualPort) && !is.na(visualPort)
+
+  # Porta na faixa de usuario
+  isUserPort <- isIntegerPort && visualPort >= 1024L && visualPort <= 65535L
+
+  # Interrompe quando a porta e invalida
+  if(!isUserPort){
+    cli_abort("{.arg visualPort} deve ser uma porta entre 1024 e 65535.", call = caller_env())
   }
+
+  # Pagina do painel
   pageFile <- file.path(dirAssets, "pipeline_monitor.html")
+
+  # Interrompe quando a pagina nao existe
   if(!file.exists(pageFile)){
-    cli_abort("Pagina do painel ausente: {.path {pageFile}}.", call = callerEnv)
+    cli_abort("Pagina do painel ausente: {.path {pageFile}}.", call = caller_env())
   }
 
-  ## A porta precisa estar livre: o servidor em segundo plano falharia sem aviso
-  portCheck <- tryCatch(startServer(visualHost, visualPort, list()), error = function(portError){
-    cli_abort("Porta {.val {visualPort}} indisponivel em {.val {visualHost}}.",
-      parent = portError, call = callerEnv)
-  })
-  stopServer(portCheck)
+  ## Confere se a porta esta livre, pois o servidor em segundo plano falharia sem aviso
 
-  ## Plano do painel: unidades, passos das fases do pipeline e inicio do monitoramento
-  pipelineSteps <- ReadPipelineSteps(dirFunctions)
-  monitorPlan <- list(
-    monitorHeader = list(title = monitorTitle, unitTitle = unitTitle, steps = pipelineSteps),
-    monitorPage = paste(readLines(pageFile, warn = FALSE, encoding = "UTF-8"), collapse = "\n"),
-    monitorUnits = monitorUnits[unitColumns],
-    pipelineSteps = pipelineSteps,
-    monitorStart = Sys.time()
+  # Abre um servidor de teste na porta; a falha diz que a porta esta ocupada
+  callerEnv <- caller_env()
+  portCheck <- tryCatch(
+    expr = startServer(
+      host = visualHost,
+      port = visualPort,
+      app  = list()
+    ),
+    error = function(portError){
+      cli_abort(
+        "Porta {.val {visualPort}} indisponivel em {.val {visualHost}}.",
+        parent = portError,
+        call = callerEnv
+      )
+    }
   )
 
-  ## Servidor em processo proprio, com as funcoes do painel levadas como argumento
+  # Fecha o servidor de teste
+  stopServer(portCheck)
+
+  ## Monta o plano do painel
+
+  # Passos das fases do pipeline
+  pipelineSteps <- ReadPipelineSteps(
+    dirFunctions = dirFunctions
+  )
+
+  # Cabecalho, pagina, unidades, passos e inicio do monitoramento
+  monitorPlan <- list(
+    monitorHeader = list(
+      title     = monitorTitle,
+      unitTitle = unitTitle,
+      steps     = pipelineSteps
+    ),
+    monitorPage = str_flatten(
+      string   = readLines(pageFile, warn = FALSE, encoding = "UTF-8"),
+      collapse = "\n"
+    ),
+    monitorUnits  = select(monitorUnits, all_of(unitColumns)),
+    pipelineSteps = pipelineSteps,
+    monitorStart  = Sys.time()
+  )
+
+  ## Inicia o servidor em processo proprio, com as funcoes do painel levadas como argumento
   monitorProcess <- r_bg(
-    function(monitorFunctions, monitorPlan, visualHost, visualPort){
-      library(targets)
-      library(httpuv)
-      library(jsonlite)
+    func = function(monitorFunctions, monitorPlan, visualHost, visualPort){
+
+      # Pacotes usados pelas funcoes do painel
+      pacman::p_load(
+        char = c("targets", "httpuv", "jsonlite", "dplyr", "purrr", "collapse", "data.table",
+          "rlang"),
+        install = FALSE
+      )
+
+      # Funcoes do painel no ambiente global do processo
       list2env(monitorFunctions, globalenv())
-      ServePipelineMonitor(monitorPlan, visualHost, visualPort)
+
+      # Atende as requisicoes ate o processo ser encerrado
+      ServePipelineMonitor(
+        monitorPlan = monitorPlan,
+        visualHost  = visualHost,
+        visualPort  = visualPort
+      )
     },
     args = list(
       monitorFunctions = list(
@@ -62,18 +129,19 @@ StartPipelineMonitor <- function(
         ReadPipelineProgress = ReadPipelineProgress
       ),
       monitorPlan = monitorPlan,
-      visualHost = visualHost,
-      visualPort = visualPort
+      visualHost  = visualHost,
+      visualPort  = visualPort
     ),
     supervise = TRUE
   )
 
   ## Informa o endereco e o acesso remoto pelo tunel
-  cli_inform(c(
-    "Painel em {.url http://{visualHost}:{visualPort}}.",
-    i = "Acesso remoto: {.code ssh -L {visualPort}:127.0.0.1:{visualPort} <servidor>}."
-  ))
-  monitorProcess
+  sshTunnel <- paste0("ssh -L ", visualPort, ":127.0.0.1:", visualPort, " <servidor>")
+  monitorUrl <- paste0("http://", visualHost, ":", visualPort)
+  cli_inform("Painel em {.url {monitorUrl}}; acesso remoto: {.code {sshTunnel}}.")
+
+  # Retorna o processo do servidor, encerrado pela task com StopPipelineMonitor
+  return(monitorProcess)
 }
 ####
 ## Fim

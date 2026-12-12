@@ -1,28 +1,34 @@
 CleanseStage <- function(stageTable, sourceLayout){
 
-  ## Remove controles, apara espacos e transforma texto vazio em NULL; usa CASE em vez de
-  ## NULLIF porque o quack nao envia NULLIF ao servidor e recusa o CTAS entre tabelas do qk
-  cleanExpressions <- sprintf(
-    paste0(
-      "CASE WHEN trim(regexp_replace(\"%1$s\", '[[:cntrl:]]', '', 'g')) = '' THEN NULL ",
-      "ELSE trim(regexp_replace(\"%1$s\", '[[:cntrl:]]', '', 'g')) END AS \"%1$s\""
-    ),
-    sourceLayout
+  ## Monta a expressao de limpeza de cada coluna
+
+  # Texto sem caracteres de controle e sem espacos nas pontas
+  cleanText <- glue("trim(regexp_replace(\"{sourceLayout}\", '[[:cntrl:]]', '', 'g'))")
+
+  # Texto vazio vira NULL; CASE em vez de NULLIF porque o quack nao envia NULLIF ao servidor
+  cleanExpressions <- glue(
+    "CASE WHEN {cleanText} = '' THEN NULL ELSE {cleanText} END AS \"{sourceLayout}\""
   )
 
   ## Grava a tabela higienizada
-  DuckdbExecute(TemplateRender(
+  DuckdbExecuteTemplate(
     fileTemplate = "duckdb_create_TABLE_CLEAN.sql",
     tagsTemplate = list(
-      tag_table_name = stageTable$TABLE_NAME,
-      tag_column_expressions = paste(cleanExpressions, collapse = ",\n  ")
+      tag_table_name         = stageTable$TABLE_NAME,
+      tag_column_expressions = str_flatten(cleanExpressions, collapse = ",\n  ")
     )
-  ))
+  )
 
-  ## Mesmo stage, agora apontando para a tabela higienizada
-  stageTable$STAGE_TABLE <- sprintf("%s_CLEAN", stageTable$TABLE_NAME)
+  ## Aponta o stage para a tabela higienizada
+
+  # Tabela higienizada no catalogo qk
+  stageTable$STAGE_TABLE <- paste0(stageTable$TABLE_NAME, "_CLEAN")
+
+  # Layout usado nas etapas seguintes
   stageTable$SOURCE_LAYOUT <- sourceLayout
-  stageTable
+
+  # Retorna o stage higienizado
+  return(stageTable)
 }
 ####
 ## Fim

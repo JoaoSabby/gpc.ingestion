@@ -1,37 +1,64 @@
-ExtractSourceDataFile <- function(ingestionContext){
+ExtractSourceDataFile <- function(sourceZip){
+
+  ## Le a tabela do mes gravada pela IngestCurrent
+  ingestionTable <- ConfigGet("ingestion_table")
 
   ## Extrai do ZIP o arquivo de dados da tabela
+
+  # Padrao do nome do arquivo de dados: codigo da tabela com extensao txt
+  dataPattern <- paste0("^", ingestionTable$TABLE_CODE, "\\.txt$")
+
+  # Caminho do arquivo extraido na pasta extract do store
   sourceDataPath <- ExtractZipEntry(
-    zipPath = ingestionContext$SOURCE_ZIP,
-    entryPattern = sprintf("^%s\\.txt$", ingestionContext$TABLE_CODE),
-    pathExtract = ingestionContext$PATH_EXTRACT
+    zipPath      = sourceZip$SOURCE_ZIP,
+    entryPattern = dataPattern,
+    pathExtract  = file.path(tar_path_store(), "extract")
   )
+
+  # Nome do arquivo extraido
+  sourceFileName <- basename(sourceDataPath)
+
+  # Hash SHA-256 do arquivo extraido
   fileSha256 <- FileSha256(sourceDataPath)
 
   ## APPEND: o mesmo arquivo ja carregado em outro mes e erro
-  if(identical(ingestionContext$LOAD_MODE, "APPEND")){
-    nLoaded <- as.numeric(DuckdbOracleQuery(TemplateRender(
-      fileTemplate = "oracle_select_DI_LOAD_MANIFEST_HASH.sql",
-      tagsTemplate = list(
-        tag_table_code = ingestionContext$TABLE_CODE,
-        tag_file_sha256 = fileSha256,
-        tag_data_reference_date = format(ingestionContext$DATA_REFERENCIA)
-      )
-    ))$N_LOADED)
-    if(nLoaded > 0){
-      cli_abort(paste(
-        "O arquivo {.file {basename(sourceDataPath)}} ja foi carregado em outro mes",
-        "(SHA-256 {fileSha256})."
-      ))
-    }
+
+  # Modo de carga por mes de referencia
+  isAppend <- identical(ingestionTable$LOAD_MODE, "APPEND")
+
+  # Cargas de outros meses da tabela com o mesmo arquivo
+  loadedCount <- 0
+  if(isAppend){
+    loadedCount <- Db("DI_INGEST_MANIFEST", exibirTabela = FALSE) |>
+      filter(
+        TABLE_CODE == !!ingestionTable$TABLE_CODE,
+        FILE_SHA256 == !!fileSha256,
+        DATA_REFERENCIA != !!as_date(ingestionTable$DATA_REFERENCIA)
+      ) |>
+      count() |>
+      pull(n) |>
+      as.numeric()
   }
 
-  list(
-    FILE_PATH = sourceDataPath,
-    SOURCE_FILE = basename(sourceDataPath),
-    FILE_SHA256 = fileSha256,
+  # Interrompe quando o arquivo ja foi carregado em outro mes
+  if(loadedCount > 0){
+    cli_abort(
+      "Arquivo {.file {sourceFileName}} já carregado em outro mês (SHA-256 {fileSha256})."
+    )
+  }
+
+  ## Descreve o arquivo extraido e o ZIP de origem, para o manifesto
+  sourceDataFile <- list(
+    FILE_PATH       = sourceDataPath,
+    SOURCE_ZIP      = sourceZip$SOURCE_ZIP,
+    ZIP_SHA256      = sourceZip$ZIP_SHA256,
+    SOURCE_FILE     = sourceFileName,
+    FILE_SHA256     = fileSha256,
     FILE_SIZE_BYTES = as.numeric(file.size(sourceDataPath))
   )
+
+  # Retorna a descricao do arquivo de dados
+  return(sourceDataFile)
 }
 ####
 ## Fim

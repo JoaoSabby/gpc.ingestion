@@ -3,15 +3,13 @@ BuildPipelineBegin <- function(){
   ## Monta os targets da fase Begin
   pipelineBegin <- tar_plan(
 
-    ## Contexting: contexto do evento gravado pela RunPipeline
+    ## Hashing: integridade do ZIP de origem
 
-    # Le o contexto do evento e devolve tabela, mes, modo de carga e ZIP de origem
-    ingestionContext = ReadIngestionContext(
-      contextFile = contextFile
-    )
+    # Confere o ZIP da tabela e devolve seu caminho e o hash SHA-256
+    sourceZip = HashSourceZip()
   )
 
-  ## Retorna a lista de targets da fase Begin para o BuildPipeline
+  # Retorna a lista de targets da fase Begin para o BuildPipeline
   return(pipelineBegin)
 }
 ####

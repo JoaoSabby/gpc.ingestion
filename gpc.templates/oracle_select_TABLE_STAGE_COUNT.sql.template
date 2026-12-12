@@ -1,0 +1,22 @@
+/*
+#' @title Contagem da tabela _STAGE
+#'
+#' @description
+#' Conta as linhas copiadas para `BDQ.<TABELA>_STAGE`.
+#'
+#' @details
+#' Consulta nativa, executada por `DuckdbOracleQuery()` na cópia do stage: a contagem
+#' precisa ser igual à da tabela conformada no `qk`.
+#'
+#' Tag: `tag_table_name`.
+#'
+#' @references
+#' Plano de produção, seção 6.
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+SELECT COUNT(*) AS N_STAGE
+FROM BDQ.{{tag_table_name}}_STAGE

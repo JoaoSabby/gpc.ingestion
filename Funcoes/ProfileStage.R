@@ -1,34 +1,46 @@
-ProfileStage <- function(enrichedStage, ingestionContext){
+ProfileStage <- function(enrichedStage){
 
-  ## Tipo de perfil de cada coluna do stage, derivado do tipo da coluna
+  ## Define o tipo de perfil de cada coluna do stage
+
+  # Tag comum as consultas do stage
   stageTags <- list(tag_stage_table = enrichedStage$STAGE_TABLE)
-  stageColumns <- DuckdbGetQuery(TemplateRender(
-    fileTemplate = "duckdb_describe_TABLE.sql", tagsTemplate = stageTags
-  ))
+
+  # Nome e tipo de cada coluna do stage
+  stageColumns <- DuckdbGetQueryTemplate(
+    fileTemplate = "duckdb_describe_TABLE.sql",
+    tagsTemplate = stageTags
+  )
+
+  # Tipos das colunas do stage
   columnTypes <- stageColumns$column_type
+
+  # Tipos numericos do motor de processamento
   numericPattern <- paste0(
     "^(DECIMAL|DOUBLE|FLOAT|REAL|HUGEINT|BIGINT|INTEGER|SMALLINT|TINYINT|",
     "UHUGEINT|UBIGINT|UINTEGER|USMALLINT|UTINYINT)"
   )
-  profileKinds <- ifelse(
+
+  # Tipo de perfil derivado do tipo da coluna; ausente quando o tipo nao tem perfil
+  profileKinds <- fcase(
     columnTypes == "BOOLEAN", "BOOLEAN",
-    ifelse(
-      grepl(numericPattern, columnTypes), "NUMERIC",
-      ifelse(
-        grepl("^(DATE|TIME)", columnTypes), "DATE",
-        ifelse(columnTypes == "VARCHAR", "TEXT", NA_character_)
-      )
-    )
+    str_detect(columnTypes, numericPattern), "NUMERIC",
+    str_detect(columnTypes, "^(DATE|TIME)"), "DATE",
+    columnTypes == "VARCHAR", "TEXT",
+    default = NA_character_
   )
-  if(anyNA(profileKinds)){
-    cli_abort(
-      "Tipo sem perfil definido nas colunas {.val {stageColumns$column_name[is.na(profileKinds)]}}."
-    )
+
+  # Colunas sem tipo de perfil definido
+  unprofiledColumns <- stageColumns$column_name[is.na(profileKinds)]
+
+  # Interrompe quando ha coluna sem tipo de perfil
+  if(length(unprofiledColumns) > 0L){
+    cli_abort("Tipo sem perfil definido nas colunas {.val {unprofiledColumns}}.")
   }
 
-  ## Estatisticas calculadas em uma leitura do stage; %1$s e a coluna e PROFILE_KINDS diz a
-  ## que tipos de perfil cada estatistica se aplica
-  statDefinitions <- data.frame(
+  ## Define as estatisticas calculadas em uma leitura do stage
+
+  # <col> e a coluna; PROFILE_KINDS diz a que tipos de perfil cada estatistica se aplica
+  statDefinitions <- tibble(
     STAT_NAME = c(
       "ROW_COUNT", "QTD_NULL", "QTD_DISTINCT", "MIN_VALUE", "MAX_VALUE", "QTD_ZEROS",
       "Q01_VALUE", "Q05_VALUE", "Q10_VALUE", "Q25_VALUE", "Q50_VALUE", "Q75_VALUE",
@@ -45,96 +57,140 @@ ProfileStage <- function(enrichedStage, ingestionContext){
       rep("TEXT", 4L)
     ),
     STAT_EXPRESSION = c(
-      "count(*)", "count(*) - count(%1$s)", "count(DISTINCT %1$s)",
-      "left(CAST(min(%1$s) AS VARCHAR), 4000)", "left(CAST(max(%1$s) AS VARCHAR), 4000)",
-      "count_if(%1$s = 0)",
-      sprintf(
-        "approx_quantile(%%1$s, %s)", c("0.01", "0.05", "0.10", "0.25", "0.50", "0.75", "0.90",
-        "0.95", "0.99")
+      "count(*)", "count(*) - count(<col>)", "count(DISTINCT <col>)",
+      "left(CAST(min(<col>) AS VARCHAR), 4000)", "left(CAST(max(<col>) AS VARCHAR), 4000)",
+      "count_if(<col> = 0)",
+      paste0(
+        "approx_quantile(<col>, ",
+        c("0.01", "0.05", "0.10", "0.25", "0.50", "0.75", "0.90", "0.95", "0.99"),
+        ")"
       ),
-      "avg(%1$s)", "stddev_samp(%1$s)", "sum(%1$s)", "skewness(CAST(%1$s AS DOUBLE))",
-      "kurtosis(CAST(%1$s AS DOUBLE))", "count_if(%1$s)", "count_if(NOT %1$s)",
-      "count_if(trim(%1$s) = '')", "min(length(%1$s))", "max(length(%1$s))",
-      "avg(length(%1$s))"
+      "avg(<col>)", "stddev_samp(<col>)", "sum(<col>)", "skewness(CAST(<col> AS DOUBLE))",
+      "kurtosis(CAST(<col> AS DOUBLE))", "count_if(<col>)", "count_if(NOT <col>)",
+      "count_if(trim(<col>) = '')", "min(length(<col>))", "max(length(<col>))",
+      "avg(length(<col>))"
     )
   )
 
-  ## Uma estrutura por coluna, com os mesmos campos e tipos; o que nao se aplica fica nulo
-  quotedColumns <- sprintf('"%s"', gsub('"', '""', stageColumns$column_name, fixed = TRUE))
-  columnStats <- vapply(seq_along(quotedColumns), function(columnIndex){
-    isApplicable <- grepl(
-      profileKinds[columnIndex], statDefinitions$PROFILE_KINDS, fixed = TRUE
-    )
-    statValues <- ifelse(
-      isApplicable, sprintf(statDefinitions$STAT_EXPRESSION, quotedColumns[columnIndex]), "NULL"
-    )
-    sprintf(
-      "{'COLUMN_NAME': '%s', %s}",
-      gsub("'", "''", stageColumns$column_name[columnIndex], fixed = TRUE),
-      paste(
-        sprintf("'%s': CAST(%s AS %s)", statDefinitions$STAT_NAME, statValues,
-                statDefinitions$STAT_TYPE),
-        collapse = ", "
+  ## Calcula as estatisticas de todas as colunas em uma leitura do stage
+
+  # Nome de cada coluna como identificador entre aspas duplas
+  quotedColumns <- paste0('"', str_replace_all(stageColumns$column_name, fixed('"'), '""'), '"')
+
+  # Nome de cada coluna como literal entre aspas simples
+  literalNames <- str_replace_all(stageColumns$column_name, fixed("'"), "''")
+
+  # Uma estrutura por coluna, com os mesmos campos e tipos; o que nao se aplica fica nulo
+  columnStats <- pmap_chr(
+    .l = list(quotedColumns, literalNames, profileKinds),
+    .f = function(quotedColumn, literalName, profileKind){
+      isApplicable <- str_detect(statDefinitions$PROFILE_KINDS, fixed(profileKind))
+      statValues <- fifelse(
+        isApplicable,
+        str_replace_all(statDefinitions$STAT_EXPRESSION, fixed("<col>"), quotedColumn),
+        "NULL"
       )
-    )
-  }, character(1))
-  profileData <- DuckdbGetQuery(TemplateRender(
-    fileTemplate = "duckdb_select_TABLE_COLUMN_STATS.sql",
-    tagsTemplate = c(stageTags, list(tag_column_stats = paste(columnStats, collapse = ",\n      ")))
-  ))
-
-  ## Frequencia de valores das colunas de texto em uma leitura do stage: moda, mais
-  ## frequentes e, nas categorias, entropia e distribuicao completa
-  textColumns <- quotedColumns[profileKinds == "TEXT"]
-  textNames <- gsub("'", "''", stageColumns$column_name[profileKinds == "TEXT"], fixed = TRUE)
-  valueFrequency <- if(length(textColumns) == 0L){
-    data.frame(
-      COLUMN_NAME = character(0), IS_ENUM = character(0), MODE_VALUE = character(0),
-      MODE_COUNT = numeric(0), TOP_VALUES = character(0), ENTROPY = numeric(0),
-      CATEGORY_VALUES = character(0)
-    )
-  } else {
-    DuckdbGetQuery(TemplateRender(
-      fileTemplate = "duckdb_select_TABLE_VALUE_FREQUENCY.sql",
-      tagsTemplate = c(stageTags, list(
-        tag_column_name_case = sprintf(
-          "CASE %s END", paste(sprintf("WHEN GROUPING(%s) = 0 THEN '%s'", textColumns, textNames),
-                               collapse = " ")
-        ),
-        tag_column_value_case = sprintf(
-          "CASE %s END", paste(sprintf("WHEN GROUPING(%1$s) = 0 THEN %1$s", textColumns),
-                               collapse = " ")
-        ),
-        tag_grouping_sets = paste(sprintf("(%s)", textColumns), collapse = ", "),
-        tag_enum_max_distinct = ingestionContext$ENUM_MAX_DISTINCT,
-        tag_top_values_n = ingestionContext$TOP_VALUES_N
-      ))
-    ))
-  }
-
-  ## Junta as estatisticas por coluna; coluna sem frequencia nao e categoria
-  profileData <- merge(profileData, valueFrequency, by = "COLUMN_NAME", all.x = TRUE, sort = FALSE)
-  profileData$COLUMN_TYPE <- columnTypes[match(profileData$COLUMN_NAME, stageColumns$column_name)]
-  profileData$PROFILE_KIND <- profileKinds[match(profileData$COLUMN_NAME, stageColumns$column_name)]
-  profileData$IS_ENUM <- ifelse(is.na(profileData$IS_ENUM), "N", profileData$IS_ENUM)
-  if(nrow(profileData) != nrow(stageColumns)){
-    cli_abort("Perfil com {nrow(profileData)} colunas; esperado {nrow(stageColumns)}.")
-  }
-
-  ## Colunas na ordem da DI_LOAD_PROFILE, uma linha por coluna do stage
-  profileColumns <- c(
-    "COLUMN_NAME", "COLUMN_TYPE", "PROFILE_KIND", "IS_ENUM", "ROW_COUNT", "QTD_NULL",
-    "NULL_PERCENTAGE", "QTD_DISTINCT", "MIN_VALUE", "MAX_VALUE", "QTD_ZEROS", "Q01_VALUE",
-    "Q05_VALUE", "Q10_VALUE", "Q25_VALUE", "Q50_VALUE", "Q75_VALUE", "Q90_VALUE", "Q95_VALUE",
-    "Q99_VALUE", "AVG_VALUE", "STD_VALUE", "SUM_VALUE", "SKEWNESS_VALUE", "KURTOSIS_VALUE",
-    "TUKEY_LOWER_FENCE", "TUKEY_UPPER_FENCE", "QTD_TRUE", "QTD_FALSE", "TRUE_PERCENTAGE",
-    "QTD_EMPTY", "MIN_LENGTH", "MAX_LENGTH", "AVG_LENGTH", "MODE_VALUE", "MODE_COUNT",
-    "TOP_VALUES", "ENTROPY", "CATEGORY_VALUES"
+      statFields <- paste0(
+        "'", statDefinitions$STAT_NAME, "': CAST(", statValues, " AS ",
+        statDefinitions$STAT_TYPE, ")"
+      )
+      paste0("{'COLUMN_NAME': '", literalName, "', ", str_flatten(statFields, ", "), "}")
+    }
   )
-  profileData <- profileData[order(profileData$COLUMN_NAME), profileColumns]
-  rownames(profileData) <- NULL
 
-  profileData
+  # Estatisticas por coluna, com percentuais e limites de Tukey
+  columnProfile <- DuckdbGetQueryTemplate(
+    fileTemplate = "duckdb_select_TABLE_COLUMN_STATS.sql",
+    tagsTemplate = c(
+      stageTags,
+      list(tag_column_stats = str_flatten(columnStats, ",\n      "))
+    )
+  ) |>
+    as_tibble()
+
+  ## Calcula a frequencia de valores das colunas de texto em uma leitura do stage
+
+  # Colunas de texto
+  isText <- profileKinds == "TEXT"
+
+  # Nome de cada coluna agrupada, conforme o GROUPING SET ativo
+  columnNameCase <- paste0(
+    "CASE ",
+    str_flatten(paste0("WHEN GROUPING(", quotedColumns[isText], ") = 0 THEN '",
+      literalNames[isText], "'", recycle0 = TRUE), " "),
+    " END"
+  )
+
+  # Valor de cada coluna agrupada, conforme o GROUPING SET ativo
+  columnValueCase <- paste0(
+    "CASE ",
+    str_flatten(paste0("WHEN GROUPING(", quotedColumns[isText], ") = 0 THEN ",
+      quotedColumns[isText], recycle0 = TRUE), " "),
+    " END"
+  )
+
+  # Moda, mais frequentes e, nas categorias, entropia e distribuicao; vazio sem texto
+  valueFrequency <- tibble(
+    COLUMN_NAME = character(0),
+    IS_ENUM = character(0),
+    MODE_VALUE = character(0),
+    MODE_COUNT = numeric(0),
+    TOP_VALUES = character(0),
+    ENTROPY = numeric(0),
+    CATEGORY_VALUES = character(0)
+  )
+  if(any(isText)){
+    valueFrequency <- DuckdbGetQueryTemplate(
+      fileTemplate = "duckdb_select_TABLE_VALUE_FREQUENCY.sql",
+      tagsTemplate = c(
+        stageTags,
+        list(
+          tag_column_name_case = columnNameCase,
+          tag_column_value_case = columnValueCase,
+          tag_grouping_sets = str_flatten(paste0("(", quotedColumns[isText], ")"), ", "),
+          tag_enum_max_distinct = ConfigGet("enum_max_distinct"),
+          tag_top_values_n = ConfigGet("top_values_n")
+        )
+      )
+    ) |>
+      as_tibble()
+  }
+
+  ## Junta estatisticas e frequencias, uma linha por coluna do stage
+
+  # Tipo da coluna e tipo de perfil de cada coluna do stage
+  columnKinds <- tibble(
+    COLUMN_NAME = stageColumns$column_name,
+    COLUMN_TYPE = columnTypes,
+    PROFILE_KIND = profileKinds
+  )
+
+  # Coluna sem frequencia nao e categoria
+  batchProfile <- columnProfile |>
+    left_join(valueFrequency, by = "COLUMN_NAME") |>
+    left_join(columnKinds, by = "COLUMN_NAME") |>
+    mutate(IS_ENUM = coalesce(IS_ENUM, "N"))
+
+  # Interrompe quando o perfil nao tem uma linha por coluna do stage
+  if(nrow(batchProfile) != nrow(stageColumns)){
+    cli_abort("Perfil com {nrow(batchProfile)} colunas; esperado {nrow(stageColumns)}.")
+  }
+
+  ## Ordena as colunas como na DQ_PROFILE_COLUMN
+  batchProfile <- batchProfile |>
+    select(
+      COLUMN_NAME, COLUMN_TYPE, PROFILE_KIND, IS_ENUM, ROW_COUNT, QTD_NULL,
+      NULL_PERCENTAGE, QTD_DISTINCT, MIN_VALUE, MAX_VALUE, QTD_ZEROS, Q01_VALUE,
+      Q05_VALUE, Q10_VALUE, Q25_VALUE, Q50_VALUE, Q75_VALUE, Q90_VALUE, Q95_VALUE,
+      Q99_VALUE, AVG_VALUE, STD_VALUE, SUM_VALUE, SKEWNESS_VALUE, KURTOSIS_VALUE,
+      TUKEY_LOWER_FENCE, TUKEY_UPPER_FENCE, QTD_TRUE, QTD_FALSE, TRUE_PERCENTAGE,
+      QTD_EMPTY, MIN_LENGTH, MAX_LENGTH, AVG_LENGTH, MODE_VALUE, MODE_COUNT,
+      TOP_VALUES, ENTROPY, CATEGORY_VALUES
+    ) |>
+    arrange(COLUMN_NAME)
+
+  # Retorna o perfil do lote, uma linha por coluna
+  return(batchProfile)
 }
 ####
 ## Fim

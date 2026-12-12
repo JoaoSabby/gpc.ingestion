@@ -46,21 +46,33 @@
 #' }
 #'
 #' @importFrom cli cli_abort
+#' @importFrom stringr str_replace_all str_trim
 #'
 #' @export
 DuckdbOracleQuery <- function(querySQL){
 
   ## Valida a consulta recebida
-  if(!is.character(querySQL) || length(querySQL) != 1L || is.na(querySQL) ||
-      !nzchar(trimws(querySQL))){
-    cli::cli_abort("{.arg querySQL} deve ser um texto com uma consulta Oracle.")
+
+  # Consulta como um unico texto nao vazio
+  isQueryText <- is_string(querySQL) && nzchar(str_trim(querySQL))
+
+  # Interrompe quando a consulta e invalida
+  if(!isQueryText){
+    cli_abort("{.arg querySQL} deve ser um texto com uma consulta Oracle.", call = caller_env())
   }
 
-  ## Executa a consulta nativa, com as aspas simples dobradas
-  DuckdbGetQuery(sprintf(
-    "SELECT * FROM oracle_query('ora', '%s')",
-    gsub("'", "''", querySQL, fixed = TRUE)
-  ))
+  ## Executa a consulta nativa
+
+  # Consulta com as aspas simples dobradas
+  queryLiteral <- str_replace_all(querySQL, fixed("'"), "''")
+
+  # Resultado da consulta
+  queryResult <- DuckdbGetQuery(
+    paste0("SELECT * FROM oracle_query('ora', '", queryLiteral, "')")
+  )
+
+  # Retorna o resultado como data frame
+  return(queryResult)
 }
 ####
 ## Fim

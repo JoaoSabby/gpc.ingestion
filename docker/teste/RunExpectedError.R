@@ -5,9 +5,9 @@ RunExpectedError <- function(stepLabel, stepCall){
 
   ## O passo deveria falhar
   if(is.null(stepError)){
-    stop(sprintf("Passo '%s' deveria falhar e terminou sem erro.", stepLabel), call. = FALSE)
+    stop(paste0("Passo '", stepLabel, "' deveria falhar e terminou sem erro."), call. = FALSE)
   }
-  message(sprintf("[OK] %s falhou como esperado: %s", stepLabel, conditionMessage(stepError)))
+  message("[OK] ", stepLabel, " falhou como esperado: ", conditionMessage(stepError))
 
   invisible(stepError)
 }
