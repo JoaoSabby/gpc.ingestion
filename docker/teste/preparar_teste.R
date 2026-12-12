@@ -13,29 +13,21 @@
 #' docker compose exec ludu Rscript docker/teste/preparar_teste.R
 #' ```
 #'
-#' 1. Confere a versão do Oracle: no Oracle 19, o DDL das tabelas de controle exige a
-#'     Release Update 19.28 ou posterior, por causa das `ANNOTATIONS`.
 #' 1. Remove as tabelas do schema `BDQ` deixadas por uma execução anterior.
-#' 1. Executa, comando a comando, o `Sources/oracle_create_DI_LOAD_TABLES.sql` e o
+#' 1. Executa, comando a comando, os scripts de DDL de `Sources/` e o
 #'     `docker/teste/oracle_create_TST_TABLES.sql`, como estão.
-#' 1. Esvazia as pastas de entrada, de backup e dos stores mensais do `targets`, para que
-#'     nenhum resultado guardado aponte para uma execução que não existe mais.
+#' 1. Esvazia as pastas de entrada, de backup e dos stores do `targets`.
 #' 1. Grava os ZIPs de cada mês, no padrão da entrada (`bdqv01_AAAAMM01.zip` e
-#'     `bdqv02_AAAAMM01.zip`), com o TXT (`;` como separador, sem cabeçalho) e o layout
-#'     de cada tabela.
+#'     `bdqv02_AAAAMM01.zip`), com o TXT em UTF-8 (`;` como separador, sem cabeçalho) e o
+#'     layout de cada tabela.
 #'
-#' | ZIP | Tabela | Codificação | Casos cobertos |
-#' | --- | --- | --- | --- |
-#' | `bdqv01` | `tstv01` (`TST_CONTA`) | UTF-8 | data em formatos diferentes, número inválido, chave repetida, linha curta, CHECK de domínio, coluna extra no layout |
-#' | `bdqv01` | `tstv03` (`TST_BORDA`) | UTF-8 | escala acima de 10, fração de segundo acima da precisão, ano 10000, texto acima do limite, `BINARY_FLOAT` fora da precisão |
-#' | `bdqv02` | `tstv02` (`TST_CANAL`) | CP1252 | acentos e chaves já existentes no Oracle |
+#' | ZIP | Tabela | Casos cobertos |
+#' | --- | --- | --- |
+#' | `bdqv01` | `tstv01` (`TST_CONTA`) | data em formatos diferentes, número inválido, linha curta, CHECK de domínio; em `202610`, coluna nova no layout, que reprova a carga |
+#' | `bdqv01` | `tstv03` (`TST_BORDA`) | escala acima de 10, fração de segundo acima da precisão, ano 10000, texto acima do limite, `BINARY_FLOAT` fora da precisão |
+#' | `bdqv02` | `tstv02` (`TST_CANAL`) | acentos e chaves já existentes no Oracle |
 #'
-#' Os arquivos intermediários dos ZIPs são gravados numa pasta temporária, removida ao
-#' final. Todos os dados são fictícios.
-#'
-#' @references
-#' RFC 4180: Common Format and MIME Type for CSV Files.
-#' \url{https://www.rfc-editor.org/rfc/rfc4180}
+#' Todos os dados são fictícios.
 #'
 #' @md
 #'
@@ -43,26 +35,16 @@
 #' {{< include /authors/authors.qmd >}}
 
 # Funcoes de conexao do ambiente de teste e de execucao no Oracle, com os pacotes que usam
-pacman::p_load(char = c("cli", "rlang", "stringr", "DBI", "duckdb"), install = FALSE)
-invisible(lapply(
-  c(
+pacman::p_load(char = c("cli", "rlang", "stringr", "purrr", "zip", "DBI", "duckdb"), install = FALSE)
+walk(
+  .x = c(
     file.path(Sys.getenv("R_DIR_GERAIS"), c("DuckdbConnection.R", "DuckdbGetQuery.R")),
     "gpc.gerais/Funcoes/DuckdbOracleExecute.R",
-    "gpc.gerais/Funcoes/DuckdbOracleQuery.R"
+    "gpc.gerais/Funcoes/DuckdbOracleQuery.R",
+    "docker/teste/WriteTestZip.R"
   ),
-  source
-))
-
-# Versao completa do Oracle de teste; no Oracle 19, o DDL exige a 19.28 (ANNOTATIONS)
-oracleVersion <- numeric_version(DuckdbOracleQuery(
-  "SELECT VERSION_FULL FROM PRODUCT_COMPONENT_VERSION WHERE ROWNUM = 1"
-)$VERSION_FULL[1])
-oracleMajor <- unlist(oracleVersion)[1]
-message(sprintf("Oracle de teste na versao %s.", format(oracleVersion)))
-if(oracleMajor == 19L && oracleVersion < "19.28"){
-  stop("O DDL das tabelas de controle usa ANNOTATIONS, que exige o Oracle 19.28 ou posterior.",
-    call. = FALSE)
-}
+  .f = source
+)
 
 # Remove as tabelas do BDQ deixadas por uma execucao anterior
 DuckdbOracleExecute(paste(
@@ -75,23 +57,34 @@ DuckdbOracleExecute(paste(
   sep = "\n"
 ))
 
-# Comandos dos scripts de DDL: sem o cabecalho, sem comentarios de linha e sem o ';' final
-sqlCommands <- unlist(lapply(
-  c("Sources/oracle_create_DI_LOAD_TABLES.sql", "docker/teste/oracle_create_TST_TABLES.sql"),
-  function(pathScript){
-    scriptText <- paste(readLines(pathScript, encoding = "UTF-8"), collapse = "\n")
-    scriptText <- sub("(?s)^\\s*/\\*.*?\\*/", "", scriptText, perl = TRUE)
-    scriptText <- gsub("(?m)^\\s*--.*$", "", scriptText, perl = TRUE)
-    scriptCommands <- trimws(strsplit(scriptText, ";\\s*(\n|$)", perl = TRUE)[[1]])
+# Scripts de DDL na ordem das dependencias entre as tabelas
+ddlScripts <- c(
+  "Sources/oracle_create_DI_INGEST_RUN.sql",
+  "Sources/oracle_create_DI_INGEST_MAPPING.sql",
+  "Sources/oracle_create_DI_INGEST_MANIFEST.sql",
+  "Sources/oracle_create_DI_INGEST_AUDIT.sql",
+  "Sources/oracle_create_DQ_PROFILE_COLUMN.sql",
+  "docker/teste/oracle_create_TST_TABLES.sql"
+)
+
+# Comandos dos scripts: sem o cabecalho, sem comentarios de linha e sem o ';' final
+sqlCommands <- map(
+  .x = ddlScripts,
+  .f = function(pathScript){
+    scriptText <- str_flatten(readLines(pathScript, encoding = "UTF-8"), collapse = "\n")
+    scriptText <- str_remove(scriptText, regex("^\\s*/\\*.*?\\*/", dotall = TRUE))
+    scriptText <- str_remove_all(scriptText, regex("^\\s*--.*$", multiline = TRUE))
+    scriptCommands <- str_trim(str_split_1(scriptText, ";\\s*(\n|$)"))
     scriptCommands[nzchar(scriptCommands)]
   }
-))
+) |>
+  unlist()
 
 # Executa os comandos na ordem dos scripts
-invisible(lapply(sqlCommands, DuckdbOracleExecute))
-message(sprintf("Oracle de teste preparado: %d comandos executados.", length(sqlCommands)))
+walk(.x = sqlCommands, .f = DuckdbOracleExecute)
+message("Oracle de teste preparado: ", length(sqlCommands), " comandos executados.")
 
-# Esvazia a entrada, o backup e os stores mensais
+# Esvazia a entrada, o backup e os stores
 pathInput <- "/soft/bdq/data/Entrada/extratoresantigos"
 unlink(
   c(
@@ -103,62 +96,54 @@ unlink(
 )
 dir.create(pathInput, recursive = TRUE, showWarnings = FALSE)
 
-# Layouts das tabelas: a TST_CONTA traz uma coluna que nao existe no Oracle
+# Layouts das tabelas; em 202610 a TST_CONTA traz uma coluna que nao existe no Oracle
 layoutConta <- c("CAMPO;TIPO", "SEQUENCIA_CLIENTE;N", "COD_SITUACAO;C", "VALOR;N",
-  "DATA_ABERTURA;D", "OBS_EXTRA;C")
+  "DATA_ABERTURA;D")
 layoutCanal <- c("CAMPO", "COD_CANAL", "DESC_CANAL")
 layoutBorda <- c("CAMPO", "CHAVE_BF", "VALOR_N", "INSTANTE", "DATA_D", "TEXTO", "TEXTO2")
 
-# Linhas de cada tabela por mes
-dataMonths <- list(
-  "202609" = list(
-    conta = c("1;A;10,50;2025-01-15;x", "2;E;20;15/02/2025;y", "3;X;30;;z",
-      "4;A;abc;2025-03-01;w", "5;A;5;2025-01-01;ok", "6;A", "7;AA;1;20250101;v",
-      "8;E;1234567890123;;q"),
-    canal = c("1;Agência", "2;Internet", "3;Caixa eletrônico"),
-    borda = c("1;1.5;2026-01-01 10:00:00.123;2026-01-01;abcd;ok",
-      "2;1.12345678901;;;;", "3;2;2026-01-01 10:00:00.1234;;;",
-      "4;2;2026-01-01 10:00:00.123456789;;;", "5;2;;10000-01-01;;", "6;2;;;ééééé;",
-      "7;2;;;;éééééééé", "16777216;3;;;;", "9;infinity;;;;",
-      "10;2;;2026-01-01 10:00:00.5;;", "11;123456789012345678.1234567891;;;;")
-  ),
-  "202610" = list(
-    conta = c("abc;A;11;2025-01-15;x", "2;Z;21;;y"),
-    canal = c("1;Agência", "2;Internet", "3;Caixa eletrônico", "4;Correspondente"),
-    borda = c("1;1.5;2026-01-01 10:00:00.123;2026-01-01;abcd;ok",
-      "2;1.12345678901;;;;", "3;2;2026-01-01 10:00:00.1234;;;",
-      "4;2;2026-01-01 10:00:00.123456789;;;", "5;2;;10000-01-01;;", "6;2;;;ééééé;",
-      "7;2;;;;éééééééé", "16777216;3;;;;", "9;infinity;;;;",
-      "10;2;;2026-01-01 10:00:00.5;;", "11;123456789012345678.1234567891;;;;", "12;7;;;;")
+# Linhas da TST_BORDA, iguais nos dois meses; 202610 tem uma linha a mais
+bordaLines <- c("1;1.5;2026-01-01 10:00:00.123;2026-01-01;abcd;ok",
+  "2;1.12345678901;;;;", "3;2;2026-01-01 10:00:00.1234;;;",
+  "4;2;2026-01-01 10:00:00.123456789;;;", "5;2;;10000-01-01;;", "6;2;;;ééééé;",
+  "7;2;;;;éééééééé", "16777216;3;;;;", "9;infinity;;;;",
+  "10;2;;2026-01-01 10:00:00.5;;", "11;123456789012345678.1234567891;;;;")
+
+# ZIPs de 202609
+WriteTestZip(
+  zipPath  = file.path(pathInput, "bdqv01_20260901.zip"),
+  zipFiles = list(
+    tstv01.txt = c("1;A;10,50;2025-01-15", "2;E;20;15/02/2025", "3;X;30;",
+      "4;A;abc;2025-03-01", "5;A;5;2025-01-01", "6;A", "7;AA;1;20250101",
+      "8;E;1234567890123;"),
+    tstv01_layout.csv = layoutConta,
+    tstv03.txt = bordaLines,
+    tstv03_layout.csv = layoutBorda
+  )
+)
+WriteTestZip(
+  zipPath  = file.path(pathInput, "bdqv02_20260901.zip"),
+  zipFiles = list(
+    tstv02.txt = c("1;Agência", "2;Internet", "3;Caixa eletrônico"),
+    tstv02_layout.csv = layoutCanal
   )
 )
 
-# Pasta temporaria dos arquivos intermediarios dos ZIPs
-pathWork <- tempfile("zips_teste_")
-dir.create(pathWork)
-
-# Grava os arquivos e os dois ZIPs de cada mes; a pasta temporaria e removida ao final
-tryCatch(
-  invisible(lapply(names(dataMonths), function(monthCode){
-    monthLines <- dataMonths[[monthCode]]
-    pathMonth <- file.path(pathWork, monthCode)
-    dir.create(pathMonth)
-    writeLines(monthLines$conta, file.path(pathMonth, "tstv01.txt"))
-    writeLines(layoutConta, file.path(pathMonth, "tstv01_layout.csv"))
-    writeLines(monthLines$borda, file.path(pathMonth, "tstv03.txt"))
-    writeLines(layoutBorda, file.path(pathMonth, "tstv03_layout.csv"))
-    writeLines(iconv(monthLines$canal, "UTF-8", "CP1252"), file.path(pathMonth, "tstv02.txt"),
-      useBytes = TRUE)
-    writeLines(layoutCanal, file.path(pathMonth, "tstv02_layout.csv"))
-    zip::zipr(
-      file.path(pathInput, sprintf("bdqv01_%s01.zip", monthCode)),
-      file.path(pathMonth, c("tstv01.txt", "tstv01_layout.csv", "tstv03.txt", "tstv03_layout.csv"))
-    )
-    zip::zipr(
-      file.path(pathInput, sprintf("bdqv02_%s01.zip", monthCode)),
-      file.path(pathMonth, c("tstv02.txt", "tstv02_layout.csv"))
-    )
-  })),
-  finally = unlink(pathWork, recursive = TRUE)
+# ZIPs de 202610; a TST_CONTA traz a coluna nova OBS_EXTRA
+WriteTestZip(
+  zipPath  = file.path(pathInput, "bdqv01_20261001.zip"),
+  zipFiles = list(
+    tstv01.txt = c("abc;A;11;2025-01-15;x", "2;Z;21;;y", "3;A;5;2025-01-01;z"),
+    tstv01_layout.csv = c(layoutConta, "OBS_EXTRA;C"),
+    tstv03.txt = c(bordaLines, "12;7;;;;"),
+    tstv03_layout.csv = layoutBorda
+  )
+)
+WriteTestZip(
+  zipPath  = file.path(pathInput, "bdqv02_20261001.zip"),
+  zipFiles = list(
+    tstv02.txt = c("1;Agência", "2;Internet", "3;Caixa eletrônico", "4;Correspondente"),
+    tstv02_layout.csv = layoutCanal
+  )
 )
 message("ZIPs do teste gravados em ", pathInput, ".")
