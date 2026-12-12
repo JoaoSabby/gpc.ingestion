@@ -3,7 +3,7 @@
 path_input: /soft/bdq/data/Entrada/extratoresantigos
 # Backup dos ZIPs ja carregados, uma subpasta por mes (AAAAMMDD)
 path_backup: /soft/bdq/backup/csv
-# Store do targets, uma subpasta por tabela, mes e evento
+# Store do targets, uma subpasta por tabela e mes
 path_store: /soft/bdq/data/ufrgs/gpc.ingestion
 
 ## Arquivos de origem

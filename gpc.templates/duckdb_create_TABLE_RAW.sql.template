@@ -3,7 +3,7 @@
 #'
 #' @description
 #' Lê o TXT extraído linha a linha, numera as linhas e separa os campos em colunas
-#' `VARCHAR`, na ordem do layout, gravando `qk.main.<TABELA>_STAGE`.
+#' `VARCHAR`, na ordem do layout, gravando `qk.main.<TABELA>_RAW`.
 #'
 #' @details
 #' Cada linha física do arquivo é lida como um único valor de texto: o delimitador de
@@ -14,11 +14,11 @@
 #' padrão `preserve_insertion_order` do DuckDB.
 #'
 #' Os campos são separados por `string_split()`; `FIELD_COUNT` guarda a quantidade de
-#' campos de cada linha, conferida depois em `VALIDATE_STAGE`. Uma linha com
-#' codificação inválida faz a leitura falhar; o passo então relê o arquivo em CP1252.
+#' campos de cada linha, conferida depois em `VALIDATE_STAGE`. Os arquivos são
+#' sempre UTF-8: uma linha com codificação inválida faz a leitura falhar.
 #'
 #' Tags: `tag_table_name`, `tag_txt_file_path`, `tag_line_delimiter` (caractere 31),
-#' `tag_file_encoding` (`utf-8` ou `CP1252`), `tag_field_delimiter` (`;`) e
+#' `tag_field_delimiter` (`;`) e
 #' `tag_column_expressions` (`FIELDS[n] AS "COLUNA"`, uma por coluna do layout).
 #'
 #' @references
@@ -32,7 +32,7 @@
 #' @author
 #' {{< include /authors/authors.qmd >}}
 */
-CREATE OR REPLACE TABLE qk.main.{{tag_table_name}}_STAGE AS
+CREATE OR REPLACE TABLE qk.main.{{tag_table_name}}_RAW AS
 WITH v_line AS (
   -- Uma linha fisica por registro, numerada na ordem do arquivo
   SELECT row_number() OVER () AS LINE_NUMBER, LINE_TEXT
@@ -44,7 +44,7 @@ WITH v_line AS (
     delim = '{{tag_line_delimiter}}',
     quote = '',
     escape = '',
-    encoding = '{{tag_file_encoding}}'
+    encoding = 'utf-8'
   )
 ),
 v_field AS (

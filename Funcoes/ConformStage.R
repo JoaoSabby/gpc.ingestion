@@ -1,21 +1,19 @@
 ConformStage <- function(validStage, validBatch, tableConstraints){
 
-  ## Grava as linhas sem ERROR, com as colunas na ordem do Oracle
+  ## Grava as linhas sem nao conformidade, com as colunas na ordem do Oracle
 
-  # Tabela de destino do evento
+  # Tabela de destino
   tableName <- validStage$TABLE_NAME
 
   # Colunas da tabela de destino entre aspas, na ordem do Oracle
   columnNames <- paste0('"', tableConstraints$columns$COLUMN_NAME, '"')
 
   # Tabela conformada no catalogo qk
-  DuckdbExecute(
-    TemplateRender(
-      fileTemplate = "duckdb_create_TABLE_CONFORMED.sql",
-      tagsTemplate = list(
-        tag_table_name = tableName,
-        tag_column_names = str_flatten(columnNames, collapse = ", ")
-      )
+  DuckdbExecuteTemplate(
+    fileTemplate = "duckdb_create_TABLE_CONFORMED.sql",
+    tagsTemplate = list(
+      tag_table_name   = tableName,
+      tag_column_names = str_flatten(columnNames, collapse = ", ")
     )
   )
 

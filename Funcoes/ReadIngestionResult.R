@@ -1,31 +1,37 @@
-ReadIngestionResult <- function(loadEvent, pipelineMessage = NULL){
+ReadIngestionResult <- function(ingestionTable, pipelineMessage = NULL){
 
-  ## Le o manifesto do evento
-  eventManifest <- Db("DI_LOAD_MANIFEST", exibirTabela = FALSE) |>
-    filter(ID_DI_LOAD_EVENT == !!loadEvent$ID_DI_LOAD_EVENT) |>
-    select(ID_DI_LOAD_MANIFEST, LOADED_ROW_COUNT) |>
+  ## Le o manifesto da tabela no mes gravado nesta execucao
+  runManifest <- Db("DI_INGEST_MANIFEST", exibirTabela = FALSE) |>
+    filter(
+      ID_DI_INGEST_RUN == !!ConfigGet("ingest_run_id"),
+      TABLE_CODE == !!ingestionTable$TABLE_CODE
+    ) |>
+    select(ID_DI_INGEST_MANIFEST, LOADED_ROW_COUNT) |>
     collect()
 
-  # Evento com manifesto gravado
-  hasManifest <- nrow(eventManifest) == 1L
+  # Tabela com manifesto gravado
+  hasManifest <- nrow(runManifest) == 1L
 
   ## Conta o perfil vinculado ao manifesto; sem manifesto, nenhum
-  nProfile <- 0
+  profileCount <- 0
   if(hasManifest){
-    nProfile <- Db("DI_LOAD_PROFILE", exibirTabela = FALSE) |>
-      filter(ID_DI_LOAD_MANIFEST == !!eventManifest$ID_DI_LOAD_MANIFEST) |>
+    profileCount <- Db("DQ_PROFILE_COLUMN", exibirTabela = FALSE) |>
+      filter(
+        ID_DI_INGEST_RUN == !!ConfigGet("ingest_run_id"),
+        ID_DI_INGEST_MANIFEST == !!runManifest$ID_DI_INGEST_MANIFEST
+      ) |>
       count() |>
       pull(n) |>
       as.numeric()
   }
 
-  # Evento concluido: manifesto e perfil gravados
-  isComplete <- hasManifest && nProfile > 0
+  # Tabela concluida: manifesto e perfil gravados
+  isComplete <- hasManifest && profileCount > 0
 
-  ## Monta o resultado do evento
+  ## Monta o resultado da tabela
 
   # Mensagem da falha: o erro do pipeline ou, sem ele, a falta de manifesto e perfil
-  failMessage <- "Evento sem manifesto e perfil; erro no relatório do targets"
+  failMessage <- "Tabela sem manifesto e perfil; erro no relatório do targets"
 
   # Usa o erro do pipeline quando houver
   if(!is.null(pipelineMessage)){
@@ -34,18 +40,17 @@ ReadIngestionResult <- function(loadEvent, pipelineMessage = NULL){
 
   # Resultado padrao: falha
   ingestionResult <- tibble(
-    TABLE_CODE = loadEvent$TABLE_CODE,
-    DATA_REFERENCIA = as.character(loadEvent$DATA_REFERENCIA),
-    ID_DI_LOAD_EVENT = loadEvent$ID_DI_LOAD_EVENT,
-    LOAD_STATUS = "FAIL",
+    TABLE_CODE       = ingestionTable$TABLE_CODE,
+    DATA_REFERENCIA  = as.character(ingestionTable$DATA_REFERENCIA),
+    LOAD_STATUS      = "FAIL",
     LOADED_ROW_COUNT = NA_real_,
-    MESSAGE = failMessage
+    MESSAGE          = failMessage
   )
 
-  # Evento concluido com as linhas carregadas
+  # Tabela concluida com as linhas carregadas
   if(isComplete){
     ingestionResult$LOAD_STATUS <- "COMPLETE"
-    ingestionResult$LOADED_ROW_COUNT <- as.numeric(eventManifest$LOADED_ROW_COUNT)
+    ingestionResult$LOADED_ROW_COUNT <- as.numeric(runManifest$LOADED_ROW_COUNT)
     ingestionResult$MESSAGE <- ""
   }
 

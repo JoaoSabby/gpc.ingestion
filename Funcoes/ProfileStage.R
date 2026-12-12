@@ -6,11 +6,9 @@ ProfileStage <- function(enrichedStage){
   stageTags <- list(tag_stage_table = enrichedStage$STAGE_TABLE)
 
   # Nome e tipo de cada coluna do stage
-  stageColumns <- DuckdbGetQuery(
-    TemplateRender(
-      fileTemplate = "duckdb_describe_TABLE.sql",
-      tagsTemplate = stageTags
-    )
+  stageColumns <- DuckdbGetQueryTemplate(
+    fileTemplate = "duckdb_describe_TABLE.sql",
+    tagsTemplate = stageTags
   )
 
   # Tipos das colunas do stage
@@ -101,13 +99,11 @@ ProfileStage <- function(enrichedStage){
   )
 
   # Estatisticas por coluna, com percentuais e limites de Tukey
-  columnProfile <- DuckdbGetQuery(
-    TemplateRender(
-      fileTemplate = "duckdb_select_TABLE_COLUMN_STATS.sql",
-      tagsTemplate = c(
-        stageTags,
-        list(tag_column_stats = str_flatten(columnStats, ",\n      "))
-      )
+  columnProfile <- DuckdbGetQueryTemplate(
+    fileTemplate = "duckdb_select_TABLE_COLUMN_STATS.sql",
+    tagsTemplate = c(
+      stageTags,
+      list(tag_column_stats = str_flatten(columnStats, ",\n      "))
     )
   ) |>
     as_tibble()
@@ -144,18 +140,16 @@ ProfileStage <- function(enrichedStage){
     CATEGORY_VALUES = character(0)
   )
   if(any(isText)){
-    valueFrequency <- DuckdbGetQuery(
-      TemplateRender(
-        fileTemplate = "duckdb_select_TABLE_VALUE_FREQUENCY.sql",
-        tagsTemplate = c(
-          stageTags,
-          list(
-            tag_column_name_case = columnNameCase,
-            tag_column_value_case = columnValueCase,
-            tag_grouping_sets = str_flatten(paste0("(", quotedColumns[isText], ")"), ", "),
-            tag_enum_max_distinct = ConfigGet("enum_max_distinct"),
-            tag_top_values_n = ConfigGet("top_values_n")
-          )
+    valueFrequency <- DuckdbGetQueryTemplate(
+      fileTemplate = "duckdb_select_TABLE_VALUE_FREQUENCY.sql",
+      tagsTemplate = c(
+        stageTags,
+        list(
+          tag_column_name_case = columnNameCase,
+          tag_column_value_case = columnValueCase,
+          tag_grouping_sets = str_flatten(paste0("(", quotedColumns[isText], ")"), ", "),
+          tag_enum_max_distinct = ConfigGet("enum_max_distinct"),
+          tag_top_values_n = ConfigGet("top_values_n")
         )
       )
     ) |>
@@ -182,7 +176,7 @@ ProfileStage <- function(enrichedStage){
     cli_abort("Perfil com {nrow(batchProfile)} colunas; esperado {nrow(stageColumns)}.")
   }
 
-  ## Ordena as colunas como na DI_LOAD_PROFILE
+  ## Ordena as colunas como na DQ_PROFILE_COLUMN
   batchProfile <- batchProfile |>
     select(
       COLUMN_NAME, COLUMN_TYPE, PROFILE_KIND, IS_ENUM, ROW_COUNT, QTD_NULL,

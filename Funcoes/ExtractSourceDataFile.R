@@ -1,15 +1,18 @@
-ExtractSourceDataFile <- function(ingestionContext){
+ExtractSourceDataFile <- function(sourceZip){
+
+  ## Le a tabela do mes gravada pela IngestCurrent
+  ingestionTable <- ConfigGet("ingestion_table")
 
   ## Extrai do ZIP o arquivo de dados da tabela
 
   # Padrao do nome do arquivo de dados: codigo da tabela com extensao txt
-  dataPattern <- paste0("^", ingestionContext$TABLE_CODE, "\\.txt$")
+  dataPattern <- paste0("^", ingestionTable$TABLE_CODE, "\\.txt$")
 
-  # Caminho do arquivo extraido na pasta do evento
+  # Caminho do arquivo extraido na pasta extract do store
   sourceDataPath <- ExtractZipEntry(
-    zipPath = ingestionContext$SOURCE_ZIP,
+    zipPath      = sourceZip$SOURCE_ZIP,
     entryPattern = dataPattern,
-    pathExtract = ingestionContext$PATH_EXTRACT
+    pathExtract  = file.path(tar_path_store(), "extract")
   )
 
   # Nome do arquivo extraido
@@ -21,16 +24,16 @@ ExtractSourceDataFile <- function(ingestionContext){
   ## APPEND: o mesmo arquivo ja carregado em outro mes e erro
 
   # Modo de carga por mes de referencia
-  isAppend <- identical(ingestionContext$LOAD_MODE, "APPEND")
+  isAppend <- identical(ingestionTable$LOAD_MODE, "APPEND")
 
   # Cargas de outros meses da tabela com o mesmo arquivo
-  nLoaded <- 0
+  loadedCount <- 0
   if(isAppend){
-    nLoaded <- Db("DI_LOAD_MANIFEST", exibirTabela = FALSE) |>
+    loadedCount <- Db("DI_INGEST_MANIFEST", exibirTabela = FALSE) |>
       filter(
-        TABLE_CODE == !!ingestionContext$TABLE_CODE,
+        TABLE_CODE == !!ingestionTable$TABLE_CODE,
         FILE_SHA256 == !!fileSha256,
-        DATA_REFERENCIA != !!as.Date(ingestionContext$DATA_REFERENCIA)
+        DATA_REFERENCIA != !!as_date(ingestionTable$DATA_REFERENCIA)
       ) |>
       count() |>
       pull(n) |>
@@ -38,15 +41,19 @@ ExtractSourceDataFile <- function(ingestionContext){
   }
 
   # Interrompe quando o arquivo ja foi carregado em outro mes
-  if(nLoaded > 0){
-    cli_abort("Arquivo {.file {sourceFileName}} ja carregado em outro mes (SHA-256 {fileSha256}).")
+  if(loadedCount > 0){
+    cli_abort(
+      "Arquivo {.file {sourceFileName}} já carregado em outro mês (SHA-256 {fileSha256})."
+    )
   }
 
-  ## Descreve o arquivo extraido
+  ## Descreve o arquivo extraido e o ZIP de origem, para o manifesto
   sourceDataFile <- list(
-    FILE_PATH = sourceDataPath,
-    SOURCE_FILE = sourceFileName,
-    FILE_SHA256 = fileSha256,
+    FILE_PATH       = sourceDataPath,
+    SOURCE_ZIP      = sourceZip$SOURCE_ZIP,
+    ZIP_SHA256      = sourceZip$ZIP_SHA256,
+    SOURCE_FILE     = sourceFileName,
+    FILE_SHA256     = fileSha256,
     FILE_SIZE_BYTES = as.numeric(file.size(sourceDataPath))
   )
 

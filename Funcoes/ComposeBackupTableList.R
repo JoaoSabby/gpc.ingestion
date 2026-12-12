@@ -55,7 +55,7 @@ ComposeBackupTableList <- function(tableName, dataReferencia){
   # Interrompe quando nao ha ZIP de backup para a tabela
   if(nrow(backupMonths) == 0L){
     cli_abort(
-      "Nenhum ZIP de backup de {.val {tableName}} em {.path {ConfigGet("path_backup")}}.",
+      "Nenhum ZIP de backup de {.val {tableName}} em {.path {ConfigGet('path_backup')}}.",
       call = caller_env()
     )
   }

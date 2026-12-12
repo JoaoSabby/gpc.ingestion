@@ -1,4 +1,4 @@
-SealTableOracle <- function(reconciledCounts, ingestionContext){
+SealTableOracle <- function(reconciledCounts){
 
   ## Reune a tabela e a particao carregada
 
@@ -15,7 +15,7 @@ SealTableOracle <- function(reconciledCounts, ingestionContext){
       tagsTemplate = c(
         tableTags,
         list(
-          tag_partition_name = partitionName,
+          tag_partition_name  = partitionName,
           tag_partition_alter = reconciledCounts$PARTITION_ALTER
         )
       )
@@ -30,17 +30,17 @@ SealTableOracle <- function(reconciledCounts, ingestionContext){
     )
   )
 
-  ## Descarta a _LOAD, que guarda a versao anterior da particao
+  ## Descarta a _STAGE do Oracle
   DuckdbOracleExecute(
     TemplateRender(
-      fileTemplate = "oracle_drop_TABLE_LOAD.sql",
+      fileTemplate = "oracle_drop_TABLE_STAGE.sql",
       tagsTemplate = tableTags
     )
   )
 
   ## Descreve a particao selada
   sealedTable <- list(
-    TABLE_NAME = reconciledCounts$TABLE_NAME,
+    TABLE_NAME     = reconciledCounts$TABLE_NAME,
     PARTITION_NAME = partitionName
   )
 

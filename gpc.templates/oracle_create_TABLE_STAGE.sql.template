@@ -1,0 +1,14 @@
+DECLARE
+  v_n_table NUMBER;
+BEGIN
+  -- Remove a _STAGE anterior, se existir
+  SELECT COUNT(*) INTO v_n_table
+  FROM ALL_TABLES
+  WHERE OWNER = 'BDQ' AND TABLE_NAME = '{{tag_table_name}}_STAGE';
+  IF v_n_table > 0 THEN
+    EXECUTE IMMEDIATE 'DROP TABLE BDQ.{{tag_table_name}}_STAGE PURGE';
+  END IF;
+  -- Cria a _STAGE vazia, com as colunas da tabela oficial e sem constraints
+  EXECUTE IMMEDIATE q'[CREATE TABLE BDQ.{{tag_table_name}}_STAGE NOLOGGING
+    AS SELECT {{tag_column_names}} FROM BDQ.{{tag_table_name}} WHERE 1 = 0]';
+END;

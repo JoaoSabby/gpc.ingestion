@@ -1,0 +1,12 @@
+INSERT INTO BDQ.DI_INGEST_MANIFEST (
+  ID_DI_INGEST_RUN, ID_DI_INGEST_MANIFEST, TABLE_CODE, DATA_REFERENCIA, SOURCE_ZIP, ZIP_SHA256,
+  SOURCE_FILE, FILE_SHA256, FILE_SIZE_BYTES, TOTAL_ROW_COUNT, VALID_ROW_COUNT,
+  REJECTED_ROW_COUNT, LOADED_ROW_COUNT
+)
+VALUES (
+  '{{tag_ingest_run_id}}', '{{tag_manifest_id}}', '{{tag_table_code}}',
+  DATE '{{tag_data_referencia}}', '{{tag_source_zip}}', '{{tag_zip_sha256}}',
+  '{{tag_source_file}}', '{{tag_file_sha256}}', {{tag_file_size_bytes}},
+  {{tag_total_row_count}}, {{tag_valid_row_count}}, {{tag_rejected_row_count}},
+  {{tag_loaded_row_count}}
+)

@@ -26,4 +26,4 @@ SELECT
   LINE_NUMBER,
   FIELD_COUNT,
   {{tag_column_expressions}}
-FROM qk.main.{{tag_table_name}}_STAGE
+FROM qk.main.{{tag_table_name}}_RAW

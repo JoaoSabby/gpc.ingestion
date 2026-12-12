@@ -1,23 +1,25 @@
 DefineIngestCurrent <- function(zipFilesTable){
 
   ## O mes corrente e o mais antigo ainda na entrada; os ZIPs saem so com o mes concluido
-  firstMonthZip <- min(zipFilesTable$DATA_REFERENCIA)
+  dataReferencia <- min(zipFilesTable$DATA_REFERENCIA)
 
   ## Consecutividade: o mes corrente nao pode pular o mes seguinte ao ultimo carregado
-  lastMonthLoaded <- Db("DI_LOAD_MANIFEST", exibirTabela = FALSE) |>
+  lastMonthLoaded <- Db("DI_INGEST_MANIFEST", exibirTabela = FALSE) |>
     summarise(
       DATA_REFERENCIA = max(DATA_REFERENCIA, na.rm = TRUE)
     ) |>
     pull(DATA_REFERENCIA) |>
     as_date(tz = "UTC")
 
-  # Se nao possui registros (primeira execucao)
-  if(is.na(lastMonthLoaded)){
-    # Assume a data do zip mais antigo ser o primero mes carregado
-    dataReferencia <- firstMonthZip
-  } else {
-    # Avanca um mes a partir do ultimo mes ja carregado
-    dataReferencia <- lastMonthLoaded + months(1L)
+  # Mes seguinte ao ultimo carregado; sem registros (primeira execucao), o proprio mes corrente
+  nextMonth <- dataReferencia
+  if(!is.na(lastMonthLoaded)){
+    nextMonth <- lastMonthLoaded + months(1L)
+  }
+
+  # Interrompe quando o mes corrente pula o mes seguinte ao ultimo carregado
+  if(dataReferencia > nextMonth){
+    cli_abort("O mês {dataReferencia} da entrada pula o mês {nextMonth}, ainda não carregado.")
   }
 
   ## Grava a data corrente no armazenamento da configuracao

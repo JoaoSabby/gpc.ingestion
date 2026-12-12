@@ -1,4 +1,4 @@
-EnrichStage <- function(conformedStage, tableConstraints, ingestionContext){
+EnrichStage <- function(conformedStage, tableConstraints){
 
   ## Localiza a funcao de enriquecimento propria da tabela
 
@@ -13,9 +13,8 @@ EnrichStage <- function(conformedStage, tableConstraints, ingestionContext){
   ## Aplica o enriquecimento, que devolve o stage com a nova tabela
   enrichedStage <- exec(
     enrichFunction,
-    conformedStage = conformedStage,
-    tableConstraints = tableConstraints,
-    ingestionContext = ingestionContext
+    conformedStage   = conformedStage,
+    tableConstraints = tableConstraints
   )
 
   ## Confere que o enriquecimento nao mudou a quantidade de linhas
@@ -65,7 +64,7 @@ EnrichStage <- function(conformedStage, tableConstraints, ingestionContext){
 
   # Interrompe quando o enriquecimento gerou linhas fora das restricoes
   if(nViolation > 0){
-    cli_abort("{.fn {enrichFunction}} gerou {nViolation} linhas fora das restricoes da tabela.")
+    cli_abort("{.fn {enrichFunction}} gerou {nViolation} linhas fora das restrições da tabela.")
   }
 
   # Retorna o stage enriquecido

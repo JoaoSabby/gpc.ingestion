@@ -1,2 +1,0 @@
-DELETE FROM BDQ.DI_LOAD_AUDIT
-WHERE ID_DI_LOAD_EVENT = '{{tag_event_id}}'

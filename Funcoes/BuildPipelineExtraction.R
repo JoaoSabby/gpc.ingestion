@@ -3,15 +3,15 @@ BuildPipelineExtraction <- function(){
   ## Monta os targets da fase Extraction
   pipelineExtraction <- tar_plan(
 
-    ## Extracting: arquivos da tabela extraidos do ZIP do evento
+    ## Extracting: arquivos da tabela extraidos do ZIP
 
-    # Extrai do ZIP o arquivo de dados da tabela e devolve seu caminho
+    # Extrai do ZIP o arquivo de dados da tabela e devolve sua descricao
     sourceDataFile = ExtractSourceDataFile(
-      ingestionContext = ingestionContext
+      sourceZip = sourceZip
     ),
     # Extrai do ZIP o arquivo de layout da tabela e devolve seu caminho
     sourceLayoutFile = ExtractSourceLayoutFile(
-      ingestionContext = ingestionContext
+      sourceZip = sourceZip
     ),
 
     ## Staging: layout lido e dados levados ao motor de processamento
@@ -22,9 +22,8 @@ BuildPipelineExtraction <- function(){
     ),
     # Carrega o arquivo de dados conforme o layout e devolve a tabela de stage
     stageTable = StageSourceData(
-      sourceDataFile   = sourceDataFile,
-      sourceLayout     = sourceLayout,
-      ingestionContext = ingestionContext
+      sourceDataFile = sourceDataFile,
+      sourceLayout   = sourceLayout
     )
   )
 

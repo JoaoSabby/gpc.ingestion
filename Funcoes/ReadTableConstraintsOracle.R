@@ -1,9 +1,12 @@
-ReadTableConstraintsOracle <- function(ingestionContext){
+ReadTableConstraintsOracle <- function(){
+
+  ## Le a tabela do mes gravada pela IngestCurrent
+  ingestionTable <- ConfigGet("ingestion_table")
 
   ## Le do dicionario do Oracle a estrutura da tabela de destino
 
-  # Tabela de destino do evento
-  tableName <- ingestionContext$TABLE_NAME
+  # Tabela de destino
+  tableName <- ingestionTable$TABLE_NAME
 
   # Tag comum as consultas do dicionario
   tableTags <- list(tag_table_name = tableName)
@@ -44,19 +47,19 @@ ReadTableConstraintsOracle <- function(ingestionContext){
 
   # Interrompe quando a tabela nao tem colunas no dicionario
   if(nrow(oracleColumns) == 0L){
-    cli_abort("Tabela {.val BDQ.{tableName}} sem colunas no dicionario (inexistente?).")
+    cli_abort("Tabela {.val BDQ.{tableName}} sem colunas no dicionário (inexistente?).")
   }
 
   # Interrompe quando a tabela nao e particionada
   if(nrow(oraclePartitioning) != 1L){
-    cli_abort("Tabela {.val BDQ.{tableName}} nao particionada.")
+    cli_abort("Tabela {.val BDQ.{tableName}} não particionada.")
   }
 
   # Particao range por DATA_REFERENCIA
   isRangeByReference <- identical(oraclePartitioning$PARTITIONING_TYPE, "RANGE") &&
     identical(oraclePartitioning$PARTITION_KEY, "DATA_REFERENCIA")
 
-  # Particao interval, que cria a particao do mes na troca
+  # Particao interval, que cria a particao do mes na carga
   hasInterval <- !is.na(oraclePartitioning$INTERVAL)
 
   # Tabela pronta para o modo APPEND
@@ -71,25 +74,17 @@ ReadTableConstraintsOracle <- function(ingestionContext){
   # Tabela pronta para o modo UPSERT
   isUpsertReady <- hasSinglePartition && hasPartitionAll
 
-  # Modo de carga do evento
-  loadMode <- ingestionContext$LOAD_MODE
+  # Modo de carga da tabela
+  loadMode <- ingestionTable$LOAD_MODE
 
   # Interrompe quando a tabela APPEND nao tem particao interval por DATA_REFERENCIA
   if(identical(loadMode, "APPEND") && !isAppendReady){
-    cli_abort("Tabela APPEND {.val BDQ.{tableName}} sem particao interval por DATA_REFERENCIA.")
+    cli_abort("Tabela APPEND {.val BDQ.{tableName}} sem partição interval por DATA_REFERENCIA.")
   }
 
   # Interrompe quando a tabela UPSERT nao tem a particao unica P_ALL
   if(identical(loadMode, "UPSERT") && !isUpsertReady){
-    cli_abort("Tabela UPSERT {.val BDQ.{tableName}} deve ter uma unica particao P_ALL.")
-  }
-
-  # Tipo de subparticao da tabela
-  subpartitionType <- oraclePartitioning$SUBPARTITIONING_TYPE
-
-  # Interrompe quando a subparticao nao e suportada pela troca de particao
-  if(!subpartitionType %in% c("NONE", "HASH")){
-    cli_abort("Subparticao {.val {subpartitionType}} nao suportada na carga.")
+    cli_abort("Tabela UPSERT {.val BDQ.{tableName}} deve ter uma única partição P_ALL.")
   }
 
   ## Classifica cada coluna Oracle numa familia de tipo
@@ -129,9 +124,9 @@ ReadTableConstraintsOracle <- function(ingestionContext){
   # Colunas com tipo fora da tabela de conversao
   unsupportedColumns <- oracleColumns$COLUMN_NAME[!isSupported]
 
-  # Interrompe quando ha coluna com tipo nao suportado
+  # Interrompe quando ha coluna com tipo não suportado
   if(length(unsupportedColumns) > 0L){
-    cli_abort("Colunas com tipo nao suportado na carga: {.val {unsupportedColumns}}.")
+    cli_abort("Colunas com tipo não suportado na carga: {.val {unsupportedColumns}}.")
   }
 
   ## Monta o tipo do motor de processamento e a familia de cada coluna
@@ -190,38 +185,15 @@ ReadTableConstraintsOracle <- function(ingestionContext){
     batchKey <- naturalKey
   }
 
-  ## Monta a clausula de armazenamento da _LOAD, igual a da tabela final
-
-  # Compressao padrao da tabela
-  compressFor <- oraclePartitioning$DEF_COMPRESS_FOR
-
-  # Clausula de compressao; sem compressao conhecida, NOCOMPRESS
-  compressClause <- "NOCOMPRESS"
-  if(isTRUE(compressFor %in% c("ADVANCED", "BASIC"))){
-    compressClause <- paste("ROW STORE COMPRESS", compressFor)
-  }
-
-  # Quantidade de subparticoes hash
-  subpartitionCount <- as.integer(oraclePartitioning$DEF_SUBPARTITION_COUNT)
-
-  # Clausula de particionamento hash; vazia quando a tabela nao tem subparticao
-  hashClause <- ""
-  if(identical(subpartitionType, "HASH")){
-    hashClause <- glue(
-      "PARTITION BY HASH ({oraclePartitioning$SUBPARTITION_KEY}) PARTITIONS {subpartitionCount}"
-    )
-  }
-
   ## Reune a estrutura da tabela de destino
   tableConstraints <- list(
     columns = oracleColumns,
     checks = oracleChecks,
     keys = oracleKeys,
-    batch_key = batchKey,
-    storage_clause = str_trim(paste(compressClause, hashClause))
+    batch_key = batchKey
   )
 
-  # Retorna colunas, CHECKs, chaves, chave do lote e clausula de armazenamento
+  # Retorna colunas, CHECKs, chaves e chave do lote
   return(tableConstraints)
 }
 ####

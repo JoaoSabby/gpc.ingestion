@@ -11,13 +11,11 @@ CleanseStage <- function(stageTable, sourceLayout){
   )
 
   ## Grava a tabela higienizada
-  DuckdbExecute(
-    TemplateRender(
-      fileTemplate = "duckdb_create_TABLE_CLEAN.sql",
-      tagsTemplate = list(
-        tag_table_name = stageTable$TABLE_NAME,
-        tag_column_expressions = str_flatten(cleanExpressions, collapse = ",\n  ")
-      )
+  DuckdbExecuteTemplate(
+    fileTemplate = "duckdb_create_TABLE_CLEAN.sql",
+    tagsTemplate = list(
+      tag_table_name         = stageTable$TABLE_NAME,
+      tag_column_expressions = str_flatten(cleanExpressions, collapse = ",\n  ")
     )
   )
 

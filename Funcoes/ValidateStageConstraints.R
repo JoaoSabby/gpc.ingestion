@@ -1,6 +1,9 @@
-ValidateStageConstraints <- function(cleanStage, tableConstraints, ingestionContext){
+ValidateStageConstraints <- function(cleanStage, tableConstraints){
 
-  ## Reune as colunas do destino e os dados do evento
+  ## Le a tabela do mes gravada pela IngestCurrent
+  ingestionTable <- ConfigGet("ingestion_table")
+
+  ## Reune as colunas do destino e os dados da tabela no mes
 
   # Colunas da tabela de destino, com tipo e familia
   oracleColumns <- tableConstraints$columns
@@ -8,14 +11,14 @@ ValidateStageConstraints <- function(cleanStage, tableConstraints, ingestionCont
   # Nomes das colunas da tabela de destino
   columnNames <- oracleColumns$COLUMN_NAME
 
-  # Tabela de destino do evento
+  # Tabela de destino
   tableName <- cleanStage$TABLE_NAME
 
   # Colunas presentes no layout do arquivo
   layoutColumns <- cleanStage$SOURCE_LAYOUT
 
   # Data do mes de referencia no formato ISO
-  referenceDate <- as.character(as.Date(ingestionContext$DATA_REFERENCIA))
+  referenceDate <- as.character(as_date(ingestionTable$DATA_REFERENCIA))
 
   ## Monta as expressoes da view tipada
 
@@ -66,13 +69,11 @@ ValidateStageConstraints <- function(cleanStage, tableConstraints, ingestionCont
   )
 
   ## Cria a view tipada com o texto de origem e o valor tipado
-  DuckdbExecute(
-    TemplateRender(
-      fileTemplate = "duckdb_create_TABLE_TYPED.sql",
-      tagsTemplate = list(
-        tag_table_name = tableName,
-        tag_column_expressions = str_flatten(columnExpressions, collapse = ",\n  ")
-      )
+  DuckdbExecuteTemplate(
+    fileTemplate = "duckdb_create_TABLE_TYPED.sql",
+    tagsTemplate = list(
+      tag_table_name         = tableName,
+      tag_column_expressions = str_flatten(columnExpressions, collapse = ",\n  ")
     )
   )
 
@@ -169,7 +170,7 @@ ValidateStageConstraints <- function(cleanStage, tableConstraints, ingestionCont
   # CHECKs da tabela de destino
   checkTable <- tableConstraints$checks
 
-  # Data de referencia do arquivo diferente do mes do evento
+  # Data de referencia do arquivo diferente do mes da carga
   referenceCondition <- paste0(
     "\"DATA_REFERENCIA\" IS NOT NULL AND \"DATA_REFERENCIA\" <> TIMESTAMP '",
     referenceDate, " 00:00:00'"
@@ -228,10 +229,8 @@ ValidateStageConstraints <- function(cleanStage, tableConstraints, ingestionCont
     )
   )
 
-  # Coluna extra e aviso na linha 0; as demais regras sao erro na linha do arquivo
-  isExtra <- ruleTable$type == "EXTRA_COLUMN"
-  ruleTable$line <- fifelse(isExtra, "0", "LINE_NUMBER")
-  ruleTable$severity <- fifelse(isExtra, "WARNING", "ERROR")
+  # Coluna extra fica na linha 0 (cabecalho); as demais regras, na linha do arquivo
+  ruleTable$line <- fifelse(ruleTable$type == "EXTRA_COLUMN", "0", "LINE_NUMBER")
 
   ## Encurta nomes acima de 128 caracteres
 
@@ -253,7 +252,7 @@ ValidateStageConstraints <- function(cleanStage, tableConstraints, ingestionCont
   # Selecao de cada regra
   ruleSelects <- pmap_chr(
     .l = ruleTable,
-    .f = function(name, type, column, observed, condition, line, severity){
+    .f = function(name, type, column, observed, condition, line){
       TemplateRender(
         fileTemplate = "duckdb_select_TABLE_AUDIT_RULE.sql",
         tagsTemplate = list(
@@ -261,7 +260,6 @@ ValidateStageConstraints <- function(cleanStage, tableConstraints, ingestionCont
           tag_line_number = line,
           tag_constraint_name = name,
           tag_constraint_type = type,
-          tag_severity = severity,
           tag_column_name = column,
           tag_observed_value = observed,
           tag_violation_condition = condition
@@ -271,40 +269,28 @@ ValidateStageConstraints <- function(cleanStage, tableConstraints, ingestionCont
   )
 
   # Tabela de auditoria com todas as regras unidas
-  DuckdbExecute(
-    TemplateRender(
-      fileTemplate = "duckdb_create_TABLE_AUDIT.sql",
-      tagsTemplate = list(
-        tag_table_name = tableName,
-        tag_rule_selects = str_flatten(ruleSelects, collapse = "\nUNION ALL\n")
-      )
+  DuckdbExecuteTemplate(
+    fileTemplate = "duckdb_create_TABLE_AUDIT.sql",
+    tagsTemplate = list(
+      tag_table_name   = tableName,
+      tag_rule_selects = str_flatten(ruleSelects, collapse = "\nUNION ALL\n")
     )
   )
 
-  ## Substitui a auditoria do evento no Oracle
-
-  # Tag do evento
-  eventTags <- list(tag_event_id = ingestionContext$ID_DI_LOAD_EVENT)
-
-  # Remove a auditoria de uma execucao anterior do mesmo evento
-  DuckdbOracleExecute(
-    TemplateRender(
-      fileTemplate = "oracle_delete_DI_LOAD_AUDIT.sql",
-      tagsTemplate = eventTags
+  ## Grava a auditoria da tabela no mes, vinculada a execucao
+  DuckdbExecuteTemplate(
+    fileTemplate = "duckdb_insert_DI_INGEST_AUDIT.sql",
+    tagsTemplate = list(
+      tag_ingest_run_id   = ConfigGet("ingest_run_id"),
+      tag_table_code      = ingestionTable$TABLE_CODE,
+      tag_data_referencia = referenceDate,
+      tag_table_name      = tableName
     )
   )
 
-  # Grava a auditoria do evento
-  DuckdbExecute(
-    TemplateRender(
-      fileTemplate = "duckdb_insert_DI_LOAD_AUDIT.sql",
-      tagsTemplate = c(eventTags, list(tag_table_name = tableName))
-    )
-  )
-
-  ## Conta as linhas rejeitadas: ao menos uma nao conformidade ERROR
-  nRejected <- tbl(DuckdbConnection(), I(paste0("qk.main.", tableName, "_AUDIT"))) |>
-    filter(SEVERITY == "ERROR", LINE_NUMBER > 0) |>
+  ## Conta as linhas rejeitadas: ao menos uma nao conformidade na linha do arquivo
+  rejectedCount <- tbl(DuckdbConnection(), I(paste0("qk.main.", tableName, "_AUDIT"))) |>
+    filter(LINE_NUMBER > 0) |>
     summarise(N_REJECTED = n_distinct(LINE_NUMBER)) |>
     pull(N_REJECTED) |>
     as.numeric()
@@ -315,7 +301,7 @@ ValidateStageConstraints <- function(cleanStage, tableConstraints, ingestionCont
   cleanStage$STAGE_TABLE <- paste0(tableName, "_TYPED")
 
   # Linhas rejeitadas, para o manifesto
-  cleanStage$MANIFEST$REJECTED_ROW_COUNT <- nRejected
+  cleanStage$MANIFEST$REJECTED_ROW_COUNT <- rejectedCount
 
   # Retorna o stage validado
   return(cleanStage)

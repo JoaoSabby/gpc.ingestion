@@ -1,11 +1,9 @@
 ReadSourceLayout <- function(sourceLayoutFile){
 
   ## Le o layout com cabecalho, todas as colunas como texto
-  layoutTable <- DuckdbGetQuery(
-    TemplateRender(
-      fileTemplate = "duckdb_select_LAYOUT_FILE.sql",
-      tagsTemplate = list(tag_layout_file_path = sourceLayoutFile)
-    )
+  layoutTable <- DuckdbGetQueryTemplate(
+    fileTemplate = "duckdb_select_LAYOUT_FILE.sql",
+    tagsTemplate = list(tag_layout_file_path = sourceLayoutFile)
   )
 
   ## Extrai os nomes das colunas na ordem do arquivo
@@ -39,7 +37,7 @@ ReadSourceLayout <- function(sourceLayoutFile){
 
   # Interrompe quando ha nomes invalidos
   if(length(invalidNames) > 0L){
-    cli_abort("Nomes invalidos no layout {.file {layoutFileName}}: {.val {invalidNames}}.")
+    cli_abort("Nomes inválidos no layout {.file {layoutFileName}}: {.val {invalidNames}}.")
   }
 
   # Retorna os nomes das colunas na ordem do arquivo de dados

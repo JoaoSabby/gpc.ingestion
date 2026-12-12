@@ -1,30 +1,48 @@
-ValidateStageBatch <- function(validStage, tableConstraints, ingestionContext){
+ValidateStageBatch <- function(validStage, tableConstraints){
+
+  ## Le a tabela do mes gravada pela IngestCurrent
+  ingestionTable <- ConfigGet("ingestion_table")
 
   ## Conta as linhas do lote
 
   # Linhas lidas do arquivo
   totalRows <- as.numeric(validStage$MANIFEST$TOTAL_ROW_COUNT)
 
-  # Linhas com ao menos uma nao conformidade ERROR
+  # Linhas com ao menos uma nao conformidade
   rejectedRows <- as.numeric(validStage$MANIFEST$REJECTED_ROW_COUNT)
 
   # Linhas validas
   validRows <- totalRows - rejectedRows
 
-  ## Regra 1: UPSERT nao pode ter menos linhas validas que o ultimo manifesto da tabela
+  ## Regra 1: coluna do arquivo fora da tabela de destino reprova a carga
+
+  # Auditoria e view tipada do stage no catalogo qk
+  auditTable <- paste0("qk.main.", validStage$TABLE_NAME, "_AUDIT")
+  typedTable <- paste0("qk.main.", validStage$TABLE_NAME, "_TYPED")
+
+  # Colunas do arquivo que nao existem no destino
+  extraColumns <- tbl(DuckdbConnection(), I(auditTable)) |>
+    filter(CONSTRAINT_TYPE == "EXTRA_COLUMN") |>
+    pull(COLUMN_NAME)
+
+  # Interrompe quando o arquivo traz coluna nova
+  if(length(extraColumns) > 0L){
+    cli_abort("Arquivo com coluna fora da tabela de destino: {.val {extraColumns}}.")
+  }
+
+  ## Regra 2: UPSERT nao pode ter menos linhas validas que o ultimo manifesto da tabela
 
   # Modo de carga total
-  isUpsert <- identical(ingestionContext$LOAD_MODE, "UPSERT")
+  isUpsert <- identical(ingestionTable$LOAD_MODE, "UPSERT")
 
-  # Ultimo manifesto da tabela em outro evento; vazio fora do UPSERT
+  # Ultimo manifesto da tabela, pelo mes e pelo UUIDv7 ordenado no tempo; vazio fora do UPSERT
   lastManifest <- tibble(VALID_ROW_COUNT = numeric(0))
   if(isUpsert){
-    lastManifest <- Db("DI_LOAD_MANIFEST", exibirTabela = FALSE) |>
+    lastManifest <- Db("DI_INGEST_MANIFEST", exibirTabela = FALSE) |>
       filter(
-        TABLE_CODE == !!ingestionContext$TABLE_CODE,
-        ID_DI_LOAD_EVENT != !!ingestionContext$ID_DI_LOAD_EVENT
+        TABLE_CODE == !!ingestionTable$TABLE_CODE
       ) |>
-      arrange(desc(CREATED_AT)) |>
+      arrange(desc(DATA_REFERENCIA), desc(ID_DI_INGEST_MANIFEST)) |>
       head(1) |>
       select(VALID_ROW_COUNT) |>
       collect()
@@ -41,21 +59,19 @@ ValidateStageBatch <- function(validStage, tableConstraints, ingestionContext){
 
   # Interrompe quando a carga total perderia linhas
   if(isShrinking){
-    cli_abort("Lote UPSERT com {validRows} linhas validas; o ultimo manifesto tem {lastValidRows}.")
+    cli_abort(
+      "Lote UPSERT com {validRows} linhas válidas; o último manifesto tem {lastValidRows}."
+    )
   }
 
-  ## Regra 2: chave do lote sem repeticao entre as linhas validas
+  ## Regra 3: chave do lote sem repeticao entre as linhas validas
 
   # Colunas da chave do lote
   batchKey <- tableConstraints$batch_key
 
-  # Auditoria e view tipada do stage no catalogo qk
-  auditTable <- paste0("qk.main.", validStage$TABLE_NAME, "_AUDIT")
-  typedTable <- paste0("qk.main.", validStage$TABLE_NAME, "_TYPED")
-
-  # Linhas com nao conformidade ERROR, fora da conferencia da chave
+  # Linhas rejeitadas, fora da conferencia da chave
   errorLines <- tbl(DuckdbConnection(), I(auditTable)) |>
-    filter(SEVERITY == "ERROR") |>
+    filter(LINE_NUMBER > 0) |>
     select(LINE_NUMBER)
 
   # Ate dez valores da chave repetidos entre as linhas validas; sem chave, nenhum
@@ -79,10 +95,10 @@ ValidateStageBatch <- function(validStage, tableConstraints, ingestionContext){
 
   # Interrompe quando a chave do lote se repete
   if(nrow(duplicateKeys) > 0L){
-    cli_abort("Chave do lote ({.val {batchKey}}) repetida em linhas validas: {duplicateLines}.")
+    cli_abort("Chave do lote ({.val {batchKey}}) repetida em linhas válidas: {duplicateLines}.")
   }
 
-  ## Regra 3: percentual de rejeicao abaixo do limite do config.yaml, quando definido
+  ## Regra 4: percentual de rejeicao abaixo do limite do config.yaml, quando definido
 
   # Limite de linhas rejeitadas; ausente desliga a regra
   maxRejectedPct <- ConfigGet("max_rejected_pct")

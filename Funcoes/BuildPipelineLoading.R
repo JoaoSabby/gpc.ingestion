@@ -3,25 +3,24 @@ BuildPipelineLoading <- function(){
   ## Monta os targets da fase Loading
   pipelineLoading <- tar_plan(
 
-    ## Integrating: lote trocado pela particao de destino
+    ## Integrating: lote inserido na tabela oficial
 
-    # Copia o stage final para a tabela _LOAD no Oracle
-    loadTable = CopyLoadTableOracle(
+    # Copia o stage final para a tabela _STAGE no Oracle
+    stageTableOracle = CopyStageTableOracle(
       enrichedStage    = enrichedStage,
       tableConstraints = tableConstraints
     ),
-    # Troca a particao de destino pela tabela _LOAD
-    integratedTable = IntegrateLoadTableOracle(
-      loadTable        = loadTable,
-      ingestionContext = ingestionContext
+    # Substitui as linhas da particao de destino pelas da _STAGE
+    loadedTable = LoadTableOracle(
+      stageTableOracle = stageTableOracle
     ),
 
     ## Reconciling: contagens conferidas no destino
 
     # Confere as linhas da particao com as linhas validas e devolve as contagens
     reconciledCounts = ReconcileTableOracle(
-      integratedTable = integratedTable,
-      enrichedStage   = enrichedStage
+      loadedTable   = loadedTable,
+      enrichedStage = enrichedStage
     )
   )
 

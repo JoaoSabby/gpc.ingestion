@@ -1,7 +1,7 @@
 ComposeIngestionTableList <- function(zipFilesTable){
 
   ## Tabelas qualificadas no mapeamento
-  ingestionTableList <- Db("DI_LOAD_MAPPING", exibirTabela = FALSE) |>
+  ingestionTableList <- Db("DI_INGEST_MAPPING", exibirTabela = FALSE) |>
     filter(
       LIFECYCLE_STAGE == "QUALIFIED"
     ) |>
@@ -11,7 +11,7 @@ ComposeIngestionTableList <- function(zipFilesTable){
 
   # Se a tabela de mapeamento esta em branco deve abortar
   if(nrow(ingestionTableList) == 0L){
-    cli_abort("Nenhuma tabela qualificada em {.val DI_LOAD_MAPPING}.")
+    cli_abort("Nenhuma tabela qualificada em {.val DI_INGEST_MAPPING}.")
   }
 
   # Incorpora zip de importacaoo

@@ -34,19 +34,26 @@ IngestCurrent <- function(){
   )
   on.exit(unlink(lockPath, recursive = TRUE), add = TRUE)
 
-  ## Run ID da tarefa
+  ## Registro da execucao
 
   # Identificador UUIDv7 gerado no DuckDB
-  eventRunId <- DuckdbGetQueryTemplate("duckdb_select_UUIDV7.sql")$ID
+  ingestRunId <- DuckdbGetQueryTemplate("duckdb_select_UUIDV7.sql")$ID
 
-  # Grava o run ID no armazenamento da configuracao
+  # Grava o identificador no armazenamento da configuracao
   ConfigSet(
-    configKey   = "event_run_id",
-    configValue = eventRunId
+    configKey   = "ingest_run_id",
+    configValue = ingestRunId
+  )
+
+  # Registra a execucao no Oracle, antes dos pipelines das tabelas
+  Publish_DI_INGEST_RUN(
+    ingestRunId = ingestRunId,
+    sourceKind  = "CURRENT",
+    runReason   = "NEW_MONTH"
   )
 
   # Informa o mes e a execucao
-  cli_inform("IngestCurrent do mês {ConfigGet('data_referencia_edit')}; execução {eventRunId}.")
+  cli_inform("IngestCurrent do mês {ConfigGet('data_referencia_edit')}; execução {ingestRunId}.")
 
   ## Processamento do pipeline de cada ingestao de tabela
   ingestionResults <- map(
@@ -55,8 +62,8 @@ IngestCurrent <- function(){
   ) |>
     bind_rows()
 
-  # Adiciona id do processamento completo
-  ingestionResults$EVENT_RUN_ID <- eventRunId
+  # Adiciona o identificador da execucao
+  ingestionResults$ID_DI_INGEST_RUN <- ingestRunId
 
   ## Mantem os ZIPs na entrada quando alguma tabela falhou
 

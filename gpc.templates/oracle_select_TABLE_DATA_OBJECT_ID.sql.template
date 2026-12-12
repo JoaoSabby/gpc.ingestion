@@ -1,8 +1,0 @@
--- Identificadores de segmento da tabela (DATA_OBJECT_ID), que a troca de particao permuta
-SELECT
-  TO_CHAR(MIN(DATA_OBJECT_ID)) AS MIN_DATA_OBJECT_ID,
-  COUNT(*) AS N_OBJECTS
-FROM USER_OBJECTS
-WHERE OBJECT_NAME = '{{tag_object_name}}'
-  AND OBJECT_TYPE IN ('TABLE', 'TABLE PARTITION', 'TABLE SUBPARTITION')
-  AND DATA_OBJECT_ID {{tag_data_object_filter}}

@@ -14,7 +14,7 @@
 #' mais no layout) usam `tag_line_number = 0`, com condição restrita à primeira linha.
 #'
 #' Tags: `tag_table_name`, `tag_line_number`, `tag_constraint_name`,
-#' `tag_constraint_type`, `tag_severity`, `tag_column_name`, `tag_observed_value` e
+#' `tag_constraint_type`, `tag_column_name`, `tag_observed_value` e
 #' `tag_violation_condition`.
 #'
 #' @references
@@ -30,7 +30,6 @@ SELECT
   CAST({{tag_line_number}} AS BIGINT) AS LINE_NUMBER,
   '{{tag_constraint_name}}' AS CONSTRAINT_NAME,
   '{{tag_constraint_type}}' AS CONSTRAINT_TYPE,
-  '{{tag_severity}}' AS SEVERITY,
   '{{tag_column_name}}' AS COLUMN_NAME,
   left(CAST({{tag_observed_value}} AS VARCHAR), 1000) AS OBSERVED_VALUE
 FROM qk.main.{{tag_table_name}}_TYPED

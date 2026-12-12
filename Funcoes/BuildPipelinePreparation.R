@@ -14,20 +14,16 @@ BuildPipelinePreparation <- function(){
     ## Validating: restricoes por linha e regras do lote
 
     # Le colunas, CHECKs, chaves e particionamento da tabela de destino
-    tableConstraints = ReadTableConstraintsOracle(
-      ingestionContext = ingestionContext
-    ),
+    tableConstraints = ReadTableConstraintsOracle(),
     # Aplica as restricoes por linha, grava a auditoria e devolve o stage tipado
     validStage = ValidateStageConstraints(
       cleanStage       = cleanStage,
-      tableConstraints = tableConstraints,
-      ingestionContext = ingestionContext
+      tableConstraints = tableConstraints
     ),
     # Aplica as regras do lote e devolve a contagem de linhas validas
     validBatch = ValidateStageBatch(
       validStage       = validStage,
-      tableConstraints = tableConstraints,
-      ingestionContext = ingestionContext
+      tableConstraints = tableConstraints
     ),
 
     ## Conforming: linhas validas no formato da tabela de destino
@@ -44,8 +40,7 @@ BuildPipelinePreparation <- function(){
     # Aplica o enriquecimento da tabela, quando existir, e devolve o stage final
     enrichedStage = EnrichStage(
       conformedStage   = conformedStage,
-      tableConstraints = tableConstraints,
-      ingestionContext = ingestionContext
+      tableConstraints = tableConstraints
     ),
 
     ## Profiling: estatisticas descritivas do lote
