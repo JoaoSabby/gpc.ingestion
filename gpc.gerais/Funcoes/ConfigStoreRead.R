@@ -1,38 +1,57 @@
-ConfigStoreRead <- function(configKey){
+#' @title Ler o armazenamento da configuração
+#'
+#' @usage
+#' ConfigStoreRead()
+#'
+#' @description
+#' Lê todas as chaves do armazenamento chave-valor da configuração pela ferramenta
+#' definida na variável de ambiente `R_DB_KEY_VALUE`.
+#'
+#' @details
+#' É o roteador da leitura. As funções `Config*` não conhecem a ferramenta de
+#' armazenamento: só esta camada escolhe entre as implementações.
+#'
+#' | `R_DB_KEY_VALUE` | Função chamada | Armazenamento |
+#' | --- | --- | --- |
+#' | `duckdb` | \code{\link{ConfigStoreReadDuckdb}} | tabela `im.main.CT_CONFIG_STORE` |
+#' | `valkey` | \code{\link{ConfigStoreReadValkey}} | hash `CONFIG_STORE` |
+#' | outro valor ou ausente | nenhuma | erro com `cli_abort()` |
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(ConfigStoreRead, code = FALSE), "ConfigStoreRead")`
+#'
+#' @return Lista nomeada pela chave, com o valor de cada chave na classe original.
+#'   Armazenamento vazio devolve lista vazia.
+#'
+#' @seealso \code{\link{ConfigGet}}, \code{\link{ConfigList}},
+#'   \code{\link{ConfigStoreReadDuckdb}}, \code{\link{ConfigStoreReadValkey}}
+#'
+#' @references
+#' Gamma, E., Helm, R., Johnson, R. e Vlissides, J. (1994). Design Patterns: Elements of
+#' Reusable Object-Oriented Software. Addison-Wesley. Padrão Strategy.
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' Sys.setenv(R_DB_KEY_VALUE = "duckdb")
+#' ConfigStoreRead()
+#' }
+#'
+#' @keywords internal
+ConfigStoreRead <- function(){
 
-  ## Garante a tabela, para que a chave de um armazenamento novo tambem devolva NULL
-  DuckdbExecute(TemplateRead(fileTemplate = "duckdb_create_CONFIG_STORE.sql"))
+  ## Le pela ferramenta definida em R_DB_KEY_VALUE
+  configList <- switch(
+    Sys.getenv("R_DB_KEY_VALUE"),
+    duckdb = ConfigStoreReadDuckdb(),
+    valkey = ConfigStoreReadValkey(),
+    cli_abort("R_DB_KEY_VALUE deve ser duckdb ou valkey.")
+  )
 
-  ## Le a linha da chave
-  configRow <- tbl(DuckdbConnection(), I("im.main.CONFIG_STORE")) |>
-    filter(CONFIG_KEY == !!configKey) |>
-    select(DOUBLE_VALUE, INTEGER_VALUE, LOGICAL_VALUE, CHARACTER_VALUE, RAW_VALUE) |>
-    collect()
-
-  # Chave inexistente devolve NULL
-  if(nrow(configRow) == 0L){
-    return(NULL)
-  }
-
-  ## Valor serializado volta ao objeto original
-
-  # Conteudo da coluna binaria; NULL quando o valor e um vetor primitivo
-  rawValue <- configRow$RAW_VALUE[[1L]]
-
-  # Objeto com atributos ou estrutura, gravado serializado
-  if(!is.null(rawValue)){
-    return(unserialize(rawValue))
-  }
-
-  ## Vetor primitivo volta da unica coluna de lista preenchida
-  configValue <- configRow |>
-    select(DOUBLE_VALUE, INTEGER_VALUE, LOGICAL_VALUE, CHARACTER_VALUE) |>
-    map(.f = 1L) |>
-    compact() |>
-    pluck(1L)
-
-  # Retorna o vetor da chave
-  return(configValue)
+  # Retorna a lista nomeada pela chave
+  return(configList)
 }
 ####
 ## Fim

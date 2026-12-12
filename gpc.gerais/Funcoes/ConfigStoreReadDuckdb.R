@@ -1,0 +1,85 @@
+#' @title Ler a configuração gravada no DuckDB
+#'
+#' @usage
+#' ConfigStoreReadDuckdb()
+#'
+#' @description
+#' Lê todas as linhas da tabela `im.main.CT_CONFIG_STORE` e devolve o valor de cada
+#' chave com a classe original, numa lista nomeada pela chave.
+#'
+#' @details
+#' A tabela tem uma linha por chave, com o valor em uma única coluna preenchida:
+#'
+#' | Coluna | Tipo DuckDB | Conteúdo |
+#' | --- | --- | --- |
+#' | `CONFIG_KEY` | `VARCHAR` | chave em snake_case |
+#' | `DOUBLE_VALUE` | `DOUBLE[]` | vetor `numeric` |
+#' | `INTEGER_VALUE` | `INTEGER[]` | vetor `integer` |
+#' | `LOGICAL_VALUE` | `BOOLEAN[]` | vetor `logical` |
+#' | `CHARACTER_VALUE` | `VARCHAR[]` | vetor `character` |
+#' | `RAW_VALUE` | `BLOB` | objeto serializado por `serialize()` |
+#'
+#' As linhas são lidas com `dplyr` sobre a conexão de \code{\link{DuckdbConnection}} e
+#' trazidas ao R por `collect()`. Para cada linha, `pmap()` recebe as colunas de valor:
+#' se `RAW_VALUE` está preenchida, o objeto volta por `unserialize()`; senão, o valor é a
+#' primeira coluna de lista não vazia, obtida com `compact()` e `pluck()`.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(ConfigStoreReadDuckdb, code = FALSE), "ConfigStoreReadDuckdb")`
+#'
+#' @return Lista nomeada por `CONFIG_KEY`, com o valor de cada chave. Tabela vazia
+#'   devolve lista vazia.
+#'
+#' @seealso \code{\link{ConfigStoreRead}}, \code{\link{ConfigStoreWriteDuckdb}},
+#'   \code{\link{DuckdbConnection}}, \code{\link[base]{unserialize}},
+#'   \code{\link[purrr]{pmap}}
+#'
+#' @references
+#' DuckDB. List Type. \url{https://duckdb.org/docs/stable/sql/data_types/list}
+#'
+#' DuckDB. Blob Type. \url{https://duckdb.org/docs/stable/sql/data_types/blob}
+#'
+#' R Core Team. Serialization Interface for Single Objects (`serialize`).
+#' \url{https://stat.ethz.ch/R-manual/R-devel/library/base/html/serialize.html}
+#'
+#' dbplyr: A dplyr back end for databases. \url{https://dbplyr.tidyverse.org/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' ConfigStoreReadDuckdb()
+#' }
+#'
+#' @keywords internal
+ConfigStoreReadDuckdb <- function(){
+
+  ## Le todas as linhas do armazenamento
+  configRows <- tbl(DuckdbConnection(), I("im.main.CT_CONFIG_STORE")) |>
+    collect()
+
+  ## Converte cada linha no valor gravado
+  configValues <- pmap(
+    .l = select(configRows, -CONFIG_KEY),
+    .f = \(...){
+
+      # Colunas da linha; as nao preenchidas chegam NULL
+      configRow <- list(...)
+
+      # Objeto com atributos ou estrutura, gravado serializado
+      if(!is.null(configRow$RAW_VALUE)){
+        return(unserialize(configRow$RAW_VALUE))
+      }
+
+      # Vetor primitivo da unica coluna de lista preenchida
+      return(pluck(compact(configRow), 1L))
+    }
+  )
+
+  # Retorna a lista de valores nomeada pela chave
+  return(set_names(configValues, configRows$CONFIG_KEY))
+}
+####
+## Fim
+#
