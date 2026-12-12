@@ -1,4 +1,4 @@
-CreateDashboardProfile <- function(profileHistory, tableNames, pipelineConfig){
+CreateDashboardProfile <- function(profileHistory, tableNames){
 
   ## Define os rotulos exibidos
 
@@ -76,7 +76,7 @@ CreateDashboardProfile <- function(profileHistory, tableNames, pipelineConfig){
           div(class = "gi-page-head", h2(tableName)),
           card(card_body(div(
             class = "gi-empty",
-            paste("Sem perfil nos últimos", pipelineConfig$report_profile_months, "meses.")
+            paste("Sem perfil nos últimos", ConfigGet("report_profile_months"), "meses.")
           )))
         ))
       }
@@ -155,7 +155,7 @@ CreateDashboardProfile <- function(profileHistory, tableNames, pipelineConfig){
         e_charts(COLUMN_NAME, height = chartHeight, width = "100%") |>
         e_bar(NULL_PERCENTAGE, name = "% nulos", itemStyle = list(borderRadius = c(0, 4, 4, 0))) |>
         e_flip_coords() |>
-        e_color(pipelineConfig$report_palette[[1L]]) |>
+        e_color(ConfigGet("report_palette")[[1L]]) |>
         e_x_axis(max = 100) |>
         e_tooltip(trigger = "axis") |>
         e_legend(show = FALSE) |>

@@ -1,4 +1,4 @@
-CreateDashboardReconciliation <- function(loadEvents, tableNames, pipelineConfig){
+CreateDashboardReconciliation <- function(loadEvents, tableNames){
 
   ## Calcula as checagens de cada evento; R1 e R4 interrompem o pipeline, entao valem com o
   ## manifesto
@@ -129,7 +129,7 @@ CreateDashboardReconciliation <- function(loadEvents, tableNames, pipelineConfig
           stack = "linhas",
           itemStyle = list(borderRadius = c(4, 4, 0, 0))
         ) |>
-        e_color(pipelineConfig$report_palette[c(1, 8)]) |>
+        e_color(ConfigGet("report_palette")[c(1, 8)]) |>
         e_tooltip(trigger = "axis") |>
         e_legend(bottom = 0) |>
         e_grid(left = 8, right = 16, top = 16, bottom = 40, containLabel = TRUE)
@@ -144,7 +144,7 @@ CreateDashboardReconciliation <- function(loadEvents, tableNames, pipelineConfig
           lineStyle = list(width = 2),
           areaStyle = list(opacity = 0.08)
         ) |>
-        e_color(pipelineConfig$report_palette[[8L]]) |>
+        e_color(ConfigGet("report_palette")[[8L]]) |>
         e_tooltip(trigger = "axis") |>
         e_legend(show = FALSE) |>
         e_grid(left = 8, right = 16, top = 16, bottom = 24, containLabel = TRUE)

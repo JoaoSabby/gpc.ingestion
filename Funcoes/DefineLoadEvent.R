@@ -1,15 +1,15 @@
-DefineLoadEvent <- function(ingestionTable, pipelineConfig){
+DefineLoadEvent <- function(ingestionTable){
 
   ## Le a origem e o motivo da task
 
   # Origem dos ZIPs; sem definicao, a entrada do mes corrente
-  sourceKind <- pipelineConfig$source_kind %||% "CURRENT"
+  sourceKind <- ConfigGet("source_kind") %||% "CURRENT"
 
   # Motivo do evento; sem definicao, a carga de um mes novo
-  eventReason <- pipelineConfig$event_reason %||% "NEW_MONTH"
+  eventReason <- ConfigGet("event_reason") %||% "NEW_MONTH"
 
   # Justificativa, exigida pelos motivos fora da rotina
-  reasonText <- pipelineConfig$reason_text %||% NA_character_
+  reasonText <- ConfigGet("reason_text") %||% NA_character_
 
   # Motivo de rotina: carga de mes novo ou do historico
   isRoutine <- eventReason %in% c("NEW_MONTH", "HISTORY_LOAD")
@@ -47,11 +47,16 @@ DefineLoadEvent <- function(ingestionTable, pipelineConfig){
   }
 
   ## Regra 3: novo evento
+
+  # Identificador UUIDv7 do evento gerado no DuckDB
+  loadEventId <- DuckdbGetQueryTemplate("duckdb_select_UUIDV7.sql")$ID
+
+  # Evento novo da tabela no mes
   loadEvent <- ingestionTable |>
     select(TABLE_CODE, TABLE_NAME, BATCH_NUM, DATA_REFERENCIA) |>
     mutate(
-      ID_DI_LOAD_EVENT = GenerateUUIDv7(),
-      TASK_RUN_ID = pipelineConfig$event_run_id,
+      ID_DI_LOAD_EVENT = loadEventId,
+      TASK_RUN_ID = ConfigGet("event_run_id"),
       LOAD_MODE = ingestionTable$LOAD_MODE,
       SOURCE_KIND = sourceKind,
       SOURCE_ZIP = ingestionTable$SOURCE_ZIP,

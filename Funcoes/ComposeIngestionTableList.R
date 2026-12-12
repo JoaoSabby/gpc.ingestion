@@ -1,4 +1,4 @@
-ComposeIngestionTableList <- function(pipelineConfig, zipFilesTable){
+ComposeIngestionTableList <- function(zipFilesTable){
 
   ## Tabelas qualificadas no mapeamento
   ingestionTableList <- Db("DI_LOAD_MAPPING", exibirTabela = FALSE) |>
@@ -19,7 +19,7 @@ ComposeIngestionTableList <- function(pipelineConfig, zipFilesTable){
     inner_join(
       zipFilesTable |>
         filter(
-          DATA_REFERENCIA == pipelineConfig$data_referencia
+          DATA_REFERENCIA == ConfigGet("data_referencia")
         ),
       by = "BATCH_NUM"
     ) |>

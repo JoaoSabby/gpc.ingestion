@@ -1,4 +1,4 @@
-ComposeBackupTableList <- function(pipelineConfig, tableName, dataReferencia){
+ComposeBackupTableList <- function(tableName, dataReferencia){
 
   ## Mapeamento da tabela informada
   ingestionTableList <- Db("DI_LOAD_MAPPING", exibirTabela = FALSE) |>
@@ -21,14 +21,14 @@ ComposeBackupTableList <- function(pipelineConfig, tableName, dataReferencia){
 
   # ZIPs das subpastas do backup (AAAAMMDD) no padrao de nome do projeto
   backupZips <- list.files(
-    path = pipelineConfig$path_backup,
-    pattern = pipelineConfig$zip_name_regex,
+    path = ConfigGet("path_backup"),
+    pattern = ConfigGet("zip_name_regex"),
     recursive = TRUE,
     full.names = TRUE
   )
 
   # Grupos do padrao: 1 = lote, 2 = data de referencia AAAAMMDD
-  zipNameParts <- str_match(basename(backupZips), pipelineConfig$zip_name_regex)
+  zipNameParts <- str_match(basename(backupZips), ConfigGet("zip_name_regex"))
 
   # Um mes por linha, so os ZIPs do lote da tabela, em ordem
   backupMonths <- tibble(
@@ -55,7 +55,7 @@ ComposeBackupTableList <- function(pipelineConfig, tableName, dataReferencia){
   # Interrompe quando nao ha ZIP de backup para a tabela
   if(nrow(backupMonths) == 0L){
     cli_abort(
-      "Nenhum ZIP de backup de {.val {tableName}} em {.path {pipelineConfig$path_backup}}.",
+      "Nenhum ZIP de backup de {.val {tableName}} em {.path {ConfigGet("path_backup")}}.",
       call = caller_env()
     )
   }

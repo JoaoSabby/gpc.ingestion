@@ -12,22 +12,28 @@ CreateIngestionLock <- function(lockDescription, lockPath){
     cli_abort("{.arg lockPath} deve ser um caminho.", call = caller_env())
   }
 
-  ## Libera a trava deixada por ingestao encerrada sem liberacao
+  ## Le o dono registrado na trava
 
   # Arquivo com o dono da trava
   ownerFile <- file.path(lockPath, "owner")
 
-  # Dono registrado na trava; vazio quando a trava nao existe
+  # Dono da trava; vazio quando a trava nao existe
   ownerLines <- character(0)
+
+  # Le o dono quando a trava existe
   if(file.exists(ownerFile)){
     ownerLines <- readLines(ownerFile, warn = FALSE)
   }
+
+  ## Libera a trava deixada por ingestao encerrada sem liberacao
 
   # Primeira linha do arquivo no formato de PID
   isOwnerPid <- isTRUE(grepl("^[0-9]+$", ownerLines[1L]))
 
   # PID do processo dono; ausente quando o arquivo nao tem PID valido
   ownerPid <- NA_integer_
+
+  # Converte o PID ja conferido
   if(isOwnerPid){
     ownerPid <- as.integer(ownerLines[1L])
   }
@@ -44,14 +50,14 @@ CreateIngestionLock <- function(lockDescription, lockPath){
 
   # Garante a pasta que recebe a trava
   dir.create(
-    path = dirname(lockPath),
+    path         = dirname(lockPath),
     showWarnings = FALSE,
-    recursive = TRUE
+    recursive    = TRUE
   )
 
   # Cria a pasta da trava; somente um processo consegue cria-la
   isLockCreated <- dir.create(
-    path = lockPath,
+    path         = lockPath,
     showWarnings = FALSE
   )
 
@@ -61,7 +67,7 @@ CreateIngestionLock <- function(lockDescription, lockPath){
   # Interrompe quando outra ingestao detem a trava
   if(!isLockCreated){
     cli_abort(
-      "Outra ingestao esta em execucao, trava {.path {lockPath}}: {ownerDescription}.",
+      "Outra ingestão está em execução, trava {.path {lockPath}}: {ownerDescription}.",
       call = caller_env()
     )
   }
@@ -71,7 +77,7 @@ CreateIngestionLock <- function(lockDescription, lockPath){
   # PID do processo, descricao da task e instante da criacao
   writeLines(
     text = c(Sys.getpid(), lockDescription, format_ISO8601(Sys.time(), usetz = TRUE)),
-    con = ownerFile
+    con  = ownerFile
   )
 
   # Retorna o caminho da trava, liberada pela task ao final da ingestao

@@ -1,4 +1,4 @@
-CreateDashboardAudit <- function(ingestionHistory, tableNames, pipelineConfig){
+CreateDashboardAudit <- function(ingestionHistory, tableNames){
 
   ## Define os tipos de restricao em ordem fixa, para a cor seguir o tipo em todas as tabelas
 
@@ -13,7 +13,7 @@ CreateDashboardAudit <- function(ingestionHistory, tableNames, pipelineConfig){
 
   # Cor de cada tipo de restricao
   typeColors <- set_names(
-    pipelineConfig$report_palette[seq_along(constraintTypes)],
+    ConfigGet("report_palette")[seq_along(constraintTypes)],
     names(constraintTypes)
   )
 
@@ -266,7 +266,7 @@ CreateDashboardAudit <- function(ingestionHistory, tableNames, pipelineConfig){
 
       # Nota da amostra
       sampleNote <- paste(
-        "até", pipelineConfig$report_audit_sample_lines, "linhas por evento, todo o histórico"
+        "até", ConfigGet("report_audit_sample_lines"), "linhas por evento, todo o histórico"
       )
 
       # Retorna cabecalho, indicadores, graficos e tabelas da tabela

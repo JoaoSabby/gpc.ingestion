@@ -1,4 +1,4 @@
-CreateDashboardExecution <- function(stepDurations, runEventIds, pipelineConfig){
+CreateDashboardExecution <- function(stepDurations, runEventIds){
 
   ## Sem store em disco nao ha duracao para mostrar
   if(nrow(stepDurations) == 0L){
@@ -120,7 +120,7 @@ CreateDashboardExecution <- function(stepDurations, runEventIds, pipelineConfig)
       itemStyle = list(borderRadius = c(0, 4, 4, 0))
     ) |>
     e_flip_coords() |>
-    e_color(pipelineConfig$report_palette[c(1, 2)]) |>
+    e_color(ConfigGet("report_palette")[c(1, 2)]) |>
     e_tooltip(trigger = "axis") |>
     e_legend(bottom = 0) |>
     e_grid(left = 8, right = 24, top = 8, bottom = 40, containLabel = TRUE)

@@ -1,4 +1,4 @@
-ReadIngestionHistory <- function(pipelineConfig){
+ReadIngestionHistory <- function(){
 
   ## Le os eventos de todo o historico, com o manifesto e o nome da tabela
   loadEvents <- DuckdbOracleQuery(
@@ -41,7 +41,7 @@ ReadIngestionHistory <- function(pipelineConfig){
   auditSample <- Db("DI_LOAD_AUDIT", exibirTabela = FALSE) |>
     filter(SEVERITY == "ERROR") |>
     group_by(ID_DI_LOAD_EVENT) |>
-    filter(dense_rank(LINE_NUMBER) <= !!pipelineConfig$report_audit_sample_lines) |>
+    filter(dense_rank(LINE_NUMBER) <= !!ConfigGet("report_audit_sample_lines")) |>
     ungroup() |>
     select(
       ID_DI_LOAD_EVENT,
@@ -61,7 +61,7 @@ ReadIngestionHistory <- function(pipelineConfig){
   ## Le o perfil das colunas nos ultimos meses
 
   # Primeiro mes exibido, contado a partir do primeiro dia do mes atual
-  firstMonth <- floor_date(today(), unit = "month") - months(pipelineConfig$report_profile_months)
+  firstMonth <- floor_date(today(), unit = "month") - months(ConfigGet("report_profile_months"))
 
   # Perfil dos meses exibidos, com a data de referencia em texto
   profileHistory <- Db("DI_LOAD_PROFILE", exibirTabela = FALSE) |>

@@ -1,29 +1,17 @@
-ArchiveCurrentSourceZips <- function(dataReferencia, pipelineConfig){
+ArchiveCurrentSourceZips <- function(zipFilesTable){
 
   ## Localiza os ZIPs do mes corrente na entrada
-
-  # Pasta do mes no backup e no nome do ZIP (AAAAMMDD)
-  monthFolder <- str_remove_all(as.character(dataReferencia), "-")
-
-  # ZIPs da entrada no padrao de nome do projeto
-  zipNames <- list.files(
-    path    = pipelineConfig$path_input,
-    pattern = pipelineConfig$zip_name_regex
-  )
-
-  # Grupos do padrao: 1 = lote, 2 = data de referencia AAAAMMDD
-  zipNameParts <- str_match(zipNames, pipelineConfig$zip_name_regex)
-
-  # Somente os ZIPs do mes corrente
-  zipNames <- zipNames[zipNameParts[, 3L] == monthFolder]
-
-  # Caminho completo dos ZIPs na entrada
-  zipSources <- file.path(pipelineConfig$path_input, zipNames)
+  zipSources <- zipFilesTable |>
+    filter(DATA_REFERENCIA == ConfigGet("data_referencia")) |>
+    pull(SOURCE_ZIP)
 
   ## Copia os ZIPs para o backup do mes
 
-  # Pasta do mes no backup
-  pathBackup <- file.path(pipelineConfig$path_backup, monthFolder)
+  # Pasta do mes no backup (AAAAMMDD)
+  pathBackup <- file.path(
+    ConfigGet("path_backup"),
+    str_remove_all(ConfigGet("data_referencia_edit"), "-")
+  )
 
   # Garante a pasta do mes
   dir.create(
@@ -33,7 +21,7 @@ ArchiveCurrentSourceZips <- function(dataReferencia, pipelineConfig){
   )
 
   # Caminho das copias
-  zipBackups <- file.path(pathBackup, zipNames)
+  zipBackups <- file.path(pathBackup, basename(zipSources))
 
   # Copia preservando a data dos arquivos
   file.copy(
@@ -49,7 +37,7 @@ ArchiveCurrentSourceZips <- function(dataReferencia, pipelineConfig){
   isBackedUp <- file.exists(zipBackups) & file.size(zipBackups) == file.size(zipSources)
 
   # ZIPs sem copia conferida
-  missingZips <- zipNames[!isBackedUp]
+  missingZips <- basename(zipSources[!isBackedUp])
 
   # Interrompe sem remover nada quando alguma copia falhou
   if(length(missingZips) > 0L){

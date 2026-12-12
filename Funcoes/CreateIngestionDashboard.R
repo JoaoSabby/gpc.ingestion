@@ -4,18 +4,13 @@ CreateIngestionDashboard <- function(ingestionResults){
   dashboardFile <- tryCatch(
     expr = {
 
-      ## Le a configuracao e o historico
-
-      # Configuracao do projeto
-      pipelineConfig <- ConfigPipeline()
+      ## Le o historico
 
       # Execucao da task
       taskRunId <- first(ingestionResults$EVENT_RUN_ID)
 
       # Historico do Oracle
-      ingestionHistory <- ReadIngestionHistory(
-        pipelineConfig = pipelineConfig
-      )
+      ingestionHistory <- ReadIngestionHistory()
 
       # Eventos de todo o historico
       loadEvents <- ingestionHistory$loadEvents
@@ -26,16 +21,10 @@ CreateIngestionDashboard <- function(ingestionResults){
       }
 
       # Duracao dos passos dos stores em disco
-      stepDurations <- ReadStepDurations(
-        loadEvents     = loadEvents,
-        pipelineConfig = pipelineConfig
-      )
+      stepDurations <- ReadStepDurations(loadEvents)
 
       # Drift do perfil das colunas
-      profileDrift <- DetectProfileDrift(
-        profileHistory = ingestionHistory$profileHistory,
-        pipelineConfig = pipelineConfig
-      )
+      profileDrift <- DetectProfileDrift(ingestionHistory$profileHistory)
 
       ## Define os textos das tabelas interativas em portugues, so durante a montagem do painel
       previousOptions <- options(
@@ -98,8 +87,7 @@ CreateIngestionDashboard <- function(ingestionResults){
           CreateDashboardOverview(
             ingestionResults = ingestionResults,
             taskRunId        = taskRunId,
-            loadEvents       = loadEvents,
-            pipelineConfig   = pipelineConfig
+            loadEvents       = loadEvents
           )
         ),
         nav_panel(
@@ -113,40 +101,35 @@ CreateIngestionDashboard <- function(ingestionResults){
           "Audit",
           CreateDashboardAudit(
             ingestionHistory = ingestionHistory,
-            tableNames       = tableNames,
-            pipelineConfig   = pipelineConfig
+            tableNames       = tableNames
           )
         ),
         nav_panel(
           "Profile",
           CreateDashboardProfile(
             profileHistory = ingestionHistory$profileHistory,
-            tableNames     = tableNames,
-            pipelineConfig = pipelineConfig
+            tableNames     = tableNames
           )
         ),
         nav_panel(
           "Drift",
           CreateDashboardDrift(
-            profileDrift   = profileDrift,
-            tableNames     = tableNames,
-            pipelineConfig = pipelineConfig
+            profileDrift = profileDrift,
+            tableNames   = tableNames
           )
         ),
         nav_panel(
           "Reconciliação",
           CreateDashboardReconciliation(
-            loadEvents     = loadEvents,
-            tableNames     = tableNames,
-            pipelineConfig = pipelineConfig
+            loadEvents = loadEvents,
+            tableNames = tableNames
           )
         ),
         nav_panel(
           "Execução",
           CreateDashboardExecution(
-            stepDurations  = stepDurations,
-            runEventIds    = runEventIds,
-            pipelineConfig = pipelineConfig
+            stepDurations = stepDurations,
+            runEventIds   = runEventIds
           )
         ),
         nav_spacer(),
@@ -160,7 +143,7 @@ CreateIngestionDashboard <- function(ingestionResults){
 
       # Arquivo da execucao
       runDashboardFile <- file.path(
-        pipelineConfig$path_report,
+        ConfigGet("path_report"),
         paste0("painel_ingestao_", fileStamp, "_", taskRunId, ".html")
       )
 
@@ -174,7 +157,7 @@ CreateIngestionDashboard <- function(ingestionResults){
       # Copia como painel mais recente
       file.copy(
         from      = runDashboardFile,
-        to        = file.path(pipelineConfig$path_report, "painel_ingestao.html"),
+        to        = file.path(ConfigGet("path_report"), "painel_ingestao.html"),
         overwrite = TRUE
       )
 

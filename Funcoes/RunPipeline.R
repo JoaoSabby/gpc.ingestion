@@ -1,10 +1,7 @@
-RunPipeline <- function(ingestionTable, pipelineConfig){
+RunPipeline <- function(ingestionTable){
 
   ## Define o evento da tabela no mes
-  loadEvent <- DefineLoadEvent(
-    ingestionTable = ingestionTable,
-    pipelineConfig = pipelineConfig
-  )
+  loadEvent <- DefineLoadEvent(ingestionTable)
 
   # Sem evento, o mes da tabela ja esta carregado e nao e processado
   if(nrow(loadEvent) == 0L){
@@ -19,17 +16,11 @@ RunPipeline <- function(ingestionTable, pipelineConfig){
     return(ingestionResult)
   }
 
-  ## Grava a configuracao e o evento, lidos pelos nos do pipeline em outros processos
-
-  # Chaves da configuracao do projeto
-  walk2(
-    .x = names(pipelineConfig),
-    .y = pipelineConfig,
-    .f = ConfigSet
+  ## Grava o evento a processar, lido pelos nos do pipeline em outros processos
+  ConfigSet(
+    configKey   = "load_event",
+    configValue = loadEvent
   )
-
-  # Evento a processar
-  ConfigSet("load_event", loadEvent)
 
   ## Descarta o store de evento anterior da tabela no mes
 

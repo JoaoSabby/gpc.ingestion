@@ -1,4 +1,4 @@
-CreateDashboardOverview <- function(ingestionResults, taskRunId, loadEvents, pipelineConfig){
+CreateDashboardOverview <- function(ingestionResults, taskRunId, loadEvents){
 
   ## Prepara o resultado da execucao
 
@@ -157,7 +157,7 @@ CreateDashboardOverview <- function(ingestionResults, taskRunId, loadEvents, pip
         itemStyle = list(borderRadius = c(0, 4, 4, 0))
       ) |>
       e_flip_coords() |>
-      e_color(pipelineConfig$report_palette[c(1, 8)]) |>
+      e_color(ConfigGet("report_palette")[c(1, 8)]) |>
       e_tooltip(trigger = "axis") |>
       e_legend(bottom = 0) |>
       e_grid(left = 8, right = 24, top = 16, bottom = 40, containLabel = TRUE)

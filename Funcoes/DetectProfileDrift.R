@@ -1,4 +1,4 @@
-DetectProfileDrift <- function(profileHistory, pipelineConfig){
+DetectProfileDrift <- function(profileHistory){
 
   ## Monta as metricas acompanhadas mes a mes, em formato longo
 
@@ -61,7 +61,7 @@ DetectProfileDrift <- function(profileHistory, pipelineConfig){
   ## Marca o drift: fora da faixa e com historico suficiente
   profileDrift <- profileDrift |>
     mutate(
-      IS_DRIFT = MONTH_COUNT >= pipelineConfig$report_drift_min_months &
+      IS_DRIFT = MONTH_COUNT >= ConfigGet("report_drift_min_months") &
         (METRIC_VALUE < LOWER_FENCE | METRIC_VALUE > UPPER_FENCE)
     ) |>
     arrange(TABLE_NAME, COLUMN_NAME, METRIC_NAME, DATA_REFERENCIA)

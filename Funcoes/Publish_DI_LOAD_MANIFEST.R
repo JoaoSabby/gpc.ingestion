@@ -6,13 +6,16 @@ Publish_DI_LOAD_MANIFEST <- function(sealedTable, reconciledCounts, ingestionCon
   sourceZip <- str_replace_all(ingestionContext$SOURCE_ZIP, fixed("'"), "''")
   sourceFile <- str_replace_all(reconciledCounts$SOURCE_FILE, fixed("'"), "''")
 
+  # Identificador UUIDv7 do manifesto gerado no DuckDB
+  manifestId <- DuckdbGetQueryTemplate("duckdb_select_UUIDV7.sql")$ID
+
   # Grava o manifesto; o insert ignora o evento que ja tem manifesto
   DuckdbOracleExecute(
     TemplateRender(
       fileTemplate = "oracle_insert_DI_LOAD_MANIFEST.sql",
       tagsTemplate = list(
         tag_event_id = ingestionContext$ID_DI_LOAD_EVENT,
-        tag_manifest_id = GenerateUUIDv7(),
+        tag_manifest_id = manifestId,
         tag_table_code = ingestionContext$TABLE_CODE,
         tag_data_reference_date = as.character(as.Date(ingestionContext$DATA_REFERENCIA)),
         tag_load_mode = ingestionContext$LOAD_MODE,

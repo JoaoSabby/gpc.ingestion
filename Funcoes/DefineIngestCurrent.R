@@ -1,10 +1,10 @@
-DefineIngestCurrent <- function(pipelineConfig, zipFilesTable){
+DefineIngestCurrent <- function(zipFilesTable){
 
   ## O mes corrente e o mais antigo ainda na entrada; os ZIPs saem so com o mes concluido
-  pipelineConfig$first_month_zip <- min(zipFilesTable$DATA_REFERENCIA)
+  firstMonthZip <- min(zipFilesTable$DATA_REFERENCIA)
 
   ## Consecutividade: o mes corrente nao pode pular o mes seguinte ao ultimo carregado
-  pipelineConfig$last_month_loaded <- Db("DI_LOAD_MANIFEST", exibirTabela = FALSE) |>
+  lastMonthLoaded <- Db("DI_LOAD_MANIFEST", exibirTabela = FALSE) |>
     summarise(
       DATA_REFERENCIA = max(DATA_REFERENCIA, na.rm = TRUE)
     ) |>
@@ -12,19 +12,30 @@ DefineIngestCurrent <- function(pipelineConfig, zipFilesTable){
     as_date(tz = "UTC")
 
   # Se nao possui registros (primeira execucao)
-  if(is.na(pipelineConfig$last_month_loaded)){
+  if(is.na(lastMonthLoaded)){
     # Assume a data do zip mais antigo ser o primero mes carregado
-    pipelineConfig$data_referencia <- pipelineConfig$first_month_zip
+    dataReferencia <- firstMonthZip
   } else {
     # Avanca um mes a partir do ultimo mes ja carregado
-    pipelineConfig$data_referencia <- pipelineConfig$last_month_loaded + months(1L)
+    dataReferencia <- lastMonthLoaded + months(1L)
   }
 
-  # Data referencia editada
-  pipelineConfig$data_referencia_edit <- as.character(pipelineConfig$data_referencia)
+  ## Grava a data corrente no armazenamento da configuracao
 
-  # Retorna configuracoes com definicao da data corrente
-  return(pipelineConfig)
+  # Data referencia
+  ConfigSet(
+    configKey   = "data_referencia",
+    configValue = dataReferencia
+  )
+
+  # Data referencia editada
+  ConfigSet(
+    configKey   = "data_referencia_edit",
+    configValue = as.character(dataReferencia)
+  )
+
+  # Retorna TRUE: data corrente gravada
+  return(invisible(TRUE))
 }
 ####
 ## Fim

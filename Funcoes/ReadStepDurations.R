@@ -1,4 +1,4 @@
-ReadStepDurations <- function(loadEvents, pipelineConfig){
+ReadStepDurations <- function(loadEvents){
 
   ## Localiza o store de cada tabela e mes
 
@@ -12,7 +12,7 @@ ReadStepDurations <- function(loadEvents, pipelineConfig){
   lastEvents <- lastEvents |>
     mutate(
       STORE_PIPELINE = file.path(
-        pipelineConfig$path_store,
+        ConfigGet("path_store"),
         TABLE_CODE,
         str_remove_all(DATA_REFERENCIA, "-")
       )

@@ -37,23 +37,40 @@ IngestBackup <- function(tableName, dataReferencia = NULL, eventReason = "HISTOR
     )
   }
 
-  ## Busca configuracoes iniciais do projeto
-  pipelineConfig <- ConfigPipeline()
+  ## Limpa o armazenamento da configuracao
+  ConfigReset()
 
-  # Origem, motivo e justificativa dos eventos da task
-  pipelineConfig$source_kind <- "BACKUP"
-  pipelineConfig$event_reason <- eventReason
-  pipelineConfig$reason_text <- reasonText
+  ## Grava as configuracoes iniciais do projeto
+  ConfigPipeline()
+
+  ## Grava origem, motivo e justificativa dos eventos da task
+
+  # Origem dos ZIPs
+  ConfigSet(
+    configKey   = "source_kind",
+    configValue = "BACKUP"
+  )
+
+  # Motivo do evento
+  ConfigSet(
+    configKey   = "event_reason",
+    configValue = eventReason
+  )
+
+  # Justificativa; NULL nao grava a chave
+  ConfigSet(
+    configKey   = "reason_text",
+    configValue = reasonText
+  )
 
   ## Meses do backup da tabela, em ordem
   ingestionTableList <- ComposeBackupTableList(
-    pipelineConfig = pipelineConfig,
     tableName = tableName,
     dataReferencia = dataReferencia
   ) |>
     mutate(
       STORE_PIPELINE = file.path(
-        pipelineConfig$path_store,
+        ConfigGet("path_store"),
         TABLE_CODE,
         str_remove_all(as.character(DATA_REFERENCIA), "-")
       )
@@ -62,14 +79,21 @@ IngestBackup <- function(tableName, dataReferencia = NULL, eventReason = "HISTOR
   # Arquivo de bloqueio
   lockPath <- CreateIngestionLock(
     lockDescription = paste("IngestBackup", tableName),
-    lockPath = file.path(pipelineConfig$path_store, "pipeline.lock")
+    lockPath = file.path(ConfigGet("path_store"), "pipeline.lock")
   )
   on.exit(unlink(lockPath, recursive = TRUE), add = TRUE)
 
   ## Run ID da tarefa
-  pipelineConfig$event_run_id <- GenerateUUIDv7()
+
+  # Identificador UUIDv7 gerado no DuckDB
+  eventRunId <- DuckdbGetQueryTemplate("duckdb_select_UUIDV7.sql")$ID
+
+  # Grava o run ID no armazenamento da configuracao
+  ConfigSet(
+    configKey   = "event_run_id",
+    configValue = eventRunId
+  )
   monthCount <- nrow(ingestionTableList)
-  eventRunId <- pipelineConfig$event_run_id
   cli_inform("IngestBackup de {tableName}: {monthCount} mes{?es}; execucao {eventRunId}.")
 
   ## Painel de acompanhamento, encerrado ao fim da task
@@ -81,8 +105,8 @@ IngestBackup <- function(tableName, dataReferencia = NULL, eventReason = "HISTOR
     ),
     monitorTitle = "Monitor de acompanhamento da recarga do backup",
     unitTitle = "Meses",
-    visualHost = pipelineConfig$visual_host,
-    visualPort = pipelineConfig$visual_port
+    visualHost = ConfigGet("visual_host"),
+    visualPort = ConfigGet("visual_port")
   )
 
   # Adiciona na lista de encerramentos
@@ -100,10 +124,7 @@ IngestBackup <- function(tableName, dataReferencia = NULL, eventReason = "HISTOR
       }
 
       # Processa o mes e acrescenta o resultado
-      ingestionResult <- RunPipeline(
-        ingestionTable = ingestionTable,
-        pipelineConfig = pipelineConfig
-      )
+      ingestionResult <- RunPipeline(ingestionTable)
 
       # Retorna os resultados ate o mes atual
       return(bind_rows(previousResults, ingestionResult))
@@ -112,7 +133,7 @@ IngestBackup <- function(tableName, dataReferencia = NULL, eventReason = "HISTOR
   )
 
   # Adiciona id do processamento completo
-  ingestionResults$EVENT_RUN_ID <- pipelineConfig$event_run_id
+  ingestionResults$EVENT_RUN_ID <- eventRunId
 
   ## Dashboard com todo o historico, gerado tambem quando ha falha
   CreateIngestionDashboard(

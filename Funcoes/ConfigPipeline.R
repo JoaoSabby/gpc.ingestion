@@ -115,8 +115,11 @@ ConfigPipeline <- function(configFile = "config.yaml"){
     )
   }
 
-  # Retorna a configuracao do projeto com os valores convertidos e conferidos
-  return(pipelineConfig)
+  ## Grava cada chave da configuracao conferida no armazenamento da configuracao
+  ConfigLoad(pipelineConfig)
+
+  # Retorna TRUE: configuracao gravada
+  return(invisible(TRUE))
 }
 ####
 ## Fim

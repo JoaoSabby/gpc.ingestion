@@ -20,4 +20,7 @@ ingestionResults <- tibble(
   MESSAGE = "",
   EVENT_RUN_ID = lastRun
 )
+# Grava a configuracao do projeto, lida pelo painel
+ConfigPipeline()
+
 print(CreateIngestionDashboard(ingestionResults = ingestionResults))

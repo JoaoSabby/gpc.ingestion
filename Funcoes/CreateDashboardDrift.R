@@ -1,9 +1,9 @@
-CreateDashboardDrift <- function(profileDrift, tableNames, pipelineConfig){
+CreateDashboardDrift <- function(profileDrift, tableNames){
 
   ## Classifica cada metrica no mes frente a faixa de Tukey do historico
 
   # Meses exigidos para destacar o drift
-  minMonths <- pipelineConfig$report_drift_min_months
+  minMonths <- ConfigGet("report_drift_min_months")
 
   # Situacao: historico curto, fora ou dentro da faixa
   profileDrift <- profileDrift |>
@@ -171,7 +171,7 @@ CreateDashboardDrift <- function(profileDrift, tableNames, pipelineConfig){
           },
           .init = e_charts(nullWide, MONTH, height = "300px", width = "100%")
         ) |>
-          e_color(pipelineConfig$report_palette[seq_along(nullColumns)]) |>
+          e_color(ConfigGet("report_palette")[seq_along(nullColumns)]) |>
           e_tooltip(trigger = "axis") |>
           e_legend(bottom = 0, type = "scroll") |>
           e_grid(left = 8, right = 16, top = 16, bottom = 48, containLabel = TRUE)
