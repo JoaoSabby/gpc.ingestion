@@ -3,15 +3,17 @@ RunPipeline <- function(ingestionTable){
   ## Define o evento da tabela no mes
   loadEvent <- DefineLoadEvent(ingestionTable)
 
-  # Sem evento, o mes da tabela ja esta carregado e nao e processado
+  ## Encerra sem processar o mes ja carregado
+
+  # Resultado da tabela sem evento: mes ja carregado
   if(nrow(loadEvent) == 0L){
     ingestionResult <- tibble(
-      TABLE_CODE = ingestionTable$TABLE_CODE,
-      DATA_REFERENCIA = as.character(ingestionTable$DATA_REFERENCIA),
+      TABLE_CODE       = ingestionTable$TABLE_CODE,
+      DATA_REFERENCIA  = as.character(ingestionTable$DATA_REFERENCIA),
       ID_DI_LOAD_EVENT = NA_character_,
-      LOAD_STATUS = "SKIPPED",
+      LOAD_STATUS      = "SKIPPED",
       LOADED_ROW_COUNT = NA_real_,
-      MESSAGE = "Mes ja carregado"
+      MESSAGE          = "Mês já carregado"
     )
     return(ingestionResult)
   }
@@ -24,41 +26,31 @@ RunPipeline <- function(ingestionTable){
 
   ## Descarta o store de evento anterior da tabela no mes
 
-  # Arquivo do contexto gravado no store
-  contextFile <- file.path(ingestionTable$STORE_PIPELINE, "objects", "ingestionContext")
+  # Evento novo: criado nesta execucao; o evento retomado mantem a execucao de origem
+  isNewEvent <- loadEvent$TASK_RUN_ID == ConfigGet("event_run_id")
 
-  # Evento gravado no store; vazio quando o store ainda nao existe
-  storedEventId <- NA_character_
-  if(file.exists(contextFile)){
-    storedEventId <- readRDS(contextFile)$ID_DI_LOAD_EVENT
-  }
-
-  # Store de outro evento: os resultados guardados apontam para tabelas de trabalho ja
-  # removidas, por isso so o evento retomado aproveita o store
-  isOtherEvent <- !identical(storedEventId, loadEvent$ID_DI_LOAD_EVENT)
-
-  # Remove o store de outro evento
-  if(isOtherEvent){
+  # Remove o store do evento anterior, pois os resultados guardados apontam para tabelas
+  # de trabalho ja removidas; so o evento retomado aproveita o store
+  if(isNewEvent){
     unlink(ingestionTable$STORE_PIPELINE, recursive = TRUE)
   }
 
-  ## Executa o pipeline do evento no store da tabela e mes; o erro de um no vira falha da
-  ## tabela, com a mensagem no resultado, e as demais tabelas da task seguem
+  ## Executa o pipeline do evento no store da tabela e mes
+
+  # O erro de um no vira falha da tabela, com a mensagem no resultado, e as demais
+  # tabelas da task seguem; sem erro, a mensagem fica NULL
   pipelineMessage <- tryCatch(
-    expr = {
-      tar_make(
-        script = "_targets.R",
-        store = ingestionTable$STORE_PIPELINE,
-        reporter = "timestamp"
-      )
-      ""
-    },
+    expr = tar_make(
+      script   = "/soft/bdq/link/ufrgs/gpc.ingestion/_targets.R",
+      store    = ingestionTable$STORE_PIPELINE,
+      reporter = "timestamp"
+    ),
     error = function(pipelineError) conditionMessage(pipelineError)
   )
 
   ## Le o resultado do evento no Oracle
   ingestionResult <- ReadIngestionResult(
-    loadEvent = loadEvent,
+    loadEvent       = loadEvent,
     pipelineMessage = pipelineMessage
   )
 

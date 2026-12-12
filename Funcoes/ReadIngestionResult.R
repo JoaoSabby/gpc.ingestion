@@ -1,4 +1,4 @@
-ReadIngestionResult <- function(loadEvent, pipelineMessage = ""){
+ReadIngestionResult <- function(loadEvent, pipelineMessage = NULL){
 
   ## Le o manifesto do evento
   eventManifest <- Db("DI_LOAD_MANIFEST", exibirTabela = FALSE) |>
@@ -25,8 +25,10 @@ ReadIngestionResult <- function(loadEvent, pipelineMessage = ""){
   ## Monta o resultado do evento
 
   # Mensagem da falha: o erro do pipeline ou, sem ele, a falta de manifesto e perfil
-  failMessage <- "Evento sem manifesto e perfil; erro no relatorio do targets"
-  if(nzchar(pipelineMessage)){
+  failMessage <- "Evento sem manifesto e perfil; erro no relatório do targets"
+
+  # Usa o erro do pipeline quando houver
+  if(!is.null(pipelineMessage)){
     failMessage <- pipelineMessage
   }
 
