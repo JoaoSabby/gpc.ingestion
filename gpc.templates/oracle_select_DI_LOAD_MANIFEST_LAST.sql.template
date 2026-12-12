@@ -1,7 +1,0 @@
--- Ultimo manifesto da tabela em outro evento
-SELECT VALID_ROW_COUNT
-FROM BDQ.DI_LOAD_MANIFEST
-WHERE TABLE_CODE = '{{tag_table_code}}'
-  AND ID_DI_LOAD_EVENT <> '{{tag_event_id}}'
-ORDER BY CREATED_AT DESC
-FETCH FIRST 1 ROW ONLY

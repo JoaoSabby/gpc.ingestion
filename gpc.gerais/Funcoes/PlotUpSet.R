@@ -8,107 +8,212 @@ PlotUpSet <- function(
 ){
 
   ## Valida os argumentos
+
+  # Interrompe quando a pertinencia nao e uma tabela com colunas
   if(!is.data.frame(dataMembership) || ncol(dataMembership) == 0L){
-    cli_abort("{.arg dataMembership} deve ser um data frame com colunas.", call = caller_env())
+    cli_abort("{.arg dataMembership} deve ser uma tabela com colunas.", call = caller_env())
   }
-  if(!is.null(countColumn) && !(is_string(countColumn) && countColumn %in% names(dataMembership))){
-    cli_abort("{.arg countColumn} deve ser o nome de uma coluna de {.arg dataMembership}.",
-      call = caller_env())
+
+  # Coluna de peso ausente ou existente na tabela
+  isValidCount <- is.null(countColumn) ||
+    (is_string(countColumn) && countColumn %in% names(dataMembership))
+
+  # Interrompe quando a coluna de peso nao existe
+  if(!isValidCount){
+    cli_abort(
+      "{.arg countColumn} deve ser o nome de uma coluna de {.arg dataMembership}.",
+      call = caller_env()
+    )
   }
-  if(!is_string(countLabel) || !(is.null(title) || is_string(title))){
-    cli_abort("{.arg countLabel} e {.arg title} devem ser textos de comprimento 1.",
-      call = caller_env())
+
+  # Rotulo e titulo como textos
+  isValidText <- is_string(countLabel) && (is.null(title) || is_string(title))
+
+  # Interrompe quando o rotulo ou o titulo nao e texto
+  if(!isValidText){
+    cli_abort(
+      "{.arg countLabel} e {.arg title} devem ser textos de comprimento 1.",
+      call = caller_env()
+    )
   }
+
+  # Interrompe quando o limite de combinacoes nao e inteiro positivo
   if(!is_scalar_integerish(maxIntersections) || maxIntersections < 1L){
     cli_abort("{.arg maxIntersections} deve ser um inteiro positivo.", call = caller_env())
   }
+
+  # Arquivos do grafico
   assetFiles <- file.path(dirAssets, c("d3.min.js", "plot.umd.min.js", "upset.js", "upset.css"))
-  if(!all(file.exists(assetFiles))){
-    cli_abort("Arquivos do grafico ausentes: {.path {assetFiles[!file.exists(assetFiles)]}}.",
-      call = caller_env())
+
+  # Arquivos ausentes
+  missingAssets <- assetFiles[!file.exists(assetFiles)]
+
+  # Interrompe quando falta algum arquivo
+  if(length(missingAssets) > 0L){
+    cli_abort("Arquivos do grafico ausentes: {.path {missingAssets}}.", call = caller_env())
   }
 
   ## Valida as colunas de pertinencia e os pesos
+
+  # Colunas de conjuntos: todas menos a de peso
   setColumns <- setdiff(names(dataMembership), countColumn)
-  isMembership <- vapply(dataMembership[setColumns], function(setValues){
-    (is.logical(setValues) || (is.numeric(setValues) && all(setValues %in% c(0, 1)))) &&
-      !anyNA(setValues)
-  }, logical(1))
-  if(length(setColumns) == 0L || !all(isMembership) || anyDuplicated(setColumns) > 0L){
-    cli_abort(c(
-      "As colunas de conjuntos devem ter nomes unicos e valores logicos ou 0/1, sem NA.",
-      x = "Colunas invalidas: {.field {setColumns[!isMembership]}}."
-    ), call = caller_env())
+
+  # Coluna logica ou 0/1, sem NA
+  isMembership <- map_lgl(
+    .x = dataMembership[setColumns],
+    .f = function(setValues){
+      isFlag <- is.logical(setValues) || (is.numeric(setValues) && all(setValues %in% c(0, 1)))
+      return(isFlag && !anyNA(setValues))
+    }
+  )
+
+  # Colunas invalidas
+  invalidColumns <- setColumns[!isMembership]
+
+  # Conjuntos presentes, validos e com nomes unicos
+  isValidSets <- length(setColumns) > 0L &&
+    length(invalidColumns) == 0L &&
+    anyDuplicated(setColumns) == 0L
+
+  # Interrompe quando as colunas de conjuntos sao invalidas
+  if(!isValidSets){
+    cli_abort(
+      "Conjuntos: nome unico, valores logicos ou 0/1 sem NA; invalidos: {.field {invalidColumns}}.",
+      call = caller_env()
+    )
   }
-  rowWeights <- if(is.null(countColumn)) rep(1, nrow(dataMembership)) else
-    dataMembership[[countColumn]]
-  if(!is.numeric(rowWeights) || anyNA(rowWeights) || any(rowWeights < 0)){
-    cli_abort("{.arg countColumn} deve ser numerica, sem NA e sem valores negativos.",
-      call = caller_env())
+
+  # Peso de cada linha; sem coluna de peso, cada linha vale 1
+  rowWeights <- rep(1, nrow(dataMembership))
+  if(!is.null(countColumn)){
+    rowWeights <- dataMembership[[countColumn]]
+  }
+
+  # Pesos numericos, sem NA e nao negativos
+  isValidWeight <- is.numeric(rowWeights) && !anyNA(rowWeights) && all(rowWeights >= 0)
+
+  # Interrompe quando os pesos sao invalidos
+  if(!isValidWeight){
+    cli_abort(
+      "{.arg countColumn} deve ser numerica, sem NA e sem valores negativos.",
+      call = caller_env()
+    )
   }
 
   ## Agrega as linhas por combinacao de conjuntos
-  membershipKeys <- do.call(paste0, lapply(dataMembership[setColumns], function(setValues){
-    ifelse(as.logical(setValues), "1", "0")
-  }))
-  if(length(membershipKeys) == 0L) membershipKeys <- character()
-  combinationCounts <- rowsum(rowWeights, membershipKeys, reorder = FALSE)[, 1]
-  combinationCounts <- combinationCounts[combinationCounts > 0]
-  combinationFlags <- strsplit(names(combinationCounts), "", fixed = TRUE)
-  combinationSets <- lapply(combinationFlags, function(setFlags) setColumns[setFlags == "1"])
-  combinationDegree <- lengths(combinationSets)
+
+  # Chave de cada linha: um digito 0/1 por conjunto
+  membershipFlags <- map(
+    .x = dataMembership[setColumns],
+    .f = function(setValues) fifelse(as.logical(setValues), "1", "0")
+  )
+  membershipKeys <- exec(paste0, !!!unname(membershipFlags))
+
+  # Peso de cada combinacao com peso positivo
+  combinations <- tibble(COMBINATION_KEY = membershipKeys, ROW_WEIGHT = rowWeights) |>
+    group_by(COMBINATION_KEY) |>
+    summarise(COMBINATION_COUNT = sum(ROW_WEIGHT), .groups = "drop") |>
+    filter(COMBINATION_COUNT > 0)
+
+  # Conjuntos de cada combinacao e grau
+  combinationSets <- map(
+    .x = str_split(combinations$COMBINATION_KEY, ""),
+    .f = function(setFlags) setColumns[setFlags == "1"]
+  )
+  combinations$DEGREE <- lengths(combinationSets)
 
   ## Separa as linhas fora de todos os conjuntos
-  isNone <- combinationDegree == 0L
-  noneTotal <- sum(combinationCounts[isNone])
-  combinationCounts <- combinationCounts[!isNone]
+
+  # Combinacao sem nenhum conjunto
+  isNone <- combinations$DEGREE == 0L
+
+  # Peso das linhas fora de todos os conjuntos
+  noneTotal <- sum(combinations$COMBINATION_COUNT[isNone])
+
+  # Mantem so as combinacoes com algum conjunto
   combinationSets <- combinationSets[!isNone]
-  combinationDegree <- combinationDegree[!isNone]
-  if(length(combinationCounts) == 0L){
+  combinations <- combinations[!isNone, ]
+
+  # Sem combinacao, mensagem no lugar do grafico
+  if(nrow(combinations) == 0L){
     return(browsable(div(class = "upset-empty", "Sem combinações para exibir.")))
   }
 
   ## Ordena as combinacoes e limita as exibidas
-  combinationOrder <- order(-combinationCounts, combinationDegree)
+
+  # Ordem: maior peso e menor grau primeiro
+  combinationOrder <- order(-combinations$COMBINATION_COUNT, combinations$DEGREE)
+
+  # Combinacoes exibidas e omitidas
   shownIndex <- head(combinationOrder, maxIntersections)
   omittedIndex <- setdiff(combinationOrder, shownIndex)
-  setSizes <- vapply(setColumns, function(setName){
-    sum(combinationCounts[vapply(combinationSets, function(s) setName %in% s, logical(1))])
-  }, numeric(1))
+
+  # Peso total de cada conjunto
+  setSizes <- map_dbl(
+    .x = setColumns,
+    .f = function(setName){
+      hasSet <- map_lgl(.x = combinationSets, .f = function(lineSet) setName %in% lineSet)
+      return(sum(combinations$COMBINATION_COUNT[hasSet]))
+    }
+  )
+
+  # Ordem dos conjuntos: maior peso primeiro, depois nome
   setOrder <- order(-setSizes, setColumns)
 
   ## Monta a especificacao lida pelo script do grafico
+
+  # Especificacao
   plotSpec <- list(
     title = title,
     countLabel = countLabel,
     total = sum(rowWeights),
     noneTotal = noneTotal,
-    intersectionCount = length(combinationCounts),
+    intersectionCount = nrow(combinations),
     omittedCount = length(omittedIndex),
-    omittedTotal = sum(combinationCounts[omittedIndex]),
-    sets = lapply(setOrder, function(k) list(name = setColumns[k], size = setSizes[[k]])),
-    intersections = lapply(shownIndex, function(k) list(
-      key = names(combinationCounts)[k],
-      sets = I(combinationSets[[k]]),
-      degree = combinationDegree[k],
-      count = combinationCounts[[k]]
-    ))
+    omittedTotal = sum(combinations$COMBINATION_COUNT[omittedIndex]),
+    sets = map(
+      .x = setOrder,
+      .f = function(setIndex) list(name = setColumns[[setIndex]], size = setSizes[[setIndex]])
+    ),
+    intersections = map(
+      .x = shownIndex,
+      .f = function(combinationIndex){
+        list(
+          key = combinations$COMBINATION_KEY[[combinationIndex]],
+          sets = I(combinationSets[[combinationIndex]]),
+          degree = combinations$DEGREE[[combinationIndex]],
+          count = combinations$COMBINATION_COUNT[[combinationIndex]]
+        )
+      }
+    )
   )
-  specJson <- toJSON(plotSpec, auto_unbox = TRUE, digits = NA, null = "null")
-  specJson <- gsub("</", "<\\/", specJson, fixed = TRUE)
+
+  # Especificacao em JSON, sem fechamento de tag literal
+  specJson <- toJSON(plotSpec, auto_unbox = TRUE, digits = NA, null = "null") |>
+    str_replace_all(fixed("</"), "<\\\\/")
 
   ## Embute bibliotecas, estilo e chamada de desenho no proprio HTML
-  assetText <- vapply(assetFiles, function(assetFile){
-    paste(readLines(assetFile, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-  }, character(1))
-  browsable(tagList(
-    singleton(tags$style(HTML(assetText[[4]]))),
-    singleton(tags$script(HTML(paste(assetText[1:3], collapse = "\n;\n")))),
+
+  # Texto de cada arquivo do grafico
+  assetText <- map_chr(
+    .x = assetFiles,
+    .f = function(assetFile){
+      str_flatten(readLines(assetFile, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+    }
+  )
+
+  # Grafico com estilo, bibliotecas e chamada de desenho
+  upsetPlot <- browsable(tagList(
+    singleton(tags$style(HTML(assetText[[4L]]))),
+    singleton(tags$script(HTML(str_flatten(assetText[1:3], collapse = "\n;\n")))),
     div(class = "upset"),
-    tags$script(HTML(sprintf(
-      "GpcUpSet.render(document.currentScript.previousElementSibling, %s);", specJson
+    tags$script(HTML(paste0(
+      "GpcUpSet.render(document.currentScript.previousElementSibling, ", specJson, ");"
     )))
   ))
+
+  # Retorna o grafico UpSet
+  return(upsetPlot)
 }
 ####
 ## Fim

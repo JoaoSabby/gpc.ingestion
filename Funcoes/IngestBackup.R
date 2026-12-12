@@ -1,52 +1,131 @@
 IngestBackup <- function(tableName, dataReferencia = NULL, eventReason = "HISTORY_LOAD",
                          reasonText = NULL){
 
-  ## Valida a tabela
-  if(!is.character(tableName) || length(tableName) != 1L || !nzchar(tableName)){
+  ## Valida os argumentos
+
+  # Motivos aceitos pela DI_LOAD_EVENT
+  eventReasons <- c(
+    "NEW_MONTH",
+    "HISTORY_LOAD",
+    "SOURCE_CORRECTED",
+    "LOAD_DEFECT",
+    "LAYOUT_CHANGED",
+    "AUDIT_REQUEST"
+  )
+
+  # Interrompe quando a tabela nao e um texto
+  if(!is_string(tableName) || !nzchar(tableName)){
     cli_abort("{.arg tableName} deve ser o nome de uma tabela.", call = caller_env())
   }
 
-  ## Configuracao do projeto e trava contra execucoes simultaneas
+  # Interrompe quando o motivo nao esta entre os aceitos
+  if(!is_string(eventReason) || !eventReason %in% eventReasons){
+    cli_abort("{.arg eventReason} deve ser um de {.val {eventReasons}}.", call = caller_env())
+  }
+
+  # Motivo de rotina: carga de mes novo ou do historico
+  isRoutine <- eventReason %in% c("NEW_MONTH", "HISTORY_LOAD")
+
+  # Justificativa informada como texto nao vazio
+  hasReasonText <- is_string(reasonText) && nzchar(str_trim(reasonText))
+
+  # Interrompe quando o motivo fora da rotina vem sem justificativa
+  if(!isRoutine && !hasReasonText){
+    cli_abort(
+      "{.arg reasonText} e obrigatorio para o motivo {.val {eventReason}}.",
+      call = caller_env()
+    )
+  }
+
+  ## Busca configuracoes iniciais do projeto
   pipelineConfig <- ConfigPipeline()
-  lockPath <- CreatePipelineLock(
-    lockDescription = sprintf("IngestBackup %s", tableName),
+
+  # Origem, motivo e justificativa dos eventos da task
+  pipelineConfig$source_kind <- "BACKUP"
+  pipelineConfig$event_reason <- eventReason
+  pipelineConfig$reason_text <- reasonText
+
+  ## Meses do backup da tabela, em ordem
+  ingestionTableList <- ComposeBackupTableList(
+    pipelineConfig = pipelineConfig,
+    tableName = tableName,
+    dataReferencia = dataReferencia
+  ) |>
+    mutate(
+      STORE_PIPELINE = file.path(
+        pipelineConfig$path_store,
+        TABLE_CODE,
+        str_remove_all(as.character(DATA_REFERENCIA), "-")
+      )
+    )
+
+  # Arquivo de bloqueio
+  lockPath <- CreateIngestionLock(
+    lockDescription = paste("IngestBackup", tableName),
     lockPath = file.path(pipelineConfig$path_store, "pipeline.lock")
   )
   on.exit(unlink(lockPath, recursive = TRUE), add = TRUE)
-  taskRunId <- GenerateUUIDv7()
 
-  ## Meses do backup da tabela, em ordem
-  backupMonthList <- ListBackupMonths(tableName, dataReferencia, pipelineConfig)
-  cli_inform(
-    "IngestBackup de {.val {tableName}}: {nrow(backupMonthList)} mes{?es}; execucao {taskRunId}."
+  ## Run ID da tarefa
+  pipelineConfig$event_run_id <- GenerateUUIDv7()
+  monthCount <- nrow(ingestionTableList)
+  eventRunId <- pipelineConfig$event_run_id
+  cli_inform("IngestBackup de {tableName}: {monthCount} mes{?es}; execucao {eventRunId}.")
+
+  ## Painel de acompanhamento, encerrado ao fim da task
+  monitorProcess <- StartPipelineMonitor(
+    monitorUnits = tibble(
+      UNIT_LABEL = ingestionTableList$TABLE_CODE,
+      UNIT_DETAIL = as.character(ingestionTableList$DATA_REFERENCIA),
+      STORE_PIPELINE = ingestionTableList$STORE_PIPELINE
+    ),
+    monitorTitle = "Monitor de acompanhamento da recarga do backup",
+    unitTitle = "Meses",
+    visualHost = pipelineConfig$visual_host,
+    visualPort = pipelineConfig$visual_port
   )
 
-  ## Painel de acompanhamento no modo visual, encerrado ao fim da task
-  monitorProcess <- StartIngestionMonitor(
-    backupMonthList, sprintf("IngestBackup %s", tableName), pipelineConfig
-  )
+  # Adiciona na lista de encerramentos
   on.exit(StopPipelineMonitor(monitorProcess), add = TRUE)
 
-  ## Um mes por vez, na ordem; a falha de um mes interrompe os seguintes
-  ingestionResults <- Reduce(
-    function(previousResults, monthIndex){
+  ## Processamento do pipeline de cada mes, na ordem, porque a troca de particao e da mesma
+  ## tabela; a falha de um mes interrompe os seguintes
+  ingestionResults <- reduce(
+    .x = split(ingestionTableList, seq_row(ingestionTableList)),
+    .f = function(previousResults, ingestionTable){
+
+      # Mes anterior com falha: os seguintes nao sao processados
       if(any(previousResults$LOAD_STATUS == "FAIL")){
         return(previousResults)
       }
-      rbind(previousResults, IngestTableMonth(
-        backupMonthList[monthIndex, , drop = FALSE], "BACKUP", eventReason, reasonText, taskRunId,
-        pipelineConfig
-      ))
+
+      # Processa o mes e acrescenta o resultado
+      ingestionResult <- RunPipeline(
+        ingestionTable = ingestionTable,
+        pipelineConfig = pipelineConfig
+      )
+
+      # Retorna os resultados ate o mes atual
+      return(bind_rows(previousResults, ingestionResult))
     },
-    seq_len(nrow(backupMonthList)),
-    NULL
+    .init = tibble(LOAD_STATUS = character(0))
   )
 
-  ## Painel de acompanhamento com todo o historico, gerado tambem quando ha falha
-  CreateIngestionDashboard(ingestionResults, taskRunId, pipelineConfig)
+  # Adiciona id do processamento completo
+  ingestionResults$EVENT_RUN_ID <- pipelineConfig$event_run_id
+
+  ## Dashboard com todo o historico, gerado tambem quando ha falha
+  CreateIngestionDashboard(
+    ingestionResults = ingestionResults
+  )
 
   ## Relatorio final
-  ShowIngestionReport(ingestionResults)
+  ShowIngestionReport(
+    ingestionResults = ingestionResults
+  )
+
+  # Retorna resultados do pipeline
+  return(ingestionResults)
 }
 ####
 ## Fim

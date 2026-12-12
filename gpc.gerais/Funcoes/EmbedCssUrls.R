@@ -1,45 +1,76 @@
 EmbedCssUrls <- function(styleText, styleDir){
 
-  ## Referencias url() da folha de estilo e os arquivos locais correspondentes
-  styleUrls <- unique(regmatches(
-    styleText, gregexpr("url\\(\\s*['\"]?[^'\")]+['\"]?\\s*\\)", styleText)
-  )[[1]])
-  urlPaths <- gsub("^url\\(\\s*['\"]?|['\"]?\\s*\\)$", "", styleUrls)
-  urlFiles <- file.path(styleDir, sub("[?#].*$", "", urlPaths))
-  isLocal <- !grepl("^(data:|https?:|//|#)", urlPaths)
+  ## Localiza as referencias url() da folha de estilo
+
+  # Referencias distintas no texto do estilo
+  styleUrls <- unique(str_extract_all(styleText, "url\\(\\s*['\"]?[^'\")]+['\"]?\\s*\\)")[[1L]])
+
+  # Estilo sem referencias fica como esta
+  if(length(styleUrls) == 0L){
+    return(styleText)
+  }
+
+  # Caminho de cada referencia, sem url(), aspas, consulta e ancora
+  urlPaths <- str_remove_all(styleUrls, "^url\\(\\s*['\"]?|['\"]?\\s*\\)$")
+  urlFiles <- file.path(styleDir, str_remove(urlPaths, "[?#].*$"))
+
+  # Referencia a arquivo local, e nao a data URI, endereco externo ou ancora
+  isLocal <- !str_detect(urlPaths, "^(data:|https?:|//|#)")
+
+  # Arquivos locais ausentes
   missingFiles <- urlFiles[isLocal & !file.exists(urlFiles)]
+
+  # Interrompe quando falta algum arquivo local
   if(length(missingFiles) > 0L){
     cli_abort("Arquivos do CSS nao encontrados: {.path {missingFiles}}.", call = caller_env())
   }
 
-  ## Tipo de cada arquivo pela extensao
+  ## Identifica o tipo de cada arquivo pela extensao
+
+  # Tipos conhecidos
   mimeTypes <- c(
-    woff2 = "font/woff2", woff = "font/woff", ttf = "font/ttf", otf = "font/otf",
-    eot = "application/vnd.ms-fontobject", svg = "image/svg+xml", png = "image/png",
-    gif = "image/gif", jpg = "image/jpeg", jpeg = "image/jpeg"
+    woff2 = "font/woff2",
+    woff  = "font/woff",
+    ttf   = "font/ttf",
+    otf   = "font/otf",
+    eot   = "application/vnd.ms-fontobject",
+    svg   = "image/svg+xml",
+    png   = "image/png",
+    gif   = "image/gif",
+    jpg   = "image/jpeg",
+    jpeg  = "image/jpeg"
   )
-  urlMimes <- unname(mimeTypes[tolower(tools::file_ext(urlFiles))])
+
+  # Tipo de cada arquivo; desconhecido vira binario generico
+  urlMimes <- unname(mimeTypes[str_to_lower(str_match(urlFiles, "\\.([A-Za-z0-9]+)$")[, 2L])])
   urlMimes[is.na(urlMimes)] <- "application/octet-stream"
 
-  ## Arquivos locais viram data URI; as externas ficam e sao barradas na gravacao da pagina
-  dataUris <- vapply(seq_along(urlFiles), function(urlIndex){
-    if(!isLocal[urlIndex]){
-      return(styleUrls[urlIndex])
-    }
-    sprintf(
-      "url(data:%s;base64,%s)",
-      urlMimes[urlIndex],
-      base64_enc(readBin(urlFiles[urlIndex], "raw", file.size(urlFiles[urlIndex])))
-    )
-  }, character(1))
+  ## Converte os arquivos locais em data URI; as externas ficam e sao barradas na gravacao
+  dataUris <- pmap_chr(
+    .l = list(styleUrls, urlFiles, urlMimes, isLocal),
+    .f = function(styleUrl, urlFile, urlMime, isLocalFile){
 
-  Reduce(
-    function(currentText, urlIndex){
-      gsub(styleUrls[urlIndex], dataUris[urlIndex], currentText, fixed = TRUE)
-    },
-    seq_along(styleUrls),
-    styleText
+      # Referencia externa permanece
+      if(!isLocalFile){
+        return(styleUrl)
+      }
+
+      # Conteudo do arquivo em base64
+      fileBase64 <- base64_enc(readBin(urlFile, "raw", file.size(urlFile)))
+
+      # Retorna a referencia como data URI
+      return(paste0("url(data:", urlMime, ";base64,", fileBase64, ")"))
+    }
   )
+
+  ## Substitui cada referencia pela sua data URI
+  embeddedText <- str_replace_all(
+    string = styleText,
+    pattern = fixed(set_names(dataUris, styleUrls))
+  )
+
+  # Retorna o estilo com os arquivos locais embutidos
+  return(embeddedText)
 }
 ####
 ## Fim

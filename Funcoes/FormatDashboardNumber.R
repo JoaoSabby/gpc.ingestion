@@ -1,12 +1,19 @@
 FormatDashboardNumber <- function(numberValue, decimalDigits = 0L){
 
-  ## Numero no formato brasileiro; ausente vira travessao
+  ## Converte para o formato brasileiro
   formattedNumber <- formatC(
-    as.numeric(numberValue), format = "f", digits = decimalDigits, big.mark = ".",
+    x            = as.numeric(numberValue),
+    format       = "f",
+    digits       = decimalDigits,
+    big.mark     = ".",
     decimal.mark = ","
   )
+
+  # Valor ausente vira travessao
   formattedNumber[is.na(numberValue)] <- "—"
-  formattedNumber
+
+  # Retorna os numeros como texto
+  return(formattedNumber)
 }
 ####
 ## Fim

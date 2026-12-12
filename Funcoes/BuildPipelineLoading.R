@@ -25,7 +25,7 @@ BuildPipelineLoading <- function(){
     )
   )
 
-  ## Retorna a lista de targets da fase Loading para o BuildPipeline
+  # Retorna a lista de targets da fase Loading para o BuildPipeline
   return(pipelineLoading)
 }
 ####

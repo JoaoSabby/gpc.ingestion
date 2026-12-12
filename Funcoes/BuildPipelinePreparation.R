@@ -52,12 +52,11 @@ BuildPipelinePreparation <- function(){
 
     # Calcula as estatisticas por coluna do stage final
     batchProfile = ProfileStage(
-      enrichedStage    = enrichedStage,
-      ingestionContext = ingestionContext
+      enrichedStage = enrichedStage
     )
   )
 
-  ## Retorna a lista de targets da fase Preparation para o BuildPipeline
+  # Retorna a lista de targets da fase Preparation para o BuildPipeline
   return(pipelinePreparation)
 }
 ####

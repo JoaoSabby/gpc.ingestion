@@ -6,14 +6,14 @@ source("_Setup.R")
 source("docker/teste/RunExpectedError.R")
 source("docker/teste/ShowOracle.R")
 
-message("\n#### 1. IngestCurrent: mes 2026-09, tres tabelas em paralelo")
+message("\n#### 1. IngestCurrent: mes 2026-09, tres tabelas")
 IngestCurrent()
 
 message("\n#### 2. IngestCurrent: mes 2026-10")
 IngestCurrent()
 
 message("\n#### 3. IngestCurrent sem ZIP na entrada")
-RunExpectedError("IngestCurrent sem ZIP", IngestCurrent())
+stopifnot(isFALSE(IngestCurrent()))
 
 message("\n#### 4. IngestBackup de rotina: meses ja carregados sao pulados")
 backupSkipped <- IngestBackup(tableName = "TST_CONTA")

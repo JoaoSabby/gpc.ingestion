@@ -1,0 +1,2 @@
+SELECT *
+FROM quack_clear_cache()

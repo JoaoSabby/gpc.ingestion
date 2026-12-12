@@ -1,61 +1,87 @@
-IngestCurrent <- function(dataReferencia = NULL, eventReason = "NEW_MONTH", reasonText = NULL){
+IngestCurrent <- function(){
 
-  ## Configuracao do projeto e trava contra execucoes simultaneas
+  ## Busca configuracoes iniciais do projeto
   pipelineConfig <- ConfigPipeline()
-  lockPath <- CreatePipelineLock(
+
+  ## Monta tabela de zips para processar
+  zipFilesTable <- GenerateZipFilesTable(pipelineConfig)
+
+  # Se nao possui zips para processar
+  if(nrow(zipFilesTable) == 0L){
+    return(FALSE)
+  }
+
+  ## Definicao do periodo corrente de ingestao
+  pipelineConfig <- DefineIngestCurrent(
+    pipelineConfig = pipelineConfig,
+    zipFilesTable = zipFilesTable
+  )
+
+  ## Tabelas qualificadas com o ZIP do mes na entrada
+  ingestionTableList <- ComposeIngestionTableList(
+    pipelineConfig = pipelineConfig,
+    zipFilesTable = zipFilesTable
+  ) |>
+    mutate(
+      STORE_PIPELINE = file.path(pipelineConfig$path_store, TABLE_CODE, str_remove_all(pipelineConfig$data_referencia_edit, "-"))
+    )
+
+  # Arquivo de bloqueio
+  lockPath <- CreateIngestionLock(
     lockDescription = "IngestCurrent",
     lockPath = file.path(pipelineConfig$path_store, "pipeline.lock")
   )
   on.exit(unlink(lockPath, recursive = TRUE), add = TRUE)
 
-  ## Mes corrente: o informado ou o mais antigo na entrada
-  if(is.null(dataReferencia)){
-    dataReferencia <- DefineCurrentReferenceDate(pipelineConfig)
-  }
-  dataReferencia <- as.Date(dataReferencia)
-  taskRunId <- GenerateUUIDv7()
-  cli_inform("IngestCurrent do mes {format(dataReferencia, '%Y-%m')}; execucao {taskRunId}.")
-
-  ## Tabelas qualificadas com o ZIP do mes na entrada
-  ingestionTableList <- ListIngestionTables(dataReferencia, pipelineConfig)
-  loadUnits <- split(ingestionTableList, seq_len(nrow(ingestionTableList)))
+  ## Run ID da tarefa
+  pipelineConfig$event_run_id <- GenerateUUIDv7()
+  cli_inform("IngestCurrent do mes {pipelineConfig$data_referencia_edit}; execucao {pipelineConfig$event_run_id}.")
 
   ## Painel de acompanhamento no modo visual, encerrado ao fim da task
-  monitorProcess <- StartIngestionMonitor(
-    ingestionTableList, sprintf("IngestCurrent %s", format(dataReferencia, "%Y-%m")), pipelineConfig
+  monitorProcess <- StartPipelineMonitor(
+    monitorUnits = tibble(
+      UNIT_LABEL = ingestionTableList$TABLE_CODE,
+      UNIT_DETAIL = pipelineConfig$data_referencia_edit,
+      STORE_PIPELINE = ingestionTableList$STORE_PIPELINE
+    ),
+    monitorTitle = "Monitor de acompanhamento do processamento de ingestão",
+    unitTitle = "Tabelas",
+    visualHost = pipelineConfig$visual_host,
+    visualPort = pipelineConfig$visual_port
   )
+
+  # Adiciona na lista de encerramentos
   on.exit(StopPipelineMonitor(monitorProcess), add = TRUE)
 
-  ## Processa as tabelas em paralelo; cada processo carrega as funcoes do projeto
-  daemons(min(pipelineConfig$ingestion_workers, length(loadUnits)))
-  on.exit(daemons(0), add = TRUE)
-  everywhere(
-    {
-      setwd(projectDir)
-      source("_Setup.R")
-    },
-    projectDir = getwd()
-  )
-  ingestionResults <- mirai_map(
-    loadUnits,
-    function(loadUnit){
-      IngestTableMonth(loadUnit, "CURRENT", eventReason, reasonText, taskRunId, pipelineConfig)
-    },
-    eventReason = eventReason,
-    reasonText = reasonText,
-    taskRunId = taskRunId,
+  ## Processamento do pipeline de cada ingestao de tabela
+  ingestionResults <- map(
+    .x = split(ingestionTableList, seq_row(ingestionTableList)),
+    .f = RunPipeline,
     pipelineConfig = pipelineConfig
-  )[.stop]
-  ingestionResults <- do.call(rbind, ingestionResults)
+  ) |>
+    bind_rows()
 
-  ## Painel de acompanhamento com todo o historico, gerado tambem quando ha falha
-  CreateIngestionDashboard(ingestionResults, taskRunId, pipelineConfig)
+  # Adiciona id do processamento completo
+  ingestionResults$EVENT_RUN_ID <- pipelineConfig$event_run_id
+
+  ## Dashboard com todo o historico, gerado tambem quando ha falha
+  CreateIngestionDashboard(
+    ingestionResults = ingestionResults
+  )
 
   ## Relatorio final; com todas as tabelas concluidas, os ZIPs vao para o backup
-  ShowIngestionReport(ingestionResults)
-  ArchiveCurrentSourceZips(dataReferencia, pipelineConfig)
+  ShowIngestionReport(
+    ingestionResults = ingestionResults
+  )
 
-  invisible(ingestionResults)
+  # Transfere zip em backup
+  ArchiveCurrentSourceZips(
+    dataReferencia = pipelineConfig$data_referencia,
+    pipelineConfig = pipelineConfig
+  )
+
+  # Retorna resultdos do pipeline
+  return(ingestionResults)
 }
 ####
 ## Fim

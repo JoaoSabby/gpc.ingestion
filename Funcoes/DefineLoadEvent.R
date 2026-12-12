@@ -1,60 +1,66 @@
-DefineLoadEvent <- function(lastLoadEvent, loadUnit, sourceKind, eventReason, reasonText,
-                            taskRunId){
+DefineLoadEvent <- function(ingestionTable, pipelineConfig){
 
-  ## Valida o motivo e a justificativa
-  eventReasons <- c(
-    "NEW_MONTH", "HISTORY_LOAD", "SOURCE_CORRECTED", "LOAD_DEFECT", "LAYOUT_CHANGED",
-    "AUDIT_REQUEST"
-  )
-  if(!isTRUE(eventReason %in% eventReasons)){
-    cli_abort("{.arg eventReason} deve ser um de {.val {eventReasons}}.", call = caller_env())
-  }
+  ## Le a origem e o motivo da task
+
+  # Origem dos ZIPs; sem definicao, a entrada do mes corrente
+  sourceKind <- pipelineConfig$source_kind %||% "CURRENT"
+
+  # Motivo do evento; sem definicao, a carga de um mes novo
+  eventReason <- pipelineConfig$event_reason %||% "NEW_MONTH"
+
+  # Justificativa, exigida pelos motivos fora da rotina
+  reasonText <- pipelineConfig$reason_text %||% NA_character_
+
+  # Motivo de rotina: carga de mes novo ou do historico
   isRoutine <- eventReason %in% c("NEW_MONTH", "HISTORY_LOAD")
-  hasText <- is.character(reasonText) && length(reasonText) == 1L && nzchar(trimws(reasonText))
-  if(!isRoutine && !hasText){
-    cli_abort("O motivo {.val {eventReason}} exige {.arg reasonText}.", call = caller_env())
-  }
 
-  ## Dados comuns da tabela e do mes
-  hasLast <- nrow(lastLoadEvent) == 1L
-  isComplete <- hasLast && as.numeric(lastLoadEvent$IS_COMPLETE) == 1
-  unitFields <- list(
-    TABLE_CODE = loadUnit$TABLE_CODE,
-    TABLE_NAME = loadUnit$TABLE_NAME,
-    BATCH_NUM = as.integer(loadUnit$BATCH_NUM),
-    DATA_REFERENCIA = as.Date(loadUnit$DATA_REFERENCIA)
+  ## Le o ultimo evento da tabela no mes
+  lastLoadEvent <- Read_DI_LOAD_EVENT(
+    tableCode = ingestionTable$TABLE_CODE,
+    dataReferencia = ingestionTable$DATA_REFERENCIA
   )
 
-  ## Regra 1: ultimo evento nao concluido (sem manifesto e perfil) e retomado
-  if(hasLast && !isComplete){
-    return(c(unitFields, list(
-      ID_DI_LOAD_EVENT = lastLoadEvent$ID_DI_LOAD_EVENT,
-      TASK_RUN_ID = lastLoadEvent$TASK_RUN_ID,
-      LOAD_MODE = lastLoadEvent$LOAD_MODE,
-      SOURCE_KIND = lastLoadEvent$SOURCE_KIND,
-      SOURCE_ZIP = lastLoadEvent$SOURCE_ZIP,
-      EVENT_REASON = lastLoadEvent$EVENT_REASON,
-      REASON_TEXT = lastLoadEvent$REASON_TEXT,
-      IS_NEW = FALSE
-    )))
+  # Tabela com evento anterior no mes
+  hasLastEvent <- nrow(lastLoadEvent) == 1L
+
+  # Evento anterior concluido: manifesto e perfil gravados
+  isComplete <- hasLastEvent && as.numeric(lastLoadEvent$IS_COMPLETE) == 1
+
+  ## Regra 1: ultimo evento nao concluido e retomado, com os dados dele
+  if(hasLastEvent && !isComplete){
+    loadEvent <- ingestionTable |>
+      select(TABLE_CODE, TABLE_NAME, BATCH_NUM, DATA_REFERENCIA) |>
+      bind_cols(
+        lastLoadEvent |>
+          select(
+            ID_DI_LOAD_EVENT, TASK_RUN_ID, LOAD_MODE, SOURCE_KIND, SOURCE_ZIP, EVENT_REASON,
+            REASON_TEXT
+          )
+      )
+    return(loadEvent)
   }
 
   ## Regra 2: mes ja carregado e motivo de rotina nao gera evento
   if(isComplete && isRoutine){
-    return(NULL)
+    loadEvent <- ingestionTable[0L, ]
+    return(loadEvent)
   }
 
   ## Regra 3: novo evento
-  c(unitFields, list(
-    ID_DI_LOAD_EVENT = GenerateUUIDv7(),
-    TASK_RUN_ID = taskRunId,
-    LOAD_MODE = loadUnit$LOAD_MODE,
-    SOURCE_KIND = sourceKind,
-    SOURCE_ZIP = loadUnit$SOURCE_ZIP,
-    EVENT_REASON = eventReason,
-    REASON_TEXT = if(hasText) trimws(reasonText) else NA_character_,
-    IS_NEW = TRUE
-  ))
+  loadEvent <- ingestionTable |>
+    select(TABLE_CODE, TABLE_NAME, BATCH_NUM, DATA_REFERENCIA) |>
+    mutate(
+      ID_DI_LOAD_EVENT = GenerateUUIDv7(),
+      TASK_RUN_ID = pipelineConfig$event_run_id,
+      LOAD_MODE = ingestionTable$LOAD_MODE,
+      SOURCE_KIND = sourceKind,
+      SOURCE_ZIP = ingestionTable$SOURCE_ZIP,
+      EVENT_REASON = eventReason,
+      REASON_TEXT = reasonText
+    )
+
+  # Retorna o evento a processar
+  return(loadEvent)
 }
 ####
 ## Fim

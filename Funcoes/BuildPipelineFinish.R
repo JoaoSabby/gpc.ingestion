@@ -24,10 +24,18 @@ BuildPipelineFinish <- function(){
       batchProfile     = batchProfile,
       loadManifest     = loadManifest,
       ingestionContext = ingestionContext
+    ),
+
+    ## Cleaning: tabelas de trabalho e arquivos extraidos removidos
+
+    # Remove as tabelas de trabalho e os arquivos extraidos do evento concluido
+    droppedStage = DropStageTables(
+      loadProfile      = loadProfile,
+      ingestionContext = ingestionContext
     )
   )
 
-  ## Retorna a lista de targets da fase Finish para o BuildPipeline
+  # Retorna a lista de targets da fase Finish para o BuildPipeline
   return(pipelineFinish)
 }
 ####

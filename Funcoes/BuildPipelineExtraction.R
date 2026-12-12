@@ -5,7 +5,7 @@ BuildPipelineExtraction <- function(){
 
     ## Extracting: arquivos da tabela extraidos do ZIP do evento
 
-    # Extrai do ZIP o arquivo de dados da tabela e devolve seu caminho e seu hash
+    # Extrai do ZIP o arquivo de dados da tabela e devolve seu caminho
     sourceDataFile = ExtractSourceDataFile(
       ingestionContext = ingestionContext
     ),
@@ -28,7 +28,7 @@ BuildPipelineExtraction <- function(){
     )
   )
 
-  ## Retorna a lista de targets da fase Extraction para o BuildPipeline
+  # Retorna a lista de targets da fase Extraction para o BuildPipeline
   return(pipelineExtraction)
 }
 ####

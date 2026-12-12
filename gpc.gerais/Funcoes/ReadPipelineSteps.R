@@ -1,45 +1,102 @@
 ReadPipelineSteps <- function(dirFunctions = "Funcoes"){
 
-  ## Fases na ordem em que a BuildPipeline as junta
-  buildLines <- readLines(file.path(dirFunctions, "BuildPipeline.R"), warn = FALSE)
-  phaseNames <- sub(
-    ".*BuildPipeline([A-Za-z]+)\\(\\).*", "\\1",
-    grep("BuildPipeline[A-Za-z]+\\(\\)", buildLines, value = TRUE)
+  ## Le as fases na ordem em que a BuildPipeline as junta
+
+  # Linhas da funcao que junta as fases
+  buildLines <- readLines(
+    con  = file.path(dirFunctions, "BuildPipeline.R"),
+    warn = FALSE
   )
+
+  # Nome de cada fase chamada na BuildPipeline
+  phaseNames <- str_match(buildLines, "BuildPipeline([A-Za-z]+)\\(\\)")[, 2L]
+  phaseNames <- phaseNames[!is.na(phaseNames)]
+
+  # Interrompe quando nenhuma fase foi encontrada
   if(length(phaseNames) == 0L){
     cli_abort("Nenhuma fase encontrada em {.path {dirFunctions}}.", call = caller_env())
   }
 
-  ## Passos de cada fase, com a etapa (##) e a descricao (#) escritas antes de cada no
-  pipelineSteps <- lapply(phaseNames, function(phaseName){
-    phaseLines <- readLines(
-      file.path(dirFunctions, sprintf("BuildPipeline%s.R", phaseName)), warn = FALSE
-    )
-    stagePattern <- "^\\s*## ([A-Za-z]+): (.*)$"
-    isStage <- grepl(stagePattern, phaseLines)
-    isNode <- grepl("^\\s*[A-Za-z_][A-Za-z0-9_.]*\\s*=\\s*[A-Za-z_][A-Za-z0-9_.]*\\(", phaseLines)
-    nodeLines <- which(isNode)
-    stageText <- phaseLines[which(isStage)[cumsum(isStage)[nodeLines]]]
-    descriptionLines <- phaseLines[nodeLines - 1L]
-    data.frame(
-      PHASE = phaseName,
-      STAGE = sub(stagePattern, "\\1", stageText),
-      STAGE_DESCRIPTION = sub(stagePattern, "\\2", stageText),
-      STEP = sub("^\\s*([A-Za-z0-9_.]+)\\s*=.*$", "\\1", phaseLines[nodeLines]),
-      STEP_FUNCTION = sub("^[^=]*=\\s*([A-Za-z0-9_.]+)\\(.*$", "\\1", phaseLines[nodeLines]),
-      STEP_DESCRIPTION = ifelse(
-        grepl("^\\s*# ", descriptionLines), sub("^\\s*# ", "", descriptionLines), ""
-      )
-    )
-  })
-  pipelineSteps <- do.call(rbind, pipelineSteps)
+  ## Le os passos de cada fase, com a etapa (##) e a descricao (#) escritas antes de cada no
+  pipelineSteps <- map(
+    .x = phaseNames,
+    .f = function(phaseName){
 
-  ## Todo no precisa de etapa declarada antes dele
-  if(nrow(pipelineSteps) == 0L || anyNA(pipelineSteps$STAGE)){
+      # Linhas da funcao da fase
+      phaseLines <- readLines(
+        con  = file.path(dirFunctions, paste0("BuildPipeline", phaseName, ".R")),
+        warn = FALSE
+      )
+
+      # Etapa declarada no formato "## Etapa: descricao"
+      stageParts <- str_match(phaseLines, "^\\s*## ([A-Za-z]+): (.*)$")
+
+      # Nome valido de objeto ou funcao
+      namePattern <- "([A-Za-z][A-Za-z0-9_.]*)"
+
+      # No no formato do tar_plan: "nome = Funcao("
+      planParts <- str_match(
+        string  = phaseLines,
+        pattern = paste0("^\\s*", namePattern, "\\s*=\\s*", namePattern, "\\(")
+      )
+
+      # Linha seguinte, que no tar_target traz o comando
+      nextLines <- c(phaseLines[-1L], "")
+
+      # No no formato do tar_target: "name = nome," seguido de "command = Funcao("
+      targetName <- str_match(phaseLines, paste0("^\\s*name\\s*=\\s*", namePattern, "\\s*,"))[, 2L]
+      targetFunction <- str_match(
+        string  = nextLines,
+        pattern = paste0("^\\s*command\\s*=\\s*", namePattern, "\\(")
+      )[, 2L]
+
+      # Argumentos do tar_target nao sao nos
+      isTargetArgument <- planParts[, 2L] %in% c("name", "command", "pattern", "cue")
+
+      # Linhas que declaram um no, em qualquer dos dois formatos
+      isPlanNode <- !is.na(planParts[, 2L]) & !isTargetArgument
+      isTargetNode <- !is.na(targetName) & !is.na(targetFunction)
+
+      # Posicao de cada no e da linha de descricao, logo antes do no ou do tar_target
+      nodeLines <- which(isPlanNode | isTargetNode)
+      descriptionLines <- nodeLines - 1L - isTargetNode[nodeLines]
+
+      # Ultima etapa declarada antes de cada no
+      isStage <- !is.na(stageParts[, 2L])
+      stageLines <- which(isStage)[cumsum(isStage)[nodeLines]]
+
+      # Descricao do no; vazia quando a linha anterior nao e comentario
+      stepDescription <- str_match(phaseLines[descriptionLines], "^\\s*# (.*)$")[, 2L]
+      stepDescription[is.na(stepDescription)] <- ""
+
+      # Uma linha por no da fase
+      phaseSteps <- tibble(
+        PHASE             = phaseName,
+        STAGE             = stageParts[stageLines, 2L],
+        STAGE_DESCRIPTION = stageParts[stageLines, 3L],
+        STEP              = fcoalesce(planParts[nodeLines, 2L], targetName[nodeLines]),
+        STEP_FUNCTION     = fcoalesce(planParts[nodeLines, 3L], targetFunction[nodeLines]),
+        STEP_DESCRIPTION  = stepDescription
+      )
+
+      # Retorna os passos da fase
+      return(phaseSteps)
+    }
+  ) |>
+    bind_rows()
+
+  ## Confere a declaracao das etapas
+
+  # Nenhum passo encontrado ou passo sem etapa declarada antes dele
+  hasMissingStage <- nrow(pipelineSteps) == 0L || anyNA(pipelineSteps$STAGE)
+
+  # Interrompe quando algum no esta sem etapa
+  if(hasMissingStage){
     cli_abort("Passos sem etapa nas fases de {.path {dirFunctions}}.", call = caller_env())
   }
 
-  pipelineSteps
+  # Retorna os passos de todas as fases, na ordem do pipeline
+  return(pipelineSteps)
 }
 ####
 ## Fim

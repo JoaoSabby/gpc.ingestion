@@ -1,32 +1,57 @@
 ShowIngestionReport <- function(ingestionResults){
 
-  ## Uma linha por tabela e mes
-  reportLines <- sprintf(
-    "%s %s %s %s %s",
-    ingestionResults$TABLE_CODE, ingestionResults$DATA_REFERENCIA, ingestionResults$LOAD_STATUS,
-    ifelse(
-      is.na(ingestionResults$LOADED_ROW_COUNT), "",
-      sprintf("%.0f linhas", ingestionResults$LOADED_ROW_COUNT)
-    ),
+  ## Monta uma linha por tabela e mes
+
+  # Linhas carregadas no formato brasileiro; vazio quando nao houve carga
+  loadedRows <- paste(FormatDashboardNumber(ingestionResults$LOADED_ROW_COUNT), "linhas")
+  loadedRows[is.na(ingestionResults$LOADED_ROW_COUNT)] <- ""
+
+  # Tabela, mes, situacao, linhas e mensagem
+  reportLines <- paste(
+    ingestionResults$TABLE_CODE,
+    ingestionResults$DATA_REFERENCIA,
+    ingestionResults$LOAD_STATUS,
+    loadedRows,
     ingestionResults$MESSAGE
   )
-  reportLines <- gsub("}", "}}", gsub("{", "{{", reportLines, fixed = TRUE), fixed = TRUE)
-  reportBullets <- c(COMPLETE = "v", SKIPPED = "i", FAIL = "x")[ingestionResults$LOAD_STATUS]
 
-  ## Falha em qualquer tabela encerra a task com erro
-  isFail <- ingestionResults$LOAD_STATUS == "FAIL"
-  if(any(isFail)){
-    cli_abort(c(
-      "Ingestao com {sum(isFail)} falha{?s} em {nrow(ingestionResults)} tabela{?s}.",
-      setNames(reportLines, reportBullets)
-    ), call = caller_env())
+  ## Exibe as linhas com o marcador da situacao
+
+  # Marcador de cada situacao
+  statusAlerts <- list(
+    COMPLETE = cli_alert_success,
+    SKIPPED  = cli_alert_info,
+    FAIL     = cli_alert_danger
+  )
+
+  # Uma mensagem por linha; o texto entra como valor e nao e interpretado pelo cli
+  walk2(
+    .x = reportLines,
+    .y = ingestionResults$LOAD_STATUS,
+    .f = function(reportLine, loadStatus) statusAlerts[[loadStatus]]("{reportLine}")
+  )
+
+  ## Conta as falhas
+
+  # Quantidade de tabelas processadas
+  tableCount <- nrow(ingestionResults)
+
+  # Quantidade de tabelas com falha
+  failCount <- sum(ingestionResults$LOAD_STATUS == "FAIL")
+
+  # Falha em qualquer tabela encerra a task com erro
+  if(failCount > 0L){
+    cli_abort(
+      "Ingestao com {failCount} falha{?s} em {tableCount} tabela{?s}.",
+      call = caller_env()
+    )
   }
-  cli_inform(c(
-    "Ingestao concluida: {nrow(ingestionResults)} tabela{?s}.",
-    setNames(reportLines, reportBullets)
-  ))
 
-  invisible(ingestionResults)
+  ## Informa a conclusao
+  cli_inform("Ingestao concluida: {tableCount} tabela{?s}.")
+
+  # Retorna os resultados exibidos
+  return(invisible(ingestionResults))
 }
 ####
 ## Fim

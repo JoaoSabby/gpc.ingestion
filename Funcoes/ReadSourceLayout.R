@@ -1,29 +1,49 @@
 ReadSourceLayout <- function(sourceLayoutFile){
 
-  ## Le o layout com cabecalho
-  layoutData <- DuckdbGetQuery(TemplateRender(
-    fileTemplate = "duckdb_select_LAYOUT_FILE.sql",
-    tagsTemplate = list(tag_layout_file_path = sourceLayoutFile)
-  ))
+  ## Le o layout com cabecalho, todas as colunas como texto
+  layoutTable <- DuckdbGetQuery(
+    TemplateRender(
+      fileTemplate = "duckdb_select_LAYOUT_FILE.sql",
+      tagsTemplate = list(tag_layout_file_path = sourceLayoutFile)
+    )
+  )
 
-  ## Nomes das colunas na ordem do arquivo, em maiusculas
-  columnNames <- toupper(trimws(layoutData[[1L]]))
+  ## Extrai os nomes das colunas na ordem do arquivo
+
+  # Primeira coluna do layout, sem espacos nas pontas e em maiusculas
+  columnNames <- str_to_upper(str_trim(layoutTable[[1L]]))
+
+  # Remove linhas vazias do layout
   columnNames <- columnNames[!is.na(columnNames) & nzchar(columnNames)]
 
   ## Valida quantidade, repeticao e formato dos nomes
+
+  # Nome do arquivo para as mensagens
+  layoutFileName <- basename(sourceLayoutFile)
+
+  # Interrompe quando o layout nao tem colunas
   if(length(columnNames) == 0L){
-    cli_abort("Layout sem colunas: {.file {basename(sourceLayoutFile)}}.")
-  }
-  duplicatedNames <- unique(columnNames[duplicated(columnNames)])
-  if(length(duplicatedNames) > 0L){
-    cli_abort("Colunas repetidas no layout: {.val {duplicatedNames}}.")
-  }
-  invalidNames <- columnNames[!grepl("^[A-Z][A-Z0-9_#$]*$", columnNames)]
-  if(length(invalidNames) > 0L){
-    cli_abort("Nomes de coluna invalidos no layout: {.val {invalidNames}}.")
+    cli_abort("Layout sem colunas: {.file {layoutFileName}}.")
   }
 
-  columnNames
+  # Nomes que aparecem mais de uma vez
+  duplicatedNames <- unique(columnNames[duplicated(columnNames)])
+
+  # Interrompe quando ha nomes repetidos
+  if(length(duplicatedNames) > 0L){
+    cli_abort("Colunas repetidas no layout {.file {layoutFileName}}: {.val {duplicatedNames}}.")
+  }
+
+  # Nomes fora do padrao de identificador do Oracle
+  invalidNames <- columnNames[!grepl("^[A-Z][A-Z0-9_#$]*$", columnNames)]
+
+  # Interrompe quando ha nomes invalidos
+  if(length(invalidNames) > 0L){
+    cli_abort("Nomes invalidos no layout {.file {layoutFileName}}: {.val {invalidNames}}.")
+  }
+
+  # Retorna os nomes das colunas na ordem do arquivo de dados
+  return(columnNames)
 }
 ####
 ## Fim

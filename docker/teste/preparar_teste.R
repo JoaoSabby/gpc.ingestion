@@ -42,7 +42,8 @@
 #' @author
 #' {{< include /authors/authors.qmd >}}
 
-# Funcoes de conexao do ambiente de teste e de execucao no Oracle
+# Funcoes de conexao do ambiente de teste e de execucao no Oracle, com os pacotes que usam
+pacman::p_load(char = c("cli", "rlang", "stringr", "DBI", "duckdb"), install = FALSE)
 invisible(lapply(
   c(
     file.path(Sys.getenv("R_DIR_GERAIS"), c("DuckdbConnection.R", "DuckdbGetQuery.R")),

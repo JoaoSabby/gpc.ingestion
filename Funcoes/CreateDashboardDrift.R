@@ -1,135 +1,249 @@
 CreateDashboardDrift <- function(profileDrift, tableNames, pipelineConfig){
 
-  ## Situacao de cada metrica no mes frente a faixa de Tukey do historico
+  ## Classifica cada metrica no mes frente a faixa de Tukey do historico
+
+  # Meses exigidos para destacar o drift
   minMonths <- pipelineConfig$report_drift_min_months
-  profileDrift$MONTH <- substr(profileDrift$DATA_REFERENCIA, 1, 7)
-  profileDrift$DRIFT_STATUS <- ifelse(
-    profileDrift$MONTH_COUNT < minMonths, "SHORT",
-    ifelse(profileDrift$IS_DRIFT, "OUT", "IN")
-  )
+
+  # Situacao: historico curto, fora ou dentro da faixa
+  profileDrift <- profileDrift |>
+    mutate(
+      MONTH = str_sub(DATA_REFERENCIA, 1L, 7L),
+      DRIFT_STATUS = fcase(
+        MONTH_COUNT < minMonths, "SHORT",
+        IS_DRIFT, "OUT",
+        default = "IN"
+      )
+    )
+
+  # Rotulo e classe de cada situacao
   statusLabels <- c(OUT = "Fora da faixa", IN = "Dentro da faixa", SHORT = "Histórico curto")
   statusClasses <- c(OUT = "critical", IN = "good", SHORT = "neutral")
 
-  CreateDashboardTablePanels(tableNames, function(tableName){
-    tableDrift <- profileDrift[profileDrift$TABLE_NAME == tableName, , drop = FALSE]
-    if(nrow(tableDrift) == 0L){
-      return(tagList(div(class = "gi-page-head", h2(tableName)),
-        card(card_body(div(class = "gi-empty", "Sem perfil para acompanhar o drift.")))))
-    }
-    driftMonths <- sort(unique(tableDrift$MONTH))
-    lastMonth <- tail(driftMonths, 1)
-    hasHistory <- length(driftMonths) >= minMonths
+  ## Monta um bloco por tabela
+  driftTab <- CreateDashboardTablePanels(
+    tableNames = tableNames,
+    createTablePanel = function(tableName){
 
-    ## Indicadores do ultimo mes
-    lastDrift <- tableDrift[tableDrift$MONTH == lastMonth, , drop = FALSE]
-    lastDrift <- lastDrift[order(match(lastDrift$DRIFT_STATUS, c("OUT", "IN", "SHORT"))), ,
-      drop = FALSE]
-    tableKpis <- div(
-      class = "gi-kpis",
-      CreateDashboardKpi("Meses no histórico", length(driftMonths),
-        sprintf("destaque a partir de %d", minMonths), if(hasHistory) "good" else "neutral"),
-      CreateDashboardKpi("Métricas fora da faixa", sum(lastDrift$DRIFT_STATUS == "OUT"), lastMonth,
-        if(any(lastDrift$DRIFT_STATUS == "OUT")) "critical" else "good"),
-      CreateDashboardKpi("Colunas com drift", length(unique(
-        lastDrift$COLUMN_NAME[lastDrift$DRIFT_STATUS == "OUT"]
-      )), lastMonth, "neutral"),
-      CreateDashboardKpi("Meses com drift", length(unique(
-        tableDrift$MONTH[tableDrift$DRIFT_STATUS == "OUT"]
-      )), "em todo o histórico", "neutral")
-    )
+      # Series da tabela
+      tableDrift <- profileDrift |>
+        filter(TABLE_NAME == tableName)
 
-    ## Mapa de calor: metricas fora da faixa por coluna e mes
-    tableDrift$DRIFT_COUNT <- as.integer(tableDrift$DRIFT_STATUS == "OUT")
-    tableDrift$HAS_HISTORY <- as.integer(tableDrift$DRIFT_STATUS != "SHORT")
-    driftCells <- aggregate(cbind(DRIFT_COUNT, HAS_HISTORY) ~ COLUMN_NAME + MONTH, tableDrift, sum)
-    driftCells$DRIFT_COUNT[driftCells$HAS_HISTORY == 0L] <- -1L
-    heatmapChart <- driftCells |>
-      e_charts(MONTH, height = sprintf("%dpx",
-        max(240, 24 * length(unique(driftCells$COLUMN_NAME)) + 90)), width = "100%") |>
-      e_heatmap(COLUMN_NAME, DRIFT_COUNT, itemStyle = list(borderColor = "#ffffff",
-        borderWidth = 2, borderRadius = 3)) |>
-      e_visual_map(DRIFT_COUNT, type = "piecewise", orient = "horizontal", left = "center",
-        bottom = 0, pieces = list(
-          list(value = -1, label = "histórico curto", color = "#eceff3"),
-          list(value = 0, label = "nenhuma", color = "#e3f6e6"),
-          list(min = 1, max = 1, label = "1 métrica", color = "#f18a59"),
-          list(min = 2, label = "2 ou mais", color = "#dc3c3d")
-        )) |>
-      e_tooltip() |>
-      e_grid(left = 8, right = 16, top = 8, bottom = 64, containLabel = TRUE)
+      # Sem perfil, so a mensagem
+      if(nrow(tableDrift) == 0L){
+        return(tagList(
+          div(class = "gi-page-head", h2(tableName)),
+          card(card_body(div(class = "gi-empty", "Sem perfil para acompanhar o drift.")))
+        ))
+      }
 
-    ## Evolucao do percentual de nulos das colunas que tem nulos, ate oito series
-    nullDrift <- tableDrift[tableDrift$METRIC_NAME == "% nulos", , drop = FALSE]
-    nullColumns <- names(sort(tapply(nullDrift$METRIC_VALUE, nullDrift$COLUMN_NAME, max),
-      decreasing = TRUE))
-    nullColumns <- head(nullColumns[tapply(nullDrift$METRIC_VALUE, nullDrift$COLUMN_NAME,
-      max)[nullColumns] > 0], 8)
-    nullChart <- if(length(nullColumns) == 0L){
-      div(class = "gi-empty", "Nenhuma coluna com nulos no período.")
-    } else {
-      nullWide <- reshape(
-        nullDrift[nullDrift$COLUMN_NAME %in% nullColumns,
-          c("MONTH", "COLUMN_NAME", "METRIC_VALUE")],
-        idvar = "MONTH", timevar = "COLUMN_NAME", direction = "wide"
+      ## Calcula os indicadores do ultimo mes
+
+      # Meses do historico e o ultimo deles
+      driftMonths <- sort(unique(tableDrift$MONTH))
+      lastMonth <- last(driftMonths)
+
+      # Metricas do ultimo mes, as fora da faixa primeiro
+      lastDrift <- tableDrift |>
+        filter(MONTH == lastMonth) |>
+        arrange(match(DRIFT_STATUS, c("OUT", "IN", "SHORT")))
+
+      # Metricas fora da faixa no ultimo mes
+      lastOutCount <- sum(lastDrift$DRIFT_STATUS == "OUT")
+
+      # Cor do historico: bom quando ja basta para o destaque
+      historyStatus <- "neutral"
+      if(length(driftMonths) >= minMonths){
+        historyStatus <- "good"
+      }
+
+      # Cor das metricas fora da faixa: critica quando houver alguma
+      outStatus <- "good"
+      if(lastOutCount > 0L){
+        outStatus <- "critical"
+      }
+
+      # Indicadores
+      tableKpis <- div(
+        class = "gi-kpis",
+        CreateDashboardKpi(
+          kpiLabel  = "Meses no histórico",
+          kpiValue  = length(driftMonths),
+          kpiNote   = paste("destaque a partir de", minMonths),
+          kpiStatus = historyStatus
+        ),
+        CreateDashboardKpi(
+          kpiLabel  = "Métricas fora da faixa",
+          kpiValue  = lastOutCount,
+          kpiNote   = lastMonth,
+          kpiStatus = outStatus
+        ),
+        CreateDashboardKpi(
+          kpiLabel  = "Colunas com drift",
+          kpiValue  = n_distinct(lastDrift$COLUMN_NAME[lastDrift$DRIFT_STATUS == "OUT"]),
+          kpiNote   = lastMonth,
+          kpiStatus = "neutral"
+        ),
+        CreateDashboardKpi(
+          kpiLabel  = "Meses com drift",
+          kpiValue  = n_distinct(tableDrift$MONTH[tableDrift$DRIFT_STATUS == "OUT"]),
+          kpiNote   = "em todo o histórico",
+          kpiStatus = "neutral"
+        )
       )
-      names(nullWide) <- sub("^METRIC_VALUE\\.", "", names(nullWide))
-      nullWide <- nullWide[order(nullWide$MONTH), c("MONTH", nullColumns), drop = FALSE]
-      Reduce(
-        function(lineChart, columnName){
-          e_line_(lineChart, columnName, symbolSize = 8, lineStyle = list(width = 2))
-        },
-        nullColumns,
-        e_charts(nullWide, MONTH, height = "300px", width = "100%")
-      ) |>
-        e_color(pipelineConfig$report_palette[seq_along(nullColumns)]) |>
-        e_tooltip(trigger = "axis") |>
-        e_legend(bottom = 0, type = "scroll") |>
-        e_grid(left = 8, right = 16, top = 16, bottom = 48, containLabel = TRUE)
+
+      ## Monta o mapa de calor: metricas fora da faixa por coluna e mes
+
+      # Metricas fora da faixa por coluna e mes; -1 marca historico curto
+      driftCells <- tableDrift |>
+        group_by(COLUMN_NAME, MONTH) |>
+        summarise(
+          DRIFT_COUNT = sum(DRIFT_STATUS == "OUT"),
+          HAS_HISTORY = any(DRIFT_STATUS != "SHORT"),
+          .groups = "drop"
+        ) |>
+        mutate(DRIFT_COUNT = fifelse(HAS_HISTORY, DRIFT_COUNT, -1L))
+
+      # Altura proporcional a quantidade de colunas
+      chartHeight <- paste0(max(240, 24 * n_distinct(driftCells$COLUMN_NAME) + 90), "px")
+
+      # Faixas de cor do mapa
+      heatmapPieces <- list(
+        list(value = -1, label = "histórico curto", color = "#eceff3"),
+        list(value = 0, label = "nenhuma", color = "#e3f6e6"),
+        list(min = 1, max = 1, label = "1 métrica", color = "#f18a59"),
+        list(min = 2, label = "2 ou mais", color = "#dc3c3d")
+      )
+
+      # Mapa de calor
+      heatmapChart <- driftCells |>
+        e_charts(MONTH, height = chartHeight, width = "100%") |>
+        e_heatmap(
+          COLUMN_NAME,
+          DRIFT_COUNT,
+          itemStyle = list(borderColor = "#ffffff", borderWidth = 2, borderRadius = 3)
+        ) |>
+        e_visual_map(
+          DRIFT_COUNT,
+          type = "piecewise",
+          orient = "horizontal",
+          left = "center",
+          bottom = 0,
+          pieces = heatmapPieces
+        ) |>
+        e_tooltip() |>
+        e_grid(left = 8, right = 16, top = 8, bottom = 64, containLabel = TRUE)
+
+      ## Monta a evolucao do percentual de nulos das colunas que tem nulos, ate oito series
+
+      # Percentual de nulos por coluna e mes
+      nullDrift <- tableDrift |>
+        filter(METRIC_NAME == "% nulos")
+
+      # Colunas com nulos, da maior para a menor taxa maxima
+      nullColumns <- nullDrift |>
+        group_by(COLUMN_NAME) |>
+        summarise(MAX_VALUE = max(METRIC_VALUE), .groups = "drop") |>
+        filter(MAX_VALUE > 0) |>
+        arrange(desc(MAX_VALUE)) |>
+        slice_head(n = 8L) |>
+        pull(COLUMN_NAME)
+
+      # Sem coluna com nulos, mensagem no lugar do grafico
+      nullChart <- div(class = "gi-empty", "Nenhuma coluna com nulos no período.")
+
+      # Uma linha por coluna com nulos
+      if(length(nullColumns) > 0L){
+
+        # Uma linha por mes e uma coluna por coluna da tabela
+        nullWide <- nullDrift |>
+          filter(COLUMN_NAME %in% nullColumns) |>
+          select(MONTH, COLUMN_NAME, METRIC_VALUE) |>
+          pivot_wider(names_from = COLUMN_NAME, values_from = METRIC_VALUE) |>
+          select(MONTH, all_of(nullColumns)) |>
+          arrange(MONTH)
+
+        # Grafico de linhas
+        nullChart <- reduce(
+          .x = nullColumns,
+          .f = function(lineChart, columnName){
+            e_line_(lineChart, columnName, symbolSize = 8, lineStyle = list(width = 2))
+          },
+          .init = e_charts(nullWide, MONTH, height = "300px", width = "100%")
+        ) |>
+          e_color(pipelineConfig$report_palette[seq_along(nullColumns)]) |>
+          e_tooltip(trigger = "axis") |>
+          e_legend(bottom = 0, type = "scroll") |>
+          e_grid(left = 8, right = 16, top = 16, bottom = 48, containLabel = TRUE)
+      }
+
+      ## Monta a tabela das metricas do ultimo mes frente ao historico
+
+      # Celula de metrica com duas casas
+      metricCell <- function(metricValue) FormatDashboardNumber(metricValue, 2L)
+
+      # Tabela das metricas
+      driftTable <- reactable(
+        data = lastDrift |>
+          select(
+            COLUMN_NAME, METRIC_NAME, METRIC_VALUE, HISTORY_MEDIAN, LOWER_FENCE, UPPER_FENCE,
+            DRIFT_STATUS
+          ),
+        columns = list(
+          COLUMN_NAME = colDef(
+            name = "Coluna",
+            minWidth = 150,
+            cell = function(columnName) span(class = "gi-mono", columnName)
+          ),
+          METRIC_NAME = colDef(name = "Métrica", minWidth = 120),
+          METRIC_VALUE = colDef(name = lastMonth, align = "right", cell = metricCell),
+          HISTORY_MEDIAN = colDef(name = "Mediana histórica", align = "right", cell = metricCell),
+          LOWER_FENCE = colDef(name = "Cerca inferior", align = "right", cell = metricCell),
+          UPPER_FENCE = colDef(name = "Cerca superior", align = "right", cell = metricCell),
+          DRIFT_STATUS = colDef(
+            name = "Situação",
+            width = 140,
+            cell = function(driftStatus){
+              span(
+                class = paste0("gi-pill is-", statusClasses[[driftStatus]]),
+                statusLabels[[driftStatus]]
+              )
+            }
+          )
+        ),
+        filterable = TRUE,
+        highlight = TRUE,
+        compact = TRUE,
+        defaultPageSize = 12
+      )
+
+      # Nota do metodo
+      driftNote <- paste0(
+        "Faixa de Tukey (Q1 - 1,5 IQR; Q3 + 1,5 IQR) do próprio histórico; destaque com ",
+        minMonths,
+        " meses ou mais"
+      )
+
+      # Retorna cabecalho, indicadores, graficos e tabela da tabela
+      return(tagList(
+        div(class = "gi-page-head", h2(tableName), div(class = "gi-meta", driftNote)),
+        tableKpis,
+        layout_columns(
+          fill = FALSE,
+          col_widths = c(6, 6),
+          card(card_header("Métricas fora da faixa por coluna e mês"), card_body(heatmapChart)),
+          card(card_header("% de nulos ao longo dos meses"), card_body(nullChart))
+        ),
+        card(
+          card_header(paste("Métricas de", lastMonth, "frente ao histórico")),
+          card_body(driftTable)
+        )
+      ))
     }
+  )
 
-    ## Metricas do ultimo mes frente ao historico
-    driftTable <- reactable(
-      lastDrift[c("COLUMN_NAME", "METRIC_NAME", "METRIC_VALUE", "HISTORY_MEDIAN", "LOWER_FENCE",
-        "UPPER_FENCE", "DRIFT_STATUS")],
-      columns = list(
-        COLUMN_NAME = colDef(name = "Coluna", minWidth = 150,
-          cell = function(columnName) span(class = "gi-mono", columnName)),
-        METRIC_NAME = colDef(name = "Métrica", minWidth = 120),
-        METRIC_VALUE = colDef(name = lastMonth, align = "right",
-          cell = function(metricValue) FormatDashboardNumber(metricValue, 2L)),
-        HISTORY_MEDIAN = colDef(name = "Mediana histórica", align = "right",
-          cell = function(metricValue) FormatDashboardNumber(metricValue, 2L)),
-        LOWER_FENCE = colDef(name = "Cerca inferior", align = "right",
-          cell = function(metricValue) FormatDashboardNumber(metricValue, 2L)),
-        UPPER_FENCE = colDef(name = "Cerca superior", align = "right",
-          cell = function(metricValue) FormatDashboardNumber(metricValue, 2L)),
-        DRIFT_STATUS = colDef(name = "Situação", width = 140, cell = function(driftStatus){
-          span(class = paste0("gi-pill is-", statusClasses[[driftStatus]]),
-            statusLabels[[driftStatus]])
-        })
-      ),
-      filterable = TRUE,
-      highlight = TRUE,
-      compact = TRUE,
-      defaultPageSize = 12
-    )
-
-    tagList(
-      div(class = "gi-page-head", h2(tableName), div(class = "gi-meta", sprintf(
-        "Faixa de Tukey (Q1 - 1,5 IQR; Q3 + 1,5 IQR) do próprio histórico; %s %d meses ou mais",
-        "destaque com", minMonths
-      ))),
-      tableKpis,
-      layout_columns(
-      fill = FALSE,
-        col_widths = c(6, 6),
-        card(card_header("Métricas fora da faixa por coluna e mês"), card_body(heatmapChart)),
-        card(card_header("% de nulos ao longo dos meses"), card_body(nullChart))
-      ),
-      card(card_header(sprintf("Métricas de %s frente ao histórico", lastMonth)),
-        card_body(driftTable))
-    )
-  })
+  # Retorna a aba de drift
+  return(driftTab)
 }
 ####
 ## Fim

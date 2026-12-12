@@ -1,37 +1,57 @@
 ExtractSourceDataFile <- function(ingestionContext){
 
   ## Extrai do ZIP o arquivo de dados da tabela
+
+  # Padrao do nome do arquivo de dados: codigo da tabela com extensao txt
+  dataPattern <- paste0("^", ingestionContext$TABLE_CODE, "\\.txt$")
+
+  # Caminho do arquivo extraido na pasta do evento
   sourceDataPath <- ExtractZipEntry(
     zipPath = ingestionContext$SOURCE_ZIP,
-    entryPattern = sprintf("^%s\\.txt$", ingestionContext$TABLE_CODE),
+    entryPattern = dataPattern,
     pathExtract = ingestionContext$PATH_EXTRACT
   )
+
+  # Nome do arquivo extraido
+  sourceFileName <- basename(sourceDataPath)
+
+  # Hash SHA-256 do arquivo extraido
   fileSha256 <- FileSha256(sourceDataPath)
 
   ## APPEND: o mesmo arquivo ja carregado em outro mes e erro
-  if(identical(ingestionContext$LOAD_MODE, "APPEND")){
-    nLoaded <- as.numeric(DuckdbOracleQuery(TemplateRender(
-      fileTemplate = "oracle_select_DI_LOAD_MANIFEST_HASH.sql",
-      tagsTemplate = list(
-        tag_table_code = ingestionContext$TABLE_CODE,
-        tag_file_sha256 = fileSha256,
-        tag_data_reference_date = format(ingestionContext$DATA_REFERENCIA)
-      )
-    ))$N_LOADED)
-    if(nLoaded > 0){
-      cli_abort(paste(
-        "O arquivo {.file {basename(sourceDataPath)}} ja foi carregado em outro mes",
-        "(SHA-256 {fileSha256})."
-      ))
-    }
+
+  # Modo de carga por mes de referencia
+  isAppend <- identical(ingestionContext$LOAD_MODE, "APPEND")
+
+  # Cargas de outros meses da tabela com o mesmo arquivo
+  nLoaded <- 0
+  if(isAppend){
+    nLoaded <- Db("DI_LOAD_MANIFEST", exibirTabela = FALSE) |>
+      filter(
+        TABLE_CODE == !!ingestionContext$TABLE_CODE,
+        FILE_SHA256 == !!fileSha256,
+        DATA_REFERENCIA != !!as.Date(ingestionContext$DATA_REFERENCIA)
+      ) |>
+      count() |>
+      pull(n) |>
+      as.numeric()
   }
 
-  list(
+  # Interrompe quando o arquivo ja foi carregado em outro mes
+  if(nLoaded > 0){
+    cli_abort("Arquivo {.file {sourceFileName}} ja carregado em outro mes (SHA-256 {fileSha256}).")
+  }
+
+  ## Descreve o arquivo extraido
+  sourceDataFile <- list(
     FILE_PATH = sourceDataPath,
-    SOURCE_FILE = basename(sourceDataPath),
+    SOURCE_FILE = sourceFileName,
     FILE_SHA256 = fileSha256,
     FILE_SIZE_BYTES = as.numeric(file.size(sourceDataPath))
   )
+
+  # Retorna a descricao do arquivo de dados
+  return(sourceDataFile)
 }
 ####
 ## Fim

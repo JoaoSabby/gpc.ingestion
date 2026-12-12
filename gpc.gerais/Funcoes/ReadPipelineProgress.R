@@ -1,54 +1,94 @@
 ReadPipelineProgress <- function(monitorPlan){
 
-  ## Situacao de cada unidade monitorada, lida do store mais recente que casa com seu padrao
-  stepNames <- monitorPlan$pipelineSteps$STEP
-  unitProgress <- lapply(seq_len(nrow(monitorPlan$monitorUnits)), function(unitIndex){
-    monitorUnit <- monitorPlan$monitorUnits[unitIndex, ]
-    unitState <- list(
-      label = monitorUnit$UNIT_LABEL,
-      detail = monitorUnit$UNIT_DETAIL,
-      status = "waiting",
-      steps = setNames(as.list(rep("waiting", length(stepNames))), stepNames),
-      elapsed = 0
-    )
+  ## Le a situacao de cada unidade monitorada no seu store
 
-    ## Store com atividade desde o inicio do monitoramento
-    progressFiles <- file.path(Sys.glob(monitorUnit$STORE_GLOB), "meta", "progress")
-    progressFiles <- progressFiles[file.exists(progressFiles)]
-    activityTimes <- file.mtime(progressFiles)
-    if(length(progressFiles) == 0L || max(activityTimes) < monitorPlan$monitorStart){
+  # Passos do pipeline, na ordem
+  stepNames <- monitorPlan$pipelineSteps$STEP
+
+  # Uma situacao por unidade
+  unitProgress <- map(
+    .x = split(monitorPlan$monitorUnits, seq_row(monitorPlan$monitorUnits)),
+    .f = function(monitorUnit){
+
+      # Situacao inicial: todos os passos aguardando
+      unitState <- list(
+        label   = monitorUnit$UNIT_LABEL,
+        detail  = monitorUnit$UNIT_DETAIL,
+        status  = "waiting",
+        steps   = set_names(as.list(rep("waiting", length(stepNames))), stepNames),
+        elapsed = 0
+      )
+
+      # Arquivo de progresso do store da unidade
+      progressFile <- file.path(monitorUnit$STORE_PIPELINE, "meta", "progress")
+
+      # Store com atividade desde o inicio do monitoramento
+      isActive <- file.exists(progressFile) &&
+        file.mtime(progressFile) >= monitorPlan$monitorStart
+
+      # Sem atividade, a unidade continua aguardando
+      if(!isActive){
+        return(unitState)
+      }
+
+      # Ultimo estado de cada passo
+      stepProgress <- tar_progress(
+        store  = monitorUnit$STORE_PIPELINE,
+        fields = c("name", "progress")
+      ) |>
+        filter(name %in% stepNames)
+
+      # Situacao dos passos lidos
+      unitState$steps[stepProgress$name] <- as.list(stepProgress$progress)
+      stepStatus <- unlist(unitState$steps)
+
+      # Algum passo com erro ou cancelado
+      hasError <- any(stepStatus %in% c("errored", "canceled"))
+
+      # Todos os passos concluidos ou pulados
+      isDone <- all(stepStatus %in% c("completed", "skipped"))
+
+      # Situacao da unidade: erro, concluida ou em execucao
+      unitState$status <- fcase(
+        hasError, "error",
+        isDone, "done",
+        default = "running"
+      )
+
+      # Mensagem do primeiro passo que falhou
+      stepErrors <- tar_meta(
+        fields = c("name", "error"),
+        store  = monitorUnit$STORE_PIPELINE
+      ) |>
+        filter(name %in% stepNames, !is.na(error))
+
+      # Leva a mensagem quando a unidade falhou
+      if(hasError && nrow(stepErrors) > 0L){
+        unitState$error <- stepErrors$error[[1L]]
+      }
+
+      # Inicio: criacao do store ou inicio do monitoramento, o que for mais recente
+      startTime <- max(
+        file.mtime(file.path(monitorUnit$STORE_PIPELINE, "meta")),
+        monitorPlan$monitorStart
+      )
+
+      # Fim: ultimo registro do store; em execucao, o instante atual
+      endTime <- file.mtime(progressFile)
+      if(unitState$status == "running"){
+        endTime <- Sys.time()
+      }
+
+      # Tempo decorrido em segundos
+      unitState$elapsed <- max(0, as.numeric(difftime(endTime, startTime, units = "secs")))
+
+      # Retorna a situacao da unidade
       return(unitState)
     }
-    storePath <- dirname(dirname(progressFiles[which.max(activityTimes)]))
+  )
 
-    ## Ultimo estado de cada passo
-    stepProgress <- tar_progress(store = storePath, fields = c("name", "progress"))
-    stepProgress <- stepProgress[stepProgress$name %in% stepNames, ]
-    unitState$steps[stepProgress$name] <- as.list(stepProgress$progress)
-    stepStatus <- unlist(unitState$steps)
-    unitState$status <- c("error", "done", "running")[which(c(
-      any(stepStatus %in% c("errored", "canceled")),
-      all(stepStatus %in% c("completed", "skipped")),
-      TRUE
-    ))[1]]
-
-    ## Mensagem do passo que falhou
-    if(unitState$status == "error"){
-      stepErrors <- tar_meta(fields = c("name", "error"), store = storePath)
-      stepErrors <- stepErrors$error[stepErrors$name %in% stepNames & !is.na(stepErrors$error)]
-      if(length(stepErrors) > 0L){
-        unitState$error <- stepErrors[[1]]
-      }
-    }
-
-    ## Tempo desde a criacao do store, ou do monitoramento, ate agora ou ao ultimo registro
-    startTime <- max(file.mtime(file.path(storePath, "meta")), monitorPlan$monitorStart)
-    endTime <- if(unitState$status == "running") Sys.time() else max(activityTimes)
-    unitState$elapsed <- max(0, as.numeric(difftime(endTime, startTime, units = "secs")))
-    unitState
-  })
-
-  list(units = unitProgress)
+  # Retorna a situacao de todas as unidades
+  return(list(units = unname(unitProgress)))
 }
 ####
 ## Fim

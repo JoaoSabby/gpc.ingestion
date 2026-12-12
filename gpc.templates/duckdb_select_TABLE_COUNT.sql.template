@@ -1,2 +1,0 @@
-SELECT count(*) AS N_ROWS
-FROM qk.main.{{tag_stage_table}}

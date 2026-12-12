@@ -1,91 +1,151 @@
 SaveHtmlStandalone <- function(htmlPage, htmlFile, pageTitle){
 
   ## Valida o destino
-  if(!is.character(htmlFile) || length(htmlFile) != 1L || !nzchar(htmlFile)){
+  if(!is_string(htmlFile) || !nzchar(htmlFile)){
     cli_abort("{.arg htmlFile} deve ser o caminho de um arquivo HTML.", call = caller_env())
   }
 
   ## Separa o corpo da pagina das dependencias HTML (CSS e JavaScript)
-  callerEnv <- caller_env()
+
+  # Pagina renderizada
   renderedPage <- renderTags(htmlPage)
+
+  # Dependencias sem repeticao de versao
   htmlDependencies <- resolveDependencies(renderedPage$dependencies)
 
-  ## Cada dependencia vira estilo e script embutidos na pagina
-  inlineHead <- vapply(htmlDependencies, function(htmlDependency){
-    dependencyDir <- if(is.null(htmlDependency$package)){
-      htmlDependency$src$file
-    } else {
-      system.file(htmlDependency$src$file, package = htmlDependency$package)
-    }
-    if(is.null(dependencyDir) || !nzchar(dependencyDir)){
-      cli_abort(
-        "A dependencia {.val {htmlDependency$name}} nao tem arquivos locais.",
-        call = callerEnv
+  ## Embute cada dependencia como estilo e script na pagina
+  callerEnv <- caller_env()
+  inlineHead <- map_chr(
+    .x = htmlDependencies,
+    .f = function(htmlDependency){
+
+      # Pasta dos arquivos da dependencia, local ou do pacote
+      dependencyDir <- htmlDependency$src$file
+      if(!is.null(htmlDependency$package)){
+        dependencyDir <- system.file(htmlDependency$src$file, package = htmlDependency$package)
+      }
+
+      # Interrompe quando a dependencia nao tem arquivos locais
+      if(is.null(dependencyDir) || !nzchar(dependencyDir)){
+        cli_abort(
+          "A dependencia {.val {htmlDependency$name}} nao tem arquivos locais.",
+          call = callerEnv
+        )
+      }
+
+      # Estilos com as referencias url() locais convertidas em data URI
+      styleTags <- map_chr(
+        .x = file.path(dependencyDir, unlist(htmlDependency$stylesheet)),
+        .f = function(styleFile){
+
+          # Texto do estilo com os arquivos embutidos
+          styleText <- readLines(styleFile, warn = FALSE, encoding = "UTF-8") |>
+            str_flatten(collapse = "\n") |>
+            EmbedCssUrls(styleDir = dirname(styleFile))
+
+          # Retorna o estilo embutido
+          return(paste0("<style>\n", styleText, "\n</style>"))
+        }
       )
+
+      # Arquivos de script; o item pode ser texto ou lista com src
+      scriptFiles <- file.path(
+        dependencyDir,
+        map_chr(
+          .x = htmlDependency$script,
+          .f = function(dependencyScript){
+            pluck(dependencyScript, "src", .default = dependencyScript)
+          }
+        )
+      )
+
+      # Scripts com o fechamento de tag escapado
+      scriptTags <- map_chr(
+        .x = scriptFiles,
+        .f = function(scriptFile){
+
+          # Texto do script sem fechamento de tag literal
+          scriptText <- readLines(scriptFile, warn = FALSE, encoding = "UTF-8") |>
+            str_flatten(collapse = "\n") |>
+            str_replace_all(fixed("</script"), "<\\\\/script")
+
+          # Retorna o script embutido
+          return(paste0("<script>\n", scriptText, "\n</script>"))
+        }
+      )
+
+      # Retorna estilos, scripts e cabecalho proprio da dependencia
+      return(str_flatten(c(styleTags, scriptTags, unlist(htmlDependency$head)), collapse = "\n"))
     }
-
-    ## Estilos com as referencias url() locais convertidas em data URI
-    styleFiles <- file.path(dependencyDir, unlist(htmlDependency$stylesheet))
-    styleTags <- vapply(styleFiles, function(styleFile){
-      styleText <- paste(readLines(styleFile, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-      styleText <- EmbedCssUrls(styleText, dirname(styleFile))
-      sprintf("<style>\n%s\n</style>", styleText)
-    }, character(1))
-
-    ## Scripts com o fechamento de tag escapado
-    scriptFiles <- file.path(dependencyDir, vapply(
-      htmlDependency$script,
-      function(dependencyScript){
-        if(is.list(dependencyScript)) dependencyScript$src else dependencyScript
-      },
-      character(1)
-    ))
-    scriptTags <- vapply(scriptFiles, function(scriptFile){
-      scriptText <- paste(readLines(scriptFile, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-      sprintf("<script>\n%s\n</script>", gsub("</script", "<\\/script", scriptText, fixed = TRUE))
-    }, character(1))
-
-    paste(c(styleTags, scriptTags, unlist(htmlDependency$head)), collapse = "\n")
-  }, character(1))
-
-  ## Nenhuma referencia externa pode restar na pagina
-  pageHtml <- paste(
-    "<!DOCTYPE html>",
-    "<html lang=\"pt-BR\">",
-    "<head>",
-    "<meta charset=\"utf-8\">",
-    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
-    sprintf("<title>%s</title>", htmlEscape(pageTitle)),
-    paste(inlineHead, collapse = "\n"),
-    renderedPage$head,
-    "</head>",
-    "<body>",
-    renderedPage$html,
-    "</body>",
-    "</html>",
-    sep = "\n"
   )
-  externalRefs <- regmatches(pageHtml, gregexpr(paste0(
+
+  ## Monta o documento completo
+  pageHtml <- str_flatten(
+    string = c(
+      "<!DOCTYPE html>",
+      "<html lang=\"pt-BR\">",
+      "<head>",
+      "<meta charset=\"utf-8\">",
+      "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
+      paste0("<title>", htmlEscape(pageTitle), "</title>"),
+      inlineHead,
+      renderedPage$head,
+      "</head>",
+      "<body>",
+      renderedPage$html,
+      "</body>",
+      "</html>"
+    ),
+    collapse = "\n"
+  )
+
+  ## Confere que nenhuma referencia externa restou na pagina
+
+  # Padrao de script, link, imagem, quadro, url() e @import externos
+  externalPattern <- paste0(
     "<(script|link|img|iframe)[^>]+(src|href)=[\"']?(https?:)?//[^\"' >]+",
     "|url\\(\\s*['\"]?(https?:)?//[^'\")]+|@import\\s+['\"](https?:)?//[^'\"]+"
-  ), pageHtml))[[1]]
+  )
+
+  # Primeiras referencias externas encontradas
+  externalRefs <- head(str_extract_all(pageHtml, externalPattern)[[1L]], 3L)
+
+  # Interrompe quando resta alguma referencia externa
   if(length(externalRefs) > 0L){
-    cli_abort(c(
-      "A pagina ainda referencia arquivos externos.",
-      "x" = "{.val {head(externalRefs, 3)}}"
-    ), call = caller_env())
+    cli_abort(
+      "A pagina ainda referencia arquivos externos: {.val {externalRefs}}.",
+      call = caller_env()
+    )
   }
 
   ## Grava em arquivo temporario e troca de nome, para nao deixar pagina incompleta
-  dir.create(dirname(htmlFile), recursive = TRUE, showWarnings = FALSE)
+
+  # Garante a pasta do arquivo
+  dir.create(
+    path         = dirname(htmlFile),
+    recursive    = TRUE,
+    showWarnings = FALSE
+  )
+
+  # Grava o arquivo parcial
   partialFile <- paste0(htmlFile, ".partial")
-  writeLines(enc2utf8(pageHtml), partialFile, useBytes = TRUE)
-  if(!file.rename(partialFile, htmlFile)){
+  writeLines(
+    text     = enc2utf8(pageHtml),
+    con      = partialFile,
+    useBytes = TRUE
+  )
+
+  # Troca o nome do parcial pelo definitivo
+  isRenamed <- file.rename(partialFile, htmlFile)
+
+  # Interrompe e remove o parcial quando a troca falha
+  if(!isRenamed){
     unlink(partialFile)
     cli_abort("Nao foi possivel gravar {.file {htmlFile}}.", call = caller_env())
   }
 
-  invisible(htmlFile)
+  # Retorna o caminho do arquivo gravado
+  return(invisible(htmlFile))
 }
 ####
 ## Fim
