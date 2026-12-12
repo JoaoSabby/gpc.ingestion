@@ -22,13 +22,15 @@
 #' gravado como `serialize(configValue, NULL)`.
 #'
 #' A linha é um `tibble` com `CONFIG_KEY` e a coluna escolhida, com o valor dentro de
-#' uma lista. A substituição é feita em dois passos: \code{\link{ConfigStoreRemove}}
-#' apaga a linha anterior e `DuckdbWriteTable()` anexa a nova, sem `truncate`. A remoção
-#' passa pelo roteador, que só chega a esta função quando `R_DB_KEY_VALUE` é `duckdb`.
+#' uma lista. A substituição é feita em dois passos, dentro de uma única transação
+#' aberta por `dbWithTransaction()` na conexão de \code{\link{DuckdbConnection}}:
+#' \code{\link{ConfigStoreRemoveDuckdb}} apaga a linha anterior e `DuckdbWriteTable()`
+#' anexa a nova, sem `truncate`. Se a gravação falhar, a transação é desfeita e a chave
+#' mantém o valor anterior.
 #'
-#' ::: {.callout-warning}
-#' Os dois passos não estão numa mesma transação. Se a gravação falhar depois da
-#' remoção, a chave fica sem valor.
+#' ::: {.callout-note}
+#' A transação supõe que `DuckdbExecuteTemplate()` e `DuckdbWriteTable()` usam a mesma
+#' conexão de \code{\link{DuckdbConnection}} e não abrem transação própria.
 #' :::
 #'
 #' @section Flow Chart:
@@ -40,7 +42,8 @@
 #' @return Retorna invisivelmente (`invisible`) `TRUE`.
 #'
 #' @seealso \code{\link{ConfigStoreWrite}}, \code{\link{ConfigStoreReadDuckdb}},
-#'   \code{\link{ConfigStoreRemoveDuckdb}}, \code{\link[base]{serialize}}
+#'   \code{\link{ConfigStoreRemoveDuckdb}}, \code{\link[DBI]{dbWithTransaction}},
+#'   \code{\link[base]{serialize}}
 #'
 #' @references
 #' DuckDB. List Type. \url{https://duckdb.org/docs/stable/sql/data_types/list}
@@ -52,6 +55,12 @@
 #'
 #' DBI. Copy data frames to database tables (`dbWriteTable`).
 #' \url{https://dbi.r-dbi.org/reference/dbWriteTable.html}
+#'
+#' DBI. Self-contained SQL transactions (`dbWithTransaction`).
+#' \url{https://dbi.r-dbi.org/reference/dbWithTransaction.html}
+#'
+#' DuckDB. Transaction Management.
+#' \url{https://duckdb.org/docs/stable/sql/statements/transactions}
 #'
 #' @author
 #' {{< include /authors/authors.qmd >}}
@@ -95,12 +104,21 @@ ConfigStoreWriteDuckdb <- function(configKey, configValue){
     !!valueColumn := list(valueContent)
   )
 
-  ## Substitui a chave: apaga a linha anterior e grava a nova
-  ConfigStoreRemove(configKey)
-  DuckdbWriteTable(
-    table_catalog = "im",
-    table_name    = "CT_CONFIG_STORE",
-    table_value   = configRow
+  ## Substitui a chave numa transacao: falha na gravacao desfaz a remocao
+  dbWithTransaction(
+    conn = DuckdbConnection(),
+    code = {
+
+      # Apaga a linha anterior da chave
+      ConfigStoreRemoveDuckdb(configKey)
+
+      # Grava a nova linha da chave
+      DuckdbWriteTable(
+        table_catalog = "im",
+        table_name    = "CT_CONFIG_STORE",
+        table_value   = configRow
+      )
+    }
   )
 
   # Retorna TRUE: valor gravado

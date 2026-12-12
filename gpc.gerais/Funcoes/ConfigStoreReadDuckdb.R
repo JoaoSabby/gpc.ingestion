@@ -22,7 +22,8 @@
 #' As linhas são lidas com `dplyr` sobre a conexão de \code{\link{DuckdbConnection}} e
 #' trazidas ao R por `collect()`. Para cada linha, `pmap()` recebe as colunas de valor:
 #' se `RAW_VALUE` está preenchida, o objeto volta por `unserialize()`; senão, o valor é a
-#' primeira coluna de lista não vazia, obtida com `compact()` e `pluck()`.
+#' única coluna de lista não nula, obtida com `discard(is.null)` e `pluck()`. Um vetor
+#' vazio gravado (ex.: `character(0)`) volta vazio, e não `NULL`.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(ConfigStoreReadDuckdb, code = FALSE), "ConfigStoreReadDuckdb")`
@@ -32,7 +33,7 @@
 #'
 #' @seealso \code{\link{ConfigStoreRead}}, \code{\link{ConfigStoreWriteDuckdb}},
 #'   \code{\link{DuckdbConnection}}, \code{\link[base]{unserialize}},
-#'   \code{\link[purrr]{pmap}}
+#'   \code{\link[purrr]{pmap}}, \code{\link[purrr]{discard}}
 #'
 #' @references
 #' DuckDB. List Type. \url{https://duckdb.org/docs/stable/sql/data_types/list}
@@ -72,8 +73,8 @@ ConfigStoreReadDuckdb <- function(){
         return(unserialize(configRow$RAW_VALUE))
       }
 
-      # Vetor primitivo da unica coluna de lista preenchida
-      return(pluck(compact(configRow), 1L))
+      # Vetor primitivo da unica coluna de lista nao nula; vetor vazio tambem e valor
+      return(pluck(discard(configRow, is.null), 1L))
     }
   )
 
