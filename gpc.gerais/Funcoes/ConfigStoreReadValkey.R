@@ -59,8 +59,16 @@ ConfigStoreReadValkey <- function(){
     .f = bin_to_object
   )
 
+  ## Nomeia cada valor pela chave
+
+  # Chaves da resposta, na ordem dos valores
+  configKeys <- unlist(hashContent[isKeyPosition])
+
+  # Lista de valores nomeada pela chave
+  configList <- set_names(configValues, configKeys)
+
   # Retorna a lista de valores nomeada pela chave
-  return(set_names(configValues, unlist(hashContent[isKeyPosition])))
+  return(configList)
 }
 ####
 ## Fim

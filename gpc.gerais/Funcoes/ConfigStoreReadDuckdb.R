@@ -70,16 +70,23 @@ ConfigStoreReadDuckdb <- function(){
 
       # Objeto com atributos ou estrutura, gravado serializado
       if(!is.null(configRow$RAW_VALUE)){
-        return(unserialize(configRow$RAW_VALUE))
+        configValue <- unserialize(configRow$RAW_VALUE)
+        return(configValue)
       }
 
       # Vetor primitivo da unica coluna de lista nao nula; vetor vazio tambem e valor
-      return(pluck(discard(configRow, is.null), 1L))
+      configValue <- pluck(discard(configRow, is.null), 1L)
+
+      # Retorna o valor da linha
+      return(configValue)
     }
   )
 
+  ## Nomeia cada valor pela chave
+  configList <- set_names(configValues, configRows$CONFIG_KEY)
+
   # Retorna a lista de valores nomeada pela chave
-  return(set_names(configValues, configRows$CONFIG_KEY))
+  return(configList)
 }
 ####
 ## Fim

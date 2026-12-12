@@ -114,9 +114,9 @@ ConfigStoreWriteDuckdb <- function(configKey, configValue){
 
       # Grava a nova linha da chave
       DuckdbWriteTable(
-        table_catalog = "im",
-        table_name    = "CT_CONFIG_STORE",
-        table_value   = configRow
+        tableCatalog = "im",
+        tableName    = "CT_CONFIG_STORE",
+        tableValue   = configRow
       )
     }
   )
