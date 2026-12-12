@@ -58,7 +58,7 @@ ENV ORACLE_HOME_CLIENT=/opt/oracle/instantclient_19_32 \
 RUN --mount=type=secret,id=ca_extra,required=false \
     if [ -s /run/secrets/ca_extra ]; then export CURL_CA_BUNDLE=/run/secrets/ca_extra SSL_CERT_FILE=/run/secrets/ca_extra; fi \
     && apt-get update \
-    && apt-get install -y --no-install-recommends libaio1t64 libglpk40 libuv1t64 unzip curl ca-certificates tzdata procps iproute2 \
+    && apt-get install -y --no-install-recommends libaio1t64 libglpk40 libuv1t64 libhiredis1.1.0 unzip curl ca-certificates tzdata procps iproute2 \
     && rm -rf /var/lib/apt/lists/*
 
 # Oracle Instant Client Basic 19.32, com o vinculo do libaio exigido no Ubuntu 24.04
@@ -74,10 +74,10 @@ RUN --mount=type=secret,id=ca_extra,required=false \
 # Pacotes R do pipeline, com o duckdb na versao do servidor
 RUN --mount=type=secret,id=ca_extra,required=false \
     if [ -s /run/secrets/ca_extra ]; then export CURL_CA_BUNDLE=/run/secrets/ca_extra SSL_CERT_FILE=/run/secrets/ca_extra; fi \
-    && Rscript -e 'install.packages(c("remotes", "DBI", "cli", "rlang", "glue", "targets", "tarchetypes", "autometric", "yaml", "zip", "digest", "mirai", "snakecase", "tibble", "dplyr", "dbplyr", "purrr", "stringr", "conflicted", "jsonlite", "htmltools", "bslib", "reactable", "echarts4r", "callr", "httpuv"))' \
+    && Rscript -e 'install.packages(c("remotes", "DBI", "cli", "rlang", "glue", "targets", "tarchetypes", "autometric", "yaml", "zip", "digest", "mirai", "snakecase", "tibble", "dplyr", "dbplyr", "purrr", "stringr", "conflicted", "jsonlite", "htmltools", "bslib", "reactable", "echarts4r", "callr", "httpuv", "redux"))' \
     && Rscript -e 'remotes::install_version("duckdb", version = Sys.getenv("DUCKDB_R_VERSION"), repos = "https://p3m.dev/cran/__linux__/noble/latest", upgrade = "never")' \
     && Rscript -e 'stopifnot(as.character(packageVersion("duckdb")) == Sys.getenv("DUCKDB_R_VERSION"))' \
-    && Rscript -e 'invisible(lapply(c("targets", "tarchetypes", "igraph", "fs", "autometric", "duckdb", "bslib", "reactable", "echarts4r", "callr", "httpuv"), loadNamespace))' \
+    && Rscript -e 'invisible(lapply(c("targets", "tarchetypes", "igraph", "fs", "autometric", "duckdb", "bslib", "reactable", "echarts4r", "callr", "httpuv", "redux"), loadNamespace))' \
     && rm -rf /tmp/downloaded_packages /tmp/Rtmp*
 
 # Extensoes do DuckDB instaladas na pasta usada pelo servidor
