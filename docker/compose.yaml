@@ -4,7 +4,8 @@
 #' Sobe um Oracle de teste e um contêiner de processamento semelhante ao servidor (R 4.6.1,
 #' DuckDB 2.0.1 com as extensões `quack`, `oracle`, `oraduck` e `encodings`, Instant
 #' Client 19.32 e os servidores Quack `qk` e `im`, iniciados pelos scripts de
-#' `quack_server/`).
+#' `quack_server/`), além de um servidor Valkey próprio, iniciado por
+#' `valkey_server/valkey_server_startup.sh`.
 #'
 #' @details
 #' Executado a partir da pasta `docker/`:
@@ -19,6 +20,11 @@
 #' | --- | --- | --- |
 #' | `oracle` | `gvenzl/oracle-free:23-slim` | Oracle de teste, schema `BDQ` no banco plugável `FREEPDB1` |
 #' | `ludu` | `docker/Dockerfile` | R, DuckDB, extensões e servidores Quack |
+#' | `valkey` | `valkey/valkey:9.2.2` | Servidor Valkey, só por Unix Domain Socket |
+#'
+#' O `valkey` grava o socket em
+#' `/soft/bdq/data/ufrgs/gpc.ingestion/Cache/valkey/run/valkey.sock`, no volume `ludu_data`,
+#' montado também no `ludu`; o `R` se conecta com `redux::hiredis(path = <socket>)`.
 #'
 #' Por padrão, o teste usa o Oracle Free, release 23, que não exige conta. O Oracle
 #' Database 19c Enterprise Edition, versão principal do ambiente, entra pelo complemento
@@ -72,6 +78,8 @@ services:
     depends_on:
       oracle:
         condition: service_healthy
+      valkey:
+        condition: service_healthy
     environment:
       ORACLE_HOST: oracle
       ORACLE_PORT: "1521"
@@ -87,6 +95,28 @@ services:
       - ludu_backup:/soft/bdq/backup
       - ../quack_server/duckdb_server_startup.sh:/opt/hpc/scripts/duckdb/duckdb_server_startup.sh:ro
       - ../quack_server/duckdb_server_startup.sql:/opt/hpc/scripts/duckdb/duckdb_server_startup.sql:ro
+
+  # Servidor Valkey independente do R, com o socket no volume compartilhado com o ludu
+  valkey:
+    image: valkey/valkey:9.2.2
+    # Processo inicial que recolhe processos encerrados, como no servidor
+    init: true
+    entrypoint: ["bash", "-c"]
+    # Liga os executaveis no caminho do HPC, roda o startup e acompanha o processo do servidor
+    command:
+      - >-
+        mkdir -p /opt/hpc/valkey/latest
+        && ln -sfn /usr/local/bin /opt/hpc/valkey/latest/bin
+        && bash /opt/hpc/scripts/valkey/valkey_server_startup.sh /soft/bdq/data/ufrgs/gpc.ingestion/Cache/valkey
+        && exec tail --pid="$$(cat /soft/bdq/data/ufrgs/gpc.ingestion/Cache/valkey/run/valkey.pid)" -f /dev/null
+    volumes:
+      - ludu_data:/soft/bdq/data
+      - ../valkey_server/valkey_server_startup.sh:/opt/hpc/scripts/valkey/valkey_server_startup.sh:ro
+    healthcheck:
+      test: ["CMD", "valkey-cli", "-s", "/soft/bdq/data/ufrgs/gpc.ingestion/Cache/valkey/run/valkey.sock", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
   oracle_data:
