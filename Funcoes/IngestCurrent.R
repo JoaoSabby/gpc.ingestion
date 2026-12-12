@@ -70,10 +70,17 @@ IngestCurrent <- function(){
   # Quantidade de tabelas com falha
   failCount <- sum(ingestionResults$LOAD_STATUS == "FAIL")
 
+  # Codigo e motivo de cada tabela com falha
+  failDetails <- ingestionResults |>
+    filter(LOAD_STATUS == "FAIL") |>
+    mutate(FAIL_DETAIL = paste0(TABLE_CODE, ": ", MESSAGE)) |>
+    pull(FAIL_DETAIL) |>
+    str_flatten(collapse = "; ")
+
   # Interrompe sem transferir os ZIPs para o backup
   if(failCount > 0L){
     cli_abort(
-      "Ingestão com {failCount} falha{?s}; os ZIPs permanecem na entrada.",
+      "Ingestão com {failCount} falha{?s}; os ZIPs permanecem na entrada. {failDetails}",
       call = caller_env()
     )
   }
