@@ -1,0 +1,87 @@
+#' @title Executar no DuckDB o SQL de um template
+#'
+#' @usage
+#' DuckdbExecuteTemplate(fileTemplate, tagsTemplate = NULL)
+#'
+#' @description
+#' Monta o comando SQL a partir de um arquivo de template, com ou sem tags, executa-o na
+#' conexão ativa do DuckDB e devolve o número de linhas afetadas.
+#'
+#' @details
+#' O template é lido da pasta definida na variável de ambiente `R_DIR_TEMPLATE`. A forma
+#' de montar o SQL depende de `tagsTemplate`:
+#'
+#' | `tagsTemplate` | Montagem do SQL |
+#' | --- | --- |
+#' | `NULL` (padrão) | \code{\link{TemplateRead}}: o template é lido sem substituir tags |
+#' | lista nomeada | \code{\link{TemplateRender}}: `{{tag}}` recebe o valor da tag |
+#'
+#' O comando é executado por \code{\link{DuckdbExecute}}, que usa `dbExecute()` na
+#' conexão de \code{\link{DuckdbConnection}}.
+#'
+#' ::: {.callout-warning}
+#' Os valores das tags entram no SQL como texto, sem parâmetros vinculados. Só devem
+#' receber valores já validados, como a chave normalizada por
+#' \code{\link{ConfigNormalizeName}}.
+#' :::
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(DuckdbExecuteTemplate, code = FALSE), "DuckdbExecuteTemplate")`
+#'
+#' @param fileTemplate Texto escalar com o nome do template sem a extensão `.template`
+#'   (ex.: `"duckdb_delete_CT_CONFIG_STORE.sql"`).
+#' @param tagsTemplate Lista nomeada com o valor de cada tag do template, ou `NULL` (padrão)
+#'   para template sem tags.
+#'
+#' @return Retorna invisivelmente (`invisible`) o número de linhas afetadas pelo comando,
+#'   devolvido por `dbExecute()`.
+#'
+#' @seealso \code{\link{TemplateRead}}, \code{\link{TemplateRender}},
+#'   \code{\link{DuckdbExecute}}, \code{\link{DuckdbConnection}},
+#'   \code{\link[DBI]{dbExecute}}
+#'
+#' @references
+#' DBI. Change database state (`dbExecute`).
+#' \url{https://dbi.r-dbi.org/reference/dbExecute.html}
+#'
+#' glue: Interpreted String Literals. \url{https://glue.tidyverse.org/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' DuckdbExecuteTemplate(
+#'   fileTemplate = "duckdb_delete_CT_CONFIG_STORE.sql",
+#'   tagsTemplate = list(tag_config_key = "meses_perfil")
+#' )
+#' DuckdbExecuteTemplate(
+#'   fileTemplate = "duckdb_truncate_CT_CONFIG_STORE.sql"
+#' )
+#' }
+#'
+#' @export
+DuckdbExecuteTemplate <- function(fileTemplate, tagsTemplate = NULL){
+
+  ## Monta o SQL a partir do template
+
+  # Template sem tags e lido como esta
+  querySQL <- TemplateRead(fileTemplate)
+
+  # Template com tags tem os marcadores substituidos
+  if(!is.null(tagsTemplate)){
+    querySQL <- TemplateRender(
+      fileTemplate = fileTemplate,
+      tagsTemplate = tagsTemplate
+    )
+  }
+
+  ## Executa o SQL no DuckDB
+  affectedRows <- DuckdbExecute(querySQL)
+
+  # Retorna o numero de linhas afetadas
+  return(invisible(affectedRows))
+}
+####
+## Fim
+#

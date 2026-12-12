@@ -1,2 +1,2 @@
-DELETE FROM im.main.CONFIG_STORE
+DELETE FROM im.main.CT_CONFIG_STORE
 WHERE CONFIG_KEY = '{{tag_config_key}}'
