@@ -2,10 +2,15 @@ CreateDashboardExecution <- function(stepDurations, runEventIds){
 
   ## Sem store em disco nao ha duracao para mostrar
   if(nrow(stepDurations) == 0L){
-    return(tagList(
+
+    # Monta o cabecalho com a mensagem de store ausente
+    emptyPanel <- tagList(
       div(class = "gi-page-head", h2("Execução dos passos")),
       card(card_body(div(class = "gi-empty", "Nenhum store do targets encontrado.")))
-    ))
+    )
+
+    # Retorna o painel sem store
+    return(emptyPanel)
   }
 
   ## Resume a duracao por passo e por evento
@@ -44,7 +49,11 @@ CreateDashboardExecution <- function(stepDurations, runEventIds){
 
   # Pipeline mais longo desta execucao; sem evento, valores ausentes
   longestSeconds <- NA_real_
+
+  # Tabela do pipeline mais longo; sem evento, nenhuma
   longestTable <- NULL
+
+  # Com evento, le a duracao e a tabela do mais longo
   if(nrow(runEvents) > 0L){
     longestSeconds <- max(runEvents$SECONDS)
     longestTable <- runEvents$TABLE_NAME[[which.max(runEvents$SECONDS)]]
@@ -52,7 +61,11 @@ CreateDashboardExecution <- function(stepDurations, runEventIds){
 
   # Passo mais lento desta execucao; sem evento, valores ausentes
   slowestSeconds <- NA_real_
+
+  # Nome do passo mais lento; sem evento, travessao
   slowestStep <- "—"
+
+  # Com passo medido, le a duracao e o nome do mais lento
   if(nrow(runStepSeconds) > 0L){
     slowestSeconds <- max(runStepSeconds$RUN_SECONDS)
     slowestStep <- runStepSeconds$STEP_NAME[[which.max(runStepSeconds$RUN_SECONDS)]]
@@ -74,13 +87,25 @@ CreateDashboardExecution <- function(stepDurations, runEventIds){
     ),
     CreateDashboardKpi(
       kpiLabel  = "Pipeline mais longo",
-      kpiValue  = paste(FormatDashboardNumber(longestSeconds, 1L), "s"),
+      kpiValue  = paste(
+        FormatDashboardNumber(
+          numberValue   = longestSeconds,
+          decimalDigits = 1L
+        ),
+        "s"
+      ),
       kpiNote   = longestTable,
       kpiStatus = "neutral"
     ),
     CreateDashboardKpi(
       kpiLabel  = "Passo mais lento",
-      kpiValue  = paste(FormatDashboardNumber(slowestSeconds, 1L), "s"),
+      kpiValue  = paste(
+        FormatDashboardNumber(
+          numberValue   = slowestSeconds,
+          decimalDigits = 1L
+        ),
+        "s"
+      ),
       kpiNote   = slowestStep,
       kpiStatus = "warning"
     ),
@@ -131,7 +156,7 @@ CreateDashboardExecution <- function(stepDurations, runEventIds){
   maxMedian <- max(stepStats$MEDIAN_SECONDS)
 
   # Celula de segundos com duas casas
-  secondsCell <- function(seconds) FormatDashboardNumber(seconds, 2L)
+  secondsCell <- function(seconds) FormatDashboardNumber(numberValue = seconds, decimalDigits = 2L)
 
   # Tabela dos passos
   stepTable <- reactable(
@@ -151,7 +176,7 @@ CreateDashboardExecution <- function(stepDurations, runEventIds){
           CreateDashboardBarCell(
             cellValue = seconds,
             maxValue  = maxMedian,
-            cellLabel = FormatDashboardNumber(seconds, 2L)
+            cellLabel = FormatDashboardNumber(numberValue = seconds, decimalDigits = 2L)
           )
         }
       ),
@@ -192,7 +217,7 @@ CreateDashboardExecution <- function(stepDurations, runEventIds){
           CreateDashboardBarCell(
             cellValue = seconds,
             maxValue  = maxSeconds,
-            cellLabel = FormatDashboardNumber(seconds, 1L)
+            cellLabel = FormatDashboardNumber(numberValue = seconds, decimalDigits = 1L)
           )
         }
       )

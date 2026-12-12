@@ -139,17 +139,19 @@ ProfileStage <- function(enrichedStage){
     ENTROPY = numeric(0),
     CATEGORY_VALUES = character(0)
   )
+
+  # Com colunas de texto, calcula as frequencias em uma leitura do stage
   if(any(isText)){
     valueFrequency <- DuckdbGetQueryTemplate(
       fileTemplate = "duckdb_select_TABLE_VALUE_FREQUENCY.sql",
       tagsTemplate = c(
         stageTags,
         list(
-          tag_column_name_case = columnNameCase,
+          tag_column_name_case  = columnNameCase,
           tag_column_value_case = columnValueCase,
-          tag_grouping_sets = str_flatten(paste0("(", quotedColumns[isText], ")"), ", "),
+          tag_grouping_sets     = str_flatten(paste0("(", quotedColumns[isText], ")"), ", "),
           tag_enum_max_distinct = ConfigGet("enum_max_distinct"),
-          tag_top_values_n = ConfigGet("top_values_n")
+          tag_top_values_n      = ConfigGet("top_values_n")
         )
       )
     ) |>
@@ -160,8 +162,8 @@ ProfileStage <- function(enrichedStage){
 
   # Tipo da coluna e tipo de perfil de cada coluna do stage
   columnKinds <- tibble(
-    COLUMN_NAME = stageColumns$column_name,
-    COLUMN_TYPE = columnTypes,
+    COLUMN_NAME  = stageColumns$column_name,
+    COLUMN_TYPE  = columnTypes,
     PROFILE_KIND = profileKinds
   )
 
@@ -171,9 +173,15 @@ ProfileStage <- function(enrichedStage){
     left_join(columnKinds, by = "COLUMN_NAME") |>
     mutate(IS_ENUM = coalesce(IS_ENUM, "N"))
 
+  # Colunas do perfil
+  profileColumns <- nrow(batchProfile)
+
+  # Colunas do stage
+  stageColumnCount <- nrow(stageColumns)
+
   # Interrompe quando o perfil nao tem uma linha por coluna do stage
-  if(nrow(batchProfile) != nrow(stageColumns)){
-    cli_abort("Perfil com {nrow(batchProfile)} colunas; esperado {nrow(stageColumns)}.")
+  if(profileColumns != stageColumnCount){
+    cli_abort("Perfil com {profileColumns} colunas; esperado {stageColumnCount}.")
   }
 
   ## Ordena as colunas como na DQ_PROFILE_COLUMN

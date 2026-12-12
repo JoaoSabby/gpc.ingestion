@@ -23,16 +23,14 @@ ReadYamlFile <- function(yamlFile){
   )
 
   # Le o documento como uma linha com uma coluna por chave
-  yamlData <- DuckdbGetQuery(TemplateRender(
+  yamlData <- DuckdbGetQueryTemplate(
     fileTemplate = "duckdb_select_YAML_FILE.sql",
-    tagsTemplate = list(
-      tag_yaml_file_path = yamlFilePath
-    )
-  ))
+    tagsTemplate = list(tag_yaml_file_path = yamlFilePath)
+  )
 
   # Interrompe quando o arquivo tem mais de um documento
   if(nrow(yamlData) != 1L){
-    cli_abort("O YAML {.path {yamlFile}} deve ter um unico documento.", call = caller_env())
+    cli_abort("O YAML {.path {yamlFile}} deve ter um único documento.", call = caller_env())
   }
 
   ## Converte as colunas em lista de valores simples

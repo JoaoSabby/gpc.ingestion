@@ -40,6 +40,8 @@ ReadPipelineProgress <- function(monitorPlan){
 
       # Situacao dos passos lidos
       unitState$steps[stepProgress$name] <- as.list(stepProgress$progress)
+
+      # Situacao de cada passo em vetor
       stepStatus <- unlist(unitState$steps)
 
       # Algum passo com erro ou cancelado
@@ -62,8 +64,11 @@ ReadPipelineProgress <- function(monitorPlan){
       ) |>
         filter(name %in% stepNames, !is.na(error))
 
+      # Passo com mensagem de erro no store
+      hasStepError <- nrow(stepErrors) > 0L
+
       # Leva a mensagem quando a unidade falhou
-      if(hasError && nrow(stepErrors) > 0L){
+      if(hasError && hasStepError){
         unitState$error <- stepErrors$error[[1L]]
       }
 
@@ -75,6 +80,8 @@ ReadPipelineProgress <- function(monitorPlan){
 
       # Fim: ultimo registro do store; em execucao, o instante atual
       endTime <- file.mtime(progressFile)
+
+      # Em execucao, o fim e o instante atual
       if(unitState$status == "running"){
         endTime <- Sys.time()
       }
@@ -87,8 +94,11 @@ ReadPipelineProgress <- function(monitorPlan){
     }
   )
 
-  # Retorna a situacao de todas as unidades
-  return(list(units = unname(unitProgress)))
+  # Monta a situacao de todas as unidades
+  monitorProgress <- list(units = unname(unitProgress))
+
+  # Retorna a situacao das unidades
+  return(monitorProgress)
 }
 ####
 ## Fim

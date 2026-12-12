@@ -15,6 +15,8 @@ ExtractZipEntry <- function(zipPath, entryPattern, pathExtract){
     string  = basename(zipEntries),
     pattern = regex(entryPattern, ignore_case = TRUE)
   )
+
+  # Arquivo compativel com o padrao
   matchedEntries <- zipEntries[isMatched]
 
   # Nome do ZIP, exibido na mensagem de erro
@@ -48,8 +50,11 @@ ExtractZipEntry <- function(zipPath, entryPattern, pathExtract){
     junkpaths = TRUE
   )
 
+  # Caminho do arquivo extraido
+  extractedFile <- file.path(pathExtract, basename(matchedEntries))
+
   # Retorna o caminho do arquivo extraido
-  return(file.path(pathExtract, basename(matchedEntries)))
+  return(extractedFile)
 }
 ####
 ## Fim

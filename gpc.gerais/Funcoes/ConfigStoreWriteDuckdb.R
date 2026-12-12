@@ -92,7 +92,11 @@ ConfigStoreWriteDuckdb <- function(configKey, configValue){
 
   # Qualquer outro objeto vai serializado na coluna binaria
   valueColumn <- "RAW_VALUE"
+
+  # Conteudo serializado do objeto
   valueContent <- serialize(configValue, NULL)
+
+  # Tipo primitivo vai na coluna do seu tipo
   if(isPrimitive){
     valueColumn <- valueColumns[[class(configValue)[[1L]]]]
     valueContent <- configValue

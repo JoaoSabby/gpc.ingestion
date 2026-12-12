@@ -12,8 +12,12 @@ ReadIngestionResult <- function(ingestionTable, pipelineMessage = NULL){
   # Tabela com manifesto gravado
   hasManifest <- nrow(runManifest) == 1L
 
-  ## Conta o perfil vinculado ao manifesto; sem manifesto, nenhum
+  ## Conta o perfil vinculado ao manifesto
+
+  # Sem manifesto, nenhuma coluna de perfil
   profileCount <- 0
+
+  # Com manifesto, conta as colunas do perfil gravadas
   if(hasManifest){
     profileCount <- Db("DQ_PROFILE_COLUMN", exibirTabela = FALSE) |>
       filter(

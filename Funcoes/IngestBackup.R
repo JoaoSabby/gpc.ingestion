@@ -13,13 +13,19 @@ IngestBackup <- function(tableName, dataReferencia = NULL, eventReason = "HISTOR
     "AUDIT_REQUEST"
   )
 
+  # Tabela informada como texto preenchido
+  isTableName <- is_string(tableName) && nzchar(tableName)
+
   # Interrompe quando a tabela nao e um texto
-  if(!is_string(tableName) || !nzchar(tableName)){
+  if(!isTableName){
     cli_abort("{.arg tableName} deve ser o nome de uma tabela.", call = caller_env())
   }
 
+  # Motivo informado entre os aceitos
+  isKnownReason <- is_string(eventReason) && eventReason %in% eventReasons
+
   # Interrompe quando o motivo nao esta entre os aceitos
-  if(!is_string(eventReason) || !eventReason %in% eventReasons){
+  if(!isKnownReason){
     cli_abort("{.arg eventReason} deve ser um de {.val {eventReasons}}.", call = caller_env())
   }
 
@@ -32,7 +38,7 @@ IngestBackup <- function(tableName, dataReferencia = NULL, eventReason = "HISTOR
   # Interrompe quando o motivo fora da rotina vem sem justificativa
   if(!isRoutine && !hasReasonText){
     cli_abort(
-      "{.arg reasonText} e obrigatorio para o motivo {.val {eventReason}}.",
+      "{.arg reasonText} é obrigatório para o motivo {.val {eventReason}}.",
       call = caller_env()
     )
   }
@@ -94,7 +100,7 @@ IngestBackup <- function(tableName, dataReferencia = NULL, eventReason = "HISTOR
     configValue = eventRunId
   )
   monthCount <- nrow(ingestionTableList)
-  cli_inform("IngestBackup de {tableName}: {monthCount} mes{?es}; execucao {eventRunId}.")
+  cli_inform("IngestBackup de {tableName}: {monthCount} m{?ês/eses}; execução {eventRunId}.")
 
   ## Painel de acompanhamento, encerrado ao fim da task
   monitorProcess <- StartPipelineMonitor(
@@ -126,8 +132,11 @@ IngestBackup <- function(tableName, dataReferencia = NULL, eventReason = "HISTOR
       # Processa o mes e acrescenta o resultado
       ingestionResult <- RunPipeline(ingestionTable)
 
+      # Acumula os resultados ate o mes atual
+      monthResults <- bind_rows(previousResults, ingestionResult)
+
       # Retorna os resultados ate o mes atual
-      return(bind_rows(previousResults, ingestionResult))
+      return(monthResults)
     },
     .init = tibble(LOAD_STATUS = character(0))
   )

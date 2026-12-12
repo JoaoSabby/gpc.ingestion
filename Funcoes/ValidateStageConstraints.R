@@ -107,12 +107,16 @@ ValidateStageConstraints <- function(cleanStage, tableConstraints){
 
   ## Monta a condicao de violacao de tipo
 
-  # Coluna de origem e coluna tipada entre aspas
+  # Coluna de origem entre aspas
   sourceColumns <- paste0('"', columnNames, '__SOURCE"')
+
+  # Coluna tipada entre aspas
   typedColumns <- paste0('"', columnNames, '"')
 
-  # Divisor em microssegundos da precisao do TIMESTAMP; 1 para DATE e precisao 6
+  # TIMESTAMP com precisao de fracao abaixo de seis digitos
   hasFractionLimit <- oracleColumns$DATA_TYPE != "DATE" & oracleColumns$TIME_PRECISION %in% 0:5
+
+  # Divisor em microssegundos da precisao do TIMESTAMP; 1 para DATE e precisao 6
   fractionDivisor <- fifelse(
     hasFractionLimit,
     as.character(as.integer(10^(6 - oracleColumns$TIME_PRECISION))),

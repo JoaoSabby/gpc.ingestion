@@ -62,7 +62,12 @@
 ConfigSet <- function(configKey, configValue){
 
   ## Chave em branco interrompe
-  if(is_string(configKey) && str_trim(configKey) == ""){
+
+  # Chave informada como texto em branco
+  isBlankKey <- is_string(configKey) && str_trim(configKey) == ""
+
+  # Interrompe com a chave em branco
+  if(isBlankKey){
     cli_abort("A chave da configuração não pode ficar em branco.", call = caller_env())
   }
 

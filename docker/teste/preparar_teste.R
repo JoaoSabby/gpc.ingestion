@@ -38,7 +38,11 @@
 pacman::p_load(char = c("cli", "rlang", "stringr", "purrr", "zip", "DBI", "duckdb"), install = FALSE)
 walk(
   .x = c(
-    file.path(Sys.getenv("R_DIR_GERAIS"), c("DuckdbConnection.R", "DuckdbGetQuery.R")),
+    file.path(
+      Sys.getenv("R_DIR_GERAIS"),
+      c("DuckdbConnection.R", "DuckdbGetQuery.R", "TemplateRead.R", "TemplateRender.R")
+    ),
+    "gpc.gerais/Funcoes/DuckdbGetQueryTemplate.R",
     "gpc.gerais/Funcoes/DuckdbOracleExecute.R",
     "gpc.gerais/Funcoes/DuckdbOracleQuery.R",
     "docker/teste/WriteTestZip.R"

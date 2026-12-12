@@ -67,8 +67,9 @@ DuckdbOracleQuery <- function(querySQL){
   queryLiteral <- str_replace_all(querySQL, fixed("'"), "''")
 
   # Resultado da consulta
-  queryResult <- DuckdbGetQuery(
-    paste0("SELECT * FROM oracle_query('ora', '", queryLiteral, "')")
+  queryResult <- DuckdbGetQueryTemplate(
+    fileTemplate = "duckdb_select_ORACLE_QUERY.sql",
+    tagsTemplate = list(tag_query_literal = queryLiteral)
   )
 
   # Retorna o resultado como data frame

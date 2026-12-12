@@ -12,16 +12,19 @@ ComposeBackupTableList <- function(tableName, dataReferencia){
   # Interrompe quando a tabela nao esta qualificada no mapeamento
   if(nrow(ingestionTableList) != 1L){
     cli_abort(
-      "Tabela {.val {tableName}} nao qualificada em {.val DI_LOAD_MAPPING}.",
+      "Tabela {.val {tableName}} não qualificada em {.val DI_LOAD_MAPPING}.",
       call = caller_env()
     )
   }
 
   ## Lista os ZIPs do backup do lote da tabela, um por mes
 
+  # Pasta do backup
+  pathBackup <- ConfigGet("path_backup")
+
   # ZIPs das subpastas do backup (AAAAMMDD) no padrao de nome do projeto
   backupZips <- list.files(
-    path = ConfigGet("path_backup"),
+    path = pathBackup,
     pattern = ConfigGet("zip_name_regex"),
     recursive = TRUE,
     full.names = TRUE
@@ -47,15 +50,21 @@ ComposeBackupTableList <- function(tableName, dataReferencia){
       filter(DATA_REFERENCIA == as.Date(dataReferencia))
   }
 
+  # Recarga sem mes informado
+  isAllMonths <- is.null(dataReferencia)
+
+  # Tabela em carga total
+  isUpsert <- identical(ingestionTableList$LOAD_MODE, "UPSERT")
+
   # Sem mes no UPSERT: so o ultimo, porque a carga total substitui a tabela inteira
-  if(is.null(dataReferencia) && identical(ingestionTableList$LOAD_MODE, "UPSERT")){
+  if(isAllMonths && isUpsert){
     backupMonths <- tail(backupMonths, 1L)
   }
 
   # Interrompe quando nao ha ZIP de backup para a tabela
   if(nrow(backupMonths) == 0L){
     cli_abort(
-      "Nenhum ZIP de backup de {.val {tableName}} em {.path {ConfigGet('path_backup')}}.",
+      "Nenhum ZIP de backup de {.val {tableName}} em {.path {pathBackup}}.",
       call = caller_env()
     )
   }

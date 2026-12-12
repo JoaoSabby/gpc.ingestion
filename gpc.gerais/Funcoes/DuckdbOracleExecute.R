@@ -73,8 +73,9 @@ DuckdbOracleExecute <- function(querySQL){
   queryLiteral <- str_replace_all(querySQL, fixed("'"), "''")
 
   # Mensagem devolvida pela extensao
-  resultMessage <- DuckdbGetQuery(
-    paste0("SELECT oracle_execute('ora', '", queryLiteral, "') AS RESULT_MESSAGE")
+  resultMessage <- DuckdbGetQueryTemplate(
+    fileTemplate = "duckdb_select_ORACLE_EXECUTE.sql",
+    tagsTemplate = list(tag_query_literal = queryLiteral)
   )$RESULT_MESSAGE
 
   ## Extrai as linhas afetadas da mensagem
@@ -84,6 +85,8 @@ DuckdbOracleExecute <- function(querySQL){
 
   # Comandos sem contagem devolvem zero
   affectedRows <- 0
+
+  # Com contagem informada, converte o texto
   if(!is.na(rowsText)){
     affectedRows <- as.numeric(rowsText)
   }

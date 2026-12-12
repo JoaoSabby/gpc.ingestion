@@ -25,6 +25,8 @@ CreateDashboardReconciliation <- function(loadEvents, tableNames){
 
   # Simbolo e classe de cada resultado
   checkSymbols <- c(OK = "✓", FAIL = "✗", PENDING = "—")
+
+  # Classe de cada resultado
   checkClasses <- c(OK = "good", FAIL = "critical", PENDING = "neutral")
 
   # Titulo de cada checagem
@@ -80,6 +82,8 @@ CreateDashboardReconciliation <- function(loadEvents, tableNames){
 
       # Cor das checagens: critica quando houver falha
       checkStatus <- "good"
+
+      # Com checagem falha, a cor vira critica
       if(failedChecks > 0L){
         checkStatus <- "critical"
       }
@@ -114,7 +118,12 @@ CreateDashboardReconciliation <- function(loadEvents, tableNames){
 
       # Sem mes vigente, so os indicadores
       if(nrow(currentEvents) == 0L){
-        return(tagList(div(class = "gi-page-head", h2(tableName)), tableKpis))
+
+        # Monta cabecalho e indicadores da tabela sem mes vigente
+        emptyPanel <- tagList(div(class = "gi-page-head", h2(tableName)), tableKpis)
+
+        # Retorna o painel sem mes vigente
+        return(emptyPanel)
       }
 
       ## Monta os graficos por mes
@@ -183,8 +192,8 @@ CreateDashboardReconciliation <- function(loadEvents, tableNames){
         "Passe o mouse sobre a coluna para ver a regra"
       )
 
-      # Retorna cabecalho, indicadores, graficos e tabela da tabela
-      return(tagList(
+      # Monta cabecalho, indicadores, graficos e tabela da tabela
+      tablePanel <- tagList(
         div(
           class = "gi-page-head",
           h2(tableName),
@@ -201,7 +210,10 @@ CreateDashboardReconciliation <- function(loadEvents, tableNames){
           card_header("Reconciliação de cada evento", span(class = "gi-card-note", checkNote)),
           card_body(checkTable)
         )
-      ))
+      )
+
+      # Retorna o painel da tabela
+      return(tablePanel)
     }
   )
 

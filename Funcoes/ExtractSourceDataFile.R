@@ -26,8 +26,10 @@ ExtractSourceDataFile <- function(sourceZip){
   # Modo de carga por mes de referencia
   isAppend <- identical(ingestionTable$LOAD_MODE, "APPEND")
 
-  # Cargas de outros meses da tabela com o mesmo arquivo
+  # Cargas de outros meses da tabela com o mesmo arquivo; fora do APPEND, nenhuma
   loadedCount <- 0
+
+  # No APPEND, conta os manifestos de outros meses com o mesmo hash
   if(isAppend){
     loadedCount <- Db("DI_INGEST_MANIFEST", exibirTabela = FALSE) |>
       filter(
