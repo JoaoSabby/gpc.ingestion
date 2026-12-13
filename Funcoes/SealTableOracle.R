@@ -1,14 +1,12 @@
 SealTableOracle <- function(reconciledTable){
 
   ## Nomeia a particao e a fecha para escrita
-  DuckdbOracleExecute(
-    TemplateRender(
-      fileTemplate = "oracle_alter_PARTITION_READ_ONLY.sql",
-      tagsTemplate = list(
-        tag_table_name = reconciledTable$TABLE_NAME,
-        tag_partition_name = reconciledTable$PARTITION_NAME,
-        tag_partition_alter = reconciledTable$PARTITION_ALTER
-      )
+  DuckdbOracleExecuteTemplate(
+    fileTemplate = "oracle_alter_PARTITION_READ_ONLY.sql",
+    tagsTemplate = list(
+      tag_table_name = reconciledTable$TABLE_NAME,
+      tag_partition_name = reconciledTable$PARTITION_NAME,
+      tag_partition_alter = reconciledTable$PARTITION_ALTER
     )
   )
 

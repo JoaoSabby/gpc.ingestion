@@ -15,13 +15,11 @@ CopyStageTableOracle <- function(enrichedTable, tableStructure){
   }
 
   ## Recria a _STAGE vazia no Oracle, com as colunas da tabela oficial
-  DuckdbOracleExecute(
-    TemplateRender(
-      fileTemplate = "oracle_create_TABLE_STAGE.sql",
-      tagsTemplate = list(
-        tag_table_name = enrichedTable$TABLE_NAME,
-        tag_column_names = stri_flatten(tableStructure$COLUMNS[[1L]]$COLUMN_NAME, collapse = ", ")
-      )
+  DuckdbOracleExecuteTemplate(
+    fileTemplate = "oracle_create_TABLE_STAGE.sql",
+    tagsTemplate = list(
+      tag_table_name = enrichedTable$TABLE_NAME,
+      tag_column_names = stri_flatten(tableStructure$COLUMNS[[1L]]$COLUMN_NAME, collapse = ", ")
     )
   )
 
@@ -41,12 +39,10 @@ CopyStageTableOracle <- function(enrichedTable, tableStructure){
   ## Confere as linhas copiadas com as da tabela final
 
   # Linhas na _STAGE, contadas no Oracle
-  stageRowCount <- DuckdbOracleQuery(
-    TemplateRender(
-      fileTemplate = "oracle_select_TABLE_STAGE_COUNT.sql",
-      tagsTemplate = list(
-        tag_table_name = enrichedTable$TABLE_NAME
-      )
+  stageRowCount <- DuckdbOracleQueryTemplate(
+    fileTemplate = "oracle_select_TABLE_STAGE_COUNT.sql",
+    tagsTemplate = list(
+      tag_table_name = enrichedTable$TABLE_NAME
     )
   )$N_STAGE |>
     as.integer64()

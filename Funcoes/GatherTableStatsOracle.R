@@ -1,13 +1,11 @@
 GatherTableStatsOracle <- function(sealedTable){
 
   ## Coleta as estatisticas do otimizador da particao selada
-  DuckdbOracleExecute(
-    TemplateRender(
-      fileTemplate = "oracle_gather_TABLE_STATS.sql",
-      tagsTemplate = list(
-        tag_table_name = sealedTable$TABLE_NAME,
-        tag_partition_name = sealedTable$PARTITION_NAME
-      )
+  DuckdbOracleExecuteTemplate(
+    fileTemplate = "oracle_gather_TABLE_STATS.sql",
+    tagsTemplate = list(
+      tag_table_name = sealedTable$TABLE_NAME,
+      tag_partition_name = sealedTable$PARTITION_NAME
     )
   )
 
