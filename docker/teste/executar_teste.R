@@ -6,6 +6,8 @@ source("/soft/bdq/link/ufrgs/gpc.ingestion/_Setup.R")
 source("docker/teste/RunExpectedError.R")
 source("docker/teste/ShowOracle.R")
 source("docker/teste/WriteTestZip.R")
+source("docker/teste/ComposeTestLayout.R")
+source("docker/teste/dados_teste.R")
 
 message("\n#### 1. IngestCurrent: mes 2026-09, quatro tabelas")
 resultSeptember <- IngestCurrent()
@@ -18,19 +20,15 @@ stopifnot(grepl("tstv01: .*coluna fora da tabela de destino", conditionMessage(c
 stopifnot(length(list.files("/soft/bdq/data/Entrada/extratoresantigos")) == 4L)
 
 message("\n#### 3. ZIP corrigido sem a coluna nova; so a TST_CONTA e processada")
+contaLines10 <- c("abc;A;11;20250115", "2;Z;21;", "3;A;5;20250101")
+bordaLines10 <- c(bordaLines, "12;7;;;;")
 WriteTestZip(
   zipPath  = "/soft/bdq/data/Entrada/extratoresantigos/bdqv01_20261001.zip",
   zipFiles = list(
-    tstv01_20261001.txt = c("abc;A;11;2025-01-15", "2;Z;21;", "3;A;5;2025-01-01"),
-    tstv01_20261001_layout.txt = c("CAMPO;TIPO", "SEQUENCIA_CLIENTE;N", "COD_SITUACAO;C",
-      "VALOR;N", "DATA_ABERTURA;D"),
-    tstv03_20261001.txt = c("1;1.5;2026-01-01 10:00:00.123;2026-01-01;abcd;ok",
-      "2;1.12345678901;;;;", "3;2;2026-01-01 10:00:00.1234;;;",
-      "4;2;2026-01-01 10:00:00.123456789;;;", "5;2;;10000-01-01;;", "6;2;;;ééééé;",
-      "7;2;;;;éééééééé", "16777216;3;;;;", "9;infinity;;;;",
-      "10;2;;2026-01-01 10:00:00.5;;", "11;123456789012345678.1234567891;;;;", "12;7;;;;"),
-    tstv03_20261001_layout.txt = c("CAMPO", "CHAVE", "VALOR_N", "INSTANTE", "DATA_D",
-      "TEXTO", "TEXTO2")
+    tstv01_20261001.txt = contaLines10,
+    tstv01_20261001_layout.txt = ComposeTestLayout(layoutConta, contaLines10, "20261001"),
+    tstv03_20261001.txt = bordaLines10,
+    tstv03_20261001_layout.txt = ComposeTestLayout(layoutBorda, bordaLines10, "20261001")
   )
 )
 resultOctober <- IngestCurrent()

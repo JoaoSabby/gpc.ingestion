@@ -36,7 +36,7 @@ LoadSourceData <- function(sourceZip, sourceDataFile, sourceDataLayout){
     }
   )
 
-  ## Confere a carga bruta com a contagem independente do TXT (R1)
+  ## Confere a carga bruta com a contagem independente do TXT e com o layout (R1)
 
   # Linhas carregadas e numero da ultima linha na tabela bruta
   rawCount <- tbl(DuckdbConnection(), I(paste0("qk.main.", rawTableName))) |>
@@ -64,11 +64,19 @@ LoadSourceData <- function(sourceZip, sourceDataFile, sourceDataLayout){
   # Linhas carregadas diferentes das linhas do TXT
   hasLineDifference <- (rowCount != fileLineCount)
 
-  # Interrompe quando o TXT esta vazio, a numeracao tem lacuna ou a carga perdeu linhas
-  if(isEmptyFile || hasLineGap || hasLineDifference){
-    cli_abort(
-      "R1: carregadas {rowCount} linhas, última {lastLine}, TXT com {fileLineCount} linhas."
-    )
+  # Total de registros informado no rodape do layout
+  recordCount <- sourceDataLayout$RECORD_COUNT[1L]
+
+  # Linhas carregadas diferentes do total do layout
+  hasRecordDifference <- (rowCount != recordCount)
+
+  # Interrompe quando o TXT esta vazio, a numeracao tem lacuna ou a carga diverge do TXT
+  # ou do layout
+  if(isEmptyFile || hasLineGap || hasLineDifference || hasRecordDifference){
+    cli_abort(paste(
+      "R1: carregadas {rowCount} linhas, última {lastLine}, TXT com {fileLineCount} linhas,",
+      "layout com {recordCount} registros."
+    ))
   }
 
   ## Registra a carga bruta no log do pipeline
@@ -76,7 +84,8 @@ LoadSourceData <- function(sourceZip, sourceDataFile, sourceDataLayout){
     SOURCE_FILE = sourceFileName,
     RAW_TABLE = rawTableName,
     TOTAL_ROW_COUNT = rowCount,
-    FILE_LINE_COUNT = fileLineCount
+    FILE_LINE_COUNT = fileLineCount,
+    RECORD_COUNT = recordCount
   )
 
   ## Monta a tabela bruta: chave da carga, tabela bruta e linhas carregadas

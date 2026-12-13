@@ -7,11 +7,14 @@ WriteTestZip <- function(zipPath, zipFiles){
   dir.create(pathWork)
   on.exit(unlink(pathWork, recursive = TRUE), add = TRUE)
 
-  # Um arquivo UTF-8 por item da lista, com o nome do item
+  # Um arquivo por item da lista, com o nome do item, gravado com os bytes recebidos (UTF-8
+  # nos TXT, Latin-1 nos layouts)
   walk2(
     .x = zipFiles,
     .y = names(zipFiles),
-    .f = function(fileLines, fileName) writeLines(fileLines, file.path(pathWork, fileName))
+    .f = function(fileLines, fileName){
+      writeLines(fileLines, file.path(pathWork, fileName), useBytes = TRUE)
+    }
   )
 
   ## Grava o ZIP sem a estrutura de pastas
