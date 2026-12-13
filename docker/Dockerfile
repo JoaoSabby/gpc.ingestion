@@ -4,8 +4,9 @@
 #' Constrói uma imagem semelhante ao servidor de processamento do gpc.ingestion: R 4.6.1,
 #' pacote R `duckdb` 2.0.1 com as extensões `quack`, `oracle`, `oraduck` e `encodings`
 #' (e `zipfs`, `json` e `excel`, usadas pelos scripts de `SandBox/`), Oracle Instant
-#' Client 19.32, os pacotes R usados pelo pipeline e o executável `duckdb` 2.0.1 dos
-#' servidores Quack, com as extensões carregadas por `quack_server/duckdb_server_startup.sql`.
+#' Client 19.32 (Basic e SDK), os pacotes R usados pelo pipeline, inclusive o `ROracle`
+#' compilado com o SDK, e o executável `duckdb` 2.0.1 dos servidores Quack, com as extensões
+#' carregadas por `quack_server/duckdb_server_startup.sql`.
 #'
 #' @details
 #' Usada pelo `docker/compose.yaml`, no serviço `ludu`. A construção precisa de
@@ -13,7 +14,8 @@
 #'
 #' | Caminho | Conteúdo |
 #' | --- | --- |
-#' | `/opt/oracle/instantclient_19_32` | Instant Client 19.32 (Basic) |
+#' | `/opt/oracle/instantclient_19_32` | Instant Client 19.32 (Basic e SDK) |
+#' | `/opt/hpc/R/library/latest/library` | biblioteca R (vínculo para a `site-library`) |
 #' | `/opt/hpc/devtools/duckdb/extensions` | extensões do DuckDB (clientes R) |
 #' | `/opt/hpc/duckdb/latest` | executável `duckdb` e extensões dos servidores Quack |
 #' | `/opt/hpc/scripts/duckdb` | `duckdb_config.sh` de teste e scripts de `quack_server/` (montados pelo compose) |
@@ -108,6 +110,28 @@ RUN --mount=type=secret,id=ca_extra,required=false \
     && for v_name_extension in oracle oraduck yaml; do \
          /opt/hpc/duckdb/latest/bin/duckdb -c "SET extension_directory = '/opt/hpc/duckdb/latest/extensions'; INSTALL ${v_name_extension} FROM community;" || exit 1; \
        done
+
+# Pacotes R do pipeline acrescentados depois (bit64, crayon, arrow e duckplyr), sem trocar o duckdb
+RUN --mount=type=secret,id=ca_extra,required=false \
+    if [ -s /run/secrets/ca_extra ]; then export CURL_CA_BUNDLE=/run/secrets/ca_extra SSL_CERT_FILE=/run/secrets/ca_extra; fi \
+    && Rscript -e 'options(repos = c(CRAN = "https://p3m.dev/cran/__linux__/noble/latest")); install.packages(c("bit64", "crayon", "arrow", "duckplyr"), dependencies = NA)' \
+    && Rscript -e 'invisible(lapply(c("bit64", "crayon", "arrow", "duckplyr"), loadNamespace)); stopifnot(as.character(packageVersion("duckdb")) == Sys.getenv("DUCKDB_R_VERSION"))' \
+    && rm -rf /tmp/downloaded_packages /tmp/Rtmp*
+
+# ROracle compilado com o SDK do Instant Client 19.32, como no servidor
+RUN --mount=type=secret,id=ca_extra,required=false \
+    if [ -s /run/secrets/ca_extra ]; then export CURL_CA_BUNDLE=/run/secrets/ca_extra SSL_CERT_FILE=/run/secrets/ca_extra; fi \
+    && curl -fsSL -o /tmp/instantclient_sdk.zip \
+       "https://download.oracle.com/otn_software/linux/instantclient/${INSTANT_CLIENT_DIR}/instantclient-sdk-linux.x64-${INSTANT_CLIENT_VERSION}.zip" \
+    && unzip -q -o /tmp/instantclient_sdk.zip -d /opt/oracle \
+    && rm -f /tmp/instantclient_sdk.zip \
+    && OCI_LIB=/opt/oracle/instantclient_19_32 OCI_INC=/opt/oracle/instantclient_19_32/sdk/include \
+       Rscript -e 'install.packages("ROracle", repos = "https://cloud.r-project.org", type = "source"); loadNamespace("ROracle")' \
+    && rm -rf /tmp/downloaded_packages /tmp/Rtmp*
+
+# Biblioteca R no caminho do servidor, usada pelo _targets.R
+RUN mkdir -p /opt/hpc/R/library/latest \
+    && ln -sfn /usr/local/lib/R/site-library /opt/hpc/R/library/latest/library
 
 # Pastas do servidor usadas pelo pipeline e pelos servidores Quack
 RUN mkdir -p /soft/bdq/link/ufrgs /soft/bdq/data/Entrada/extratoresantigos \
