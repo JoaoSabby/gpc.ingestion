@@ -1,4 +1,4 @@
-LoadSourceData <- function(sourceZip, sourceDataFile, sourceDataLayout){
+LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout){
 
   ## Preserva a ordem do arquivo na leitura, base da numeracao das linhas
 
@@ -17,32 +17,130 @@ LoadSourceData <- function(sourceZip, sourceDataFile, sourceDataLayout){
     add = TRUE
   )
 
-  ## Define os nomes da carga bruta
+  ## Define os nomes da carga
 
   # Nome do TXT para o log e as mensagens
   sourceFileName <- sourceDataFile$SOURCE_FILE
 
-  # Nome da tabela bruta no catalogo qk
-  rawTableName <- paste0(sourceZip$TABLE_NAME, "_RAW")
+  # Tabela tipada no schema de trabalho
+  sourceTableName <- paste0("dk.INGESTION.", ingestManifest$TABLE_NAME)
 
-  # Campo de cada posicao como coluna VARCHAR com o nome do layout, na ordem do arquivo
-  columnExpressions <- glue(
-    'FIELDS[{seq_along(sourceDataLayout$COLUMN_NAME)}] AS "{sourceDataLayout$COLUMN_NAME}"'
+  # Colunas do layout entre aspas, na ordem do arquivo
+  columnQuoted <- paste0('"', sourceDataLayout$COLUMN_NAME, '"')
+
+  # Tipo de cada coluna no DuckDB, pela tabela de tipos do layout
+  duckdbTypes <- sourceDataLayout$DUCKDB_TYPE
+
+  ## Monta o texto de origem de cada campo: sem caracteres de controle, sem espacos nas
+  ## pontas e com o campo vazio como nulo
+  sourceExpressions <- paste0(
+    "nullif(trim(regexp_replace(FIELDS[", seq_along(columnQuoted),
+    "], '[[:cntrl:]]', '', 'g')), '') AS ", columnQuoted
   )
 
-  ## Carrega o TXT da tabela na tabela bruta do catalogo qk
+  ## Monta o valor tipado de cada coluna
 
-  # Recria a tabela bruta: uma linha por linha fisica do TXT, numerada, com os campos
-  # separados nas colunas do layout; byte fora de UTF-8 interrompe a leitura
+  # Formato da data no layout, no padrao do strptime
+  dateFormats <- sourceDataLayout$DATE_FORMAT
+
+  # Data e hora com a fracao de segundo cortada em seis digitos (microssegundos)
+  datetimeSources <- paste0(
+    "regexp_replace(", columnQuoted, ", '([.,][0-9]{6})[0-9]+', '\\1')"
+  )
+
+  # Texto em maiusculas, sem acentos e com um unico espaco entre as palavras, nesta ordem;
+  # numero com virgula ou ponto decimal; data e data e hora pelo FORMATO do layout
+  typedExpressions <- fcase(
+    duckdbTypes == "VARCHAR",
+    paste0("trim(regexp_replace(strip_accents(upper(", columnQuoted, ")), '\\s+', ' ', 'g'))"),
+    duckdbTypes == "DATE",
+    paste0("CAST(try_strptime(", columnQuoted, ", '", dateFormats, "') AS DATE)"),
+    duckdbTypes == "TIMESTAMP",
+    paste0("try_strptime(", datetimeSources, ", '", dateFormats, "')"),
+    default = paste0("TRY_CAST(replace(", columnQuoted, ", ',', '.') AS ", duckdbTypes, ")")
+  )
+
+  ## Monta os apontamentos de cada coluna
+
+  # Escala declarada no layout para os numeros
+  dataScales <- sourceDataLayout$DATA_SCALE
+
+  # Falha de conversao: valor nao nulo sem valor tipado, casas decimais nao nulas alem da
+  # escala e fracao de segundo nao nula alem do sexto digito; texto com caractere de
+  # substituicao (U+FFFD) ou ? entre letras, sinal de erro de codificacao
+  findingConditions <- fcase(
+    duckdbTypes == "VARCHAR",
+    paste0(
+      "contains(", columnQuoted, ", chr(65533)) OR regexp_matches(", columnQuoted,
+      ", '[[:alpha:]][?][[:alpha:]]')"
+    ),
+    duckdbTypes == "DATE",
+    paste0(columnQuoted, " IS NOT NULL AND try_strptime(", columnQuoted, ", '", dateFormats,
+      "') IS NULL"),
+    duckdbTypes == "TIMESTAMP",
+    paste0(
+      columnQuoted, " IS NOT NULL AND (try_strptime(", datetimeSources, ", '", dateFormats,
+      "') IS NULL OR regexp_matches(", columnQuoted, ", '[.,][0-9]{6}[0-9]*[1-9]'))"
+    ),
+    default = paste0(
+      columnQuoted, " IS NOT NULL AND (TRY_CAST(replace(", columnQuoted, ", ',', '.') AS ",
+      duckdbTypes, ") IS NULL OR regexp_matches(", columnQuoted, ", '[.,][0-9]{", dataScales,
+      "}[0-9]*[1-9]'))"
+    )
+  )
+
+  # Regra de cada apontamento: erro de codificacao no texto, conversao nos demais tipos
+  findingRules <- fifelse(duckdbTypes == "VARCHAR", "ENCODING", "CONVERSION")
+
+  # Um apontamento por coluna, nulo quando a coluna esta conforme
+  findingExpressions <- paste0(
+    "CASE WHEN ", findingConditions, " THEN {'RULE': '", findingRules,
+    "', 'COLUMN_NAME': '", sourceDataLayout$COLUMN_NAME, "', 'OBSERVED_VALUE': ",
+    columnQuoted, ", 'CONSTRAINT_NAME': NULL::VARCHAR} END"
+  )
+
+  # Quantidade de campos diferente do layout, apontada na linha
+  fieldCountFinding <- paste0(
+    "CASE WHEN FIELD_COUNT <> ", length(columnQuoted),
+    " THEN {'RULE': 'FIELD_COUNT', 'COLUMN_NAME': NULL::VARCHAR, ",
+    "'OBSERVED_VALUE': CAST(FIELD_COUNT AS VARCHAR), 'CONSTRAINT_NAME': NULL::VARCHAR} END"
+  )
+
+  ## Acrescenta a data do mes no APPEND, quando o TXT nao a traz
+
+  # Tabela por mes de referencia sem a coluna DATA_REFERENCIA no TXT
+  isMonthColumn <- (ingestManifest$LOAD_MODE == "APPEND") &&
+    !("DATA_REFERENCIA" %in% sourceDataLayout$COLUMN_NAME)
+
+  # Sem a data do mes, nenhuma coluna a acrescentar
+  monthExpression <- character(0L)
+
+  # Com a data do mes, coluna DATE com o mes da carga
+  if(isMonthColumn){
+    monthExpression <- paste0("DATE '", ingestManifest$DATA_REFERENCIA, "' AS DATA_REFERENCIA")
+  }
+
+  ## Carrega o TXT na tabela tipada do schema de trabalho
+
+  # Recria a tabela: uma linha por linha fisica do TXT, numerada, com o registro bruto, as
+  # colunas tipadas e os apontamentos; byte fora de UTF-8 interrompe a leitura
   tryCatch(
     expr = DuckdbExecuteTemplate(
-      fileTemplate = "duckdb_create_TABLE_RAW.sql",
+      fileTemplate = "duckdb_create_TABLE_SOURCE.sql",
       tagsTemplate = list(
-        tag_table_name = sourceZip$TABLE_NAME,
+        tag_table_name = ingestManifest$TABLE_NAME,
         tag_txt_file_path = sourceDataFile$FILE_PATH,
         tag_line_delimiter = intToUtf8(31L),
         tag_field_delimiter = ";",
-        tag_column_expressions = stri_flatten(columnExpressions, collapse = ",\n  ")
+        tag_source_expressions = stri_flatten(sourceExpressions, collapse = ",\n    "),
+        tag_typed_expressions = stri_flatten(
+          c(paste0(typedExpressions, " AS ", columnQuoted), monthExpression),
+          collapse = ",\n  "
+        ),
+        tag_finding_expressions = stri_flatten(
+          c(fieldCountFinding, findingExpressions),
+          collapse = ",\n    "
+        )
       )
     ),
     error = function(loadError){
@@ -53,21 +151,21 @@ LoadSourceData <- function(sourceZip, sourceDataFile, sourceDataLayout){
     }
   )
 
-  ## Confere a carga bruta com a contagem independente do TXT e com o layout (R1)
+  ## Confere a carga com a contagem independente do TXT e com o layout (R1)
 
-  # Linhas carregadas e numero da ultima linha na tabela bruta
-  rawCount <- tbl(DuckdbConnection(), I(paste0("qk.main.", rawTableName))) |>
+  # Linhas carregadas e numero da ultima linha na tabela
+  sourceCount <- tbl(DuckdbConnection(), I(sourceTableName)) |>
     summarise(
       N_ROWS = n(),
       N_LAST_LINE = coalesce(max(LINE_NUMBER, na.rm = TRUE), 0L)
     ) |>
     collect()
 
-  # Linhas carregadas na tabela bruta
-  rowCount <- as.integer64(rawCount$N_ROWS)
+  # Linhas carregadas na tabela
+  rowCount <- as.integer64(sourceCount$N_ROWS)
 
   # Numero da ultima linha carregada
-  lastLine <- as.integer64(rawCount$N_LAST_LINE)
+  lastLine <- as.integer64(sourceCount$N_LAST_LINE)
 
   # Linhas do TXT contadas pelo sistema operacional
   fileLineCount <- CountLinesTxt(sourceDataFile$FILE_PATH)
@@ -96,26 +194,29 @@ LoadSourceData <- function(sourceZip, sourceDataFile, sourceDataLayout){
     ))
   }
 
-  ## Registra a carga bruta no log do pipeline
+  ## Registra a carga no log do pipeline
   log_info(
     SOURCE_FILE = sourceFileName,
-    RAW_TABLE = rawTableName,
+    SOURCE_TABLE = sourceTableName,
     TOTAL_ROW_COUNT = rowCount,
     FILE_LINE_COUNT = fileLineCount,
     RECORD_COUNT = recordCount
   )
 
-  ## Monta a tabela bruta: chave da carga, tabela bruta e linhas carregadas
-  rawTable <- tibble(
-    TABLE_CODE = sourceZip$TABLE_CODE,
-    DATA_REFERENCIA = sourceZip$DATA_REFERENCIA,
-    TABLE_NAME = sourceZip$TABLE_NAME,
-    RAW_TABLE = rawTableName,
+  ## Monta a tabela carregada: chave da carga, tabela tipada e linhas carregadas
+  sourceTable <- tibble(
+    TABLE_CODE = ingestManifest$TABLE_CODE,
+    DATA_REFERENCIA = ingestManifest$DATA_REFERENCIA,
+    TABLE_NAME = ingestManifest$TABLE_NAME,
+    LOAD_MODE = ingestManifest$LOAD_MODE,
+    ID_DI_INGEST_RUN = ingestManifest$ID_DI_INGEST_RUN,
+    ID_DI_INGEST_MANIFEST = ingestManifest$ID_DI_INGEST_MANIFEST,
+    SOURCE_TABLE = sourceTableName,
     TOTAL_ROW_COUNT = rowCount
   )
 
-  # Retorna a chave da carga e a tabela bruta
-  return(rawTable)
+  # Retorna a chave da carga e a tabela tipada
+  return(sourceTable)
 }
 ####
 ## Fim

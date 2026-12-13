@@ -1,8 +1,57 @@
+/*
+#' @title Gravação das pendências de auditoria da entrega
+#'
+#' @description
+#' Grava na `BDQ.DI_INGEST_AUDIT`, pelo catálogo `ora`, uma linha por linha do arquivo com
+#' apontamento, com o JSON do registro bruto e dos apontamentos numerados.
+#'
+#' @details
+#' `AUDIT_CONTENT` é `BLOB` com `CHECK (IS JSON)`: o JSON é montado com `to_json()` e gravado
+#' com `encode()`, sem o qual o DuckDB recusa a conversão de texto para `BLOB`. O formato é
+#' `{"RAW_RECORD": "<linha do TXT>", "FINDINGS": [{"FINDING_ID": 1, "RULE": "...",
+#' "COLUMN_NAME": "...", "OBSERVED_VALUE": "...", "CONSTRAINT_NAME": "..."}]}`.
+#'
+#' Os apontamentos são numerados a partir de 1 por `unnest` e `row_number()`, sem lambda,
+#' que o Quack não aceita.
+#'
+#' Tags: `tag_ingest_run_id`, `tag_manifest_id` e `tag_table_name`.
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
 INSERT INTO ora.BDQ.DI_INGEST_AUDIT (
-  ID_DI_INGEST_RUN, TABLE_CODE, DATA_REFERENCIA, LINE_NUMBER, CONSTRAINT_NAME, CONSTRAINT_TYPE,
-  COLUMN_NAME, OBSERVED_VALUE
+  ID_DI_INGEST_RUN, ID_DI_INGEST_MANIFEST, LINE_NUMBER, AUDIT_CONTENT
 )
 SELECT
-  '{{tag_ingest_run_id}}', '{{tag_table_code}}', DATE '{{tag_data_referencia}}', LINE_NUMBER,
-  CONSTRAINT_NAME, CONSTRAINT_TYPE, COLUMN_NAME, OBSERVED_VALUE
-FROM qk.main.{{tag_table_name}}_AUDIT
+  '{{tag_ingest_run_id}}',
+  '{{tag_manifest_id}}',
+  LINE_NUMBER,
+  encode(CAST(to_json({'RAW_RECORD': LINE_TEXT, 'FINDINGS': FINDINGS}) AS VARCHAR))
+FROM (
+  -- Apontamentos de cada linha, numerados a partir de 1
+  SELECT
+    LINE_NUMBER,
+    LINE_TEXT,
+    list({
+      'FINDING_ID': FINDING_ID,
+      'RULE': FINDING.RULE,
+      'COLUMN_NAME': FINDING.COLUMN_NAME,
+      'OBSERVED_VALUE': FINDING.OBSERVED_VALUE,
+      'CONSTRAINT_NAME': FINDING.CONSTRAINT_NAME
+    } ORDER BY FINDING_ID) AS FINDINGS
+  FROM (
+    SELECT
+      LINE_NUMBER,
+      LINE_TEXT,
+      FINDING,
+      row_number() OVER (PARTITION BY LINE_NUMBER) AS FINDING_ID
+    FROM (
+      SELECT LINE_NUMBER, LINE_TEXT, unnest(FINDINGS) AS FINDING
+      FROM dk.INGESTION.{{tag_table_name}}
+      WHERE len(FINDINGS) > 0
+    )
+  )
+  GROUP BY LINE_NUMBER, LINE_TEXT
+)

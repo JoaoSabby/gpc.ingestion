@@ -77,9 +77,9 @@ LoadSourceDataLayout <- function(sourceLayoutFile){
     cli_abort("Nomes inválidos no layout {.file {layoutFileName}}: {.val {invalidNames}}.")
   }
 
-  # Nomes reservados pelas colunas tecnicas da tabela bruta e da view tipada
+  # Nomes reservados pelas colunas tecnicas da tabela tipada
   reservedNames <- columnNames[
-    columnNames %in% c("LINE_NUMBER", "FIELD_COUNT") | grepl("__SOURCE$", columnNames)
+    columnNames %in% c("LINE_NUMBER", "LINE_TEXT", "FIELD_COUNT", "FINDINGS")
   ]
 
   # Layout com nomes reservados
@@ -88,6 +88,36 @@ LoadSourceDataLayout <- function(sourceLayoutFile){
   # Interrompe quando ha nomes reservados, que colidiriam com as colunas tecnicas
   if(hasReservedNames){
     cli_abort("Nomes reservados no layout {.file {layoutFileName}}: {.val {reservedNames}}.")
+  }
+
+  ## Valida o tipo de cada coluna pela tabela de tipos do layout
+
+  # NUMERICO com DEC acima do TAM ou TAM acima de 38, limite do DECIMAL e do NUMBER
+  isInvalidNumber <- (layoutTable$DATA_TYPE == "NUMERICO") &
+    ((layoutTable$DATA_SCALE > layoutTable$DATA_LENGTH) | (layoutTable$DATA_LENGTH > 38L))
+
+  # TIPO fora de CARACTER, NUMERICO, DATA e DATAHORA, ou NUMERICO fora dos limites
+  invalidTypes <- funique(layoutTable$DATA_TYPE[is.na(layoutTable$DUCKDB_TYPE) | isInvalidNumber])
+
+  # Layout com tipo nao previsto
+  hasInvalidTypes <- (length(invalidTypes) > 0L)
+
+  # Interrompe quando ha tipo nao previsto
+  if(hasInvalidTypes){
+    cli_abort("TIPO não previsto no layout {.file {layoutFileName}}: {.val {invalidTypes}}.")
+  }
+
+  # Colunas DATA e DATAHORA sem FORMATO, que a tipagem exige
+  missingFormats <- columnNames[
+    layoutTable$DATA_TYPE %in% c("DATA", "DATAHORA") & is.na(layoutTable$DATE_FORMAT)
+  ]
+
+  # Layout com data sem formato
+  hasMissingFormats <- (length(missingFormats) > 0L)
+
+  # Interrompe quando ha data sem formato
+  if(hasMissingFormats){
+    cli_abort("Datas sem FORMATO no layout {.file {layoutFileName}}: {.val {missingFormats}}.")
   }
 
   ## Valida o formato das datas, que entra no SQL da tipagem
@@ -121,11 +151,15 @@ LoadSourceDataLayout <- function(sourceLayoutFile){
     TABLE_CODE = sourceLayoutFile$TABLE_CODE,
     DATA_REFERENCIA = sourceLayoutFile$DATA_REFERENCIA,
     COLUMN_NAME = columnNames,
+    DATA_TYPE = layoutTable$DATA_TYPE,
+    DATA_LENGTH = layoutTable$DATA_LENGTH,
+    DATA_SCALE = layoutTable$DATA_SCALE,
+    DUCKDB_TYPE = layoutTable$DUCKDB_TYPE,
     DATE_FORMAT = layoutTable$DATE_FORMAT,
     RECORD_COUNT = as.integer64(layoutTable$RECORD_COUNT)
   )
 
-  # Retorna a chave da carga e as colunas na ordem do arquivo de dados
+  # Retorna a chave da carga e as colunas, com tipo e formato, na ordem do arquivo de dados
   return(sourceDataLayout)
 }
 ####

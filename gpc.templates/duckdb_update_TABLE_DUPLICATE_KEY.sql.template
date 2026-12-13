@@ -1,0 +1,24 @@
+UPDATE dk.INGESTION.{{tag_table_name}} AS t
+SET FINDINGS = list_append(
+  t.FINDINGS,
+  {
+    'RULE': 'DUPLICATE_KEY',
+    'COLUMN_NAME': '{{tag_key_names}}',
+    'OBSERVED_VALUE': d.KEY_TEXT,
+    'CONSTRAINT_NAME': NULL::VARCHAR
+  }
+)
+FROM (
+  -- Linhas sem apontamento cuja chave unica aparece mais de uma vez
+  SELECT LINE_NUMBER, KEY_TEXT
+  FROM (
+    SELECT
+      LINE_NUMBER,
+      {{tag_key_text}} AS KEY_TEXT,
+      count(*) OVER (PARTITION BY {{tag_key_columns}}) AS KEY_COUNT
+    FROM dk.INGESTION.{{tag_table_name}}
+    WHERE len(FINDINGS) = 0
+  )
+  WHERE KEY_COUNT > 1
+) AS d
+WHERE t.LINE_NUMBER = d.LINE_NUMBER

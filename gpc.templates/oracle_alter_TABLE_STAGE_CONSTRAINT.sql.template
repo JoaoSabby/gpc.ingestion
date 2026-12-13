@@ -1,0 +1,3 @@
+ALTER TABLE BDQ.{{tag_table_name}}_STAGE ADD (
+  {{tag_constraint_definitions}}
+)

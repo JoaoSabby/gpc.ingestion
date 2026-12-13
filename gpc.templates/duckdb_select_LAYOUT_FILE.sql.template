@@ -21,7 +21,10 @@
 #' e DEC; o cabeçalho e o rodapé ficam de fora. O nome (`CAMPO`) sai sem espaços nas
 #' pontas, sem acentos, em maiúsculas e com sufixo `_1`, `_2`, ... nos nomes repetidos.
 #' A `POSICAO` sai em `COLUMN_POSITION`, para a `LoadSourceDataLayout()` conferir a
-#' sequência 1 a n na ordem do arquivo.
+#' sequência 1 a n na ordem do arquivo. `TIPO`, `TAM` e `DEC` saem em `DATA_TYPE`,
+#' `DATA_LENGTH` e `DATA_SCALE`, e o tipo do DuckDB em `DUCKDB_TYPE`, pela tabela de tipos
+#' do layout do `AGENTS.md`: `CARACTER` -> `VARCHAR`, `NUMERICO` -> `DECIMAL(TAM,DEC)`,
+#' `DATA` -> `DATE` e `DATAHORA` -> `TIMESTAMP`. Tipo fora da tabela sai nulo.
 #'
 #' | FORMATO (Oracle) | `DATE_FORMAT` (`strptime`) |
 #' | --- | --- |
@@ -29,7 +32,7 @@
 #' | `DD/MM/YYYY HH24:MI:SS.FF` | `%d/%m/%Y %H:%M:%S.%f` |
 #'
 #' `%f` lê até seis dígitos de fração (microssegundos), a precisão do `TIMESTAMP` do
-#' DuckDB e do `TIMESTAMP(6)` do Oracle; a `CastTable()` corta os dígitos além do sexto
+#' DuckDB e do `TIMESTAMP(6)` do Oracle; a `LoadSourceData()` corta os dígitos além do sexto
 #' antes da conversão (`%n` devolveria `TIMESTAMP_NS`, limitado aos anos 1677 a 2262).
 #'
 #' Tags: `tag_layout_file_path` (caminho do layout extraído) e `tag_line_delimiter`
@@ -71,8 +74,8 @@ v_column AS (
     LINE_NUMBER,
     regexp_extract(
       LINE_TEXT,
-      '^\s*([0-9]+)\s+[0-9]+\s+(\S+)\s+\S+\s+[0-9]+\s+[0-9]+\s*(.*)$',
-      ['POSICAO', 'CAMPO', 'FORMATO']
+      '^\s*([0-9]+)\s+[0-9]+\s+(\S+)\s+(\S+)\s+([0-9]+)\s+([0-9]+)\s*(.*)$',
+      ['POSICAO', 'CAMPO', 'TIPO', 'TAM', 'DEC', 'FORMATO']
     ) AS LAYOUT_FIELDS
   FROM v_line
   WHERE regexp_full_match(LINE_TEXT, '^\s*[0-9]+\s+[0-9]+\s+\S+\s+\S+\s+[0-9]+\s+[0-9]+.*')
@@ -83,6 +86,9 @@ v_name AS (
   SELECT
     LINE_NUMBER,
     CAST(LAYOUT_FIELDS.POSICAO AS INTEGER) AS COLUMN_POSITION,
+    upper(trim(LAYOUT_FIELDS.TIPO)) AS DATA_TYPE,
+    CAST(LAYOUT_FIELDS.TAM AS INTEGER) AS DATA_LENGTH,
+    CAST(LAYOUT_FIELDS.DEC AS INTEGER) AS DATA_SCALE,
     upper(strip_accents(trim(LAYOUT_FIELDS.CAMPO))) AS COLUMN_NAME,
     CASE
       WHEN trim(LAYOUT_FIELDS.FORMATO) <> '' THEN
@@ -104,6 +110,16 @@ SELECT
     ELSE COLUMN_NAME
   END AS COLUMN_NAME,
   COLUMN_POSITION,
+  DATA_TYPE,
+  DATA_LENGTH,
+  DATA_SCALE,
+  -- Tipo no DuckDB pela tabela de tipos do layout do AGENTS.md; TIPO fora dela fica nulo
+  CASE DATA_TYPE
+    WHEN 'CARACTER' THEN 'VARCHAR'
+    WHEN 'NUMERICO' THEN 'DECIMAL(' || DATA_LENGTH || ',' || DATA_SCALE || ')'
+    WHEN 'DATA' THEN 'DATE'
+    WHEN 'DATAHORA' THEN 'TIMESTAMP'
+  END AS DUCKDB_TYPE,
   DATE_FORMAT,
   (
     SELECT CAST(replace(regexp_extract(LINE_TEXT, '([0-9.]+)\s*$', 1), '.', '') AS BIGINT)

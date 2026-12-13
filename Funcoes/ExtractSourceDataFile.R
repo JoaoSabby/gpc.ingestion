@@ -1,8 +1,8 @@
-ExtractSourceDataFile <- function(sourceZip){
+ExtractSourceDataFile <- function(workSchema){
 
   ## Prepara a pasta de extracao no store do pipeline
 
-  # Pasta dos arquivos extraidos, removida depois dos nos que leem os dois TXT
+  # Pasta dos arquivos extraidos, removida pela DropWorkTables na Conclusion
   pathExtract <- file.path(tar_path_store(), "extracted_txt")
 
   # Cria a pasta quando ainda nao existe
@@ -16,14 +16,14 @@ ExtractSourceDataFile <- function(sourceZip){
 
   # Extrai o TXT conferido na Verification; no reprocesso, sobrescreve o arquivo existente
   unzip(
-    zipfile = sourceZip$SOURCE_ZIP,
-    files = sourceZip$DATA_ENTRY,
+    zipfile = workSchema$SOURCE_ZIP,
+    files = workSchema$DATA_ENTRY,
     overwrite = TRUE,
     exdir = pathExtract
   )
 
   # Caminho do arquivo extraido
-  sourceDataPath <- file.path(pathExtract, sourceZip$DATA_ENTRY)
+  sourceDataPath <- file.path(pathExtract, workSchema$DATA_ENTRY)
 
   ## Descreve o arquivo extraido, para o manifesto
 
@@ -32,10 +32,10 @@ ExtractSourceDataFile <- function(sourceZip){
 
   # Chave da carga e descricao do arquivo de dados
   sourceDataFile <- tibble(
-    TABLE_CODE = sourceZip$TABLE_CODE,
-    DATA_REFERENCIA = sourceZip$DATA_REFERENCIA,
+    TABLE_CODE = workSchema$TABLE_CODE,
+    DATA_REFERENCIA = workSchema$DATA_REFERENCIA,
     FILE_PATH = sourceDataPath,
-    SOURCE_FILE = sourceZip$DATA_ENTRY,
+    SOURCE_FILE = workSchema$DATA_ENTRY,
     FILE_SHA256 = FileSha256(sourceDataPath),
     FILE_SIZE_BYTES = fileSizeBytes
   )

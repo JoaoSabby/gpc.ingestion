@@ -65,7 +65,7 @@ ShowOracle("Linhas por mes na TST_CONTA", paste(
   "SELECT TO_CHAR(DATA_REFERENCIA, 'YYYY-MM') AS MES, COUNT(*) AS LINHAS FROM BDQ.TST_CONTA",
   "GROUP BY DATA_REFERENCIA ORDER BY 1"
 ))
-ShowOracle("Linhas nas tabelas UPSERT", paste(
+ShowOracle("Linhas nas tabelas MERGE", paste(
   "SELECT 'TST_CANAL' AS TABELA, COUNT(*) AS LINHAS FROM BDQ.TST_CANAL UNION ALL",
   "SELECT 'TST_BORDA', COUNT(*) FROM BDQ.TST_BORDA"
 ))

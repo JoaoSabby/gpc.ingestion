@@ -17,7 +17,7 @@
 #' | Pacotes R | o `_Setup.R` carrega todos os pacotes do pipeline |
 #' | DuckDB | pacote `duckdb` na versão 2.0.1 |
 #' | Extensões | `quack`, `oracle`, `oraduck` e `encodings` carregadas |
-#' | Quack `qk` e `im` | grava, lê e remove uma tabela de uma linha em cada servidor |
+#' | Quack `dk` e `im` | grava, lê e remove uma tabela de uma linha em cada servidor |
 #' | Oracle pela extensão `oracle` | as quatro tabelas `DI_INGEST_*` no schema `BDQ` |
 #' | Oracle pelo `ROracle` | `SELECT` em `DUAL` com o driver nativo |
 #' | Valkey | `PING` pelo socket devolve `PONG` |
@@ -62,7 +62,7 @@ roracleRows <- dbGetQuery(
 
 # Ida e volta em cada servidor Quack: grava, le e remove uma tabela de uma linha
 quackChecks <- map_lgl(
-  .x = c("qk", "im"),
+  .x = c("dk", "im"),
   .f = function(quackCatalog){
     checkTable <- paste0(quackCatalog, ".main.CHECK_ENVIRONMENT")
     DuckdbExecute(paste0("CREATE OR REPLACE TABLE ", checkTable, " AS SELECT 42 AS N"))
@@ -81,7 +81,7 @@ environmentChecks <- tibble(
   CHECK_NAME = c(
     "duckdb 2.0.1",
     "extensoes quack, oracle, oraduck e encodings",
-    "Quack qk",
+    "Quack dk",
     "Quack im",
     "Oracle pela extensao oracle",
     "Oracle pelo ROracle",

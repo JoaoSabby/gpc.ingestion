@@ -1,0 +1,27 @@
+UPDATE dk.INGESTION.{{tag_table_name}} AS t
+SET FINDINGS = list_concat(t.FINDINGS, e.STAGE_FINDINGS)
+FROM (
+  -- Apontamentos de cada linha da _STAGE reprovada, um por constraint violada
+  SELECT
+    CAST(x.LINE_NUMBER AS BIGINT) AS LINE_NUMBER,
+    list({
+      'RULE': r.RULE,
+      'COLUMN_NAME': r.COLUMN_NAME,
+      'OBSERVED_VALUE': NULL::VARCHAR,
+      'CONSTRAINT_NAME': coalesce(r.ORIGINAL_NAME, r.CONSTRAINT_NAME)
+    } ORDER BY r.CONSTRAINT_NAME) AS STAGE_FINDINGS
+  FROM oracle_query(
+    'ora',
+    'SELECT DISTINCT s.LINE_NUMBER, x.CONSTRAINT AS CONSTRAINT_NAME
+     FROM BDQ.{{tag_table_name}}_STAGE s
+     JOIN BDQ.DI_EXCEPTION_STAGE x ON x.ROW_ID = s.ROWID
+     WHERE x.OWNER = ''BDQ'' AND x.TABLE_NAME = ''{{tag_table_name}}_STAGE'''
+  ) AS x
+  JOIN (
+    VALUES
+    {{tag_constraint_rules}}
+  ) AS r(CONSTRAINT_NAME, RULE, COLUMN_NAME, ORIGINAL_NAME)
+    ON r.CONSTRAINT_NAME = x.CONSTRAINT_NAME
+  GROUP BY x.LINE_NUMBER
+) AS e
+WHERE t.LINE_NUMBER = e.LINE_NUMBER

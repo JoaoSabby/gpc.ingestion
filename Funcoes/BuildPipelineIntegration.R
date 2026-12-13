@@ -3,25 +3,43 @@ BuildPipelineIntegration <- function(){
   ## Monta os targets da fase Integration
   pipelineIntegration <- tar_plan(
 
-    ## Integrating: tabela final inserida na tabela oficial
+    ## Staging: linhas sem apontamento copiadas e validadas na _STAGE do Oracle
 
-    # Copia a tabela final para a tabela _STAGE no Oracle
-    stageTableOracle = CopyStageTableOracle(
+    # Recria a _STAGE com as constraints desabilitadas e copia as linhas sem apontamento
+    stageTable = CopyTableStageOracle(
       enrichedTable = enrichedTable,
       tableStructure = tableStructure
     ),
-    # Substitui as linhas da particao de destino pelas da _STAGE
-    loadedTable = LoadTableOracle(
-      stageTableOracle = stageTableOracle,
+    # Habilita as constraints com EXCEPTIONS INTO e aponta as linhas que as violam
+    stageExceptions = ValidateTableStageOracle(
+      stageTable = stageTable
+    ),
+
+    ## Publishing: pendencias de auditoria e perfil das linhas validas
+
+    # Grava as linhas com apontamento na DI_INGEST_AUDIT e conta lidas, validas e rejeitadas
+    auditTable = PublishAudit(
+      stageExceptions = stageExceptions
+    ),
+    # Monta e grava o perfil das colunas com as linhas sem apontamento
+    profileColumn = PublishProfile(
+      stageExceptions = stageExceptions,
+      tableStructure = tableStructure
+    ),
+
+    ## Inserting: linhas validas na tabela oficial
+
+    # Registra a validacao, aplica o limite de rejeicao e insere (APPEND) ou mescla (MERGE)
+    insertedTable = InsertTableOracle(
+      auditTable = auditTable,
       tableStructure = tableStructure
     ),
 
     ## Reconciling: contagens conferidas no destino
 
-    # Confere as linhas da particao com as da _STAGE e devolve as linhas carregadas
+    # Confere as linhas carregadas com as validas e com a particao do mes
     reconciledTable = ReconcileTableOracle(
-      stageTableOracle = stageTableOracle,
-      loadedTable = loadedTable
+      insertedTable = insertedTable
     ),
 
     ## Sealing: particao fechada para escrita
