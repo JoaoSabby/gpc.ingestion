@@ -1,79 +1,41 @@
-EnrichTable <- function(conformedTable, tableStructure){
+EnrichTable <- function(conformedTable){
 
-  ## Localiza a funcao de enriquecimento propria da tabela
+  ## Define a tabela final: a conformada, quando a tabela nao tem enriquecimento proprio
 
-  # Nome da funcao de enriquecimento da tabela
+  # Nome da funcao de enriquecimento propria da tabela
   enrichFunction <- paste0("EnrichTable_", conformedTable$TABLE_NAME)
 
-  # Sem funcao de enriquecimento, a tabela segue como esta
-  if(!exists(enrichFunction, mode = "function")){
-    return(conformedTable)
-  }
-
-  ## Aplica o enriquecimento, que devolve a descricao da nova tabela
-  enrichedTable <- exec(
-    enrichFunction,
-    conformedTable = conformedTable,
-    tableStructure = tableStructure
+  # Tabela final no catalogo qk e suas linhas
+  enrichedTable <- tibble(
+    TABLE_CODE = conformedTable$TABLE_CODE,
+    DATA_REFERENCIA = conformedTable$DATA_REFERENCIA,
+    TABLE_NAME = conformedTable$TABLE_NAME,
+    ENRICHED_TABLE = conformedTable$CONFORMED_TABLE,
+    ENRICHED_ROW_COUNT = conformedTable$CONFORMED_ROW_COUNT
   )
 
-  ## Confere que o enriquecimento nao mudou a quantidade de linhas
+  # Sem funcao de enriquecimento, a tabela conformada e a final
+  if(!exists(enrichFunction, mode = "function")){
+    return(enrichedTable)
+  }
 
-  # Tabela enriquecida no catalogo qk
-  enrichedData <- tbl(DuckdbConnection(), I(paste0("qk.main.", enrichedTable$STAGE_TABLE)))
+  ## Aplica o enriquecimento, que grava a tabela final e devolve seu nome
+  enrichedTable$ENRICHED_TABLE <- exec(enrichFunction, conformedTable)
+
+  ## Confere que o enriquecimento manteve as linhas
 
   # Linhas da tabela enriquecida
-  enrichedRows <- enrichedData |>
+  enrichedTable$ENRICHED_ROW_COUNT <- tbl(
+    DuckdbConnection(),
+    I(paste0("qk.main.", enrichedTable$ENRICHED_TABLE))
+  ) |>
     count() |>
     pull(n) |>
-    as.numeric()
-
-  # Enriquecimento com a mesma quantidade de linhas validas
-  hasSameRows <- enrichedRows == conformedTable$VALID_ROW_COUNT
+    as.integer64()
 
   # Interrompe quando o enriquecimento mudou a quantidade de linhas
-  if(!hasSameRows){
-    cli_abort("{.fn {enrichFunction}} mudou a quantidade de linhas: {enrichedRows}.")
-  }
-
-  ## Confere NOT NULL e tamanho maximo do Oracle nas colunas preenchidas
-
-  # Colunas da tabela de destino
-  oracleColumns <- tableStructure$COLUMNS[[1L]]
-
-  # Colunas NOT NULL
-  requiredColumns <- oracleColumns$COLUMN_NAME[oracleColumns$NULLABLE == "N"]
-
-  # Colunas de texto
-  isText <- oracleColumns$TYPE_FAMILY == "TEXT"
-
-  # Condicoes de violacao: coluna obrigatoria nula ou texto acima do tamanho
-  violationConditions <- c(
-    paste0('"', requiredColumns, '" IS NULL', recycle0 = TRUE),
-    paste0(
-      'length(CAST("', oracleColumns$COLUMN_NAME[isText], '" AS VARCHAR)) > ',
-      as.integer(oracleColumns$CHAR_LENGTH[isText]),
-      recycle0 = TRUE
-    )
-  )
-
-  # Linhas que violam alguma condicao; sem condicoes, nenhuma
-  violationCount <- 0
-
-  # Com condicoes, conta as linhas que violam ao menos uma
-  if(length(violationConditions) > 0L){
-    violationCount <- enrichedData |>
-      filter(sql(str_flatten(violationConditions, collapse = " OR "))) |>
-      count() |>
-      pull(n) |>
-      as.numeric()
-  }
-
-  # Interrompe quando o enriquecimento gerou linhas fora das restricoes
-  if(violationCount > 0){
-    cli_abort(
-      "{.fn {enrichFunction}} gerou {violationCount} linhas fora das restrições da tabela."
-    )
+  if(enrichedTable$ENRICHED_ROW_COUNT != conformedTable$CONFORMED_ROW_COUNT){
+    cli_abort("{.fn {enrichFunction}} mudou a quantidade de linhas.")
   }
 
   # Retorna a tabela enriquecida

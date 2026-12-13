@@ -10,19 +10,25 @@ BuildPipelineConclusion <- function(){
       sourceZip = sourceZip,
       sourceZipHash = sourceZipHash,
       sourceDataFile = sourceDataFile,
-      reconciledCounts = reconciledCounts,
-      sealedTable = sealedTable
+      rawTable = rawTable,
+      reconciledTable = reconciledTable,
+      tableStats = tableStats
     ),
-    # Grava as estatisticas das colunas da tabela vinculadas ao manifesto
+    # Grava o perfil das colunas da tabela vinculado ao manifesto
     profileColumn = Publish_DQ_PROFILE_COLUMN(
-      tableProfile = tableProfile,
+      columnProfile = columnProfile,
+      valueProfile = valueProfile,
       ingestManifest = ingestManifest
     ),
 
     ## Cleaning: tabelas de trabalho removidas
 
-    # Remove as tabelas de trabalho da tabela concluida
-    droppedStage = DropStageTables(
+    # Remove as tabelas de trabalho da tabela no motor de processamento
+    workTables = DropWorkTables(
+      profileColumn = profileColumn
+    ),
+    # Remove a _STAGE da tabela no Oracle
+    stageTable = DropStageTableOracle(
       profileColumn = profileColumn
     )
   )

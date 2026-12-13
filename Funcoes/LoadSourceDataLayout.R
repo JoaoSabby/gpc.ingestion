@@ -8,8 +8,8 @@ LoadSourceDataLayout <- function(sourceLayoutFile){
     fileTemplate = "duckdb_select_LAYOUT_FILE.sql",
     tagsTemplate = list(
       tag_layout_file_path = sourceLayoutFile$FILE_PATH,
-      tag_line_delimiter   = intToUtf8(31L),
-      tag_field_delimiter  = ";"
+      tag_line_delimiter = intToUtf8(31L),
+      tag_field_delimiter = ";"
     )
   )
 
@@ -53,9 +53,9 @@ LoadSourceDataLayout <- function(sourceLayoutFile){
 
   ## Monta as colunas do arquivo de dados, uma linha por coluna, com a chave da carga
   sourceDataLayout <- tibble(
-    TABLE_CODE      = sourceLayoutFile$TABLE_CODE,
+    TABLE_CODE = sourceLayoutFile$TABLE_CODE,
     DATA_REFERENCIA = sourceLayoutFile$DATA_REFERENCIA,
-    COLUMN_NAME     = columnNames
+    COLUMN_NAME = columnNames
   )
 
   # Retorna a chave da carga e as colunas na ordem do arquivo de dados

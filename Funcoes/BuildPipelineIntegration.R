@@ -5,29 +5,34 @@ BuildPipelineIntegration <- function(){
 
     ## Integrating: tabela final inserida na tabela oficial
 
-    # Copia o stage final para a tabela _STAGE no Oracle
+    # Copia a tabela final para a tabela _STAGE no Oracle
     stageTableOracle = CopyStageTableOracle(
       enrichedTable = enrichedTable,
       tableStructure = tableStructure
     ),
     # Substitui as linhas da particao de destino pelas da _STAGE
     loadedTable = LoadTableOracle(
-      stageTableOracle = stageTableOracle
+      stageTableOracle = stageTableOracle,
+      tableStructure = tableStructure
     ),
 
     ## Reconciling: contagens conferidas no destino
 
-    # Confere as linhas da particao com as linhas validas e devolve as contagens
-    reconciledCounts = ReconcileTableOracle(
-      loadedTable = loadedTable,
-      enrichedTable = enrichedTable
+    # Confere as linhas da particao com as da _STAGE e devolve as linhas carregadas
+    reconciledTable = ReconcileTableOracle(
+      stageTableOracle = stageTableOracle,
+      loadedTable = loadedTable
     ),
 
     ## Sealing: particao fechada para escrita
 
-    # Nomeia e fecha a particao, coleta estatisticas e descarta a _STAGE do Oracle
+    # Nomeia a particao e a fecha para escrita
     sealedTable = SealTableOracle(
-      reconciledCounts = reconciledCounts
+      reconciledTable = reconciledTable
+    ),
+    # Coleta as estatisticas do otimizador da particao selada
+    tableStats = GatherTableStatsOracle(
+      sealedTable = sealedTable
     )
   )
 

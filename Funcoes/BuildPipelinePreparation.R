@@ -10,21 +10,33 @@ BuildPipelinePreparation <- function(){
       rawTable = rawTable
     ),
 
-    ## Validating: restricoes por linha e regras da tabela
+    ## Validating: estrutura e regras da tabela
 
     # Le colunas, CHECKs, chaves e chave unica da tabela de destino
     tableStructure = ReadTableStructureOracle(
       targetTable = targetTable
     ),
-    # Aplica as restricoes por linha, grava a auditoria e devolve a tabela tipada
-    typedTable = ValidateTableStructure(
+    # Cria a view com o texto de origem e o valor tipado de cada coluna
+    typedTable = CastTable(
       cleanTable = cleanTable,
       sourceDataLayout = sourceDataLayout,
       tableStructure = tableStructure
     ),
-    # Aplica as regras da tabela e devolve a contagem de linhas validas
-    tableRules = ValidateTableRules(
+    # Monta as regras de estrutura: campos, nulidade, tipo, tamanho, CHECKs e colunas extras
+    structureRules = ComposeStructureRules(
+      cleanTable = cleanTable,
+      sourceDataLayout = sourceDataLayout,
+      tableStructure = tableStructure
+    ),
+    # Aplica as regras de estrutura, grava a auditoria e conta as linhas rejeitadas
+    auditTable = ValidateTableStructure(
       typedTable = typedTable,
+      structureRules = structureRules
+    ),
+    # Aplica as regras da tabela e devolve as linhas validas
+    tableRules = ValidateTableRules(
+      rawTable = rawTable,
+      auditTable = auditTable,
       tableStructure = tableStructure
     ),
 
@@ -32,7 +44,6 @@ BuildPipelinePreparation <- function(){
 
     # Separa as linhas validas, com as colunas na ordem do destino
     conformedTable = ConformTable(
-      typedTable = typedTable,
       tableRules = tableRules,
       tableStructure = tableStructure
     ),
@@ -41,15 +52,20 @@ BuildPipelinePreparation <- function(){
 
     # Aplica o enriquecimento da tabela, quando existir, e devolve a tabela final
     enrichedTable = EnrichTable(
-      conformedTable = conformedTable,
-      tableStructure = tableStructure
+      conformedTable = conformedTable
     ),
 
     ## Profiling: estatisticas descritivas da tabela
 
-    # Calcula as estatisticas por coluna da tabela final
-    tableProfile = ProfileTable(
-      enrichedTable = enrichedTable
+    # Calcula as estatisticas de cada coluna da tabela final
+    columnProfile = ProfileTableColumns(
+      enrichedTable = enrichedTable,
+      tableStructure = tableStructure
+    ),
+    # Calcula a frequencia de valores das colunas de texto da tabela final
+    valueProfile = ProfileTableValues(
+      enrichedTable = enrichedTable,
+      tableStructure = tableStructure
     )
   )
 

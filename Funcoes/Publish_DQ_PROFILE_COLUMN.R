@@ -1,18 +1,19 @@
-Publish_DQ_PROFILE_COLUMN <- function(tableProfile, ingestManifest){
+Publish_DQ_PROFILE_COLUMN <- function(columnProfile, valueProfile, ingestManifest){
 
-  ## Registra o perfil da tabela no DuckDB como view temporaria
+  ## Registra as estatisticas e as frequencias no DuckDB como views temporarias
 
-  # View nomeada pelo manifesto
-  profileView <- paste0(
-    "PROFILE_",
-    str_replace_all(ingestManifest$ID_DI_INGEST_MANIFEST, fixed("-"), "_")
-  )
+  # Nome das views, proprio da tabela
+  profileView <- paste0(ingestManifest$TABLE_NAME, "_PROFILE")
 
-  # Registra o perfil e o remove ao sair
-  duckdb_register(DuckdbConnection(), profileView, tableProfile)
-  on.exit(duckdb_unregister(DuckdbConnection(), profileView), add = TRUE)
+  # Registra as estatisticas e as remove ao sair
+  duckdb_register(DuckdbConnection(), paste0(profileView, "_COLUMN"), columnProfile)
+  on.exit(duckdb_unregister(DuckdbConnection(), paste0(profileView, "_COLUMN")), add = TRUE)
 
-  ## Grava o perfil vinculado ao manifesto
+  # Registra as frequencias e as remove ao sair
+  duckdb_register(DuckdbConnection(), paste0(profileView, "_VALUE"), valueProfile)
+  on.exit(duckdb_unregister(DuckdbConnection(), paste0(profileView, "_VALUE")), add = TRUE)
+
+  ## Grava o perfil, uma linha por coluna, vinculado ao manifesto
   DuckdbExecuteTemplate(
     fileTemplate = "duckdb_insert_DQ_PROFILE_COLUMN.sql",
     tagsTemplate = list(
@@ -25,30 +26,23 @@ Publish_DQ_PROFILE_COLUMN <- function(tableProfile, ingestManifest){
   ## Confere o perfil gravado
 
   # Colunas do perfil gravadas para o manifesto
-  profileCount <- Db("DQ_PROFILE_COLUMN", exibirTabela = FALSE) |>
-    filter(
-      ID_DI_INGEST_RUN == !!ingestManifest$ID_DI_INGEST_RUN,
-      ID_DI_INGEST_MANIFEST == !!ingestManifest$ID_DI_INGEST_MANIFEST
-    ) |>
+  profileColumnCount <- Db("DQ_PROFILE_COLUMN", exibirTabela = FALSE) |>
+    filter(ID_DI_INGEST_MANIFEST == !!ingestManifest$ID_DI_INGEST_MANIFEST) |>
     count() |>
     pull(n) |>
-    as.numeric()
-
-  # Colunas da tabela
-  tableColumns <- nrow(tableProfile)
+    as.integer64()
 
   # Interrompe quando o perfil gravado nao tem uma linha por coluna da tabela
-  if(profileCount != tableColumns){
-    cli_abort("Perfil com {profileCount} colunas; esperado {tableColumns}.")
+  if(profileColumnCount != nrow(columnProfile)){
+    cli_abort("Perfil com {profileColumnCount} colunas; esperado {nrow(columnProfile)}.")
   }
 
-  ## Descreve o perfil gravado
-  profileColumn <- mutate(
-    ingestManifest,
-    PROFILE_COLUMN_COUNT = profileCount
-  )
+  ## Monta o perfil gravado: chave da carga, tabela e colunas do perfil
+  profileColumn <- ingestManifest |>
+    select(TABLE_CODE, DATA_REFERENCIA, TABLE_NAME) |>
+    mutate(PROFILE_COLUMN_COUNT = profileColumnCount)
 
-  # Retorna o manifesto e a quantidade de colunas do perfil
+  # Retorna o perfil gravado
   return(profileColumn)
 }
 ####

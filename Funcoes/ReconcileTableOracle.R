@@ -1,9 +1,9 @@
-ReconcileTableOracle <- function(loadedTable, enrichedTable){
+ReconcileTableOracle <- function(stageTableOracle, loadedTable){
 
-  ## R3: linhas validas = linhas na particao
+  ## R3: linhas na particao de destino iguais as linhas da _STAGE
 
   # Linhas na particao de destino apos a carga, contadas no Oracle
-  partitionRows <- DuckdbOracleQuery(
+  loadedRowCount <- DuckdbOracleQuery(
     TemplateRender(
       fileTemplate = "oracle_select_TABLE_PARTITION_COUNT.sql",
       tagsTemplate = list(
@@ -12,31 +12,22 @@ ReconcileTableOracle <- function(loadedTable, enrichedTable){
       )
     )
   )$N_ROWS |>
-    as.numeric()
+    as.integer64()
 
-  # Linhas validas da tabela final
-  validRows <- as.numeric(enrichedTable$VALID_ROW_COUNT)
-
-  # Interrompe quando a particao diverge das linhas validas
-  if(partitionRows != validRows){
+  # Interrompe quando a particao diverge da _STAGE
+  if(loadedRowCount != stageTableOracle$STAGE_ROW_COUNT){
     cli_abort(
-      "R3: a partição tem {partitionRows} linhas; esperado {validRows} (linhas válidas)."
+      "R3: partição com {loadedRowCount} linhas; esperado {stageTableOracle$STAGE_ROW_COUNT}."
     )
   }
 
-  ## Acrescenta as linhas carregadas e a particao as contagens do manifesto
-  reconciledCounts <- tibble(
-    TOTAL_ROW_COUNT = enrichedTable$TOTAL_ROW_COUNT,
-    REJECTED_ROW_COUNT = enrichedTable$REJECTED_ROW_COUNT,
-    VALID_ROW_COUNT = enrichedTable$VALID_ROW_COUNT,
-    LOADED_ROW_COUNT = partitionRows,
-    TABLE_NAME = loadedTable$TABLE_NAME,
-    PARTITION_ALTER = loadedTable$PARTITION_ALTER,
-    PARTITION_NAME = loadedTable$PARTITION_NAME
-  )
+  ## Monta a particao conferida: chave da carga, tabela, particao e linhas carregadas
+  reconciledTable <- loadedTable |>
+    mutate(LOADED_ROW_COUNT = loadedRowCount) |>
+    select(-PARTITION_QUERY)
 
-  # Retorna as contagens reconciliadas
-  return(reconciledCounts)
+  # Retorna a particao conferida
+  return(reconciledTable)
 }
 ####
 ## Fim

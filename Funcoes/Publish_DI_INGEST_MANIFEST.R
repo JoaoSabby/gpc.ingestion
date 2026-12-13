@@ -1,7 +1,7 @@
-Publish_DI_INGEST_MANIFEST <- function(sourceZip, sourceZipHash, sourceDataFile,
-  reconciledCounts, sealedTable){
+Publish_DI_INGEST_MANIFEST <- function(sourceZip, sourceZipHash, sourceDataFile, rawTable,
+  reconciledTable, tableStats){
 
-  ## Monta os dados da entrega
+  ## Monta a chave da entrega
 
   # Identificador da execucao
   ingestRunId <- ConfigGet("ingest_run_id")
@@ -9,42 +9,39 @@ Publish_DI_INGEST_MANIFEST <- function(sourceZip, sourceZipHash, sourceDataFile,
   # Identificador UUIDv7 do manifesto gerado no DuckDB
   manifestId <- DuckdbGetQueryTemplate("duckdb_select_UUIDV7.sql")$ID
 
-  # Caminho do ZIP com aspas simples dobradas, para o literal SQL
-  zipPath <- str_replace_all(sourceZip$SOURCE_ZIP, fixed("'"), "''")
-
-  # Nome do arquivo com aspas simples dobradas, para o literal SQL
-  sourceFile <- str_replace_all(sourceDataFile$SOURCE_FILE, fixed("'"), "''")
-
-  ## Registra a entrega da tabela no mes
+  ## Registra a entrega da tabela no mes, com a particao ja selada e com estatisticas
+  # R2 e R3 garantem validas = carregadas e rejeitadas = lidas - carregadas
   DuckdbOracleExecute(
     TemplateRender(
       fileTemplate = "oracle_insert_DI_INGEST_MANIFEST.sql",
       tagsTemplate = list(
         tag_ingest_run_id = ingestRunId,
         tag_manifest_id = manifestId,
-        tag_table_code = sourceZip$TABLE_CODE,
-        tag_data_referencia = as.character(sourceZip$DATA_REFERENCIA),
-        tag_source_zip = zipPath,
+        tag_table_code = tableStats$TABLE_CODE,
+        tag_data_referencia = tableStats$DATA_REFERENCIA,
+        tag_source_zip = stri_replace_all_fixed(sourceZip$SOURCE_ZIP, "'", "''"),
         tag_zip_sha256 = sourceZipHash$ZIP_SHA256,
-        tag_source_file = sourceFile,
+        tag_source_file = stri_replace_all_fixed(sourceDataFile$SOURCE_FILE, "'", "''"),
         tag_file_sha256 = sourceDataFile$FILE_SHA256,
-        tag_file_size_bytes = as.character(sourceDataFile$FILE_SIZE_BYTES),
-        tag_total_row_count = as.character(reconciledCounts$TOTAL_ROW_COUNT),
-        tag_valid_row_count = as.character(reconciledCounts$VALID_ROW_COUNT),
-        tag_rejected_row_count = as.character(reconciledCounts$REJECTED_ROW_COUNT),
-        tag_loaded_row_count = as.character(reconciledCounts$LOADED_ROW_COUNT)
+        tag_file_size_bytes = sourceDataFile$FILE_SIZE_BYTES,
+        tag_total_row_count = rawTable$TOTAL_ROW_COUNT,
+        tag_valid_row_count = reconciledTable$LOADED_ROW_COUNT,
+        tag_rejected_row_count = rawTable$TOTAL_ROW_COUNT - reconciledTable$LOADED_ROW_COUNT,
+        tag_loaded_row_count = reconciledTable$LOADED_ROW_COUNT
       )
     )
   )
 
-  ## Descreve o manifesto gravado
+  ## Monta o manifesto gravado: chave da carga, tabela e chave do manifesto
   ingestManifest <- tibble(
+    TABLE_CODE = tableStats$TABLE_CODE,
+    DATA_REFERENCIA = tableStats$DATA_REFERENCIA,
+    TABLE_NAME = tableStats$TABLE_NAME,
     ID_DI_INGEST_RUN = ingestRunId,
-    ID_DI_INGEST_MANIFEST = manifestId,
-    TABLE_NAME = sealedTable$TABLE_NAME
+    ID_DI_INGEST_MANIFEST = manifestId
   )
 
-  # Retorna a chave do manifesto
+  # Retorna o manifesto gravado
   return(ingestManifest)
 }
 ####

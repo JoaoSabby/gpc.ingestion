@@ -1,51 +1,44 @@
-ConformTable <- function(typedTable, tableRules, tableStructure){
+ConformTable <- function(tableRules, tableStructure){
 
   ## Grava as linhas sem nao conformidade, com as colunas na ordem do Oracle
-
-  # Tabela de destino
-  tableName <- typedTable$TABLE_NAME
-
-  # Colunas da tabela de destino entre aspas, na ordem do Oracle
-  columnNames <- paste0('"', tableStructure$COLUMNS[[1L]]$COLUMN_NAME, '"')
-
-  # Grava a tabela conformada no catalogo qk
   DuckdbExecuteTemplate(
     fileTemplate = "duckdb_create_TABLE_CONFORMED.sql",
     tagsTemplate = list(
-      tag_table_name = tableName,
-      tag_column_names = str_flatten(columnNames, collapse = ", ")
+      tag_table_name = tableRules$TABLE_NAME,
+      tag_column_names = stri_flatten(
+        paste0('"', tableStructure$COLUMNS[[1L]]$COLUMN_NAME, '"'),
+        collapse = ", "
+      )
     )
   )
 
-  ## R2: lidas = validas + rejeitadas, com contagem independente da tabela conformada
-
-  # Nome da tabela conformada
-  conformedName <- paste0(tableName, "_CONFORMED")
+  ## R2: linhas conformadas iguais as linhas validas (lidas - rejeitadas)
 
   # Linhas gravadas na tabela conformada
-  conformedRows <- tbl(DuckdbConnection(), I(paste0("qk.main.", conformedName))) |>
+  conformedRowCount <- tbl(
+    DuckdbConnection(),
+    I(paste0("qk.main.", tableRules$TABLE_NAME, "_CONFORMED"))
+  ) |>
     count() |>
     pull(n) |>
-    as.numeric()
-
-  # Linhas validas esperadas pela validacao das regras da tabela
-  expectedRows <- tableRules$VALID_ROW_COUNT
+    as.integer64()
 
   # Interrompe quando a tabela conformada diverge das linhas validas
-  if(conformedRows != expectedRows){
-    cli_abort("R2: tabela conformada com {conformedRows} linhas; esperado {expectedRows}.")
+  if(conformedRowCount != tableRules$VALID_ROW_COUNT){
+    cli_abort("R2: {conformedRowCount} linhas conformadas; esperado {tableRules$VALID_ROW_COUNT}.")
   }
 
-  ## Aponta para a tabela conformada
-
-  # Tabela conformada no catalogo qk
-  typedTable$STAGE_TABLE <- conformedName
-
-  # Linhas validas, para o manifesto
-  typedTable$VALID_ROW_COUNT <- conformedRows
+  ## Monta a tabela conformada: chave da carga, tabela de destino, tabela e linhas
+  conformedTable <- tibble(
+    TABLE_CODE = tableRules$TABLE_CODE,
+    DATA_REFERENCIA = tableRules$DATA_REFERENCIA,
+    TABLE_NAME = tableRules$TABLE_NAME,
+    CONFORMED_TABLE = paste0(tableRules$TABLE_NAME, "_CONFORMED"),
+    CONFORMED_ROW_COUNT = conformedRowCount
+  )
 
   # Retorna a tabela conformada
-  return(typedTable)
+  return(conformedTable)
 }
 ####
 ## Fim
