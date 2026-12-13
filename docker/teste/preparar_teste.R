@@ -18,7 +18,7 @@
 #'     `docker/teste/oracle_create_TST_TABLES.sql`, como estão.
 #' 1. Esvazia as pastas de entrada, de backup e dos stores do `targets`.
 #' 1. Grava os ZIPs de cada mês, no padrão da entrada (`bdqv01_AAAAMM01.zip` e
-#'     `bdqv02_AAAAMM01.zip`), com o TXT em UTF-8 (`;` como separador, sem cabeçalho) e o
+#'     `bdqv02_AAAAMM01.zip`), com o TXT (`<tabela>_AAAAMM01.txt`) em UTF-8 (`;` como separador, sem cabeçalho) e o
 #'     layout de cada tabela.
 #'
 #' | ZIP | Tabela | Casos cobertos |
@@ -117,19 +117,19 @@ bordaLines <- c("1;1.5;2026-01-01 10:00:00.123;2026-01-01;abcd;ok",
 WriteTestZip(
   zipPath  = file.path(pathInput, "bdqv01_20260901.zip"),
   zipFiles = list(
-    tstv01.txt = c("1;A;10,50;2025-01-15", "2;E;20;15/02/2025", "3;X;30;",
+    tstv01_20260901.txt = c("1;A;10,50;2025-01-15", "2;E;20;15/02/2025", "3;X;30;",
       "4;A;abc;2025-03-01", "5;A;5;2025-01-01", "6;A", "7;AA;1;20250101",
       "8;E;1234567890123;"),
-    tstv01_layout.csv = layoutConta,
-    tstv03.txt = bordaLines,
-    tstv03_layout.csv = layoutBorda
+    tstv01_20260901_layout.txt = layoutConta,
+    tstv03_20260901.txt = bordaLines,
+    tstv03_20260901_layout.txt = layoutBorda
   )
 )
 WriteTestZip(
   zipPath  = file.path(pathInput, "bdqv02_20260901.zip"),
   zipFiles = list(
-    tstv02.txt = c("1;Agência", "2;Internet", "3;Caixa eletrônico"),
-    tstv02_layout.csv = layoutCanal
+    tstv02_20260901.txt = c("1;Agência", "2;Internet", "3;Caixa eletrônico"),
+    tstv02_20260901_layout.txt = layoutCanal
   )
 )
 
@@ -137,17 +137,18 @@ WriteTestZip(
 WriteTestZip(
   zipPath  = file.path(pathInput, "bdqv01_20261001.zip"),
   zipFiles = list(
-    tstv01.txt = c("abc;A;11;2025-01-15;x", "2;Z;21;;y", "3;A;5;2025-01-01;z"),
-    tstv01_layout.csv = c(layoutConta, "OBS_EXTRA;C"),
-    tstv03.txt = c(bordaLines, "12;7;;;;"),
-    tstv03_layout.csv = layoutBorda
+    tstv01_20261001.txt = c("abc;A;11;2025-01-15;x", "2;Z;21;;y", "3;A;5;2025-01-01;z"),
+    tstv01_20261001_layout.txt = c(layoutConta, "OBS_EXTRA;C"),
+    tstv03_20261001.txt = c(bordaLines, "12;7;;;;"),
+    tstv03_20261001_layout.txt = layoutBorda
   )
 )
 WriteTestZip(
   zipPath  = file.path(pathInput, "bdqv02_20261001.zip"),
   zipFiles = list(
-    tstv02.txt = c("1;Agência", "2;Internet", "3;Caixa eletrônico", "4;Correspondente"),
-    tstv02_layout.csv = layoutCanal
+    tstv02_20261001.txt = c("1;Agência", "2;Internet", "3;Caixa eletrônico",
+      "4;Correspondente"),
+    tstv02_20261001_layout.txt = layoutCanal
   )
 )
 message("ZIPs do teste gravados em ", pathInput, ".")

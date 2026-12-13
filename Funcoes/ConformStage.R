@@ -6,7 +6,7 @@ ConformStage <- function(validStage, validBatch, tableConstraints){
   tableName <- validStage$TABLE_NAME
 
   # Colunas da tabela de destino entre aspas, na ordem do Oracle
-  columnNames <- paste0('"', tableConstraints$columns$COLUMN_NAME, '"')
+  columnNames <- paste0('"', tableConstraints$COLUMNS[[1L]]$COLUMN_NAME, '"')
 
   # Grava a tabela conformada no catalogo qk
   DuckdbExecuteTemplate(
@@ -42,7 +42,7 @@ ConformStage <- function(validStage, validBatch, tableConstraints){
   validStage$STAGE_TABLE <- conformedTable
 
   # Linhas validas, para o manifesto
-  validStage$MANIFEST$VALID_ROW_COUNT <- conformedRows
+  validStage$VALID_ROW_COUNT <- conformedRows
 
   # Retorna o stage conformado
   return(validStage)

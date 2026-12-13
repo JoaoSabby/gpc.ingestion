@@ -1,4 +1,4 @@
-ReadIngestionResult <- function(ingestionTable, pipelineMessage = NULL){
+ReadIngestionResult <- function(ingestionTable, pipelineResult = NULL){
 
   ## Le o manifesto da tabela no mes gravado nesta execucao
   runManifest <- Db("DI_INGEST_MANIFEST", exibirTabela = FALSE) |>
@@ -38,8 +38,8 @@ ReadIngestionResult <- function(ingestionTable, pipelineMessage = NULL){
   failMessage <- "Tabela sem manifesto e perfil; erro no relatório do targets"
 
   # Usa o erro do pipeline quando houver
-  if(!is.null(pipelineMessage)){
-    failMessage <- pipelineMessage
+  if(!is.null(pipelineResult)){
+    failMessage <- pipelineResult
   }
 
   # Resultado padrao: falha
@@ -47,14 +47,14 @@ ReadIngestionResult <- function(ingestionTable, pipelineMessage = NULL){
     TABLE_CODE       = ingestionTable$TABLE_CODE,
     DATA_REFERENCIA  = as.character(ingestionTable$DATA_REFERENCIA),
     LOAD_STATUS      = "FAIL",
-    LOADED_ROW_COUNT = NA_real_,
+    LOADED_ROW_COUNT = NA_integer64_,
     MESSAGE          = failMessage
   )
 
   # Tabela concluida com as linhas carregadas
   if(isComplete){
     ingestionResult$LOAD_STATUS <- "COMPLETE"
-    ingestionResult$LOADED_ROW_COUNT <- as.numeric(runManifest$LOADED_ROW_COUNT)
+    ingestionResult$LOADED_ROW_COUNT <- as.integer64(runManifest$LOADED_ROW_COUNT)
     ingestionResult$MESSAGE <- ""
   }
 

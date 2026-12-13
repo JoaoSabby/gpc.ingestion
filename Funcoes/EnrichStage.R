@@ -29,7 +29,7 @@ EnrichStage <- function(conformedStage, tableConstraints){
     as.numeric()
 
   # Enriquecimento com a mesma quantidade de linhas validas
-  hasSameRows <- enrichedRows == conformedStage$MANIFEST$VALID_ROW_COUNT
+  hasSameRows <- enrichedRows == conformedStage$VALID_ROW_COUNT
 
   # Interrompe quando o enriquecimento mudou a quantidade de linhas
   if(!hasSameRows){
@@ -39,7 +39,7 @@ EnrichStage <- function(conformedStage, tableConstraints){
   ## Confere NOT NULL e tamanho maximo do Oracle nas colunas preenchidas
 
   # Colunas da tabela de destino
-  oracleColumns <- tableConstraints$columns
+  oracleColumns <- tableConstraints$COLUMNS[[1L]]
 
   # Colunas NOT NULL
   requiredColumns <- oracleColumns$COLUMN_NAME[oracleColumns$NULLABLE == "N"]

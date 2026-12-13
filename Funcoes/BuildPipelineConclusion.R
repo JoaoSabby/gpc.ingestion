@@ -1,21 +1,17 @@
-BuildPipelineFinish <- function(){
+BuildPipelineConclusion <- function(){
 
-  ## Monta os targets da fase Finish
-  pipelineFinish <- tar_plan(
-
-    ## Sealing: particao fechada para escrita
-
-    # Nomeia e fecha a particao, coleta estatisticas e descarta a _STAGE do Oracle
-    sealedTable = SealTableOracle(
-      reconciledCounts = reconciledCounts
-    ),
+  ## Monta os targets da fase Conclusion
+  pipelineConclusion <- tar_plan(
 
     ## Publishing: registros de rastreabilidade da entrega
 
     # Grava o manifesto da entrega da tabela no mes
     ingestManifest = Publish_DI_INGEST_MANIFEST(
-      sealedTable      = sealedTable,
-      reconciledCounts = reconciledCounts
+      sourceBatch      = sourceBatch,
+      sourceZipHash    = sourceZipHash,
+      sourceDataFile   = sourceDataFile,
+      reconciledCounts = reconciledCounts,
+      sealedTable      = sealedTable
     ),
     # Grava as estatisticas das colunas do lote vinculadas ao manifesto
     profileColumn = Publish_DQ_PROFILE_COLUMN(
@@ -31,8 +27,8 @@ BuildPipelineFinish <- function(){
     )
   )
 
-  # Retorna a lista de targets da fase Finish para o BuildPipeline
-  return(pipelineFinish)
+  # Retorna a lista de targets da fase Conclusion para o BuildPipeline
+  return(pipelineConclusion)
 }
 ####
 ## Fim

@@ -39,7 +39,7 @@ SealTableOracle <- function(reconciledCounts){
   )
 
   ## Descreve a particao selada
-  sealedTable <- list(
+  sealedTable <- tibble(
     TABLE_NAME     = reconciledCounts$TABLE_NAME,
     PARTITION_NAME = partitionName
   )

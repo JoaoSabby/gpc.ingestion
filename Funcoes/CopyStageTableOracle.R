@@ -6,10 +6,10 @@ CopyStageTableOracle <- function(enrichedStage, tableConstraints){
   tableName <- enrichedStage$TABLE_NAME
 
   # Colunas da tabela de destino, na ordem do Oracle
-  columnNames <- tableConstraints$columns$COLUMN_NAME
+  columnNames <- tableConstraints$COLUMNS[[1L]]$COLUMN_NAME
 
   # Linhas validas do stage
-  validRows <- as.numeric(enrichedStage$MANIFEST$VALID_ROW_COUNT)
+  validRows <- as.numeric(enrichedStage$VALID_ROW_COUNT)
 
   ## Recria a _STAGE vazia no Oracle, com as colunas da tabela oficial
   DuckdbOracleExecute(
@@ -49,9 +49,9 @@ CopyStageTableOracle <- function(enrichedStage, tableConstraints){
   }
 
   ## Descreve a _STAGE carregada
-  stageTableOracle <- list(
+  stageTableOracle <- tibble(
     TABLE_NAME      = tableName,
-    COLUMN_NAMES    = columnNames,
+    COLUMN_NAMES    = list(columnNames),
     STAGE_ROW_COUNT = stageRows
   )
 

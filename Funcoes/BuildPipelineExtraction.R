@@ -7,23 +7,24 @@ BuildPipelineExtraction <- function(){
 
     # Extrai do ZIP o arquivo de dados da tabela e devolve sua descricao
     sourceDataFile = ExtractSourceDataFile(
-      sourceZip = sourceZip
+      sourceBatch = sourceBatch
     ),
     # Extrai do ZIP o arquivo de layout da tabela e devolve seu caminho
     sourceLayoutFile = ExtractSourceLayoutFile(
-      sourceZip = sourceZip
+      sourceBatch = sourceBatch
     ),
 
-    ## Staging: layout lido e dados levados ao motor de processamento
+    ## Loading: layout lido e TXT carregado no lote bruto
 
-    # Le o layout e devolve a definicao das colunas do arquivo de dados
-    sourceLayout = ReadSourceLayout(
+    # Le o layout e devolve as colunas do arquivo de dados
+    sourceDataLayout = ReadSourceLayout(
       sourceLayoutFile = sourceLayoutFile
     ),
-    # Carrega o arquivo de dados conforme o layout e devolve a tabela de stage
-    stageTable = StageSourceData(
-      sourceDataFile = sourceDataFile,
-      sourceLayout   = sourceLayout
+    # Carrega o TXT conforme o layout e devolve o lote bruto
+    rawBatch = LoadSourceData(
+      sourceBatch      = sourceBatch,
+      sourceDataFile   = sourceDataFile,
+      sourceDataLayout = sourceDataLayout
     )
   )
 

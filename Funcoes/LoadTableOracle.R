@@ -40,13 +40,13 @@ LoadTableOracle <- function(stageTableOracle){
         tag_table_name      = tableName,
         tag_partition_query = partitionQuery,
         tag_partition_alter = partitionAlter,
-        tag_column_names    = str_flatten(stageTableOracle$COLUMN_NAMES, ", ")
+        tag_column_names    = str_flatten(stageTableOracle$COLUMN_NAMES[[1L]], ", ")
       )
     )
   )
 
   ## Descreve a particao carregada
-  loadedTable <- list(
+  loadedTable <- tibble(
     TABLE_NAME      = tableName,
     PARTITION_ALTER = partitionAlter,
     PARTITION_QUERY = partitionQuery,

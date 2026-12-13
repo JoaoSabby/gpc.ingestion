@@ -1,12 +1,9 @@
-ReadTableConstraintsOracle <- function(){
-
-  ## Le a tabela do mes gravada pela IngestCurrent
-  ingestionTable <- ConfigGet("ingestion_table")
+ReadTableConstraintsOracle <- function(targetTable){
 
   ## Le do dicionario do Oracle a estrutura da tabela de destino
 
-  # Tabela de destino
-  tableName <- ingestionTable$TABLE_NAME
+  # Tabela de destino conferida na Verification
+  tableName <- targetTable$TABLE_NAME
 
   # Tag comum as consultas do dicionario
   tableTags <- list(tag_table_name = tableName)
@@ -34,64 +31,6 @@ ReadTableConstraintsOracle <- function(){
       tagsTemplate = tableTags
     )
   )
-
-  # Particionamento, subparticionamento e compressao
-  oraclePartitioning <- DuckdbOracleQuery(
-    TemplateRender(
-      fileTemplate = "oracle_select_TABLE_PARTITIONING.sql",
-      tagsTemplate = tableTags
-    )
-  )
-
-  ## Confere a existencia e o particionamento conforme o modo de carga
-
-  # Interrompe quando a tabela nao tem colunas no dicionario
-  if(nrow(oracleColumns) == 0L){
-    cli_abort("Tabela {.val BDQ.{tableName}} sem colunas no dicionário (inexistente?).")
-  }
-
-  # Interrompe quando a tabela nao e particionada
-  if(nrow(oraclePartitioning) != 1L){
-    cli_abort("Tabela {.val BDQ.{tableName}} não particionada.")
-  }
-
-  # Particao range por DATA_REFERENCIA
-  isRangeByReference <- identical(oraclePartitioning$PARTITIONING_TYPE, "RANGE") &&
-    identical(oraclePartitioning$PARTITION_KEY, "DATA_REFERENCIA")
-
-  # Particao interval, que cria a particao do mes na carga
-  hasInterval <- !is.na(oraclePartitioning$INTERVAL)
-
-  # Tabela pronta para o modo APPEND
-  isAppendReady <- isRangeByReference && hasInterval
-
-  # Tabela com uma unica particao
-  hasSinglePartition <- as.numeric(oraclePartitioning$PARTITION_COUNT) == 1
-
-  # Particao unica chamada P_ALL
-  hasPartitionAll <- as.numeric(oraclePartitioning$N_PARTITION_ALL) == 1
-
-  # Tabela pronta para o modo UPSERT
-  isUpsertReady <- hasSinglePartition && hasPartitionAll
-
-  # Modo de carga da tabela
-  loadMode <- ingestionTable$LOAD_MODE
-
-  # Tabela em carga por mes
-  isAppend <- identical(loadMode, "APPEND")
-
-  # Tabela em carga total
-  isUpsert <- identical(loadMode, "UPSERT")
-
-  # Interrompe quando a tabela APPEND nao tem particao interval por DATA_REFERENCIA
-  if(isAppend && !isAppendReady){
-    cli_abort("Tabela APPEND {.val BDQ.{tableName}} sem partição interval por DATA_REFERENCIA.")
-  }
-
-  # Interrompe quando a tabela UPSERT nao tem a particao unica P_ALL
-  if(isUpsert && !isUpsertReady){
-    cli_abort("Tabela UPSERT {.val BDQ.{tableName}} deve ter uma única partição P_ALL.")
-  }
 
   ## Classifica cada coluna Oracle numa familia de tipo
 
@@ -127,17 +66,6 @@ ReadTableConstraintsOracle <- function(){
   # DATE ou TIMESTAMP sem fuso horario
   isDatetime <- dataType == "DATE" |
     (str_starts(dataType, "TIMESTAMP") & !str_detect(dataType, fixed("TIME ZONE")))
-
-  # Coluna com tipo coberto pela tabela de conversao
-  isSupported <- isText | isDecimal | isInteger | isUnbounded | isDouble | isDatetime
-
-  # Colunas com tipo fora da tabela de conversao
-  unsupportedColumns <- oracleColumns$COLUMN_NAME[!isSupported]
-
-  # Interrompe quando ha coluna com tipo nao suportado
-  if(length(unsupportedColumns) > 0L){
-    cli_abort("Colunas com tipo não suportado na carga: {.val {unsupportedColumns}}.")
-  }
 
   ## Monta o tipo do motor de processamento e a familia de cada coluna
 
@@ -203,11 +131,11 @@ ReadTableConstraintsOracle <- function(){
   }
 
   ## Reune a estrutura da tabela de destino
-  tableConstraints <- list(
-    columns = oracleColumns,
-    checks = oracleChecks,
-    keys = oracleKeys,
-    batch_key = batchKey
+  tableConstraints <- tibble(
+    COLUMNS   = list(oracleColumns),
+    CHECKS    = list(oracleChecks),
+    KEYS      = list(oracleKeys),
+    BATCH_KEY = list(batchKey)
   )
 
   # Retorna colunas, CHECKs, chaves e chave do lote

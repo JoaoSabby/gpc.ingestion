@@ -43,9 +43,9 @@ Publish_DQ_PROFILE_COLUMN <- function(batchProfile, ingestManifest){
   }
 
   ## Descreve o perfil gravado
-  profileColumn <- c(
+  profileColumn <- mutate(
     ingestManifest,
-    list(PROFILE_COLUMN_COUNT = profileCount)
+    PROFILE_COLUMN_COUNT = profileCount
   )
 
   # Retorna o manifesto e a quantidade de colunas do perfil
