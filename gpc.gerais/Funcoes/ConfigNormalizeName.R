@@ -62,7 +62,7 @@ ConfigNormalizeName <- function(configKey){
 
   ## Converte para snake_case sem acentos (ex.: "Data Referencia" -> "data_referencia")
   configKey <- to_snake_case(
-    string           = configKey,
+    string = configKey,
     transliterations = "Latin-ASCII"
   )
 

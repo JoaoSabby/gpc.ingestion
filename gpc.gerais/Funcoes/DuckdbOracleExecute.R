@@ -33,8 +33,7 @@
 #' @param querySQL Vetor de caracteres de comprimento 1 com um único comando Oracle sem
 #'   `;` final, ou um único bloco PL/SQL terminado em `END;`. Não pode ser `SELECT`.
 #'
-#' @returns Número (`double`, sem o limite de 32 bits do inteiro do R) com as linhas
-#'   afetadas; `0` para DDL e blocos PL/SQL.
+#' @returns `integer64` com as linhas afetadas; `0` para DDL e blocos PL/SQL.
 #'
 #' @family Funções Gerais
 #'
@@ -84,11 +83,11 @@ DuckdbOracleExecute <- function(querySQL){
   rowsText <- str_match(resultMessage, "([0-9]+) rows affected")[, 2L]
 
   # Comandos sem contagem devolvem zero
-  affectedRows <- 0
+  affectedRows <- as.integer64(0L)
 
   # Com contagem informada, converte o texto
   if(!is.na(rowsText)){
-    affectedRows <- as.numeric(rowsText)
+    affectedRows <- as.integer64(rowsText)
   }
 
   # Retorna as linhas afetadas

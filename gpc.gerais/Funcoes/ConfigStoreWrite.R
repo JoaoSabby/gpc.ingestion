@@ -51,11 +51,11 @@ ConfigStoreWrite <- function(configKey, configValue){
   switch(
     Sys.getenv("R_DB_KEY_VALUE"),
     duckdb = ConfigStoreWriteDuckdb(
-      configKey   = configKey,
+      configKey = configKey,
       configValue = configValue
     ),
     valkey = ConfigStoreWriteValkey(
-      configKey   = configKey,
+      configKey = configKey,
       configValue = configValue
     ),
     cli_abort("R_DB_KEY_VALUE deve ser duckdb ou valkey.")

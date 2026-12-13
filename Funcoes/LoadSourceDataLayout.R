@@ -1,5 +1,22 @@
 LoadSourceDataLayout <- function(sourceLayoutFile){
 
+  ## Preserva a ordem do arquivo na leitura, base da numeracao das linhas
+
+  # Liga a preservacao da ordem de insercao
+  DuckdbExecuteTemplate(
+    fileTemplate = "duckdb_set_PRESERVE_INSERTION_ORDER.sql",
+    tagsTemplate = list(tag_preserve_insertion_order = "TRUE")
+  )
+
+  # Desliga a preservacao ao sair, mesmo com erro
+  on.exit(
+    DuckdbExecuteTemplate(
+      fileTemplate = "duckdb_set_PRESERVE_INSERTION_ORDER.sql",
+      tagsTemplate = list(tag_preserve_insertion_order = "FALSE")
+    ),
+    add = TRUE
+  )
+
   ## Le as colunas do layout e o total de registros do rodape, ja tratados pelo DuckDB
 
   # Nomes na ordem do arquivo, sem acentos, sem espacos nas pontas, em maiusculas e com
@@ -29,6 +46,15 @@ LoadSourceDataLayout <- function(sourceLayoutFile){
     cli_abort("Layout sem colunas: {.file {layoutFileName}}.")
   }
 
+  # Posicoes fora da sequencia 1 a n na ordem do arquivo: linha de coluna ilegivel,
+  # repetida ou fora de ordem
+  hasPositionGap <- !identical(layoutTable$COLUMN_POSITION, seq_along(columnNames))
+
+  # Interrompe quando a posicao das colunas nao confere com a ordem do arquivo
+  if(hasPositionGap){
+    cli_abort("Posições do layout {.file {layoutFileName}} fora da sequência 1 a n.")
+  }
+
   # Nomes ainda repetidos depois do sufixo, como COD, COD e COD_1
   duplicatedNames <- funique(columnNames[fduplicated(columnNames)])
 
@@ -49,6 +75,35 @@ LoadSourceDataLayout <- function(sourceLayoutFile){
   # Interrompe quando ha nomes invalidos
   if(hasInvalidNames){
     cli_abort("Nomes inválidos no layout {.file {layoutFileName}}: {.val {invalidNames}}.")
+  }
+
+  # Nomes reservados pelas colunas tecnicas da tabela bruta e da view tipada
+  reservedNames <- columnNames[
+    columnNames %in% c("LINE_NUMBER", "FIELD_COUNT") | grepl("__SOURCE$", columnNames)
+  ]
+
+  # Layout com nomes reservados
+  hasReservedNames <- (length(reservedNames) > 0L)
+
+  # Interrompe quando ha nomes reservados, que colidiriam com as colunas tecnicas
+  if(hasReservedNames){
+    cli_abort("Nomes reservados no layout {.file {layoutFileName}}: {.val {reservedNames}}.")
+  }
+
+  ## Valida o formato das datas, que entra no SQL da tipagem
+
+  # Formatos com algo alem de %Y, %m, %d, %H, %M, %S, %f e dos separadores / : . - e espaco
+  invalidFormats <- layoutTable$DATE_FORMAT[
+    !is.na(layoutTable$DATE_FORMAT) &
+      !grepl("^(%[YmdHMSf]|[/:. -])+$", layoutTable$DATE_FORMAT)
+  ]
+
+  # Layout com formato de data nao previsto
+  hasInvalidFormats <- (length(invalidFormats) > 0L)
+
+  # Interrompe quando ha formato de data nao previsto
+  if(hasInvalidFormats){
+    cli_abort("FORMATO não previsto no layout {.file {layoutFileName}}: {.val {invalidFormats}}.")
   }
 
   ## Valida o total de registros do rodape

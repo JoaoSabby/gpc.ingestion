@@ -80,9 +80,9 @@ ConfigStoreWriteDuckdb <- function(configKey, configValue){
 
   # Coluna de lista de cada classe primitiva
   valueColumns <- c(
-    numeric   = "DOUBLE_VALUE",
-    integer   = "INTEGER_VALUE",
-    logical   = "LOGICAL_VALUE",
+    numeric = "DOUBLE_VALUE",
+    integer = "INTEGER_VALUE",
+    logical = "LOGICAL_VALUE",
     character = "CHARACTER_VALUE"
   )
 
@@ -104,7 +104,7 @@ ConfigStoreWriteDuckdb <- function(configKey, configValue){
 
   ## Monta a linha da chave
   configRow <- tibble(
-    CONFIG_KEY     = configKey,
+    CONFIG_KEY = configKey,
     !!valueColumn := list(valueContent)
   )
 
@@ -119,8 +119,8 @@ ConfigStoreWriteDuckdb <- function(configKey, configValue){
       # Grava a nova linha da chave
       DuckdbWriteTable(
         tableCatalog = "im",
-        tableName    = "CT_CONFIG_STORE",
-        tableValue   = configRow
+        tableName = "CT_CONFIG_STORE",
+        tableValue = configRow
       )
     }
   )

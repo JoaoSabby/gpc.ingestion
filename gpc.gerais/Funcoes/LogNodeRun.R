@@ -64,8 +64,8 @@ LogNodeRun <- function(nodeCommand){
 
   # Garante a pasta
   dir.create(
-    path         = pathTelemetry,
-    recursive    = TRUE,
+    path = pathTelemetry,
+    recursive = TRUE,
     showWarnings = FALSE
   )
 
@@ -77,9 +77,9 @@ LogNodeRun <- function(nodeCommand){
 
   ## Inicia o registro e garante o encerramento, mesmo com erro no passo
   log_start(
-    path    = fileTelemetry,
-    seconds = 1,
-    pids    = set_names(Sys.getpid(), nodeName)
+    path = fileTelemetry,
+    seconds = 1L,
+    pids = set_names(Sys.getpid(), nodeName)
   )
   on.exit(log_stop(), add = TRUE)
 

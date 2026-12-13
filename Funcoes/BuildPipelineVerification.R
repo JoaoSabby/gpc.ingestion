@@ -11,7 +11,7 @@ BuildPipelineVerification <- function(){
     sourceZipHash = CheckSourceZipHash(
       sourceZip = sourceZip
     ),
-    # Confere a existencia e o particionamento da tabela de destino conforme o modo de carga
+    # Confere a existencia da tabela de destino no Oracle
     targetTable = CheckTableOracle(
       sourceZip = sourceZip
     )

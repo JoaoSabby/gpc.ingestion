@@ -11,6 +11,14 @@ RemoveExtractedTxt <- function(sourceDataLayout, rawTable){
     recursive = TRUE
   )
 
+  # Pasta ainda presente depois da remocao
+  isExtractLeft <- dir.exists(pathExtract)
+
+  # Interrompe quando a pasta dos TXT extraidos nao foi removida
+  if(isExtractLeft){
+    cli_abort("Pasta dos TXT extraídos não removida: {.path {pathExtract}}.")
+  }
+
   ## Monta o registro da remocao: chave da carga e pasta removida
   extractedTxt <- tibble(
     TABLE_CODE = rawTable$TABLE_CODE,

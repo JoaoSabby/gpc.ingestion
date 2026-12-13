@@ -28,6 +28,8 @@ CheckTableOracle <- function(sourceZip){
 
   ## Monta a descricao da tabela de destino conferida
   targetTable <- tibble(
+    TABLE_CODE = sourceZip$TABLE_CODE,
+    DATA_REFERENCIA = sourceZip$DATA_REFERENCIA,
     TABLE_NAME = tableName,
     LOAD_MODE = sourceZip$LOAD_MODE
   )

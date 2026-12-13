@@ -9,8 +9,9 @@
 #' @details
 #' As conversões usam `TRY_CAST` e `try_strptime`, que devolvem `NULL` quando o texto não
 #' converte; as regras da `ValidateTableStructure()` comparam as duas versões para
-#' apontar erros de tipo. Colunas do Oracle ausentes do layout entram como `NULL`, exceto
-#' `DATA_REFERENCIA`, que recebe a data do mês.
+#' apontar erros de tipo. Só entram as colunas do Oracle presentes no layout e
+#' `DATA_REFERENCIA`, que recebe a data do mês; as demais vêm do enriquecimento, e a
+#' `CopyStageTableOracle()` interrompe a carga quando alguma ficar sem origem.
 #'
 #' Tags: `tag_table_name` e `tag_column_expressions` (pares origem e tipado).
 #'

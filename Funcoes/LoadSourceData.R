@@ -1,5 +1,22 @@
 LoadSourceData <- function(sourceZip, sourceDataFile, sourceDataLayout){
 
+  ## Preserva a ordem do arquivo na leitura, base da numeracao das linhas
+
+  # Liga a preservacao da ordem de insercao
+  DuckdbExecuteTemplate(
+    fileTemplate = "duckdb_set_PRESERVE_INSERTION_ORDER.sql",
+    tagsTemplate = list(tag_preserve_insertion_order = "TRUE")
+  )
+
+  # Desliga a preservacao ao sair, mesmo com erro
+  on.exit(
+    DuckdbExecuteTemplate(
+      fileTemplate = "duckdb_set_PRESERVE_INSERTION_ORDER.sql",
+      tagsTemplate = list(tag_preserve_insertion_order = "FALSE")
+    ),
+    add = TRUE
+  )
+
   ## Define os nomes da carga bruta
 
   # Nome do TXT para o log e as mensagens
@@ -42,7 +59,7 @@ LoadSourceData <- function(sourceZip, sourceDataFile, sourceDataLayout){
   rawCount <- tbl(DuckdbConnection(), I(paste0("qk.main.", rawTableName))) |>
     summarise(
       N_ROWS = n(),
-      N_LAST_LINE = coalesce(max(LINE_NUMBER, na.rm = TRUE), 0)
+      N_LAST_LINE = coalesce(max(LINE_NUMBER, na.rm = TRUE), 0L)
     ) |>
     collect()
 

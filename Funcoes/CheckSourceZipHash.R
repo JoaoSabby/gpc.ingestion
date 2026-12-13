@@ -37,10 +37,14 @@ CheckSourceZipHash <- function(sourceZip){
     ZIP_SHA256 = zipSha256
   )
 
-  ## Monta o hash conferido do ZIP
-  sourceZipHash <- tibble(ZIP_SHA256 = zipSha256)
+  ## Monta o hash conferido do ZIP: chave da carga e hash
+  sourceZipHash <- tibble(
+    TABLE_CODE = sourceZip$TABLE_CODE,
+    DATA_REFERENCIA = sourceZip$DATA_REFERENCIA,
+    ZIP_SHA256 = zipSha256
+  )
 
-  # Retorna o hash SHA-256 do ZIP
+  # Retorna a chave da carga e o hash SHA-256 do ZIP
   return(sourceZipHash)
 }
 ####

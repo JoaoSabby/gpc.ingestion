@@ -20,6 +20,8 @@
 #' Linha de coluna é a que tem POSICAO e CODIGO numéricos seguidos de CAMPO, TIPO, TAM
 #' e DEC; o cabeçalho e o rodapé ficam de fora. O nome (`CAMPO`) sai sem espaços nas
 #' pontas, sem acentos, em maiúsculas e com sufixo `_1`, `_2`, ... nos nomes repetidos.
+#' A `POSICAO` sai em `COLUMN_POSITION`, para a `LoadSourceDataLayout()` conferir a
+#' sequência 1 a n na ordem do arquivo.
 #'
 #' | FORMATO (Oracle) | `DATE_FORMAT` (`strptime`) |
 #' | --- | --- |
@@ -69,8 +71,8 @@ v_column AS (
     LINE_NUMBER,
     regexp_extract(
       LINE_TEXT,
-      '^\s*[0-9]+\s+[0-9]+\s+(\S+)\s+\S+\s+[0-9]+\s+[0-9]+\s*(.*)$',
-      ['CAMPO', 'FORMATO']
+      '^\s*([0-9]+)\s+[0-9]+\s+(\S+)\s+\S+\s+[0-9]+\s+[0-9]+\s*(.*)$',
+      ['POSICAO', 'CAMPO', 'FORMATO']
     ) AS LAYOUT_FIELDS
   FROM v_line
   WHERE regexp_full_match(LINE_TEXT, '^\s*[0-9]+\s+[0-9]+\s+\S+\s+\S+\s+[0-9]+\s+[0-9]+.*')
@@ -80,6 +82,7 @@ v_name AS (
   -- ocorrencias de cada nome na ordem do arquivo
   SELECT
     LINE_NUMBER,
+    CAST(LAYOUT_FIELDS.POSICAO AS INTEGER) AS COLUMN_POSITION,
     upper(strip_accents(trim(LAYOUT_FIELDS.CAMPO))) AS COLUMN_NAME,
     CASE
       WHEN trim(LAYOUT_FIELDS.FORMATO) <> '' THEN
@@ -100,6 +103,7 @@ SELECT
     WHEN NAME_COUNT > 1 THEN COLUMN_NAME || '_' || NAME_SEQUENCE
     ELSE COLUMN_NAME
   END AS COLUMN_NAME,
+  COLUMN_POSITION,
   DATE_FORMAT,
   (
     SELECT CAST(replace(regexp_extract(LINE_TEXT, '([0-9.]+)\s*$', 1), '.', '') AS BIGINT)

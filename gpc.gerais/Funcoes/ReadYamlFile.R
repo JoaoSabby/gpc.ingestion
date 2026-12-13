@@ -17,8 +17,8 @@ ReadYamlFile <- function(yamlFile){
 
   # Caminho absoluto com aspas simples escapadas para o literal SQL
   yamlFilePath <- str_replace_all(
-    string      = normalizePath(yamlFile),
-    pattern     = fixed("'"),
+    string = normalizePath(yamlFile),
+    pattern = fixed("'"),
     replacement = "''"
   )
 

@@ -28,6 +28,8 @@ ReadTableStructureOracle <- function(targetTable){
 
   ## Reune a estrutura da tabela de destino
   tableStructure <- tibble(
+    TABLE_CODE = targetTable$TABLE_CODE,
+    DATA_REFERENCIA = targetTable$DATA_REFERENCIA,
     TABLE_NAME = targetTable$TABLE_NAME,
     COLUMNS = list(oracleColumns),
     CHECKS = list(oracleChecks),
@@ -35,7 +37,7 @@ ReadTableStructureOracle <- function(targetTable){
     UNIQUE_KEY = list(oracleKeys$COLUMN_NAME[oracleKeys$IS_UNIQUE_KEY == 1L])
   )
 
-  # Retorna a tabela, colunas, CHECKs, chaves e chave unica
+  # Retorna a chave da carga, a tabela, colunas, CHECKs, chaves e chave unica
   return(tableStructure)
 }
 ####

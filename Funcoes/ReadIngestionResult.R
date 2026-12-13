@@ -15,7 +15,7 @@ ReadIngestionResult <- function(ingestionTable, pipelineResult = NULL){
   ## Conta o perfil vinculado ao manifesto
 
   # Sem manifesto, nenhuma coluna de perfil
-  profileCount <- 0
+  profileCount <- as.integer64(0L)
 
   # Com manifesto, conta as colunas do perfil gravadas
   if(hasManifest){
@@ -26,11 +26,15 @@ ReadIngestionResult <- function(ingestionTable, pipelineResult = NULL){
       ) |>
       count() |>
       pull(n) |>
-      as.numeric()
+      as.integer64()
   }
 
-  # Tabela concluida: manifesto e perfil gravados
-  isComplete <- hasManifest && profileCount > 0
+  # Pipeline sem erro
+  isPipelineOk <- is.null(pipelineResult)
+
+  # Tabela concluida: pipeline sem erro, manifesto e perfil gravados; o erro do pipeline
+  # prevalece, pois pode ter ocorrido depois do perfil, na limpeza
+  isComplete <- isPipelineOk && hasManifest && (profileCount > 0L)
 
   ## Monta o resultado da tabela
 
@@ -44,11 +48,11 @@ ReadIngestionResult <- function(ingestionTable, pipelineResult = NULL){
 
   # Resultado padrao: falha
   ingestionResult <- tibble(
-    TABLE_CODE       = ingestionTable$TABLE_CODE,
-    DATA_REFERENCIA  = as.character(ingestionTable$DATA_REFERENCIA),
-    LOAD_STATUS      = "FAIL",
+    TABLE_CODE = ingestionTable$TABLE_CODE,
+    DATA_REFERENCIA = as.character(ingestionTable$DATA_REFERENCIA),
+    LOAD_STATUS = "FAIL",
     LOADED_ROW_COUNT = NA_integer64_,
-    MESSAGE          = failMessage
+    MESSAGE = failMessage
   )
 
   # Tabela concluida com as linhas carregadas
