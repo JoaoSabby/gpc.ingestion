@@ -267,12 +267,14 @@ dentro de função e `eval(parse(text = ...))`.
 - A extensão faz commit ao fim de cada chamada; não existe transação entre chamadas. Operação
   que precisa ser atômica fica num único bloco PL/SQL.
 - Pelo catálogo `ora`, só `SELECT`. Escrita em massa só pelo `COPY` do `oraduck` para a
-  `_STAGE`.
+  `_STAGE`. Exceção: o `INSERT ... SELECT` pelo `ora` nas tabelas de registro
+  `DI_INGEST_AUDIT` e `DQ_PROFILE_COLUMN` (templates `duckdb_insert_*`).
 - Tipos aceitos nas tabelas: `NUMBER(p,s)` com precisão e escala sempre declaradas (inteiro
   com escala 0), `VARCHAR2(n)` sempre com tamanho, `CHAR(n)` (raro), `DATE` e `TIMESTAMP(6)`
-  (raro). Não existem no projeto: `FLOAT`, `NUMBER` sem precisão, `NVARCHAR2`, `NCHAR`,
-  `BINARY_FLOAT`, `BINARY_DOUBLE`, `CLOB`, `BLOB`, `LONG`, `RAW`, `XMLTYPE`. Código que trata
-  esses tipos é código morto.
+  (raro). JSON fica em `BLOB` com `CHECK (... IS JSON)`, como a Oracle recomenda no 19c
+  (`TOP_VALUES` e `CATEGORY_VALUES` da `DQ_PROFILE_COLUMN`). Não existem no projeto: `FLOAT`,
+  `NUMBER` sem precisão, `NVARCHAR2`, `NCHAR`, `BINARY_FLOAT`, `BINARY_DOUBLE`, `CLOB`, `LONG`,
+  `RAW`, `XMLTYPE`. Código que trata esses tipos é código morto.
 - Oracle 19 não tem `CREATE TABLE IF NOT EXISTS` nem tipo `BOOLEAN` em SQL. Criação condicional
   é bloco PL/SQL que consulta o dicionário.
 - Partition: as tabelas de dados são particionadas (mês em `DATA_REFERENCIA` ou `P_ALL`). DML
@@ -438,7 +440,8 @@ Dados e banco
 - [ ] Oracle: `_STAGE` sem índices, `COPY` oraduck, `INSERT` numa única transação PL/SQL; sem
       `EXCHANGE`; sem outro `UPDATE`/`DELETE` em tabela de dados
 - [ ] Reexecução não duplica nem perde linhas; reconciliação das contagens presente
-- [ ] Tipos Oracle só `NUMBER(p,s)`, `VARCHAR2(n)`, `CHAR(n)`, `DATE`, `TIMESTAMP(6)`
+- [ ] Tipos Oracle só `NUMBER(p,s)`, `VARCHAR2(n)`, `CHAR(n)`, `DATE`, `TIMESTAMP(6)`,
+      `BLOB` (JSON)
 - [ ] Tabelas qualificadas (`qk.main.`, `im.main.`, `BDQ.`); templates `oracle_*` com um
       comando sem `;` ou um bloco PL/SQL
 - [ ] SQL só por template (`DuckdbExecuteTemplate`, `DuckdbGetQueryTemplate`,
