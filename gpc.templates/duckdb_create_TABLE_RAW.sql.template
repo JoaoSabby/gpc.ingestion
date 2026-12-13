@@ -14,7 +14,7 @@
 #' padrão `preserve_insertion_order` do DuckDB.
 #'
 #' Os campos são separados por `string_split()`; `FIELD_COUNT` guarda a quantidade de
-#' campos de cada linha, conferida depois em `VALIDATE_STAGE`. Os arquivos são
+#' campos de cada linha, conferida depois em `ValidateStageConstraints`. Os arquivos são
 #' sempre UTF-8: uma linha com codificação inválida faz a leitura falhar.
 #'
 #' Tags: `tag_table_name`, `tag_txt_file_path`, `tag_line_delimiter` (caractere 31),

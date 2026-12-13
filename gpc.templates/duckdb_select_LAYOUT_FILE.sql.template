@@ -1,30 +1,76 @@
 /*
-#' @title Leitura do layout extraído do ZIP
+#' @title Leitura dos nomes de coluna do layout extraído do ZIP
 #'
 #' @description
-#' Lê o arquivo de layout como texto, com cabeçalho, para obter os nomes das colunas do
-#' TXT na ordem em que aparecem.
+#' Lê o layout linha a linha e devolve os nomes das colunas do TXT, na ordem do
+#' arquivo, já tratados: sem espaços nas pontas, sem acentos, em maiúsculas e com
+#' sufixo `_1`, `_2`, ... em cada ocorrência de nome repetido.
 #'
 #' @details
-#' O layout é lido com `encoding = 'latin-1'`, que aceita qualquer byte: os nomes de
-#' coluna são ASCII e não dependem da codificação do arquivo. O delimitador é
-#' detectado automaticamente. A primeira coluna do layout traz o nome do campo.
+#' Cada linha física é lida como um único texto, com o caractere separador de unidade
+#' (código 31) como delimitador e aspas e escape desligados, como no
+#' `duckdb_create_TABLE_RAW`: o leitor não depende da detecção automática, que falha
+#' quando o layout traz texto livre no fim. O nome é o primeiro campo da linha,
+#' separado por `string_split()`; a primeira linha é o cabeçalho e linhas vazias são
+#' descartadas. A ordem das linhas é preservada pela opção `preserve_insertion_order`.
 #'
-#' Tag: `tag_layout_file_path` (caminho do layout extraído).
+#' Tags: `tag_layout_file_path` (caminho do layout extraído), `tag_line_delimiter`
+#' (caractere 31) e `tag_field_delimiter` (`;`).
 #'
 #' @references
 #' DuckDB. CSV Import. \url{https://duckdb.org/docs/stable/data/csv/overview}
+#'
+#' DuckDB. Text Functions (`string_split`, `strip_accents`).
+#' \url{https://duckdb.org/docs/stable/sql/functions/text}
 #'
 #' @md
 #'
 #' @author
 #' {{< include /authors/authors.qmd >}}
 */
--- Layout com cabecalho, todas as colunas como texto
-SELECT *
-FROM read_csv(
-  '{{tag_layout_file_path}}',
-  header = true,
-  all_varchar = true,
-  encoding = 'latin-1'
+WITH v_line AS (
+  -- Uma linha fisica por registro, numerada na ordem do arquivo
+  SELECT
+    row_number() OVER () AS LINE_NUMBER,
+    LINE_TEXT
+  FROM read_csv(
+    '{{tag_layout_file_path}}',
+    columns = {'LINE_TEXT': 'VARCHAR'},
+    header = false,
+    auto_detect = false,
+    delim = '{{tag_line_delimiter}}',
+    quote = '',
+    escape = '',
+    encoding = 'utf-8'
+  )
+),
+v_name AS (
+  -- Nome do primeiro campo sem espacos nas pontas, sem acentos e em maiusculas
+  SELECT
+    LINE_NUMBER,
+    upper(
+      strip_accents(trim(string_split(LINE_TEXT, '{{tag_field_delimiter}}')[1]))
+    ) AS COLUMN_NAME
+  FROM v_line
+  -- Descarta o cabecalho do layout
+  WHERE LINE_NUMBER > 1
+),
+v_sequence AS (
+  -- Ocorrencias de cada nome e posicao de cada ocorrencia na ordem do arquivo
+  SELECT
+    LINE_NUMBER,
+    COLUMN_NAME,
+    count(*) OVER (PARTITION BY COLUMN_NAME) AS NAME_COUNT,
+    row_number() OVER (PARTITION BY COLUMN_NAME ORDER BY LINE_NUMBER) AS NAME_SEQUENCE
+  FROM v_name
+  -- Descarta linhas vazias
+  WHERE COLUMN_NAME <> ''
 )
+-- Nome final da coluna, com sufixo _1, _2, ... nos nomes repetidos
+SELECT
+  CASE
+    WHEN NAME_COUNT > 1 THEN COLUMN_NAME || '_' || NAME_SEQUENCE
+    ELSE COLUMN_NAME
+  END AS COLUMN_NAME
+FROM v_sequence
+ORDER BY LINE_NUMBER

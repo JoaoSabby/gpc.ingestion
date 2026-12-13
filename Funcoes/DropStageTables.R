@@ -6,9 +6,6 @@ DropStageTables <- function(profileColumn){
     tagsTemplate = list(tag_table_name = profileColumn$TABLE_NAME)
   )
 
-  ## Remove os arquivos extraidos do ZIP
-  unlink(file.path(tar_path_store(), "extract"), recursive = TRUE)
-
   # Retorna o perfil gravado, que marca a tabela como concluida
   return(profileColumn)
 }

@@ -17,7 +17,7 @@ BuildPipelineExtraction <- function(){
     ## Loading: layout lido e TXT carregado no lote bruto
 
     # Le o layout e devolve as colunas do arquivo de dados
-    sourceDataLayout = ReadSourceLayout(
+    sourceDataLayout = LoadSourceDataLayout(
       sourceLayoutFile = sourceLayoutFile
     ),
     # Carrega o TXT conforme o layout e devolve o lote bruto
@@ -25,6 +25,11 @@ BuildPipelineExtraction <- function(){
       sourceBatch      = sourceBatch,
       sourceDataFile   = sourceDataFile,
       sourceDataLayout = sourceDataLayout
+    ),
+    # Remove a pasta dos TXT extraidos, ja lidos pelos dois nos anteriores
+    extractedTxt = RemoveExtractedTxt(
+      sourceDataLayout = sourceDataLayout,
+      rawBatch         = rawBatch
     )
   )
 
