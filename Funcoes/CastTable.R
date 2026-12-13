@@ -14,10 +14,24 @@ CastTable <- function(cleanTable, sourceDataLayout, tableStructure){
     paste0("'", cleanTable$DATA_REFERENCIA, "'")
   )
 
-  # Data e hora nos formatos ISO, dd/mm/aaaa, dd/mm/aaaa hh:mm:ss e aaaammdd
-  datetimeExpressions <- paste0(
-    "coalesce(TRY_CAST(", sourceExpressions, " AS TIMESTAMP), try_strptime(",
-    sourceExpressions, ", ['%d/%m/%Y', '%d/%m/%Y %H:%M:%S', '%Y%m%d']))"
+  # Formato da data no layout (strptime); vazio na data do mes e em coluna sem FORMATO
+  dateFormats <- sourceDataLayout$DATE_FORMAT[
+    match(oracleColumns$COLUMN_NAME, sourceDataLayout$COLUMN_NAME)
+  ]
+
+  # Texto da data com a fracao de segundo cortada em seis digitos (microssegundos), quando o
+  # formato tem fracao; a validacao rejeita depois a fracao nao nula alem do sexto digito
+  datetimeSources <- fifelse(
+    grepl("%f", dateFormats, fixed = TRUE),
+    paste0("regexp_replace(", sourceExpressions, ", '([.,][0-9]{6})[0-9]+', '\\1')"),
+    sourceExpressions
+  )
+
+  # Data e hora pelo FORMATO do layout; sem formato, no padrao ISO
+  datetimeExpressions <- fifelse(
+    is.na(dateFormats),
+    paste0("TRY_CAST(", sourceExpressions, " AS TIMESTAMP)"),
+    paste0("try_strptime(", datetimeSources, ", '", dateFormats, "')")
   )
 
   # Valor tipado conforme o tipo Oracle: numero com virgula decimal e DATE sem fracao de segundo

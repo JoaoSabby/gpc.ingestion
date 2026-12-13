@@ -1,15 +1,15 @@
 LoadSourceDataLayout <- function(sourceLayoutFile){
 
-  ## Le os nomes das colunas do layout, ja tratados pelo DuckDB
+  ## Le as colunas do layout e o total de registros do rodape, ja tratados pelo DuckDB
 
   # Nomes na ordem do arquivo, sem acentos, sem espacos nas pontas, em maiusculas e com
-  # sufixo _1, _2, ... em cada ocorrencia de nome repetido
+  # sufixo _1, _2, ... em cada ocorrencia de nome repetido; formato das datas no padrao do
+  # strptime; QTD TOTAL DE REGISTROS repetida em todas as linhas
   layoutTable <- DuckdbGetQueryTemplate(
     fileTemplate = "duckdb_select_LAYOUT_FILE.sql",
     tagsTemplate = list(
       tag_layout_file_path = sourceLayoutFile$FILE_PATH,
-      tag_line_delimiter = intToUtf8(31L),
-      tag_field_delimiter = ";"
+      tag_line_delimiter = intToUtf8(31L)
     )
   )
 
@@ -51,11 +51,23 @@ LoadSourceDataLayout <- function(sourceLayoutFile){
     cli_abort("Nomes inválidos no layout {.file {layoutFileName}}: {.val {invalidNames}}.")
   }
 
+  ## Valida o total de registros do rodape
+
+  # Layout sem a linha QTD TOTAL DE REGISTROS
+  isMissingRecordCount <- anyNA(layoutTable$RECORD_COUNT)
+
+  # Interrompe quando o rodape nao informa o total de registros
+  if(isMissingRecordCount){
+    cli_abort("Layout sem QTD TOTAL DE REGISTROS: {.file {layoutFileName}}.")
+  }
+
   ## Monta as colunas do arquivo de dados, uma linha por coluna, com a chave da carga
   sourceDataLayout <- tibble(
     TABLE_CODE = sourceLayoutFile$TABLE_CODE,
     DATA_REFERENCIA = sourceLayoutFile$DATA_REFERENCIA,
-    COLUMN_NAME = columnNames
+    COLUMN_NAME = columnNames,
+    DATE_FORMAT = layoutTable$DATE_FORMAT,
+    RECORD_COUNT = as.integer64(layoutTable$RECORD_COUNT)
   )
 
   # Retorna a chave da carga e as colunas na ordem do arquivo de dados
