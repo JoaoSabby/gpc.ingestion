@@ -39,7 +39,7 @@ invisible(lapply(seq_along(simulatedMonths), function(monthIndex){
   shortLines <- sample(seq_len(rowCount), 2L)
   contaLines[shortLines] <- sprintf("%d;A", shortLines)
 
-  # TST_CANAL e TST_BORDA (UPSERT): o lote cresce a cada mes
+  # TST_CANAL e TST_BORDA (MERGE): o lote cresce a cada mes
   canalLines <- c("1;Agência", "2;Internet", "3;Caixa eletrônico", "4;Correspondente",
     sprintf("%d;Canal %d", 4L + seq_len(monthIndex), 4L + seq_len(monthIndex)))
   bordaLines <- c("1;1.5;2026-01-01 10:00:00.123;2026-01-01;abcd;ok", "2;1.12345678901;;;;",

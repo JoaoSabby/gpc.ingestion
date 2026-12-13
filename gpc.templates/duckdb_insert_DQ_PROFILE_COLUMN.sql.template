@@ -14,7 +14,7 @@ SELECT
   c.AVG_VALUE, c.STD_VALUE, c.SUM_VALUE, c.SKEWNESS_VALUE, c.KURTOSIS_VALUE,
   c.TUKEY_LOWER_FENCE, c.TUKEY_UPPER_FENCE, c.QTD_TRUE, c.QTD_FALSE, c.TRUE_PERCENTAGE,
   c.QTD_EMPTY, c.MIN_LENGTH, c.MAX_LENGTH, c.AVG_LENGTH, v.MODE_VALUE, v.MODE_COUNT,
-  v.TOP_VALUES, v.ENTROPY, v.CATEGORY_VALUES
+  encode(v.TOP_VALUES), v.ENTROPY, encode(v.CATEGORY_VALUES)
 -- Estatisticas de todas as colunas e frequencias so das colunas de texto
 FROM {{tag_profile_view}}_COLUMN AS c
 LEFT JOIN {{tag_profile_view}}_VALUE AS v

@@ -6,40 +6,27 @@ ReadIngestionResult <- function(ingestionTable, pipelineResult = NULL){
       ID_DI_INGEST_RUN == !!ConfigGet("ingest_run_id"),
       TABLE_CODE == !!ingestionTable$TABLE_CODE
     ) |>
-    select(ID_DI_INGEST_MANIFEST, LOADED_ROW_COUNT) |>
+    select(INGEST_PHASE, LOADED_ROW_COUNT, ID_DI_INGEST_MANIFEST_ORIGINAL) |>
     collect()
 
-  # Tabela com manifesto gravado
-  hasManifest <- nrow(runManifest) == 1L
-
-  ## Conta o perfil vinculado ao manifesto
-
-  # Sem manifesto, nenhuma coluna de perfil
-  profileCount <- as.integer64(0L)
-
-  # Com manifesto, conta as colunas do perfil gravadas
-  if(hasManifest){
-    profileCount <- Db("DQ_PROFILE_COLUMN", exibirTabela = FALSE) |>
-      filter(
-        ID_DI_INGEST_RUN == !!ConfigGet("ingest_run_id"),
-        ID_DI_INGEST_MANIFEST == !!runManifest$ID_DI_INGEST_MANIFEST
-      ) |>
-      count() |>
-      pull(n) |>
-      as.integer64()
-  }
+  # Entrega concluida nesta execucao
+  isConcluded <- identical(runManifest$INGEST_PHASE, "CONCLUDED")
 
   # Pipeline sem erro
   isPipelineOk <- is.null(pipelineResult)
 
-  # Tabela concluida: pipeline sem erro, manifesto e perfil gravados; o erro do pipeline
-  # prevalece, pois pode ter ocorrido depois do perfil, na limpeza
-  isComplete <- isPipelineOk && hasManifest && (profileCount > 0L)
+  # Arquivo igual ao da ultima entrega: manifesto concluido sem carga, com a entrega de origem;
+  # o no do manifesto e cancelado e os nos seguintes falham sem carregar a dependencia
+  isSameFile <- isConcluded && !is.na(runManifest$ID_DI_INGEST_MANIFEST_ORIGINAL)
+
+  # Tabela concluida: pipeline sem erro e manifesto concluido, ou arquivo igual; nos demais
+  # casos o erro do pipeline prevalece, pois pode ter ocorrido depois da conclusao, na limpeza
+  isComplete <- (isPipelineOk && isConcluded) || isSameFile
 
   ## Monta o resultado da tabela
 
-  # Mensagem da falha: o erro do pipeline ou, sem ele, a falta de manifesto e perfil
-  failMessage <- "Tabela sem manifesto e perfil; erro no relatório do targets"
+  # Mensagem da falha: o erro do pipeline ou, sem ele, a falta de conclusao do manifesto
+  failMessage <- "Entrega sem manifesto concluído; erro no relatório do targets"
 
   # Usa o erro do pipeline quando houver
   if(!is.null(pipelineResult)){
@@ -60,6 +47,14 @@ ReadIngestionResult <- function(ingestionTable, pipelineResult = NULL){
     ingestionResult$LOAD_STATUS <- "COMPLETE"
     ingestionResult$LOADED_ROW_COUNT <- as.integer64(runManifest$LOADED_ROW_COUNT)
     ingestionResult$MESSAGE <- ""
+  }
+
+  # Mensagem com a entrega de origem do arquivo
+  if(isSameFile){
+    ingestionResult$MESSAGE <- paste0(
+      "Arquivo igual ao da entrega ",
+      runManifest$ID_DI_INGEST_MANIFEST_ORIGINAL
+    )
   }
 
   # Retorna o resultado da tabela no mes

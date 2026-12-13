@@ -75,6 +75,7 @@ ddlScripts <- c(
   "Sources/oracle_create_DI_INGEST_MANIFEST.sql",
   "Sources/oracle_create_DI_INGEST_AUDIT.sql",
   "Sources/oracle_create_DQ_PROFILE_COLUMN.sql",
+  "Sources/oracle_create_DI_EXCEPTION_STAGE.sql",
   "docker/teste/oracle_create_TST_TABLES.sql"
 )
 
@@ -93,6 +94,13 @@ sqlCommands <- map(
 
 # Executa os comandos na ordem dos scripts
 walk(.x = sqlCommands, .f = DuckdbOracleExecute)
+# Tabelas ERR$ das tabelas do mapping: um unico bloco PL/SQL, sem o cabecalho e sem a barra
+errorTableBlock <- readLines("Sources/oracle_create_ERR_TABLE.sql", encoding = "UTF-8") |>
+  str_flatten(collapse = "\n") |>
+  str_remove(regex("^\\s*/\\*.*?\\*/", dotall = TRUE)) |>
+  str_remove(regex("\\n/\\s*$")) |>
+  str_trim()
+DuckdbOracleExecute(errorTableBlock)
 message("Oracle de teste preparado: ", length(sqlCommands), " comandos executados.")
 
 # Esvazia a entrada, o backup e os stores

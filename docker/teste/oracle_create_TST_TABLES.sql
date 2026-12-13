@@ -14,8 +14,8 @@
 #' | Tabela | Código | Lote | Modo | Particularidade |
 #' | --- | --- | --- | --- | --- |
 #' | `TST_CONTA` | `tstv01` | 1 | `APPEND` | partição mensal por intervalo, subpartição por `HASH`, CHECK de domínio |
-#' | `TST_CANAL` | `tstv02` | 2 | `UPSERT` | `VARCHAR2` em caracteres, duas linhas já carregadas |
-#' | `TST_BORDA` | `tstv03` | 1 | `UPSERT` | bordas: `NUMBER(38,10)`, `TIMESTAMP(6)`, `VARCHAR2` em caracteres |
+#' | `TST_CANAL` | `tstv02` | 2 | `MERGE` | `VARCHAR2` em caracteres, duas linhas já carregadas |
+#' | `TST_BORDA` | `tstv03` | 1 | `MERGE` | bordas: `NUMBER(38,10)`, `TIMESTAMP(6)`, `VARCHAR2` em caracteres |
 #' | `TST_MOVIMENTO` | `tstv04` | 2 | `APPEND` | `NUMBER(p,s)`, `TIMESTAMP(6)`, `CHAR`, `DATE`; mil linhas ou mais por mês |
 #'
 #' Exclusivo do ambiente de teste.
@@ -153,9 +153,9 @@ TABLESPACE BDQ_001_DUUD;
 INSERT INTO BDQ.DI_INGEST_MAPPING (TABLE_CODE, TABLE_NAME, BATCH_NUM, LOAD_MODE, LIFECYCLE_STAGE)
 VALUES ('tstv01', 'TST_CONTA', 1, 'APPEND', 'QUALIFIED');
 INSERT INTO BDQ.DI_INGEST_MAPPING (TABLE_CODE, TABLE_NAME, BATCH_NUM, LOAD_MODE, LIFECYCLE_STAGE)
-VALUES ('tstv02', 'TST_CANAL', 2, 'UPSERT', 'QUALIFIED');
+VALUES ('tstv02', 'TST_CANAL', 2, 'MERGE', 'QUALIFIED');
 INSERT INTO BDQ.DI_INGEST_MAPPING (TABLE_CODE, TABLE_NAME, BATCH_NUM, LOAD_MODE, LIFECYCLE_STAGE)
-VALUES ('tstv03', 'TST_BORDA', 1, 'UPSERT', 'QUALIFIED');
+VALUES ('tstv03', 'TST_BORDA', 1, 'MERGE', 'QUALIFIED');
 INSERT INTO BDQ.DI_INGEST_MAPPING (TABLE_CODE, TABLE_NAME, BATCH_NUM, LOAD_MODE, LIFECYCLE_STAGE)
 VALUES ('tstv04', 'TST_MOVIMENTO', 2, 'APPEND', 'QUALIFIED');
 

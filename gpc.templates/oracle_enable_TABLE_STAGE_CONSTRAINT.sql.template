@@ -1,0 +1,26 @@
+DECLARE
+  -- Violacao de CHECK ao validar a constraint, registrada na tabela de excecoes
+  e_check_violated EXCEPTION;
+  PRAGMA EXCEPTION_INIT(e_check_violated, -2293);
+BEGIN
+  -- Esvazia a tabela de excecoes, exclusiva do processo
+  EXECUTE IMMEDIATE 'TRUNCATE TABLE BDQ.DI_EXCEPTION_STAGE';
+  -- Habilita cada constraint desabilitada da _STAGE, guardando o ROWID das linhas que a violam
+  FOR v_constraint IN (
+    SELECT CONSTRAINT_NAME
+    FROM ALL_CONSTRAINTS
+    WHERE OWNER = 'BDQ'
+      AND TABLE_NAME = '{{tag_table_name}}_STAGE'
+      AND STATUS = 'DISABLED'
+    ORDER BY CONSTRAINT_NAME
+  ) LOOP
+    BEGIN
+      EXECUTE IMMEDIATE 'ALTER TABLE BDQ.{{tag_table_name}}_STAGE ENABLE VALIDATE CONSTRAINT '
+        || v_constraint.CONSTRAINT_NAME || ' EXCEPTIONS INTO BDQ.DI_EXCEPTION_STAGE';
+    EXCEPTION
+      WHEN e_check_violated THEN
+        -- A constraint fica desabilitada e as linhas ficam na tabela de excecoes
+        NULL;
+    END;
+  END LOOP;
+END;

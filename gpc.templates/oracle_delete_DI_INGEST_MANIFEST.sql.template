@@ -1,0 +1,20 @@
+BEGIN
+  -- Apaga as pendencias de auditoria da entrega
+  DELETE FROM BDQ.DI_INGEST_AUDIT
+  WHERE ID_DI_INGEST_RUN = '{{tag_ingest_run_id}}'
+    AND ID_DI_INGEST_MANIFEST = '{{tag_manifest_id}}';
+  -- Apaga o perfil da entrega
+  DELETE FROM BDQ.DQ_PROFILE_COLUMN
+  WHERE ID_DI_INGEST_RUN = '{{tag_ingest_run_id}}'
+    AND ID_DI_INGEST_MANIFEST = '{{tag_manifest_id}}';
+  -- Apaga o manifesto
+  DELETE FROM BDQ.DI_INGEST_MANIFEST
+  WHERE ID_DI_INGEST_RUN = '{{tag_ingest_run_id}}'
+    AND ID_DI_INGEST_MANIFEST = '{{tag_manifest_id}}';
+  COMMIT;
+EXCEPTION
+  WHEN OTHERS THEN
+    -- Desfaz as remocoes e repassa o erro
+    ROLLBACK;
+    RAISE;
+END;

@@ -28,7 +28,7 @@ layoutConta <- tibble(
   FORMATO = c("", "", "", "YYYYMMDD")
 )
 
-# Layout da TST_CANAL (UPSERT)
+# Layout da TST_CANAL (MERGE)
 layoutCanal <- tibble(
   CAMPO = c("COD_CANAL", "DESC_CANAL"),
   TIPO = c("NUMERICO", "CARACTER"),
@@ -37,7 +37,7 @@ layoutCanal <- tibble(
   FORMATO = c("", "")
 )
 
-# Layout da TST_BORDA (UPSERT)
+# Layout da TST_BORDA (MERGE)
 layoutBorda <- tibble(
   CAMPO = c("CHAVE", "VALOR_N", "INSTANTE", "DATA_D", "TEXTO", "TEXTO2"),
   TIPO = c("NUMERICO", "NUMERICO", "DATAHORA", "DATA", "CARACTER", "CARACTER"),

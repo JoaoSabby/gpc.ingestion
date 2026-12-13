@@ -19,6 +19,7 @@ FROM (
     SELECT [
       {{tag_column_stats}}
     ] AS COLUMN_STATS
-    FROM qk.main.{{tag_table_name}}
+    FROM dk.INGESTION.{{tag_table_name}}
+    WHERE len(FINDINGS) = 0
   )
 )

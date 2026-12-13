@@ -3,33 +3,46 @@ BuildPipelineExtraction <- function(){
   ## Monta os targets da fase Extraction
   pipelineExtraction <- tar_plan(
 
+    ## Setting up: schema de trabalho criado depois da Verification
+
+    # Cria o schema dk.INGESTION e devolve a descricao da carga com o hash do ZIP
+    workSchema = CreateWorkSchema(
+      sourceZip = sourceZip,
+      sourceZipHash = sourceZipHash,
+      targetTable = targetTable
+    ),
+
     ## Extracting: arquivos da tabela extraidos do ZIP
 
     # Extrai do ZIP o arquivo de dados da tabela e devolve sua descricao
     sourceDataFile = ExtractSourceDataFile(
-      sourceZip = sourceZip
+      workSchema = workSchema
     ),
     # Extrai do ZIP o arquivo de layout da tabela e devolve seu caminho
     sourceLayoutFile = ExtractSourceLayoutFile(
-      sourceZip = sourceZip
+      workSchema = workSchema
     ),
 
-    ## Loading: layout lido e TXT carregado na tabela bruta
+    ## Registering: entrega registrada no manifesto
 
-    # Le o layout e devolve as colunas do arquivo de dados
+    # Grava o manifesto em EXTRACTED; no MERGE com o arquivo da ultima entrega, conclui e
+    # encerra o pipeline
+    ingestManifest = CreateManifest(
+      workSchema = workSchema,
+      sourceDataFile = sourceDataFile
+    ),
+
+    ## Loading: layout lido e TXT carregado na tabela tipada
+
+    # Le o layout e devolve as colunas do arquivo de dados com tipo e formato
     sourceDataLayout = LoadSourceDataLayout(
       sourceLayoutFile = sourceLayoutFile
     ),
-    # Carrega o TXT conforme o layout e devolve a tabela bruta
-    rawTable = LoadSourceData(
-      sourceZip = sourceZip,
+    # Carrega o TXT na tabela tipada, com o registro bruto e os apontamentos de cada linha
+    sourceTable = LoadSourceData(
+      ingestManifest = ingestManifest,
       sourceDataFile = sourceDataFile,
       sourceDataLayout = sourceDataLayout
-    ),
-    # Remove a pasta dos TXT extraidos, ja lidos pelos dois nos anteriores
-    extractedTxt = RemoveExtractedTxt(
-      sourceDataLayout = sourceDataLayout,
-      rawTable = rawTable
     )
   )
 

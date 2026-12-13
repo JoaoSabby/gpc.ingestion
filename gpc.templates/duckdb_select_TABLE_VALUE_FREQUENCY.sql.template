@@ -4,7 +4,8 @@ WITH VALUE_COUNTS AS (
     CASE {{tag_column_name_case}} END AS COLUMN_NAME,
     CASE {{tag_column_value_case}} END AS COLUMN_VALUE,
     count(*) AS VALUE_COUNT
-  FROM qk.main.{{tag_table_name}}
+  FROM dk.INGESTION.{{tag_table_name}}
+  WHERE len(FINDINGS) = 0
   GROUP BY GROUPING SETS ({{tag_grouping_sets}})
 ),
 VALUE_RANKS AS (

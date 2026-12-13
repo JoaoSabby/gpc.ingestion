@@ -3,33 +3,19 @@ BuildPipelineConclusion <- function(){
   ## Monta os targets da fase Conclusion
   pipelineConclusion <- tar_plan(
 
-    ## Publishing: registros de rastreabilidade da entrega
+    ## Publishing: entrega registrada como concluida
 
-    # Grava o manifesto da entrega da tabela no mes
-    ingestManifest = Publish_DI_INGEST_MANIFEST(
-      sourceZip = sourceZip,
-      sourceZipHash = sourceZipHash,
-      sourceDataFile = sourceDataFile,
-      rawTable = rawTable,
-      reconciledTable = reconciledTable,
-      tableStats = tableStats
-    ),
-    # Grava o perfil das colunas da tabela vinculado ao manifesto
-    profileColumn = Publish_DQ_PROFILE_COLUMN(
-      columnProfile = columnProfile,
-      valueProfile = valueProfile,
-      ingestManifest = ingestManifest
+    # Conclui o manifesto depois das estatisticas e do perfil
+    concludedManifest = PublishManifest(
+      tableStats = tableStats,
+      profileColumn = profileColumn
     ),
 
-    ## Cleaning: tabelas de trabalho removidas
+    ## Cleaning: TXT, schema de trabalho e _STAGE removidos
 
-    # Remove as tabelas de trabalho da tabela no motor de processamento
+    # Remove os TXT extraidos, o schema dk.INGESTION e a _STAGE no Oracle
     workTables = DropWorkTables(
-      profileColumn = profileColumn
-    ),
-    # Remove a _STAGE da tabela no Oracle
-    stageTable = DropStageTableOracle(
-      profileColumn = profileColumn
+      concludedManifest = concludedManifest
     )
   )
 

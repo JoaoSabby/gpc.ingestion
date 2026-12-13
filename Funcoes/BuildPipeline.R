@@ -4,13 +4,14 @@ BuildPipeline <- function(){
   pipeline <- list(
     # Confere as dependencias: ZIP, TXT e layout no ZIP, arquivo repetido e tabela no Oracle
     BuildPipelineVerification(),
-    # Extrai do ZIP o TXT e o layout e carrega a tabela bruta
+    # Cria o schema de trabalho, extrai do ZIP o TXT e o layout, registra a entrega e carrega a
+    # tabela tipada
     BuildPipelineExtraction(),
-    # Limpa, valida, conforma, enriquece e perfila a tabela
+    # Valida o arquivo importado e enriquece a tabela
     BuildPipelinePreparation(),
-    # Grava a tabela final na _STAGE do Oracle, insere na tabela oficial e sela a carga
+    # Valida na _STAGE do Oracle, publica auditoria e perfil, insere na oficial e sela a carga
     BuildPipelineIntegration(),
-    # Publica o manifesto e apaga as tabelas de trabalho
+    # Conclui o manifesto e apaga o TXT, o schema de trabalho e a _STAGE
     BuildPipelineConclusion()
   )
 

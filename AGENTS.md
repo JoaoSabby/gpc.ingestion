@@ -30,7 +30,7 @@ arquivo.
   baixado em tempo de execução: sem `install.packages()`, sem `INSTALL` de extensão, sem
   download.
 - DuckDB 2.0.1 rodando como serviço Quack, com os catálogos:
-  - `qk`: base DuckDB nativa (tabelas de trabalho e dados fora da base oficial);
+  - `dk`: base DuckDB nativa (tabelas de trabalho e dados fora da base oficial);
   - `im`: base em memória (armazenamento chave-valor `CT_CONFIG_STORE`);
   - `ora`: extensão `oracle`, leitura e comandos no Oracle;
   - `ora_bulk`: conexão do `oraduck`, usada no `COPY` em massa para a `_STAGE`.
@@ -54,7 +54,7 @@ arquivo.
 - Unidade do pipeline: 1 tabela x 1 mês. Um `tar_make()` por unidade, com store próprio em
   `path_store/<TABLE_CODE>/<AAAAMMDD>`. O `crew` paraleliza só os nós de um mesmo pipeline;
   `ingestion_workers` do `config.yaml` define os workers.
-- O único teste de pular uma tabela é a existência do manifesto da carga
+- O único teste de pular uma tabela é a existência do manifesto `CONCLUDED` da tabela no mês
   (`IsIngestionTableLoaded`). `RunPipeline` destrói o store anterior com `tar_destroy()`:
   toda execução da unidade começa do zero.
 - Erro em uma tabela não para as outras: `RunPipeline` transforma o erro do `tar_make()` em
@@ -77,9 +77,39 @@ arquivo.
   `tar_target()`, `tar_file()`, `format = "file"`, `tar_map()` e ramificação dinâmica.
 - Fases: Verification só confere dependências (ZIP, TXT e layout dentro do ZIP, ZIP repetido
   por SHA-256, tabela de destino no Oracle); as demais fases não testam dependências, só fazem.
-  Extraction extrai e carrega a tabela bruta; Preparation limpa, tipa, valida, conforma,
-  enriquece e perfila; Integration copia para a `_STAGE`, insere na oficial, reconcilia, sela
-  e coleta estatísticas; Conclusion publica manifesto e perfil e apaga o que o processo criou.
+  Extraction cria o schema de trabalho (`CreateWorkSchema`, depois da Verification), extrai
+  os TXT, grava o manifesto em `EXTRACTED` (`CreateManifest`) e carrega a tabela tipada
+  (`LoadSourceData`); Preparation lê a estrutura da tabela de destino, valida o lote importado
+  (`ValidateTableBatch`) e enriquece (`EnrichTable`); Integration copia para a `_STAGE`
+  (`CopyTableStageOracle`), valida as constraints na `_STAGE`
+  (`ValidateTableStageOracle`), grava auditoria e perfil (`PublishAudit`, `PublishProfile`),
+  insere na oficial (`InsertTableOracle`), reconcilia, sela e coleta estatísticas; Conclusion
+  conclui o manifesto (`PublishManifest`) e apaga o que o processo criou (`DropWorkTables`).
+- Ordem dos nós e dependências:
+
+  | Fase | Nó | Função | Entrada |
+  |---|---|---|---|
+  | Verification | `sourceZip` | `CheckSourceZip` | nenhuma |
+  | Verification | `targetTable` | `CheckTableOracle` | `sourceZip` |
+  | Verification | `sourceZipHash` | `CheckSourceZipHash` | `sourceZip` |
+  | Extraction | `workSchema` | `CreateWorkSchema` | `sourceZip`, `sourceZipHash`, `targetTable` |
+  | Extraction | `sourceDataFile`, `sourceLayoutFile` | `ExtractSourceDataFile`, `ExtractSourceLayoutFile` | `workSchema` |
+  | Extraction | `ingestManifest` | `CreateManifest` | `workSchema`, `sourceDataFile` |
+  | Extraction | `sourceDataLayout` | `LoadSourceDataLayout` | `sourceLayoutFile` |
+  | Extraction | `sourceTable` | `LoadSourceData` | `ingestManifest`, `sourceDataFile`, `sourceDataLayout` |
+  | Preparation | `tableStructure` | `ReadTableStructureOracle` | `targetTable` |
+  | Preparation | `validatedTable` | `ValidateTableBatch` | `sourceTable`, `tableStructure` |
+  | Preparation | `enrichedTable` | `EnrichTable` | `validatedTable` |
+  | Integration | `stageTable` | `CopyTableStageOracle` | `enrichedTable`, `tableStructure` |
+  | Integration | `stageExceptions` | `ValidateTableStageOracle` | `stageTable` |
+  | Integration | `auditTable` | `PublishAudit` | `stageExceptions` |
+  | Integration | `profileColumn` | `PublishProfile` | `stageExceptions`, `tableStructure` |
+  | Integration | `insertedTable` | `InsertTableOracle` | `auditTable`, `tableStructure` |
+  | Integration | `reconciledTable` | `ReconcileTableOracle` | `insertedTable` |
+  | Integration | `sealedTable` | `SealTableOracle` | `reconciledTable` |
+  | Integration | `tableStats` | `GatherTableStatsOracle` | `sealedTable` |
+  | Conclusion | `concludedManifest` | `PublishManifest` | `tableStats`, `profileColumn` |
+  | Conclusion | `workTables` | `DropWorkTables` | `concludedManifest` |
 - Nomes: fase é substantivo (`Extraction`), etapa é o gerúndio do verbo das operações
   (`Extracting`), operação é verbo + objeto (`ExtractSourceDataFile`).
 
@@ -91,25 +121,67 @@ arquivo.
   a função a usa), mais as colunas produzidas pela própria função: entra uma tabela, sai a
   tabela enriquecida. Coluna que o consumidor lê precisa existir no produtor.
 - Contagens e tamanhos (linhas, bytes, rejeitados) são `integer64` (`bit64`), nunca `double`.
-- Tabelas de trabalho no catálogo `qk`: `<TABELA>_RAW`, `_CLEAN`, `_TYPED`, `_AUDIT`,
-  `_CONFORMED` e a enriquecida. Todas são apagadas na Conclusion (`DropWorkTables`).
+- Uma única tabela de trabalho por unidade: `dk.INGESTION.<TABLE_NAME>`, no schema
+  `INGESTION` do catálogo `dk`, criado por `CreateWorkSchema` e apagado com `DROP SCHEMA ...
+  CASCADE` por `DropWorkTables`. Não existem mais `_RAW`, `_CLEAN`, `_TYPED`, `_AUDIT` nem
+  `_CONFORMED`. Colunas, nesta ordem: `LINE_NUMBER` (linha física do TXT), `LINE_TEXT`
+  (registro bruto, para a auditoria), as colunas do layout já tipadas, `DATA_REFERENCIA`
+  (`DATE`, só no APPEND quando o TXT não a traz) e `FINDINGS`.
+- `FINDINGS` é a lista de apontamentos da linha: `STRUCT(RULE, COLUMN_NAME, OBSERVED_VALUE,
+  CONSTRAINT_NAME)[]`. Linha válida é linha com `len(FINDINGS) = 0`; só ela vai para a
+  `_STAGE`, para a tabela oficial e para o perfil. Regras: `FIELD_COUNT`, `CONVERSION`,
+  `ENCODING` e `DATA_REFERENCIA` (`LoadSourceData`); `DUPLICATE_KEY` (`ValidateTableBatch`);
+  `NOT_NULL`, `LENGTH`, `PRECISION` e `CHECK` (`ValidateTableStageOracle`).
+- O Quack não implementa `UPDATE` (erro `PlanUpdate not implemented`) nem lê o Oracle e
+  grava no `dk` na mesma consulta. Acrescentar apontamentos é recriar a tabela com
+  `CREATE OR REPLACE TABLE ... AS SELECT t.* REPLACE (...)`; dado do Oracle passa antes por
+  tabela própria no schema (`dk.INGESTION.<TABLE_NAME>_EXCEPTION`).
+- Tratamento de texto, requisito do responsável: só nas colunas `VARCHAR` do DuckDB, nesta
+  ordem: maiúsculas, troca de acentuados (`strip_accents`), espaços repetidos reduzidos a um
+  e pontas aparadas; vazio vira `NULL`. `DATE` do layout fica `DATE`, nunca `TIMESTAMP`.
+- O DuckDB só valida conversão e formato, codificação, mês do TXT e chave repetida. Nulidade,
+  tamanho, precisão e `CHECK` são validados pelo Oracle na `_STAGE`.
+- `EnrichTable_<TABLE_NAME>`, quando existir, atualiza `dk.INGESTION.<TABLE_NAME>` e não muda
+  o número de linhas.
 
 ### 3.4 Gravação no Oracle
 
-- A tabela final do DuckDB vai para `BDQ.<TABELA>_STAGE`, sem índices, por `COPY ... (FORMAT
-  ORADUCK, CONNECTION 'ora_bulk')`. A `_STAGE` é criada e apagada pelo processo.
-- A passagem para a tabela oficial é feita dentro do Oracle, numa única transação PL/SQL
-  (`oracle_insert_TABLE_FROM_STAGE.sql`): trava a partição de destino, abre para escrita,
-  apaga as linhas daquela partição e faz `INSERT /*+ APPEND */` a partir da `_STAGE`, com os
-  índices ativos. `LOAD_MODE = APPEND` usa a partição do mês; `UPSERT` usa a partição única
-  `P_ALL`.
-- Depois da inserção: reconciliação das contagens, partição em `READ ONLY` e coleta de
-  estatísticas.
-- `ALTER TABLE ... EXCHANGE PARTITION` é proibido. `UPDATE` ou `DELETE` em tabela de dados
-  fora daquele template é defeito.
+- `BDQ.<TABELA>_STAGE` é criada por CTAS (`oracle_create_TABLE_STAGE.sql`), `ORGANIZATION
+  HEAP NOLOGGING ROW STORE COMPRESS ADVANCED`, sem índices, com `LINE_NUMBER` e tipos largos
+  que aceitam nulo (`VARCHAR2(4000)`, `NUMBER(38,s)`, `DATE`, `TIMESTAMP(6)`). As regras da
+  tabela de destino (nulidade, tamanho, precisão e `CHECK`) entram como constraints `CHECK`
+  desabilitadas. As linhas válidas chegam por `COPY ... (FORMAT ORADUCK, CONNECTION
+  'ora_bulk')`.
+- `ValidateTableStageOracle` habilita as constraints com `ENABLE VALIDATE ... EXCEPTIONS INTO
+  BDQ.DI_EXCEPTION_STAGE` (tabela exclusiva do processo, esvaziada com `TRUNCATE`; ORA-02293
+  esperado). O `ROWID` volta ao `LINE_NUMBER` e vira apontamento em `FINDINGS`.
+- `PublishAudit` grava em `DI_INGEST_AUDIT` uma linha por linha rejeitada, com
+  `AUDIT_CONTENT` em `BLOB` JSON: `RAW_RECORD` e `FINDINGS` (`FINDING_ID` de 1 a n).
+  `PublishProfile` grava o perfil só das linhas válidas.
+- A passagem para a tabela oficial é feita dentro do Oracle, num único bloco PL/SQL:
+  `oracle_append_TABLE_FROM_STAGE.sql` (APPEND) ou `oracle_merge_TABLE_FROM_STAGE.sql`
+  (MERGE). O bloco grava o manifesto em `VALIDATED` com as contagens e faz `COMMIT`; para
+  com erro quando as rejeitadas passam de `max_rejected_pct` (2% no `config.yaml`); no APPEND,
+  para quando o mês já tem linhas; reabre a partição; insere com `INSERT /*+ APPEND
+  ENABLE_PARALLEL_DML PARALLEL */` (APPEND) ou `MERGE` pela chave única, atualizando só a
+  linha com campo diferente (MERGE); usa `LOG ERRORS INTO BDQ.ERR$_<TABELA>` como rede de
+  segurança (linha na `ERR$` = `ROLLBACK` e erro); grava `LOADED` na mesma transação.
+  APPEND usa a partição do mês; MERGE usa a partição única `P_ALL`.
+- Nunca há `DELETE` de linha nem de partição: registro ausente no TXT permanece na tabela.
+  `ALTER TABLE ... EXCHANGE PARTITION` é proibido. `UPDATE` ou `DELETE` em tabela de dados
+  fora dos dois templates de carga é defeito.
+- Depois da inserção: reconciliação das contagens (R3), partição em `READ ONLY`, coleta de
+  estatísticas e, por último, manifesto em `CONCLUDED`.
+- Fases do manifesto: `EXTRACTED` (`CreateManifest`), `VALIDATED` e `LOADED` (bloco de
+  carga), `CONCLUDED` (`PublishManifest`). Só `CONCLUDED` conta como entrega para o pulo
+  (`IsIngestionTableLoaded`) e para a regra do MERGE. No MERGE, TXT com o mesmo
+  `FILE_SHA256` da última entrega concluída gera manifesto `CONCLUDED` com
+  `ID_DI_INGEST_MANIFEST_ORIGINAL` e cancela o nó (`tar_cancel()`); `ReadIngestionResult`
+  conclui a tabela pelo manifesto.
 - Tabelas de registro: `DI_INGEST_RUN` (uma linha por execução de task), `DI_INGEST_MANIFEST`
-  (uma linha por entrega de tabela x mês), `DI_INGEST_AUDIT`, `DI_INGEST_MAPPING` e
-  `DQ_PROFILE_COLUMN`. DDL em `Sources/`.
+  (uma linha por entrega de tabela x mês), `DI_INGEST_AUDIT`, `DI_INGEST_MAPPING`,
+  `DI_EXCEPTION_STAGE` e `DQ_PROFILE_COLUMN`, mais uma `ERR$_<TABELA>` por tabela mapeada.
+  DDL em `Sources/`.
 
 ### 3.5 Funções congeladas
 
@@ -128,21 +200,24 @@ reescrita.
   verbo agrupa operações da mesma natureza. Predicados começam com `Is`.
 - Exceções aceitas: `Config*` (`ConfigGet`, `ConfigSet`, `ConfigDel`, `ConfigReset`,
   `ConfigLoad`, `ConfigList`) e `Publish_<TABELA>` (verbo seguido do nome da tabela).
-- Sem prefixo `Ingestion` nas funções. A tecnologia não entra no nome (DuckDB fica neutro),
-  exceto `Oracle`, que pode aparecer como qualificador. Funções da camada `gpc.gerais`
-  (`Duckdb*`, `Valkey*`) são a exceção técnica.
+- Sem prefixo `Ingestion` nas funções. Exceção nomeada pelo responsável: `IngestionDelete`
+  (apaga a última entrega da tabela; não é chamada pelo pipeline).
+- A tecnologia não entra no nome (DuckDB fica neutro), exceto `Oracle`, que pode aparecer
+  como qualificador. Funções da camada `gpc.gerais` (`Duckdb*`, `Valkey*`) são a exceção
+  técnica.
 - Parâmetros sempre em camelCase. snake_case em parâmetro é violação grave
   (`table_name` é proibido; `tableName` é o correto). snake_case só em tags de template,
   chaves do `config.yaml` e chaves `Config*`.
-- Variáveis: camelCase, substantivos, objeto + qualificador (`sourceDataFile`, `rawTable`).
+- Variáveis: camelCase, substantivos, objeto + qualificador (`sourceDataFile`, `sourceTable`).
   Colunas e campos que espelham o banco ficam em maiúsculas (`ingestionTable$TABLE_CODE`).
 - Mesmo objeto, mesmo nome: o parâmetro tem o nome do objeto que recebe; valor transformado
   reaproveita o nome quando o conceito não muda.
 - Nomes vazios proibidos: `data`, `temp`, `tmp`, `result`, `res`, `df`, `x`, `val`, `obj`.
 - Tabelas: maiúsculas, no formato `<DOMINIO>_<ACAO>_<QUALIFICADOR>`, com prefixo de área:
   `DI_` (ingestão), `DQ_` (qualidade), `CT_` (controle), `ML_` (modelos).
-- O termo `Batch` é proibido em nomes, variáveis, colunas, comentários e mensagens. Única
-  exceção: a coluna `BATCH_NUM` da `DI_INGEST_MAPPING`. Os termos `TASK` e `CONTEXT` também
+- O termo `Batch` é proibido em nomes, variáveis, colunas, comentários e mensagens.
+  Exceções: a coluna `BATCH_NUM` da `DI_INGEST_MAPPING` e a função `ValidateTableBatch`
+  (valida o lote importado), nomeadas pelo responsável. Os termos `TASK` e `CONTEXT` também
   saíram do modelo (sem `ingestionContext`).
 - Uma função nomeada por arquivo, com o nome da função: `Funcoes/<Funcao>.R` (projeto) ou
   `gpc.gerais/Funcoes/<Funcao>.R` (gerais).
@@ -232,7 +307,7 @@ dentro de função e `eval(parse(text = ...))`.
   conexão: `dbExecute(conn = DuckdbConnection(), ...)`, `ValkeyConnection()$HGET(...)`.
   `con <- DuckdbConnection()` é violação. Só a própria função de conexão usa variável.
 - Nunca RDS. Configuração e objetos: `Config*`. Dados fora da base oficial: DuckDB, catálogo
-  `qk`. Resultado corporativo: Oracle. `qs2` só sem alternativa.
+  `dk`. Resultado corporativo: Oracle. `qs2` só sem alternativa.
 - Leitura em dbplyr: `Db("TABELA")` para Oracle e `tbl()` para DuckDB, encerrando com
   `collect()` ou `pull()`. Template `<oracle|duckdb>_select_*` só quando o dbplyr não atende de
   forma otimizada. `Db()` usa o driver da option; `driverOracle = "duckdb_oraduck"` só em casos
@@ -267,12 +342,14 @@ dentro de função e `eval(parse(text = ...))`.
 - A extensão faz commit ao fim de cada chamada; não existe transação entre chamadas. Operação
   que precisa ser atômica fica num único bloco PL/SQL.
 - Pelo catálogo `ora`, só `SELECT`. Escrita em massa só pelo `COPY` do `oraduck` para a
-  `_STAGE`.
+  `_STAGE`. Exceção: o `INSERT ... SELECT` pelo `ora` nas tabelas de registro
+  `DI_INGEST_AUDIT` e `DQ_PROFILE_COLUMN` (templates `duckdb_insert_*`).
 - Tipos aceitos nas tabelas: `NUMBER(p,s)` com precisão e escala sempre declaradas (inteiro
   com escala 0), `VARCHAR2(n)` sempre com tamanho, `CHAR(n)` (raro), `DATE` e `TIMESTAMP(6)`
-  (raro). Não existem no projeto: `FLOAT`, `NUMBER` sem precisão, `NVARCHAR2`, `NCHAR`,
-  `BINARY_FLOAT`, `BINARY_DOUBLE`, `CLOB`, `BLOB`, `LONG`, `RAW`, `XMLTYPE`. Código que trata
-  esses tipos é código morto.
+  (raro). JSON fica em `BLOB` com `CHECK (... IS JSON)`, como a Oracle recomenda no 19c
+  (`TOP_VALUES` e `CATEGORY_VALUES` da `DQ_PROFILE_COLUMN`). Não existem no projeto: `FLOAT`,
+  `NUMBER` sem precisão, `NVARCHAR2`, `NCHAR`, `BINARY_FLOAT`, `BINARY_DOUBLE`, `CLOB`, `LONG`,
+  `RAW`, `XMLTYPE`. Código que trata esses tipos é código morto.
 - Oracle 19 não tem `CREATE TABLE IF NOT EXISTS` nem tipo `BOOLEAN` em SQL. Criação condicional
   é bloco PL/SQL que consulta o dicionário.
 - Partition: as tabelas de dados são particionadas (mês em `DATA_REFERENCIA` ou `P_ALL`). DML
@@ -286,7 +363,8 @@ dentro de função e `eval(parse(text = ...))`.
 
 ## 8. DuckDB 2.0.1 e Quack
 
-- Toda tabela qualificada pelo catálogo: `qk.main.<TABELA>`, `im.main.CT_CONFIG_STORE`.
+- Toda tabela qualificada pelo catálogo e schema: `dk.INGESTION.<TABELA>`,
+  `im.main.CT_CONFIG_STORE`.
   Sem catálogo, o DuckDB usa o catálogo padrão da conexão, o que é defeito.
 - O comportamento de função, cláusula ou extensão é conferido na documentação oficial do
   DuckDB 2.0.1 antes de ser afirmado ou usado. Recurso de versão posterior é defeito.
@@ -297,7 +375,8 @@ dentro de função e `eval(parse(text = ...))`.
   `CountLinesTxt()`.
 - Lambdas em consultas enviadas ao Quack são evitadas (limitação conhecida); usar `unnest` e
   listas de structs.
-- Tabelas de trabalho criadas com `CREATE OR REPLACE` no `qk` e apagadas na Conclusion.
+- Tabelas de trabalho criadas com `CREATE OR REPLACE` em `dk.INGESTION` e apagadas na
+  Conclusion com o schema.
 - Cabeçalho de arquivo entre `/*` e `*/` (pode ter acentos); comentários no SQL sem acento.
 
 ## 9. Configuração (`Config*`) e Valkey
@@ -321,14 +400,24 @@ dentro de função e `eval(parse(text = ...))`.
 
 - Nenhum arquivo, pasta ou objeto é gravado em disco fora de local autorizado. Locais
   autorizados: store do targets da unidade, `<store>/logger/pipeline.log`,
-  `<store>/extracted_txt` (extração do ZIP, apagada pelo nó `RemoveExtractedTxt` depois dos
-  nós que leem os TXT), pasta de backup do `config.yaml` e a trava da ingestão. Qualquer outro
-  caminho é Bloqueante.
-- O que o processo cria, o processo remove: TXT extraído, tabelas de trabalho no `qk` e a
+  `<store>/extracted_txt` (extração do ZIP, apagada pelo nó `DropWorkTables` na Conclusion),
+  pasta de backup do `config.yaml` e a trava da ingestão. Qualquer outro caminho é
+  Bloqueante.
+- O que o processo cria, o processo remove: TXT extraído, schema `dk.INGESTION` e a
   `_STAGE` no Oracle.
 - ZIP lido só com o pacote `zip` (`zip_list`, `unzip`). Nomes dos arquivos no ZIP pelo padrão
   do `config.yaml`: `<table_code>_<AAAAMMDD>.txt` e `<table_code>_<AAAAMMDD>_layout.txt`, com o
   código em minúsculas.
+- Tipos do layout: o `TIPO` do layout define o tipo da coluna no DuckDB e corresponde ao do
+  Oracle. Consultar esta tabela antes de implementar leitura, conversão ou carga:
+
+  | Layout TXT (`TIPO`, `TAM`, `DEC`, `FORMATO`) | DuckDB          | Oracle                        |
+  |----------------------------------------------|-----------------|-------------------------------|
+  | `CARACTER`, `TAM` n                          | `VARCHAR`       | `VARCHAR2(n)` (`CHAR(n)`, raro) |
+  | `NUMERICO`, `TAM` p, `DEC` 0 (inteiro)       | `DECIMAL(p,0)`  | `NUMBER(p,0)`                 |
+  | `NUMERICO`, `TAM` p, `DEC` s                 | `DECIMAL(p,s)`  | `NUMBER(p,s)`                 |
+  | `DATA`, `FORMATO` `YYYYMMDD`                 | `DATE`          | `DATE`                        |
+  | `DATAHORA`, `FORMATO` `DD/MM/YYYY HH24:MI:SS.FF` | `TIMESTAMP` (microssegundos) | `TIMESTAMP(6)`   |
 - Caminhos de produção completos (`/soft/bdq/link/ufrgs/...`), nunca relativos ao diretório
   corrente dentro de funções.
 
@@ -342,7 +431,7 @@ dentro de função e `eval(parse(text = ...))`.
   defeito; cabeçalho existente que contradiz o código é.
 - Documentação (`docs/`, README, plano) só é gerada quando pedida.
 - Nenhuma referência a IA, Claude, Codex ou ferramentas de geração de código em arquivos do
-  projeto, comentários, mensagens ou logs. A única exceção é este AGENTS.md.
+  projeto, comentários, mensagens ou logs. As únicas exceções são este AGENTS.md e o GEMINI.md.
 
 ## 12. Severidade
 
@@ -434,12 +523,14 @@ Arquitetura e fluxo
 Dados e banco
 
 - [ ] Conexão nunca guardada em variável
-- [ ] Nenhum RDS; configuração em `Config*`, dados em `qk`, resultado em Oracle
-- [ ] Oracle: `_STAGE` sem índices, `COPY` oraduck, `INSERT` numa única transação PL/SQL; sem
-      `EXCHANGE`; sem outro `UPDATE`/`DELETE` em tabela de dados
+- [ ] Nenhum RDS; configuração em `Config*`, dados em `dk`, resultado em Oracle
+- [ ] Oracle: `_STAGE` sem índices, `COPY` oraduck, constraints validadas por `EXCEPTIONS INTO`,
+      `INSERT` ou `MERGE` num único bloco PL/SQL com limite de rejeição e `LOG ERRORS`; sem
+      `EXCHANGE`; nunca `DELETE` de linha ou partição; sem outro `UPDATE` em tabela de dados
 - [ ] Reexecução não duplica nem perde linhas; reconciliação das contagens presente
-- [ ] Tipos Oracle só `NUMBER(p,s)`, `VARCHAR2(n)`, `CHAR(n)`, `DATE`, `TIMESTAMP(6)`
-- [ ] Tabelas qualificadas (`qk.main.`, `im.main.`, `BDQ.`); templates `oracle_*` com um
+- [ ] Tipos Oracle só `NUMBER(p,s)`, `VARCHAR2(n)`, `CHAR(n)`, `DATE`, `TIMESTAMP(6)`,
+      `BLOB` (JSON)
+- [ ] Tabelas qualificadas (`dk.INGESTION.`, `im.main.`, `BDQ.`); templates `oracle_*` com um
       comando sem `;` ou um bloco PL/SQL
 - [ ] SQL só por template (`DuckdbExecuteTemplate`, `DuckdbGetQueryTemplate`,
       `DuckdbOracleExecuteTemplate`, `DuckdbOracleQueryTemplate`); `tibble` só por
@@ -453,7 +544,8 @@ Dados e banco
 Código R
 
 - [ ] Funções verbo + objeto (+ qualificador) em PascalCase; parâmetros em camelCase
-- [ ] Sem `Batch` (exceto `BATCH_NUM`), sem `TASK`/`CONTEXT`, sem nomes vazios
+- [ ] Sem `Batch` (exceto `BATCH_NUM` e `ValidateTableBatch`), sem `TASK`/`CONTEXT`, sem
+      nomes vazios
 - [ ] Sem `for`/`while`/`repeat`, sem função nomeada dentro de função
 - [ ] Sem `data.frame`, `sprintf`, `format`, `sub`, `gsub`, `regmatches`, `<<-`, `T`/`F`,
       `1:length`

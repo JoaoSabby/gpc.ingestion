@@ -11,13 +11,14 @@ CheckSourceZipHash <- function(sourceZip){
   # Entregas de outros meses da tabela com o mesmo ZIP; fora do APPEND, nenhuma
   deliveryCount <- 0L
 
-  # No APPEND, conta os manifestos de outros meses da tabela com o mesmo hash
+  # No APPEND, conta as entregas concluidas de outros meses da tabela com o mesmo hash
   if(isAppend){
     deliveryCount <- Db("DI_INGEST_MANIFEST", exibirTabela = FALSE) |>
       filter(
         TABLE_CODE == !!sourceZip$TABLE_CODE,
         ZIP_SHA256 == !!zipSha256,
-        DATA_REFERENCIA != !!sourceZip$DATA_REFERENCIA
+        DATA_REFERENCIA != !!sourceZip$DATA_REFERENCIA,
+        INGEST_PHASE == "CONCLUDED"
       ) |>
       count() |>
       pull(n)

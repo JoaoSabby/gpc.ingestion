@@ -1,30 +1,68 @@
-ReconcileTableOracle <- function(stageTableOracle, loadedTable){
+ReconcileTableOracle <- function(insertedTable){
 
-  ## R3: linhas na particao de destino iguais as linhas da _STAGE
+  ## Le as linhas carregadas registradas no manifesto pela mesma transacao da carga
 
-  # Linhas na particao de destino apos a carga, contadas no Oracle
-  loadedRowCount <- DuckdbOracleQueryTemplate(
-    fileTemplate = "oracle_select_TABLE_PARTITION_COUNT.sql",
-    tagsTemplate = list(
-      tag_table_name = loadedTable$TABLE_NAME,
-      tag_partition_query = loadedTable$PARTITION_QUERY
-    )
-  )$N_ROWS |>
-    as.integer64()
+  # Fase e linhas carregadas do manifesto da entrega
+  loadedManifest <- Db("DI_INGEST_MANIFEST", exibirTabela = FALSE) |>
+    filter(
+      ID_DI_INGEST_RUN == !!insertedTable$ID_DI_INGEST_RUN,
+      ID_DI_INGEST_MANIFEST == !!insertedTable$ID_DI_INGEST_MANIFEST
+    ) |>
+    select(INGEST_PHASE, LOADED_ROW_COUNT) |>
+    collect()
 
-  # Interrompe quando a particao diverge da _STAGE
-  if(loadedRowCount != stageTableOracle$STAGE_ROW_COUNT){
-    cli_abort(
-      "R3: partição com {loadedRowCount} linhas; esperado {stageTableOracle$STAGE_ROW_COUNT}."
-    )
+  # Manifesto na fase LOADED
+  isLoaded <- identical(loadedManifest$INGEST_PHASE, "LOADED")
+
+  # Interrompe quando a carga nao foi registrada no manifesto
+  if(!isLoaded){
+    cli_abort("Manifesto {insertedTable$ID_DI_INGEST_MANIFEST} fora da fase LOADED.")
   }
 
-  ## Monta a particao conferida: chave da carga, tabela, particao e linhas carregadas
-  reconciledTable <- loadedTable |>
+  # Linhas inseridas no APPEND ou inseridas e atualizadas no MERGE
+  loadedRowCount <- as.integer64(loadedManifest$LOADED_ROW_COUNT)
+
+  ## R3: no APPEND, carregadas = validas = linhas da particao do mes; no MERGE, a linha igual
+  ## nao e tocada, e carregadas <= validas
+
+  # Carregadas diferentes das validas no APPEND ou acima delas no MERGE
+  hasLoadedDifference <- fifelse(
+    insertedTable$LOAD_MODE == "APPEND",
+    loadedRowCount != insertedTable$VALID_ROW_COUNT,
+    loadedRowCount > insertedTable$VALID_ROW_COUNT
+  )
+
+  # Interrompe quando as carregadas divergem das validas
+  if(hasLoadedDifference){
+    cli_abort("R3: {loadedRowCount} linhas carregadas; válidas {insertedTable$VALID_ROW_COUNT}.")
+  }
+
+  # Linhas na particao do mes; no MERGE a particao acumula e nao e comparada
+  partitionRowCount <- loadedRowCount
+
+  # No APPEND, conta as linhas da particao do mes no Oracle
+  if(insertedTable$LOAD_MODE == "APPEND"){
+    partitionRowCount <- DuckdbOracleQueryTemplate(
+      fileTemplate = "oracle_select_TABLE_PARTITION_COUNT.sql",
+      tagsTemplate = list(
+        tag_table_name = insertedTable$TABLE_NAME,
+        tag_partition_query = insertedTable$PARTITION_QUERY
+      )
+    )$N_ROWS |>
+      as.integer64()
+  }
+
+  # Interrompe quando a particao do mes diverge das linhas carregadas
+  if(partitionRowCount != loadedRowCount){
+    cli_abort("R3: partição com {partitionRowCount} linhas; carregadas {loadedRowCount}.")
+  }
+
+  ## Monta a carga conferida: chave da carga, tabela, particao e linhas carregadas
+  reconciledTable <- insertedTable |>
     mutate(LOADED_ROW_COUNT = loadedRowCount) |>
     select(-PARTITION_QUERY)
 
-  # Retorna a particao conferida
+  # Retorna a carga conferida
   return(reconciledTable)
 }
 ####

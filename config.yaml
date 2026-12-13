@@ -20,7 +20,7 @@ layout_file_name: "{table_code}_{data_referencia}_layout.txt"
 # Workers do crew que executam em paralelo os nos do pipeline de uma tabela
 ingestion_workers: 2
 # Percentual maximo de linhas rejeitadas na tabela; vazio desliga a regra
-max_rejected_pct:
+max_rejected_pct: 2
 
 ## Perfil das colunas da tabela
 # Texto com ate esta quantidade de valores distintos e tratado como categoria (IS_ENUM)
