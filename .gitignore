@@ -25,4 +25,5 @@ _targets/
 Thumbs.db
 
 # IAs
-.gemini
+.gemini/
+gha-creds-*.json
