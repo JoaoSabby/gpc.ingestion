@@ -39,7 +39,7 @@
 
 # Funcoes de conexao do ambiente de teste e de execucao no Oracle, com os pacotes que usam
 pacman::p_load(
-  char = c("cli", "rlang", "stringr", "purrr", "zip", "DBI", "duckdb", "tibble", "dplyr"),
+  char = c("cli", "rlang", "stringr", "purrr", "zip", "DBI", "duckdb", "tibble", "dplyr", "bit64"),
   install = FALSE
 )
 walk(
