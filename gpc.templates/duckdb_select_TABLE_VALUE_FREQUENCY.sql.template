@@ -1,5 +1,5 @@
 WITH VALUE_COUNTS AS (
-  -- Uma unica leitura do stage, com a contagem de valores de cada coluna de texto
+  -- Uma unica leitura da tabela, com a contagem de valores de cada coluna de texto
   SELECT
     {{tag_column_name_case}} AS COLUMN_NAME,
     {{tag_column_value_case}} AS COLUMN_VALUE,

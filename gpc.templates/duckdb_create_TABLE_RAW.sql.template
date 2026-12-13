@@ -1,5 +1,5 @@
 /*
-#' @title Importação do TXT para o stage no qk
+#' @title Importação do TXT para a tabela bruta no qk
 #'
 #' @description
 #' Lê o TXT extraído linha a linha, numera as linhas e separa os campos em colunas
@@ -14,7 +14,7 @@
 #' padrão `preserve_insertion_order` do DuckDB.
 #'
 #' Os campos são separados por `string_split()`; `FIELD_COUNT` guarda a quantidade de
-#' campos de cada linha, conferida depois em `ValidateStageConstraints`. Os arquivos são
+#' campos de cada linha, conferida depois em `ValidateTableStructure`. Os arquivos são
 #' sempre UTF-8: uma linha com codificação inválida faz a leitura falhar.
 #'
 #' Tags: `tag_table_name`, `tag_txt_file_path`, `tag_line_delimiter` (caractere 31),

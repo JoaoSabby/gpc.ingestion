@@ -5,15 +5,15 @@ BuildPipelineVerification <- function(){
 
     ## Checking: dependencias da carga conferidas antes de qualquer processamento
 
-    # Confere o ZIP e seus arquivos de dados e de layout e devolve o lote da carga
-    sourceBatch = CheckSourceZip(),
+    # Confere o ZIP e seus arquivos de dados e de layout e devolve a descricao do ZIP da carga
+    sourceZip = CheckSourceZip(),
     # Confere que o ZIP nao foi entregue em outro mes da tabela e devolve seu hash
     sourceZipHash = CheckSourceZipHash(
-      sourceBatch = sourceBatch
+      sourceZip = sourceZip
     ),
     # Confere a existencia e o particionamento da tabela de destino conforme o modo de carga
     targetTable = CheckTableOracle(
-      sourceBatch = sourceBatch
+      sourceZip = sourceZip
     )
   )
 

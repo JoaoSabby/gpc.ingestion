@@ -1,23 +1,23 @@
-ValidateStageBatch <- function(validStage, tableConstraints){
+ValidateTableRules <- function(typedTable, tableStructure){
 
   ## Le a tabela do mes gravada pela IngestCurrent
   ingestionTable <- ConfigGet("ingestion_table")
 
-  ## Conta as linhas do lote
+  ## Conta as linhas da tabela
 
   # Linhas lidas do arquivo
-  totalRows <- as.numeric(validStage$TOTAL_ROW_COUNT)
+  totalRows <- as.numeric(typedTable$TOTAL_ROW_COUNT)
 
   # Linhas com ao menos uma nao conformidade
-  rejectedRows <- as.numeric(validStage$REJECTED_ROW_COUNT)
+  rejectedRows <- as.numeric(typedTable$REJECTED_ROW_COUNT)
 
   # Linhas validas
   validRows <- totalRows - rejectedRows
 
   ## Regra 1: coluna do arquivo fora da tabela de destino reprova a carga
 
-  # Auditoria do stage no catalogo qk
-  auditTable <- paste0("qk.main.", validStage$TABLE_NAME, "_AUDIT")
+  # Auditoria da tabela no catalogo qk
+  auditTable <- paste0("qk.main.", typedTable$TABLE_NAME, "_AUDIT")
 
   # Colunas do arquivo que nao existem no destino
   extraColumns <- tbl(DuckdbConnection(), I(auditTable)) |>
@@ -57,23 +57,23 @@ ValidateStageBatch <- function(validStage, tableConstraints){
     lastValidRows <- as.numeric(lastManifest$VALID_ROW_COUNT)
   }
 
-  # Lote com menos linhas validas que o ultimo manifesto
+  # Tabela com menos linhas validas que o ultimo manifesto
   isShrinking <- !is.na(lastValidRows) && validRows < lastValidRows
 
   # Interrompe quando a carga total perderia linhas
   if(isShrinking){
     cli_abort(
-      "Lote UPSERT com {validRows} linhas válidas; o último manifesto tem {lastValidRows}."
+      "Tabela UPSERT com {validRows} linhas válidas; o último manifesto tem {lastValidRows}."
     )
   }
 
-  ## Regra 3: chave do lote sem repeticao entre as linhas validas
+  ## Regra 3: chave unica da tabela sem repeticao entre as linhas validas
 
-  # Colunas da chave do lote
-  batchKey <- tableConstraints$BATCH_KEY[[1L]]
+  # Colunas da chave unica da tabela
+  uniqueKey <- tableStructure$UNIQUE_KEY[[1L]]
 
-  # View tipada do stage no catalogo qk
-  typedTable <- paste0("qk.main.", validStage$TABLE_NAME, "_TYPED")
+  # View tipada da tabela no catalogo qk
+  typedView <- paste0("qk.main.", typedTable$TABLE_NAME, "_TYPED")
 
   # Linhas rejeitadas, fora da conferencia da chave
   errorLines <- tbl(DuckdbConnection(), I(auditTable)) |>
@@ -84,10 +84,10 @@ ValidateStageBatch <- function(validStage, tableConstraints){
   duplicateKeys <- tibble(N_LINES = numeric(0))
 
   # Com chave, le ate dez valores repetidos, dos mais frequentes aos menos frequentes
-  if(length(batchKey) > 0L){
-    duplicateKeys <- tbl(DuckdbConnection(), I(typedTable)) |>
+  if(length(uniqueKey) > 0L){
+    duplicateKeys <- tbl(DuckdbConnection(), I(typedView)) |>
       anti_join(errorLines, by = "LINE_NUMBER") |>
-      count(across(all_of(batchKey)), name = "N_LINES") |>
+      count(across(all_of(uniqueKey)), name = "N_LINES") |>
       filter(N_LINES > 1) |>
       arrange(desc(N_LINES)) |>
       head(10) |>
@@ -96,14 +96,14 @@ ValidateStageBatch <- function(validStage, tableConstraints){
 
   # Valores repetidos no formato chave (n linhas), para a mensagem
   duplicateLines <- paste0(
-    exec(paste, !!!duplicateKeys[batchKey], sep = "|"),
+    exec(paste, !!!duplicateKeys[uniqueKey], sep = "|"),
     " (", duplicateKeys$N_LINES, " linhas)",
     recycle0 = TRUE
   )
 
-  # Interrompe quando a chave do lote se repete
+  # Interrompe quando a chave unica da tabela se repete
   if(nrow(duplicateKeys) > 0L){
-    cli_abort("Chave do lote ({.val {batchKey}}) repetida em linhas válidas: {duplicateLines}.")
+    cli_abort("Chave única ({.val {uniqueKey}}) repetida em linhas válidas: {duplicateLines}.")
   }
 
   ## Regra 4: percentual de rejeicao abaixo do limite do config.yaml, quando definido
@@ -125,19 +125,19 @@ ValidateStageBatch <- function(validStage, tableConstraints){
 
   # Interrompe quando a rejeicao passa do limite
   if(isAboveLimit){
-    cli_abort("Lote com {rejectedPctText}% de linhas rejeitadas; limite {maxRejectedPct}%.")
+    cli_abort("Tabela com {rejectedPctText}% de linhas rejeitadas; limite {maxRejectedPct}%.")
   }
 
-  ## Reune o resultado da validacao do lote
-  validBatch <- tibble(
-    VALID_ROW_COUNT      = validRows,
-    REJECTED_PCT         = rejectedPct,
+  ## Reune o resultado da validacao das regras da tabela
+  tableRules <- tibble(
+    VALID_ROW_COUNT = validRows,
+    REJECTED_PCT = rejectedPct,
     LAST_VALID_ROW_COUNT = lastValidRows,
-    BATCH_KEY            = list(batchKey)
+    UNIQUE_KEY = list(uniqueKey)
   )
 
-  # Retorna as contagens e a chave do lote
-  return(validBatch)
+  # Retorna as contagens e a chave unica da tabela
+  return(tableRules)
 }
 ####
 ## Fim

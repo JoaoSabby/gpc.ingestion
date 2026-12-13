@@ -1,4 +1,4 @@
-Publish_DI_INGEST_MANIFEST <- function(sourceBatch, sourceZipHash, sourceDataFile,
+Publish_DI_INGEST_MANIFEST <- function(sourceZip, sourceZipHash, sourceDataFile,
   reconciledCounts, sealedTable){
 
   ## Monta os dados da entrega
@@ -10,7 +10,7 @@ Publish_DI_INGEST_MANIFEST <- function(sourceBatch, sourceZipHash, sourceDataFil
   manifestId <- DuckdbGetQueryTemplate("duckdb_select_UUIDV7.sql")$ID
 
   # Caminho do ZIP com aspas simples dobradas, para o literal SQL
-  sourceZip <- str_replace_all(sourceBatch$SOURCE_ZIP, fixed("'"), "''")
+  zipPath <- str_replace_all(sourceZip$SOURCE_ZIP, fixed("'"), "''")
 
   # Nome do arquivo com aspas simples dobradas, para o literal SQL
   sourceFile <- str_replace_all(sourceDataFile$SOURCE_FILE, fixed("'"), "''")
@@ -20,28 +20,28 @@ Publish_DI_INGEST_MANIFEST <- function(sourceBatch, sourceZipHash, sourceDataFil
     TemplateRender(
       fileTemplate = "oracle_insert_DI_INGEST_MANIFEST.sql",
       tagsTemplate = list(
-        tag_ingest_run_id      = ingestRunId,
-        tag_manifest_id        = manifestId,
-        tag_table_code         = sourceBatch$TABLE_CODE,
-        tag_data_referencia    = as.character(sourceBatch$DATA_REFERENCIA),
-        tag_source_zip         = sourceZip,
-        tag_zip_sha256         = sourceZipHash$ZIP_SHA256,
-        tag_source_file        = sourceFile,
-        tag_file_sha256        = sourceDataFile$FILE_SHA256,
-        tag_file_size_bytes    = as.character(sourceDataFile$FILE_SIZE_BYTES),
-        tag_total_row_count    = as.character(reconciledCounts$TOTAL_ROW_COUNT),
-        tag_valid_row_count    = as.character(reconciledCounts$VALID_ROW_COUNT),
+        tag_ingest_run_id = ingestRunId,
+        tag_manifest_id = manifestId,
+        tag_table_code = sourceZip$TABLE_CODE,
+        tag_data_referencia = as.character(sourceZip$DATA_REFERENCIA),
+        tag_source_zip = zipPath,
+        tag_zip_sha256 = sourceZipHash$ZIP_SHA256,
+        tag_source_file = sourceFile,
+        tag_file_sha256 = sourceDataFile$FILE_SHA256,
+        tag_file_size_bytes = as.character(sourceDataFile$FILE_SIZE_BYTES),
+        tag_total_row_count = as.character(reconciledCounts$TOTAL_ROW_COUNT),
+        tag_valid_row_count = as.character(reconciledCounts$VALID_ROW_COUNT),
         tag_rejected_row_count = as.character(reconciledCounts$REJECTED_ROW_COUNT),
-        tag_loaded_row_count   = as.character(reconciledCounts$LOADED_ROW_COUNT)
+        tag_loaded_row_count = as.character(reconciledCounts$LOADED_ROW_COUNT)
       )
     )
   )
 
   ## Descreve o manifesto gravado
   ingestManifest <- tibble(
-    ID_DI_INGEST_RUN      = ingestRunId,
+    ID_DI_INGEST_RUN = ingestRunId,
     ID_DI_INGEST_MANIFEST = manifestId,
-    TABLE_NAME            = sealedTable$TABLE_NAME
+    TABLE_NAME = sealedTable$TABLE_NAME
   )
 
   # Retorna a chave do manifesto

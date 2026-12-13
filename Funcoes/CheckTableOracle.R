@@ -1,9 +1,9 @@
-CheckTableOracle <- function(sourceBatch){
+CheckTableOracle <- function(sourceZip){
 
   ## Confere a existencia da tabela de destino no esquema BDQ
 
   # Nome da tabela de destino
-  tableName <- sourceBatch$TABLE_NAME
+  tableName <- sourceZip$TABLE_NAME
 
   # Tabelas do esquema BDQ com o nome da tabela de destino; tabela do sistema pede o oraduck
   tableCount <- Db("ALL_TABLES", driverOracle = "duckdb_oraduck", exibirTabela = FALSE) |>
@@ -29,7 +29,7 @@ CheckTableOracle <- function(sourceBatch){
   ## Monta a descricao da tabela de destino conferida
   targetTable <- tibble(
     TABLE_NAME = tableName,
-    LOAD_MODE  = sourceBatch$LOAD_MODE
+    LOAD_MODE = sourceZip$LOAD_MODE
   )
 
   # Retorna a tabela de destino conferida

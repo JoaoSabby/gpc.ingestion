@@ -1,4 +1,4 @@
-ValidateStageConstraints <- function(cleanStage, sourceDataLayout, tableConstraints){
+ValidateTableStructure <- function(cleanTable, sourceDataLayout, tableStructure){
 
   ## Le a tabela do mes gravada pela IngestCurrent
   ingestionTable <- ConfigGet("ingestion_table")
@@ -6,13 +6,13 @@ ValidateStageConstraints <- function(cleanStage, sourceDataLayout, tableConstrai
   ## Reune as colunas do destino e os dados da tabela no mes
 
   # Colunas da tabela de destino, com tipo e familia
-  oracleColumns <- tableConstraints$COLUMNS[[1L]]
+  oracleColumns <- tableStructure$COLUMNS[[1L]]
 
   # Nomes das colunas da tabela de destino
   columnNames <- oracleColumns$COLUMN_NAME
 
   # Tabela de destino
-  tableName <- cleanStage$TABLE_NAME
+  tableName <- cleanTable$TABLE_NAME
 
   # Colunas presentes no layout do arquivo
   layoutColumns <- sourceDataLayout$COLUMN_NAME
@@ -72,7 +72,7 @@ ValidateStageConstraints <- function(cleanStage, sourceDataLayout, tableConstrai
   DuckdbExecuteTemplate(
     fileTemplate = "duckdb_create_TABLE_TYPED.sql",
     tagsTemplate = list(
-      tag_table_name         = tableName,
+      tag_table_name = tableName,
       tag_column_expressions = str_flatten(columnExpressions, collapse = ",\n  ")
     )
   )
@@ -172,7 +172,7 @@ ValidateStageConstraints <- function(cleanStage, sourceDataLayout, tableConstrai
   ## Monta a tabela de regras: nome, tipo, coluna, valor observado e condicao
 
   # CHECKs da tabela de destino
-  checkTable <- tableConstraints$CHECKS[[1L]]
+  checkTable <- tableStructure$CHECKS[[1L]]
 
   # Data de referencia do arquivo diferente do mes da carga
   referenceCondition <- paste0(
@@ -276,7 +276,7 @@ ValidateStageConstraints <- function(cleanStage, sourceDataLayout, tableConstrai
   DuckdbExecuteTemplate(
     fileTemplate = "duckdb_create_TABLE_AUDIT.sql",
     tagsTemplate = list(
-      tag_table_name   = tableName,
+      tag_table_name = tableName,
       tag_rule_selects = str_flatten(ruleSelects, collapse = "\nUNION ALL\n")
     )
   )
@@ -285,10 +285,10 @@ ValidateStageConstraints <- function(cleanStage, sourceDataLayout, tableConstrai
   DuckdbExecuteTemplate(
     fileTemplate = "duckdb_insert_DI_INGEST_AUDIT.sql",
     tagsTemplate = list(
-      tag_ingest_run_id   = ConfigGet("ingest_run_id"),
-      tag_table_code      = ingestionTable$TABLE_CODE,
+      tag_ingest_run_id = ConfigGet("ingest_run_id"),
+      tag_table_code = ingestionTable$TABLE_CODE,
       tag_data_referencia = referenceDate,
-      tag_table_name      = tableName
+      tag_table_name = tableName
     )
   )
 
@@ -299,16 +299,16 @@ ValidateStageConstraints <- function(cleanStage, sourceDataLayout, tableConstrai
     pull(N_REJECTED) |>
     as.numeric()
 
-  ## Aponta o stage para a view tipada
+  ## Aponta para a view tipada
 
   # View tipada no catalogo qk
-  cleanStage$STAGE_TABLE <- paste0(tableName, "_TYPED")
+  cleanTable$STAGE_TABLE <- paste0(tableName, "_TYPED")
 
   # Linhas rejeitadas, para o manifesto
-  cleanStage$REJECTED_ROW_COUNT <- rejectedCount
+  cleanTable$REJECTED_ROW_COUNT <- rejectedCount
 
-  # Retorna o stage validado
-  return(cleanStage)
+  # Retorna a tabela tipada
+  return(cleanTable)
 }
 ####
 ## Fim

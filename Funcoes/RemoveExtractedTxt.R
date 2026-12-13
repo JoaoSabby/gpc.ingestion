@@ -1,4 +1,4 @@
-RemoveExtractedTxt <- function(sourceDataLayout, rawBatch){
+RemoveExtractedTxt <- function(sourceDataLayout, rawTable){
 
   ## Remove a pasta dos arquivos extraidos do ZIP, ja lidos pelos nos anteriores
 
@@ -7,14 +7,14 @@ RemoveExtractedTxt <- function(sourceDataLayout, rawBatch){
 
   # Remove a pasta e os dois TXT
   unlink(
-    x         = pathExtract,
+    x = pathExtract,
     recursive = TRUE
   )
 
   ## Monta o registro da remocao: chave da carga e pasta removida
   extractedTxt <- tibble(
-    TABLE_CODE         = rawBatch$TABLE_CODE,
-    DATA_REFERENCIA    = rawBatch$DATA_REFERENCIA,
+    TABLE_CODE = rawTable$TABLE_CODE,
+    DATA_REFERENCIA = rawTable$DATA_REFERENCIA,
     EXTRACTED_TXT_PATH = pathExtract
   )
 

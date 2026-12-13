@@ -7,15 +7,15 @@ BuildPipelineConclusion <- function(){
 
     # Grava o manifesto da entrega da tabela no mes
     ingestManifest = Publish_DI_INGEST_MANIFEST(
-      sourceBatch      = sourceBatch,
-      sourceZipHash    = sourceZipHash,
-      sourceDataFile   = sourceDataFile,
+      sourceZip = sourceZip,
+      sourceZipHash = sourceZipHash,
+      sourceDataFile = sourceDataFile,
       reconciledCounts = reconciledCounts,
-      sealedTable      = sealedTable
+      sealedTable = sealedTable
     ),
-    # Grava as estatisticas das colunas do lote vinculadas ao manifesto
+    # Grava as estatisticas das colunas da tabela vinculadas ao manifesto
     profileColumn = Publish_DQ_PROFILE_COLUMN(
-      batchProfile   = batchProfile,
+      tableProfile = tableProfile,
       ingestManifest = ingestManifest
     ),
 

@@ -12,10 +12,10 @@ SELECT
     AS VARCHAR
   ) AS TUKEY_UPPER_FENCE
 FROM (
-  -- Uma linha por coluna do stage, com as estatisticas em colunas
+  -- Uma linha por coluna da tabela, com as estatisticas em colunas
   SELECT unnest(COLUMN_STATS, recursive := true)
   FROM (
-    -- Uma unica leitura do stage, com uma estrutura de estatisticas por coluna
+    -- Uma unica leitura da tabela, com uma estrutura de estatisticas por coluna
     SELECT [
       {{tag_column_stats}}
     ] AS COLUMN_STATS

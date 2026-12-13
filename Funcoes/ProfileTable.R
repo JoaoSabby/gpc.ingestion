@@ -1,17 +1,17 @@
-ProfileStage <- function(enrichedStage){
+ProfileTable <- function(enrichedTable){
 
-  ## Define o tipo de perfil de cada coluna do stage
+  ## Define o tipo de perfil de cada coluna da tabela
 
-  # Tag comum as consultas do stage
-  stageTags <- list(tag_stage_table = enrichedStage$STAGE_TABLE)
+  # Tag comum as consultas da tabela
+  stageTags <- list(tag_stage_table = enrichedTable$STAGE_TABLE)
 
-  # Nome e tipo de cada coluna do stage
+  # Nome e tipo de cada coluna da tabela
   stageColumns <- DuckdbGetQueryTemplate(
     fileTemplate = "duckdb_describe_TABLE.sql",
     tagsTemplate = stageTags
   )
 
-  # Tipos das colunas do stage
+  # Tipos das colunas da tabela
   columnTypes <- stageColumns$column_type
 
   # Tipos numericos do motor de processamento
@@ -37,7 +37,7 @@ ProfileStage <- function(enrichedStage){
     cli_abort("Tipo sem perfil definido nas colunas {.val {unprofiledColumns}}.")
   }
 
-  ## Define as estatisticas calculadas em uma leitura do stage
+  ## Define as estatisticas calculadas em uma leitura da tabela
 
   # <col> e a coluna; PROFILE_KINDS diz a que tipos de perfil cada estatistica se aplica
   statDefinitions <- tibble(
@@ -72,7 +72,7 @@ ProfileStage <- function(enrichedStage){
     )
   )
 
-  ## Calcula as estatisticas de todas as colunas em uma leitura do stage
+  ## Calcula as estatisticas de todas as colunas em uma leitura da tabela
 
   # Nome de cada coluna como identificador entre aspas duplas
   quotedColumns <- paste0('"', str_replace_all(stageColumns$column_name, fixed('"'), '""'), '"')
@@ -108,7 +108,7 @@ ProfileStage <- function(enrichedStage){
   ) |>
     as_tibble()
 
-  ## Calcula a frequencia de valores das colunas de texto em uma leitura do stage
+  ## Calcula a frequencia de valores das colunas de texto em uma leitura da tabela
 
   # Colunas de texto
   isText <- profileKinds == "TEXT"
@@ -140,52 +140,52 @@ ProfileStage <- function(enrichedStage){
     CATEGORY_VALUES = character(0)
   )
 
-  # Com colunas de texto, calcula as frequencias em uma leitura do stage
+  # Com colunas de texto, calcula as frequencias em uma leitura da tabela
   if(any(isText)){
     valueFrequency <- DuckdbGetQueryTemplate(
       fileTemplate = "duckdb_select_TABLE_VALUE_FREQUENCY.sql",
       tagsTemplate = c(
         stageTags,
         list(
-          tag_column_name_case  = columnNameCase,
+          tag_column_name_case = columnNameCase,
           tag_column_value_case = columnValueCase,
-          tag_grouping_sets     = str_flatten(paste0("(", quotedColumns[isText], ")"), ", "),
+          tag_grouping_sets = str_flatten(paste0("(", quotedColumns[isText], ")"), ", "),
           tag_enum_max_distinct = ConfigGet("enum_max_distinct"),
-          tag_top_values_n      = ConfigGet("top_values_n")
+          tag_top_values_n = ConfigGet("top_values_n")
         )
       )
     ) |>
       as_tibble()
   }
 
-  ## Junta estatisticas e frequencias, uma linha por coluna do stage
+  ## Junta estatisticas e frequencias, uma linha por coluna da tabela
 
-  # Tipo da coluna e tipo de perfil de cada coluna do stage
+  # Tipo da coluna e tipo de perfil de cada coluna da tabela
   columnKinds <- tibble(
-    COLUMN_NAME  = stageColumns$column_name,
-    COLUMN_TYPE  = columnTypes,
+    COLUMN_NAME = stageColumns$column_name,
+    COLUMN_TYPE = columnTypes,
     PROFILE_KIND = profileKinds
   )
 
   # Coluna sem frequencia nao e categoria
-  batchProfile <- columnProfile |>
+  tableProfile <- columnProfile |>
     left_join(valueFrequency, by = "COLUMN_NAME") |>
     left_join(columnKinds, by = "COLUMN_NAME") |>
     mutate(IS_ENUM = coalesce(IS_ENUM, "N"))
 
   # Colunas do perfil
-  profileColumns <- nrow(batchProfile)
+  profileColumns <- nrow(tableProfile)
 
-  # Colunas do stage
+  # Colunas da tabela
   stageColumnCount <- nrow(stageColumns)
 
-  # Interrompe quando o perfil nao tem uma linha por coluna do stage
+  # Interrompe quando o perfil nao tem uma linha por coluna da tabela
   if(profileColumns != stageColumnCount){
     cli_abort("Perfil com {profileColumns} colunas; esperado {stageColumnCount}.")
   }
 
   ## Ordena as colunas como na DQ_PROFILE_COLUMN
-  batchProfile <- batchProfile |>
+  tableProfile <- tableProfile |>
     select(
       COLUMN_NAME, COLUMN_TYPE, PROFILE_KIND, IS_ENUM, ROW_COUNT, QTD_NULL,
       NULL_PERCENTAGE, QTD_DISTINCT, MIN_VALUE, MAX_VALUE, QTD_ZEROS, Q01_VALUE,
@@ -197,8 +197,8 @@ ProfileStage <- function(enrichedStage){
     ) |>
     arrange(COLUMN_NAME)
 
-  # Retorna o perfil do lote, uma linha por coluna
-  return(batchProfile)
+  # Retorna o perfil da tabela, uma linha por coluna
+  return(tableProfile)
 }
 ####
 ## Fim

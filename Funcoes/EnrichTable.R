@@ -1,35 +1,35 @@
-EnrichStage <- function(conformedStage, tableConstraints){
+EnrichTable <- function(conformedTable, tableStructure){
 
   ## Localiza a funcao de enriquecimento propria da tabela
 
   # Nome da funcao de enriquecimento da tabela
-  enrichFunction <- paste0("EnrichStage_", conformedStage$TABLE_NAME)
+  enrichFunction <- paste0("EnrichTable_", conformedTable$TABLE_NAME)
 
-  # Sem funcao de enriquecimento, o stage segue como esta
+  # Sem funcao de enriquecimento, a tabela segue como esta
   if(!exists(enrichFunction, mode = "function")){
-    return(conformedStage)
+    return(conformedTable)
   }
 
-  ## Aplica o enriquecimento, que devolve o stage com a nova tabela
-  enrichedStage <- exec(
+  ## Aplica o enriquecimento, que devolve a descricao da nova tabela
+  enrichedTable <- exec(
     enrichFunction,
-    conformedStage   = conformedStage,
-    tableConstraints = tableConstraints
+    conformedTable = conformedTable,
+    tableStructure = tableStructure
   )
 
   ## Confere que o enriquecimento nao mudou a quantidade de linhas
 
   # Tabela enriquecida no catalogo qk
-  enrichedTable <- tbl(DuckdbConnection(), I(paste0("qk.main.", enrichedStage$STAGE_TABLE)))
+  enrichedData <- tbl(DuckdbConnection(), I(paste0("qk.main.", enrichedTable$STAGE_TABLE)))
 
   # Linhas da tabela enriquecida
-  enrichedRows <- enrichedTable |>
+  enrichedRows <- enrichedData |>
     count() |>
     pull(n) |>
     as.numeric()
 
   # Enriquecimento com a mesma quantidade de linhas validas
-  hasSameRows <- enrichedRows == conformedStage$VALID_ROW_COUNT
+  hasSameRows <- enrichedRows == conformedTable$VALID_ROW_COUNT
 
   # Interrompe quando o enriquecimento mudou a quantidade de linhas
   if(!hasSameRows){
@@ -39,7 +39,7 @@ EnrichStage <- function(conformedStage, tableConstraints){
   ## Confere NOT NULL e tamanho maximo do Oracle nas colunas preenchidas
 
   # Colunas da tabela de destino
-  oracleColumns <- tableConstraints$COLUMNS[[1L]]
+  oracleColumns <- tableStructure$COLUMNS[[1L]]
 
   # Colunas NOT NULL
   requiredColumns <- oracleColumns$COLUMN_NAME[oracleColumns$NULLABLE == "N"]
@@ -62,7 +62,7 @@ EnrichStage <- function(conformedStage, tableConstraints){
 
   # Com condicoes, conta as linhas que violam ao menos uma
   if(length(violationConditions) > 0L){
-    violationCount <- enrichedTable |>
+    violationCount <- enrichedData |>
       filter(sql(str_flatten(violationConditions, collapse = " OR "))) |>
       count() |>
       pull(n) |>
@@ -76,8 +76,8 @@ EnrichStage <- function(conformedStage, tableConstraints){
     )
   }
 
-  # Retorna o stage enriquecido
-  return(enrichedStage)
+  # Retorna a tabela enriquecida
+  return(enrichedTable)
 }
 ####
 ## Fim
