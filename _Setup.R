@@ -19,9 +19,6 @@ p_load(
 # Resolve os nomes repetidos entre os pacotes carregados
 source("/soft/bdq/link/ufrgs/gpc.gerais/Sources/ResolveFunctionNameConflict.R")
 
-# Driver padrao do Db para leitura do Oracle: DuckDB com a extensao oraduck
-options(oracle_r = "duckdb_oraduck")
-
 # Funcoes corporativas, funcoes gerais novas e funcoes do ingestion
 tar_source(c(
   Sys.getenv("R_DIR_GERAIS", "/soft/bdq/link/ufrgs/gpc.gerais/Funcoes"),
