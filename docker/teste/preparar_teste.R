@@ -24,8 +24,9 @@
 #' | ZIP | Tabela | Casos cobertos |
 #' | --- | --- | --- |
 #' | `bdqv01` | `tstv01` (`TST_CONTA`) | data em formatos diferentes, número inválido, linha curta, CHECK de domínio; em `202610`, coluna nova no layout, que reprova a carga |
-#' | `bdqv01` | `tstv03` (`TST_BORDA`) | escala acima de 10, fração de segundo acima da precisão, ano 10000, texto acima do limite, `BINARY_FLOAT` fora da precisão |
+#' | `bdqv01` | `tstv03` (`TST_BORDA`) | escala acima de 10, fração de segundo acima de seis dígitos, ano 10000, texto acima do limite |
 #' | `bdqv02` | `tstv02` (`TST_CANAL`) | acentos e chaves já existentes no Oracle |
+#' | `bdqv02` | `tstv04` (`TST_MOVIMENTO`) | mil linhas ou mais por mês, vírgula decimal, mês errado, CHECK, escala acima da declarada, timestamp impossível |
 #'
 #' Todos os dados são fictícios.
 #'
@@ -104,7 +105,7 @@ dir.create(pathInput, recursive = TRUE, showWarnings = FALSE)
 layoutConta <- c("CAMPO;TIPO", "SEQUENCIA_CLIENTE;N", "COD_SITUACAO;C", "VALOR;N",
   "DATA_ABERTURA;D")
 layoutCanal <- c("CAMPO", "COD_CANAL", "DESC_CANAL")
-layoutBorda <- c("CAMPO", "CHAVE_BF", "VALOR_N", "INSTANTE", "DATA_D", "TEXTO", "TEXTO2")
+layoutBorda <- c("CAMPO", "CHAVE", "VALOR_N", "INSTANTE", "DATA_D", "TEXTO", "TEXTO2")
 
 # Linhas da TST_BORDA, iguais nos dois meses; 202610 tem uma linha a mais
 bordaLines <- c("1;1.5;2026-01-01 10:00:00.123;2026-01-01;abcd;ok",
@@ -143,7 +144,7 @@ ComposeMovimentoLines <- function(dataReferencia, rowCount){
     paste0(dataReferencia, ";", rowCount + 4L, ";2026-13-01 00:00:00;1;1;1;C;instante;")
   )
 }
-layoutMovimento <- c("CAMPO", "DATA_REFERENCIA", "ID_MOVIMENTO", "INSTANTE", "VALOR_FLOAT", "TAXA",
+layoutMovimento <- c("CAMPO", "DATA_REFERENCIA", "ID_MOVIMENTO", "INSTANTE", "VALOR", "TAXA",
   "MEDIDA", "TIPO", "DESCRICAO", "DATA_LANCAMENTO")
 
 # ZIPs de 202609

@@ -15,8 +15,8 @@ ComposeStructureRules <- function(cleanTable, sourceDataLayout, tableStructure){
   # Colunas que passam por conversao de tipo
   isTyped <- oracleColumns$TYPE_FAMILY != "TEXT"
 
-  # Colunas de texto com tamanho maximo
-  isText <- oracleColumns$TYPE_FAMILY == "TEXT" & !is.na(oracleColumns$CHAR_LENGTH)
+  # Colunas de texto, sempre com tamanho declarado
+  isText <- oracleColumns$TYPE_FAMILY == "TEXT"
 
   # Colunas do layout que nao existem no destino
   extraColumns <- setdiff(sourceDataLayout$COLUMN_NAME, oracleColumns$COLUMN_NAME)

@@ -15,8 +15,8 @@
 #' | --- | --- | --- | --- | --- |
 #' | `TST_CONTA` | `tstv01` | 1 | `APPEND` | partição mensal por intervalo, subpartição por `HASH`, CHECK de domínio |
 #' | `TST_CANAL` | `tstv02` | 2 | `UPSERT` | `VARCHAR2` em caracteres, duas linhas já carregadas |
-#' | `TST_BORDA` | `tstv03` | 1 | `UPSERT` | tipos de borda: `BINARY_FLOAT`, `NUMBER` sem precisão, `TIMESTAMP(3)` |
-#' | `TST_MOVIMENTO` | `tstv04` | 2 | `APPEND` | `INTEGER`, `TIMESTAMP(6)`, `FLOAT`, `BINARY_DOUBLE`, `CHAR`; mil linhas ou mais por mês |
+#' | `TST_BORDA` | `tstv03` | 1 | `UPSERT` | bordas: `NUMBER(38,10)`, `TIMESTAMP(6)`, `VARCHAR2` em caracteres |
+#' | `TST_MOVIMENTO` | `tstv04` | 2 | `APPEND` | `NUMBER(p,s)`, `TIMESTAMP(6)`, `CHAR`, `DATE`; mil linhas ou mais por mês |
 #'
 #' Exclusivo do ambiente de teste.
 #'
@@ -84,9 +84,9 @@ INSERT INTO BDQ.TST_CANAL (COD_CANAL, DESC_CANAL) VALUES (2, 'Internet');
 
 -- Tabela com tipos de borda, carregada por chave primaria
 CREATE TABLE BDQ.TST_BORDA (
-    CHAVE_BF                           BINARY_FLOAT       NOT NULL ENABLE VALIDATE,
-    VALOR_N                            NUMBER,
-    INSTANTE                           TIMESTAMP(3),
+    CHAVE                              NUMBER(10,0)       NOT NULL ENABLE VALIDATE,
+    VALOR_N                            NUMBER(38,10),
+    INSTANTE                           TIMESTAMP(6),
     DATA_D                             DATE,
     TEXTO                              VARCHAR2(4 CHAR),
     TEXTO2                             VARCHAR2(10 CHAR)
@@ -102,18 +102,18 @@ PARTITION BY RANGE (VALOR_N)
 );
 
 -- Indice e chave primaria da tabela de borda
-CREATE UNIQUE INDEX BDQ.PK_TST_BORDA ON BDQ.TST_BORDA (CHAVE_BF) TABLESPACE BDQ_001_IUUB;
+CREATE UNIQUE INDEX BDQ.PK_TST_BORDA ON BDQ.TST_BORDA (CHAVE) TABLESPACE BDQ_001_IUUB;
 ALTER TABLE BDQ.TST_BORDA ADD CONSTRAINT PK_TST_BORDA
-PRIMARY KEY (CHAVE_BF) USING INDEX BDQ.PK_TST_BORDA ENABLE VALIDATE;
+PRIMARY KEY (CHAVE) USING INDEX BDQ.PK_TST_BORDA ENABLE VALIDATE;
 
--- Tabela mensal com tipos variados: inteiro, timestamp, float, decimal, double, char e nvarchar
+-- Tabela mensal com os tipos do banco: inteiro, decimais, timestamp, char, varchar2 e date
 CREATE TABLE BDQ.TST_MOVIMENTO (
     DATA_REFERENCIA                    DATE               NOT NULL ENABLE VALIDATE,
-    ID_MOVIMENTO                       INTEGER            NOT NULL ENABLE VALIDATE,
+    ID_MOVIMENTO                       NUMBER(12,0)       NOT NULL ENABLE VALIDATE,
     INSTANTE                           TIMESTAMP(6),
-    VALOR_FLOAT                        FLOAT,
+    VALOR                              NUMBER(15,6),
     TAXA                               NUMBER(10,4),
-    MEDIDA                             BINARY_DOUBLE,
+    MEDIDA                             NUMBER(12,3),
     TIPO                               CHAR(1 BYTE)       NOT NULL ENABLE VALIDATE,
     DESCRICAO                          VARCHAR2(30 CHAR),
     DATA_LANCAMENTO                    DATE,

@@ -9,7 +9,7 @@ simulatedMonths <- format(seq(as.Date("2026-11-01"), by = "month", length.out = 
 layoutConta <- c("CAMPO;TIPO", "SEQUENCIA_CLIENTE;N", "COD_SITUACAO;C", "VALOR;N",
   "DATA_ABERTURA;D", "OBS_EXTRA;C")
 layoutCanal <- c("CAMPO", "COD_CANAL", "DESC_CANAL")
-layoutBorda <- c("CAMPO", "CHAVE_BF", "VALOR_N", "INSTANTE", "DATA_D", "TEXTO", "TEXTO2")
+layoutBorda <- c("CAMPO", "CHAVE", "VALOR_N", "INSTANTE", "DATA_D", "TEXTO", "TEXTO2")
 
 # Um mes por vez: grava os ZIPs e executa a carga do mes
 invisible(lapply(seq_along(simulatedMonths), function(monthIndex){
