@@ -3,13 +3,11 @@ ReconcileTableOracle <- function(stageTableOracle, loadedTable){
   ## R3: linhas na particao de destino iguais as linhas da _STAGE
 
   # Linhas na particao de destino apos a carga, contadas no Oracle
-  loadedRowCount <- DuckdbOracleQuery(
-    TemplateRender(
-      fileTemplate = "oracle_select_TABLE_PARTITION_COUNT.sql",
-      tagsTemplate = list(
-        tag_table_name = loadedTable$TABLE_NAME,
-        tag_partition_query = loadedTable$PARTITION_QUERY
-      )
+  loadedRowCount <- DuckdbOracleQueryTemplate(
+    fileTemplate = "oracle_select_TABLE_PARTITION_COUNT.sql",
+    tagsTemplate = list(
+      tag_table_name = loadedTable$TABLE_NAME,
+      tag_partition_query = loadedTable$PARTITION_QUERY
     )
   )$N_ROWS |>
     as.integer64()

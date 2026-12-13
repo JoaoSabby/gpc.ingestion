@@ -31,15 +31,13 @@ LoadTableOracle <- function(stageTableOracle, tableStructure){
   )
 
   ## Substitui as linhas da particao pelas da _STAGE em uma unica transacao
-  DuckdbOracleExecute(
-    TemplateRender(
-      fileTemplate = "oracle_insert_TABLE_FROM_STAGE.sql",
-      tagsTemplate = list(
-        tag_table_name = loadedTable$TABLE_NAME,
-        tag_partition_query = loadedTable$PARTITION_QUERY,
-        tag_partition_alter = loadedTable$PARTITION_ALTER,
-        tag_column_names = stri_flatten(tableStructure$COLUMNS[[1L]]$COLUMN_NAME, collapse = ", ")
-      )
+  DuckdbOracleExecuteTemplate(
+    fileTemplate = "oracle_insert_TABLE_FROM_STAGE.sql",
+    tagsTemplate = list(
+      tag_table_name = loadedTable$TABLE_NAME,
+      tag_partition_query = loadedTable$PARTITION_QUERY,
+      tag_partition_alter = loadedTable$PARTITION_ALTER,
+      tag_column_names = stri_flatten(tableStructure$COLUMNS[[1L]]$COLUMN_NAME, collapse = ", ")
     )
   )
 
