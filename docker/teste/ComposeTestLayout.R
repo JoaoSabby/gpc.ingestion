@@ -26,7 +26,10 @@ ComposeTestLayout <- function(layoutColumns, txtLines, dataReferencia){
     "DELIMITADOR DE TEXTO: NENHUM",
     "SEPARADOR DECIMAL: VÍRGULA",
     "NOME DOS CAMPOS NA 1ª LINHA: NÃO",
-    paste0("QTD TOTAL DE REGISTROS: ", prettyNum(length(txtLines), big.mark = ".", decimal.mark = ","))
+    paste0(
+      "QTD TOTAL DE REGISTROS: ",
+      prettyNum(length(txtLines), big.mark = ".", decimal.mark = ",")
+    )
   )
 
   # Layout em Latin-1, como o arquivo da extracao
