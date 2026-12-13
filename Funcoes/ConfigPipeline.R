@@ -15,6 +15,8 @@ ConfigPipeline <- function(configFile = "config.yaml"){
     "path_report",
     "zip_name_format",
     "zip_name_regex",
+    "data_file_name",
+    "layout_file_name",
     "ingestion_workers",
     "enum_max_distinct",
     "top_values_n",

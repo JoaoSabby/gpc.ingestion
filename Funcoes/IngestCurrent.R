@@ -1,5 +1,14 @@
 IngestCurrent <- function(){
 
+  ## Trava a ingestao antes de alterar a configuracao, que outra execucao pode estar usando
+
+  # Arquivo de bloqueio, com a pasta do store lida direto do arquivo de configuracao
+  lockPath <- CreateIngestionLock(
+    lockDescription = "IngestCurrent",
+    lockPath = file.path(ReadYamlFile("config.yaml")$path_store, "pipeline.lock")
+  )
+  on.exit(unlink(lockPath, recursive = TRUE), add = TRUE)
+
   ## Limpa o armazenamento da configuracao
   ConfigReset()
 
@@ -26,13 +35,6 @@ IngestCurrent <- function(){
         str_remove_all(ConfigGet("data_referencia_edit"), "-")
       )
     )
-
-  # Arquivo de bloqueio
-  lockPath <- CreateIngestionLock(
-    lockDescription = "IngestCurrent",
-    lockPath = file.path(ConfigGet("path_store"), "pipeline.lock")
-  )
-  on.exit(unlink(lockPath, recursive = TRUE), add = TRUE)
 
   ## Registro da execucao
 
