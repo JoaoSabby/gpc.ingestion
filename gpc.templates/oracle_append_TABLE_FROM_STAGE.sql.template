@@ -50,7 +50,9 @@ BEGIN
   SELECT {{tag_column_names}}
   FROM BDQ.{{tag_table_name}}_STAGE s
   WHERE NOT EXISTS (
-    SELECT 1 FROM BDQ.DI_EXCEPTION_STAGE x WHERE x.ROW_ID = s.ROWID
+    SELECT 1 FROM BDQ.DI_EXCEPTION_STAGE x
+    WHERE x.OWNER = 'BDQ' AND x.TABLE_NAME = '{{tag_table_name}}_STAGE'
+      AND x.ROW_ID = s.ROWID
   )
   LOG ERRORS INTO BDQ.{{tag_error_table}} ('{{tag_manifest_id}}') REJECT LIMIT UNLIMITED;
   v_n_loaded := SQL%ROWCOUNT;

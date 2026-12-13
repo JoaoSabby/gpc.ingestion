@@ -33,7 +33,7 @@ InsertTableOracle <- function(auditTable, tableStructure){
   ## Define o limite de linhas rejeitadas e o percentual da entrega
 
   # Limite do config.yaml; vazio desliga a regra, o que equivale a aceitar 100%
-  maxRejectedPct <- fcoalesce(ConfigGet("max_rejected_pct"), 100)
+  maxRejectedPct <- fcoalesce(ConfigGet("max_rejected_pct") %||% NA_real_, 100)
 
   # Percentual de linhas rejeitadas com duas casas, para a mensagem
   rejectedPct <- round(

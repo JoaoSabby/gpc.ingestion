@@ -8,16 +8,15 @@ ValidateTableStageOracle <- function(stageTable){
   # Tabela sem constraints a validar
   hasConstraints <- (nrow(stageConstraints) > 0L)
 
-  # Esvazia a tabela de excecoes e habilita cada constraint com EXCEPTIONS INTO, seguindo
-  # depois de cada violacao
-  if(hasConstraints){
-    DuckdbOracleExecuteTemplate(
-      fileTemplate = "oracle_enable_TABLE_STAGE_CONSTRAINT.sql",
-      tagsTemplate = list(
-        tag_table_name = stageTable$TABLE_NAME
-      )
+  # Esvazia a tabela de excecoes, mesmo sem constraints, para que excecao de outra carga
+  # nao exclua linha desta, e habilita cada constraint com EXCEPTIONS INTO, seguindo depois
+  # de cada violacao
+  DuckdbOracleExecuteTemplate(
+    fileTemplate = "oracle_enable_TABLE_STAGE_CONSTRAINT.sql",
+    tagsTemplate = list(
+      tag_table_name = stageTable$TABLE_NAME
     )
-  }
+  )
 
   ## Acrescenta, nas linhas da tabela de trabalho, os apontamentos das excecoes da _STAGE,
   ## ligadas pelo ROWID ao LINE_NUMBER
