@@ -1,4 +1,4 @@
-ExtractSourceDataFile <- function(sourceBatch){
+ExtractSourceDataFile <- function(sourceZip){
 
   ## Prepara a pasta de extracao no store do pipeline
 
@@ -7,8 +7,8 @@ ExtractSourceDataFile <- function(sourceBatch){
 
   # Cria a pasta quando ainda nao existe
   dir.create(
-    path         = pathExtract,
-    recursive    = TRUE,
+    path = pathExtract,
+    recursive = TRUE,
     showWarnings = FALSE
   )
 
@@ -16,14 +16,14 @@ ExtractSourceDataFile <- function(sourceBatch){
 
   # Extrai o TXT conferido na Verification; no reprocesso, sobrescreve o arquivo existente
   unzip(
-    zipfile   = sourceBatch$SOURCE_ZIP,
-    files     = sourceBatch$DATA_ENTRY,
+    zipfile = sourceZip$SOURCE_ZIP,
+    files = sourceZip$DATA_ENTRY,
     overwrite = TRUE,
-    exdir     = pathExtract
+    exdir = pathExtract
   )
 
   # Caminho do arquivo extraido
-  sourceDataPath <- file.path(pathExtract, sourceBatch$DATA_ENTRY)
+  sourceDataPath <- file.path(pathExtract, sourceZip$DATA_ENTRY)
 
   ## Descreve o arquivo extraido, para o manifesto
 
@@ -32,11 +32,11 @@ ExtractSourceDataFile <- function(sourceBatch){
 
   # Chave da carga e descricao do arquivo de dados
   sourceDataFile <- tibble(
-    TABLE_CODE      = sourceBatch$TABLE_CODE,
-    DATA_REFERENCIA = sourceBatch$DATA_REFERENCIA,
-    FILE_PATH       = sourceDataPath,
-    SOURCE_FILE     = sourceBatch$DATA_ENTRY,
-    FILE_SHA256     = FileSha256(sourceDataPath),
+    TABLE_CODE = sourceZip$TABLE_CODE,
+    DATA_REFERENCIA = sourceZip$DATA_REFERENCIA,
+    FILE_PATH = sourceDataPath,
+    SOURCE_FILE = sourceZip$DATA_ENTRY,
+    FILE_SHA256 = FileSha256(sourceDataPath),
     FILE_SIZE_BYTES = fileSizeBytes
   )
 

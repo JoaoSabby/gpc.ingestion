@@ -1,59 +1,49 @@
-LoadTableOracle <- function(stageTableOracle){
-
-  ## Le a tabela do mes gravada pela IngestCurrent
-  ingestionTable <- ConfigGet("ingestion_table")
+LoadTableOracle <- function(stageTableOracle, tableStructure){
 
   ## Define a particao de destino: a do mes no APPEND e a unica P_ALL no UPSERT
 
-  # Tabela de destino
-  tableName <- stageTableOracle$TABLE_NAME
+  # Carga por mes de referencia
+  isAppend <- identical(ConfigGet("ingestion_table")$LOAD_MODE, "APPEND")
 
-  # Data do mes de referencia no formato ISO
-  referenceDate <- as.character(as_date(ingestionTable$DATA_REFERENCIA))
-
-  # Modo de carga por mes de referencia
-  isAppend <- identical(ingestionTable$LOAD_MODE, "APPEND")
-
-  # Particao do UPSERT nos comandos ALTER
-  partitionAlter <- "P_ALL"
-
-  # Particao do UPSERT nas consultas
-  partitionQuery <- "PARTITION (P_ALL)"
-
-  # Nome final da particao do UPSERT
-  partitionName <- "P_ALL"
-
-  # Particao do mes no APPEND, nomeada pela tabela e pela data
-  if(isAppend){
-    partitionAlter <- paste0("FOR (DATE '", referenceDate, "')")
-    partitionQuery <- paste("PARTITION", partitionAlter)
-    partitionName <- paste0(
-      "P_", tableName, "_DATA_REFERENCIA_", str_remove_all(referenceDate, "-")
+  # Particao de destino: a do mes no APPEND e a unica P_ALL no UPSERT
+  loadedTable <- tibble(
+    TABLE_CODE = stageTableOracle$TABLE_CODE,
+    DATA_REFERENCIA = stageTableOracle$DATA_REFERENCIA,
+    TABLE_NAME = stageTableOracle$TABLE_NAME,
+    PARTITION_ALTER = fifelse(
+      isAppend,
+      paste0("FOR (DATE '", stageTableOracle$DATA_REFERENCIA, "')"),
+      "P_ALL"
+    ),
+    PARTITION_QUERY = fifelse(
+      isAppend,
+      paste0("PARTITION FOR (DATE '", stageTableOracle$DATA_REFERENCIA, "')"),
+      "PARTITION (P_ALL)"
+    ),
+    PARTITION_NAME = fifelse(
+      isAppend,
+      paste0(
+        "P_", stageTableOracle$TABLE_NAME, "_DATA_REFERENCIA_",
+        stri_replace_all_fixed(stageTableOracle$DATA_REFERENCIA, "-", "")
+      ),
+      "P_ALL"
     )
-  }
+  )
 
-  ## Substitui as linhas da particao pelo lote da _STAGE em uma unica transacao
+  ## Substitui as linhas da particao pelas da _STAGE em uma unica transacao
   DuckdbOracleExecute(
     TemplateRender(
       fileTemplate = "oracle_insert_TABLE_FROM_STAGE.sql",
       tagsTemplate = list(
-        tag_table_name      = tableName,
-        tag_partition_query = partitionQuery,
-        tag_partition_alter = partitionAlter,
-        tag_column_names    = str_flatten(stageTableOracle$COLUMN_NAMES[[1L]], ", ")
+        tag_table_name = loadedTable$TABLE_NAME,
+        tag_partition_query = loadedTable$PARTITION_QUERY,
+        tag_partition_alter = loadedTable$PARTITION_ALTER,
+        tag_column_names = stri_flatten(tableStructure$COLUMNS[[1L]]$COLUMN_NAME, collapse = ", ")
       )
     )
   )
 
-  ## Descreve a particao carregada
-  loadedTable <- tibble(
-    TABLE_NAME      = tableName,
-    PARTITION_ALTER = partitionAlter,
-    PARTITION_QUERY = partitionQuery,
-    PARTITION_NAME  = partitionName
-  )
-
-  # Retorna a descricao da particao carregada
+  # Retorna a particao carregada
   return(loadedTable)
 }
 ####

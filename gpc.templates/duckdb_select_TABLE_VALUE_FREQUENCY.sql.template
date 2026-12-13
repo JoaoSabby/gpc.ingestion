@@ -1,10 +1,10 @@
 WITH VALUE_COUNTS AS (
-  -- Uma unica leitura do stage, com a contagem de valores de cada coluna de texto
+  -- Uma unica leitura da tabela, com a contagem de valores de cada coluna de texto
   SELECT
-    {{tag_column_name_case}} AS COLUMN_NAME,
-    {{tag_column_value_case}} AS COLUMN_VALUE,
+    CASE {{tag_column_name_case}} END AS COLUMN_NAME,
+    CASE {{tag_column_value_case}} END AS COLUMN_VALUE,
     count(*) AS VALUE_COUNT
-  FROM qk.main.{{tag_stage_table}}
+  FROM qk.main.{{tag_table_name}}
   GROUP BY GROUPING SETS ({{tag_grouping_sets}})
 ),
 VALUE_RANKS AS (

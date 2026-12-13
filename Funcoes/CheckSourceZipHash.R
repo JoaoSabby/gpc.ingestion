@@ -1,12 +1,12 @@
-CheckSourceZipHash <- function(sourceBatch){
+CheckSourceZipHash <- function(sourceZip){
 
   ## Calcula o hash SHA-256 do ZIP inteiro, sem descompactar
-  zipSha256 <- FileSha256(sourceBatch$SOURCE_ZIP)
+  zipSha256 <- FileSha256(sourceZip$SOURCE_ZIP)
 
   ## Confere que o ZIP nao foi entregue em outro mes da tabela
 
   # Modo de carga por mes de referencia
-  isAppend <- (sourceBatch$LOAD_MODE == "APPEND")
+  isAppend <- (sourceZip$LOAD_MODE == "APPEND")
 
   # Entregas de outros meses da tabela com o mesmo ZIP; fora do APPEND, nenhuma
   deliveryCount <- 0L
@@ -15,16 +15,16 @@ CheckSourceZipHash <- function(sourceBatch){
   if(isAppend){
     deliveryCount <- Db("DI_INGEST_MANIFEST", exibirTabela = FALSE) |>
       filter(
-        TABLE_CODE == !!sourceBatch$TABLE_CODE,
+        TABLE_CODE == !!sourceZip$TABLE_CODE,
         ZIP_SHA256 == !!zipSha256,
-        DATA_REFERENCIA != !!sourceBatch$DATA_REFERENCIA
+        DATA_REFERENCIA != !!sourceZip$DATA_REFERENCIA
       ) |>
       count() |>
       pull(n)
   }
 
   # Nome do ZIP para a mensagem
-  zipName <- basename(sourceBatch$SOURCE_ZIP)
+  zipName <- basename(sourceZip$SOURCE_ZIP)
 
   # Interrompe quando o mesmo ZIP ja foi entregue em outro mes
   if(deliveryCount > 0L){
@@ -33,7 +33,7 @@ CheckSourceZipHash <- function(sourceBatch){
 
   ## Registra o hash conferido no log do pipeline
   log_info(
-    SOURCE_ZIP = sourceBatch$SOURCE_ZIP,
+    SOURCE_ZIP = sourceZip$SOURCE_ZIP,
     ZIP_SHA256 = zipSha256
   )
 

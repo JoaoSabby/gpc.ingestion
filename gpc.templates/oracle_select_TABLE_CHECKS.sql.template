@@ -6,7 +6,7 @@
 #' condição.
 #'
 #' @details
-#' Consulta nativa, executada por `DuckdbOracleQuery()` no passo `READ_CONSTRAINTS`.
+#' Consulta nativa, executada por `DuckdbOracleQuery()` na `ReadTableStructureOracle()`.
 #' Só as condições isoladas `"COLUNA" IS NOT NULL` ficam de fora, porque a nulidade é
 #' validada pela coluna `NULLABLE`; CHECKs compostos, ainda que contenham `IS NOT NULL`,
 #' são mantidos e avaliados por inteiro. A coluna

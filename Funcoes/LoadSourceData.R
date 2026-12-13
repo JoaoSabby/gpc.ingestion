@@ -1,4 +1,4 @@
-LoadSourceData <- function(sourceBatch, sourceDataFile, sourceDataLayout){
+LoadSourceData <- function(sourceZip, sourceDataFile, sourceDataLayout){
 
   ## Define os nomes da carga bruta
 
@@ -6,7 +6,7 @@ LoadSourceData <- function(sourceBatch, sourceDataFile, sourceDataLayout){
   sourceFileName <- sourceDataFile$SOURCE_FILE
 
   # Nome da tabela bruta no catalogo qk
-  rawTable <- paste0(sourceBatch$TABLE_NAME, "_RAW")
+  rawTableName <- paste0(sourceZip$TABLE_NAME, "_RAW")
 
   # Campo de cada posicao como coluna VARCHAR com o nome do layout, na ordem do arquivo
   columnExpressions <- glue(
@@ -21,10 +21,10 @@ LoadSourceData <- function(sourceBatch, sourceDataFile, sourceDataLayout){
     expr = DuckdbExecuteTemplate(
       fileTemplate = "duckdb_create_TABLE_RAW.sql",
       tagsTemplate = list(
-        tag_table_name         = sourceBatch$TABLE_NAME,
-        tag_txt_file_path      = sourceDataFile$FILE_PATH,
-        tag_line_delimiter     = intToUtf8(31L),
-        tag_field_delimiter    = ";",
+        tag_table_name = sourceZip$TABLE_NAME,
+        tag_txt_file_path = sourceDataFile$FILE_PATH,
+        tag_line_delimiter = intToUtf8(31L),
+        tag_field_delimiter = ";",
         tag_column_expressions = stri_flatten(columnExpressions, collapse = ",\n  ")
       )
     ),
@@ -39,9 +39,9 @@ LoadSourceData <- function(sourceBatch, sourceDataFile, sourceDataLayout){
   ## Confere a carga bruta com a contagem independente do TXT (R1)
 
   # Linhas carregadas e numero da ultima linha na tabela bruta
-  rawCount <- tbl(DuckdbConnection(), I(paste0("qk.main.", rawTable))) |>
+  rawCount <- tbl(DuckdbConnection(), I(paste0("qk.main.", rawTableName))) |>
     summarise(
-      N_ROWS      = n(),
+      N_ROWS = n(),
       N_LAST_LINE = coalesce(max(LINE_NUMBER, na.rm = TRUE), 0)
     ) |>
     collect()
@@ -73,22 +73,23 @@ LoadSourceData <- function(sourceBatch, sourceDataFile, sourceDataLayout){
 
   ## Registra a carga bruta no log do pipeline
   log_info(
-    SOURCE_FILE     = sourceFileName,
-    RAW_TABLE       = rawTable,
+    SOURCE_FILE = sourceFileName,
+    RAW_TABLE = rawTableName,
     TOTAL_ROW_COUNT = rowCount,
     FILE_LINE_COUNT = fileLineCount
   )
 
-  ## Monta o lote bruto: chave da carga, tabela bruta e linhas carregadas
-  rawBatch <- tibble(
-    TABLE_CODE      = sourceBatch$TABLE_CODE,
-    DATA_REFERENCIA = sourceBatch$DATA_REFERENCIA,
-    RAW_TABLE       = rawTable,
+  ## Monta a tabela bruta: chave da carga, tabela bruta e linhas carregadas
+  rawTable <- tibble(
+    TABLE_CODE = sourceZip$TABLE_CODE,
+    DATA_REFERENCIA = sourceZip$DATA_REFERENCIA,
+    TABLE_NAME = sourceZip$TABLE_NAME,
+    RAW_TABLE = rawTableName,
     TOTAL_ROW_COUNT = rowCount
   )
 
-  # Retorna a chave da carga e o lote bruto
-  return(rawBatch)
+  # Retorna a chave da carga e a tabela bruta
+  return(rawTable)
 }
 ####
 ## Fim

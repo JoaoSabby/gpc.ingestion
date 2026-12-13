@@ -1,61 +1,56 @@
-CopyStageTableOracle <- function(enrichedStage, tableConstraints){
-
-  ## Reune a tabela de destino, suas colunas e as linhas validas
-
-  # Tabela de destino
-  tableName <- enrichedStage$TABLE_NAME
-
-  # Colunas da tabela de destino, na ordem do Oracle
-  columnNames <- tableConstraints$COLUMNS[[1L]]$COLUMN_NAME
-
-  # Linhas validas do stage
-  validRows <- as.numeric(enrichedStage$VALID_ROW_COUNT)
+CopyStageTableOracle <- function(enrichedTable, tableStructure){
 
   ## Recria a _STAGE vazia no Oracle, com as colunas da tabela oficial
   DuckdbOracleExecute(
     TemplateRender(
       fileTemplate = "oracle_create_TABLE_STAGE.sql",
       tagsTemplate = list(
-        tag_table_name   = tableName,
-        tag_column_names = str_flatten(columnNames, ", ")
+        tag_table_name = enrichedTable$TABLE_NAME,
+        tag_column_names = stri_flatten(tableStructure$COLUMNS[[1L]]$COLUMN_NAME, collapse = ", ")
       )
     )
   )
 
-  ## Copia o stage final para a _STAGE em direct path
+  ## Copia a tabela final para a _STAGE em direct path
   DuckdbExecuteTemplate(
     fileTemplate = "duckdb_copy_TABLE_STAGE.sql",
     tagsTemplate = list(
-      tag_table_name   = tableName,
-      tag_stage_table  = enrichedStage$STAGE_TABLE,
-      tag_column_names = str_flatten(paste0('"', columnNames, '"'), ", ")
+      tag_table_name = enrichedTable$TABLE_NAME,
+      tag_enriched_table = enrichedTable$ENRICHED_TABLE,
+      tag_column_names = stri_flatten(
+        paste0('"', tableStructure$COLUMNS[[1L]]$COLUMN_NAME, '"'),
+        collapse = ", "
+      )
     )
   )
 
-  ## Confere a contagem copiada
+  ## Confere as linhas copiadas com as da tabela final
 
   # Linhas na _STAGE, contadas no Oracle
-  stageRows <- DuckdbOracleQuery(
+  stageRowCount <- DuckdbOracleQuery(
     TemplateRender(
       fileTemplate = "oracle_select_TABLE_STAGE_COUNT.sql",
-      tagsTemplate = list(tag_table_name = tableName)
+      tagsTemplate = list(
+        tag_table_name = enrichedTable$TABLE_NAME
+      )
     )
   )$N_STAGE |>
-    as.numeric()
+    as.integer64()
 
-  # Interrompe quando a copia diverge das linhas validas
-  if(stageRows != validRows){
-    cli_abort("A _STAGE tem {stageRows} linhas; esperado {validRows} (linhas válidas).")
+  # Interrompe quando a copia diverge da tabela final
+  if(stageRowCount != enrichedTable$ENRICHED_ROW_COUNT){
+    cli_abort("A _STAGE tem {stageRowCount} linhas; esperado {enrichedTable$ENRICHED_ROW_COUNT}.")
   }
 
-  ## Descreve a _STAGE carregada
+  ## Monta a _STAGE carregada: chave da carga, tabela de destino e linhas copiadas
   stageTableOracle <- tibble(
-    TABLE_NAME      = tableName,
-    COLUMN_NAMES    = list(columnNames),
-    STAGE_ROW_COUNT = stageRows
+    TABLE_CODE = enrichedTable$TABLE_CODE,
+    DATA_REFERENCIA = enrichedTable$DATA_REFERENCIA,
+    TABLE_NAME = enrichedTable$TABLE_NAME,
+    STAGE_ROW_COUNT = stageRowCount
   )
 
-  # Retorna a descricao da _STAGE
+  # Retorna a _STAGE carregada
   return(stageTableOracle)
 }
 ####

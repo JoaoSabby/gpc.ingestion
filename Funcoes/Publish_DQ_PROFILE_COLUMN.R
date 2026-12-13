@@ -1,54 +1,48 @@
-Publish_DQ_PROFILE_COLUMN <- function(batchProfile, ingestManifest){
+Publish_DQ_PROFILE_COLUMN <- function(columnProfile, valueProfile, ingestManifest){
 
-  ## Registra o perfil do lote no DuckDB como view temporaria
+  ## Registra as estatisticas e as frequencias no DuckDB como views temporarias
 
-  # View nomeada pelo manifesto
-  profileView <- paste0(
-    "PROFILE_",
-    str_replace_all(ingestManifest$ID_DI_INGEST_MANIFEST, fixed("-"), "_")
-  )
+  # Nome das views, proprio da tabela
+  profileView <- paste0(ingestManifest$TABLE_NAME, "_PROFILE")
 
-  # Registra o perfil e o remove ao sair
-  duckdb_register(DuckdbConnection(), profileView, batchProfile)
-  on.exit(duckdb_unregister(DuckdbConnection(), profileView), add = TRUE)
+  # Registra as estatisticas e as remove ao sair
+  duckdb_register(DuckdbConnection(), paste0(profileView, "_COLUMN"), columnProfile)
+  on.exit(duckdb_unregister(DuckdbConnection(), paste0(profileView, "_COLUMN")), add = TRUE)
 
-  ## Grava o perfil vinculado ao manifesto
+  # Registra as frequencias e as remove ao sair
+  duckdb_register(DuckdbConnection(), paste0(profileView, "_VALUE"), valueProfile)
+  on.exit(duckdb_unregister(DuckdbConnection(), paste0(profileView, "_VALUE")), add = TRUE)
+
+  ## Grava o perfil, uma linha por coluna, vinculado ao manifesto
   DuckdbExecuteTemplate(
     fileTemplate = "duckdb_insert_DQ_PROFILE_COLUMN.sql",
     tagsTemplate = list(
       tag_ingest_run_id = ingestManifest$ID_DI_INGEST_RUN,
-      tag_manifest_id   = ingestManifest$ID_DI_INGEST_MANIFEST,
-      tag_profile_view  = profileView
+      tag_manifest_id = ingestManifest$ID_DI_INGEST_MANIFEST,
+      tag_profile_view = profileView
     )
   )
 
   ## Confere o perfil gravado
 
   # Colunas do perfil gravadas para o manifesto
-  profileCount <- Db("DQ_PROFILE_COLUMN", exibirTabela = FALSE) |>
-    filter(
-      ID_DI_INGEST_RUN == !!ingestManifest$ID_DI_INGEST_RUN,
-      ID_DI_INGEST_MANIFEST == !!ingestManifest$ID_DI_INGEST_MANIFEST
-    ) |>
+  profileColumnCount <- Db("DQ_PROFILE_COLUMN", exibirTabela = FALSE) |>
+    filter(ID_DI_INGEST_MANIFEST == !!ingestManifest$ID_DI_INGEST_MANIFEST) |>
     count() |>
     pull(n) |>
-    as.numeric()
+    as.integer64()
 
-  # Colunas do lote
-  batchColumns <- nrow(batchProfile)
-
-  # Interrompe quando o perfil gravado nao tem uma linha por coluna do lote
-  if(profileCount != batchColumns){
-    cli_abort("Perfil com {profileCount} colunas; esperado {batchColumns}.")
+  # Interrompe quando o perfil gravado nao tem uma linha por coluna da tabela
+  if(profileColumnCount != nrow(columnProfile)){
+    cli_abort("Perfil com {profileColumnCount} colunas; esperado {nrow(columnProfile)}.")
   }
 
-  ## Descreve o perfil gravado
-  profileColumn <- mutate(
-    ingestManifest,
-    PROFILE_COLUMN_COUNT = profileCount
-  )
+  ## Monta o perfil gravado: chave da carga, tabela e colunas do perfil
+  profileColumn <- ingestManifest |>
+    select(TABLE_CODE, DATA_REFERENCIA, TABLE_NAME) |>
+    mutate(PROFILE_COLUMN_COUNT = profileColumnCount)
 
-  # Retorna o manifesto e a quantidade de colunas do perfil
+  # Retorna o perfil gravado
   return(profileColumn)
 }
 ####

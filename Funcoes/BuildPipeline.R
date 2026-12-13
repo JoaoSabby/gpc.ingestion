@@ -4,11 +4,11 @@ BuildPipeline <- function(){
   pipeline <- list(
     # Confere as dependencias: ZIP, TXT e layout no ZIP, arquivo repetido e tabela no Oracle
     BuildPipelineVerification(),
-    # Extrai do ZIP o TXT e o layout e carrega o lote bruto
+    # Extrai do ZIP o TXT e o layout e carrega a tabela bruta
     BuildPipelineExtraction(),
-    # Limpa, valida, conforma, enriquece e perfila o lote
+    # Limpa, valida, conforma, enriquece e perfila a tabela
     BuildPipelinePreparation(),
-    # Grava o lote na stage do Oracle, insere na tabela oficial e sela a carga
+    # Grava a tabela final na _STAGE do Oracle, insere na tabela oficial e sela a carga
     BuildPipelineIntegration(),
     # Publica o manifesto e apaga as tabelas de trabalho
     BuildPipelineConclusion()
@@ -18,13 +18,13 @@ BuildPipeline <- function(){
   ## primeiro para que o preparo do worker rode antes do envoltorio
   pipeline <- tar_hook_outer(
     targets = pipeline,
-    hook    = HookOuterOperation(.x)
+    hook = HookOuterOperation(.x)
   )
 
   ## Prepara o processo do worker antes de cada no
   pipeline <- tar_hook_before(
     targets = pipeline,
-    hook    = HookBeforeOperation()
+    hook = HookBeforeOperation()
   )
 
   # Retorna o pipeline completo para o _targets.R

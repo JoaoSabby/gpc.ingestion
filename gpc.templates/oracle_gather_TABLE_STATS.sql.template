@@ -2,15 +2,14 @@
 #' @title Estatísticas da partição do mês ou da tabela
 #'
 #' @description
-#' Atualiza as estatísticas do otimizador para a partição carregada (`DATA_REFERENCIA`) ou para a
-#' tabela inteira (`PRIMARY_KEY`).
+#' Atualiza as estatísticas do otimizador da partição carregada: a do mês no APPEND e a
+#' `P_ALL` no UPSERT.
 #'
 #' @details
-#' Bloco PL/SQL único, executado por `DuckdbOracleExecute()` no passo `SEAL_TABLE`.
+#' Bloco PL/SQL único, executado por `DuckdbOracleExecute()` na `GatherTableStatsOracle()`.
 #' Pode ser repetido.
 #'
-#' Tags: `tag_table_name` e `tag_partition_literal` (nome da partição entre aspas
-#' simples, ou `NULL` para a tabela inteira).
+#' Tags: `tag_table_name` e `tag_partition_name`.
 #'
 #' @references
 #' Oracle Database PL/SQL Packages and Types Reference 19c: DBMS_STATS.
@@ -26,6 +25,6 @@ BEGIN
   DBMS_STATS.GATHER_TABLE_STATS(
     ownname => 'BDQ',
     tabname => '{{tag_table_name}}',
-    partname => {{tag_partition_literal}}
+    partname => '{{tag_partition_name}}'
   );
 END;

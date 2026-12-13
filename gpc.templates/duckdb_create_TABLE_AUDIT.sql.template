@@ -3,18 +3,21 @@
 #'
 #' @description
 #' Grava `qk.main.<TABELA>_AUDIT` com o resultado de todas as regras de validação em
-#' uma única consulta.
+#' uma única leitura da view tipada.
 #'
 #' @details
-#' As seleções de `duckdb_select_TABLE_AUDIT_RULE` e
-#' `duckdb_select_TABLE_AUDIT_PRIMARY_KEY` chegam unidas por `UNION ALL` na tag
-#' `tag_rule_selects`. A tabela depois é copiada para `DI_INGEST_AUDIT` em um único
-#' `INSERT`.
+#' Cada regra é um elemento da lista, montado por `duckdb_select_TABLE_AUDIT_RULE`: uma
+#' estrutura com a não conformidade quando a linha viola a regra e `NULL` quando não
+#' viola. A lista é desaninhada em uma linha por elemento, e só as não conformidades
+#' ficam. Assim a view tipada é lida uma vez, qualquer que seja o número de regras. O
+#' filtro fica fora da lista, sem função lambda, para que a consulta siga inteira ao
+#' servidor quack.
 #'
-#' Tags: `tag_table_name` e `tag_rule_selects`.
+#' Tags: `tag_table_name` e `tag_rule_expressions`.
 #'
 #' @references
-#' Plano de produção, seção 6 (passo `VALIDATE_STAGE`).
+#' DuckDB. Nested Functions (`unnest`, structs e listas).
+#' \url{https://duckdb.org/docs/stable/sql/query_syntax/unnest}
 #'
 #' @md
 #'
@@ -22,4 +25,12 @@
 #' {{< include /authors/authors.qmd >}}
 */
 CREATE OR REPLACE TABLE qk.main.{{tag_table_name}}_AUDIT AS
-{{tag_rule_selects}}
+SELECT unnest(VIOLATION)
+FROM (
+  -- Uma leitura da view tipada, com uma estrutura por regra violada e NULL nas demais
+  SELECT unnest([
+    {{tag_rule_expressions}}
+  ]) AS VIOLATION
+  FROM qk.main.{{tag_table_name}}_TYPED
+)
+WHERE VIOLATION IS NOT NULL

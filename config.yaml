@@ -19,10 +19,10 @@ layout_file_name: "{table_code}_{data_referencia}_layout.txt"
 ## Execucao
 # Tabelas processadas em paralelo pela IngestCurrent
 ingestion_workers: 2
-# Percentual maximo de linhas rejeitadas no lote; vazio desliga a regra
+# Percentual maximo de linhas rejeitadas na tabela; vazio desliga a regra
 max_rejected_pct:
 
-## Perfil das colunas do lote
+## Perfil das colunas da tabela
 # Texto com ate esta quantidade de valores distintos e tratado como categoria (IS_ENUM)
 enum_max_distinct: 50
 # Quantidade de valores mais frequentes guardados em TOP_VALUES

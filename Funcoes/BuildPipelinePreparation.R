@@ -5,53 +5,67 @@ BuildPipelinePreparation <- function(){
 
     ## Cleansing: texto higienizado
 
-    # Remove controles e espacos e devolve o stage higienizado
-    cleanStage = CleanseStage(
-      sourceBatch      = sourceBatch,
-      rawBatch         = rawBatch,
-      sourceDataLayout = sourceDataLayout
+    # Remove controles e espacos e devolve a tabela higienizada
+    cleanTable = CleanseTable(
+      rawTable = rawTable
     ),
 
-    ## Validating: restricoes por linha e regras do lote
+    ## Validating: estrutura e regras da tabela
 
-    # Le colunas, CHECKs, chaves e particionamento da tabela de destino
-    tableConstraints = ReadTableConstraintsOracle(
+    # Le colunas, CHECKs, chaves e chave unica da tabela de destino
+    tableStructure = ReadTableStructureOracle(
       targetTable = targetTable
     ),
-    # Aplica as restricoes por linha, grava a auditoria e devolve o stage tipado
-    validStage = ValidateStageConstraints(
-      cleanStage       = cleanStage,
+    # Cria a view com o texto de origem e o valor tipado de cada coluna
+    typedTable = CastTable(
+      cleanTable = cleanTable,
       sourceDataLayout = sourceDataLayout,
-      tableConstraints = tableConstraints
+      tableStructure = tableStructure
     ),
-    # Aplica as regras do lote e devolve a contagem de linhas validas
-    validBatch = ValidateStageBatch(
-      validStage       = validStage,
-      tableConstraints = tableConstraints
+    # Monta as regras de estrutura: campos, nulidade, tipo, tamanho, CHECKs e colunas extras
+    structureRules = ComposeStructureRules(
+      cleanTable = cleanTable,
+      sourceDataLayout = sourceDataLayout,
+      tableStructure = tableStructure
+    ),
+    # Aplica as regras de estrutura, grava a auditoria e conta as linhas rejeitadas
+    auditTable = ValidateTableStructure(
+      typedTable = typedTable,
+      structureRules = structureRules
+    ),
+    # Aplica as regras da tabela e devolve as linhas validas
+    tableRules = ValidateTableRules(
+      rawTable = rawTable,
+      auditTable = auditTable,
+      tableStructure = tableStructure
     ),
 
     ## Conforming: linhas validas no formato da tabela de destino
 
     # Separa as linhas validas, com as colunas na ordem do destino
-    conformedStage = ConformStage(
-      validStage       = validStage,
-      validBatch       = validBatch,
-      tableConstraints = tableConstraints
+    conformedTable = ConformTable(
+      tableRules = tableRules,
+      tableStructure = tableStructure
     ),
 
     ## Enriching: colunas derivadas proprias da tabela
 
-    # Aplica o enriquecimento da tabela, quando existir, e devolve o stage final
-    enrichedStage = EnrichStage(
-      conformedStage   = conformedStage,
-      tableConstraints = tableConstraints
+    # Aplica o enriquecimento da tabela, quando existir, e devolve a tabela final
+    enrichedTable = EnrichTable(
+      conformedTable = conformedTable
     ),
 
-    ## Profiling: estatisticas descritivas do lote
+    ## Profiling: estatisticas descritivas da tabela
 
-    # Calcula as estatisticas por coluna do stage final
-    batchProfile = ProfileStage(
-      enrichedStage = enrichedStage
+    # Calcula as estatisticas de cada coluna da tabela final
+    columnProfile = ProfileTableColumns(
+      enrichedTable = enrichedTable,
+      tableStructure = tableStructure
+    ),
+    # Calcula a frequencia de valores das colunas de texto da tabela final
+    valueProfile = ProfileTableValues(
+      enrichedTable = enrichedTable,
+      tableStructure = tableStructure
     )
   )
 

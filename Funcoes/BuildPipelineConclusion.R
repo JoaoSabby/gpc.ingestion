@@ -7,22 +7,28 @@ BuildPipelineConclusion <- function(){
 
     # Grava o manifesto da entrega da tabela no mes
     ingestManifest = Publish_DI_INGEST_MANIFEST(
-      sourceBatch      = sourceBatch,
-      sourceZipHash    = sourceZipHash,
-      sourceDataFile   = sourceDataFile,
-      reconciledCounts = reconciledCounts,
-      sealedTable      = sealedTable
+      sourceZip = sourceZip,
+      sourceZipHash = sourceZipHash,
+      sourceDataFile = sourceDataFile,
+      rawTable = rawTable,
+      reconciledTable = reconciledTable,
+      tableStats = tableStats
     ),
-    # Grava as estatisticas das colunas do lote vinculadas ao manifesto
+    # Grava o perfil das colunas da tabela vinculado ao manifesto
     profileColumn = Publish_DQ_PROFILE_COLUMN(
-      batchProfile   = batchProfile,
+      columnProfile = columnProfile,
+      valueProfile = valueProfile,
       ingestManifest = ingestManifest
     ),
 
     ## Cleaning: tabelas de trabalho removidas
 
-    # Remove as tabelas de trabalho da tabela concluida
-    droppedStage = DropStageTables(
+    # Remove as tabelas de trabalho da tabela no motor de processamento
+    workTables = DropWorkTables(
+      profileColumn = profileColumn
+    ),
+    # Remove a _STAGE da tabela no Oracle
+    stageTable = DropStageTableOracle(
       profileColumn = profileColumn
     )
   )

@@ -1,50 +1,21 @@
-SealTableOracle <- function(reconciledCounts){
-
-  ## Reune a tabela e a particao carregada
-
-  # Tag comum aos comandos da tabela
-  tableTags <- list(tag_table_name = reconciledCounts$TABLE_NAME)
-
-  # Nome final da particao carregada
-  partitionName <- reconciledCounts$PARTITION_NAME
+SealTableOracle <- function(reconciledTable){
 
   ## Nomeia a particao e a fecha para escrita
   DuckdbOracleExecute(
     TemplateRender(
       fileTemplate = "oracle_alter_PARTITION_READ_ONLY.sql",
-      tagsTemplate = c(
-        tableTags,
-        list(
-          tag_partition_name  = partitionName,
-          tag_partition_alter = reconciledCounts$PARTITION_ALTER
-        )
+      tagsTemplate = list(
+        tag_table_name = reconciledTable$TABLE_NAME,
+        tag_partition_name = reconciledTable$PARTITION_NAME,
+        tag_partition_alter = reconciledTable$PARTITION_ALTER
       )
     )
   )
 
-  ## Coleta as estatisticas da particao carregada
-  DuckdbOracleExecute(
-    TemplateRender(
-      fileTemplate = "oracle_gather_TABLE_STATS.sql",
-      tagsTemplate = c(tableTags, list(tag_partition_literal = paste0("'", partitionName, "'")))
-    )
-  )
+  ## Monta a particao selada: chave da carga, tabela e nome final da particao
+  sealedTable <- select(reconciledTable, TABLE_CODE, DATA_REFERENCIA, TABLE_NAME, PARTITION_NAME)
 
-  ## Descarta a _STAGE do Oracle
-  DuckdbOracleExecute(
-    TemplateRender(
-      fileTemplate = "oracle_drop_TABLE_STAGE.sql",
-      tagsTemplate = tableTags
-    )
-  )
-
-  ## Descreve a particao selada
-  sealedTable <- tibble(
-    TABLE_NAME     = reconciledCounts$TABLE_NAME,
-    PARTITION_NAME = partitionName
-  )
-
-  # Retorna a tabela e a particao seladas
+  # Retorna a particao selada
   return(sealedTable)
 }
 ####
