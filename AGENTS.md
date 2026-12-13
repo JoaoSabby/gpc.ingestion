@@ -238,8 +238,10 @@ dentro de função e `eval(parse(text = ...))`.
   forma otimizada. `Db()` usa o driver da option; `driverOracle = "duckdb_oraduck"` só em casos
   específicos (tabelas de sistema do Oracle, como `ALL_TABLES`).
 - SQL por template: `DuckdbExecuteTemplate(fileTemplate = , tagsTemplate = )` e
-  `DuckdbGetQueryTemplate(...)`. Nunca `DuckdbExecute(TemplateRender(...))`. Para o Oracle,
-  `DuckdbOracleExecute(TemplateRender(...))` e `DuckdbOracleQuery(...)` são o padrão vigente.
+  `DuckdbGetQueryTemplate(...)` no DuckDB; `DuckdbOracleExecuteTemplate(fileTemplate = ,
+  tagsTemplate = )` e `DuckdbOracleQueryTemplate(...)` no Oracle. Montar o SQL fora dessas
+  funções é violação: `DuckdbExecute(TemplateRender(...))`,
+  `DuckdbOracleExecute(TemplateRender(...))` e `DuckdbOracleQuery(TemplateRender(...))`.
 - Gravação de `tibble` só com `DuckdbWriteTable(tableCatalog = , tableName = , tableValue = ,
   truncate = )`. Nunca montar literal SQL com valores (`deparse`, `paste` de valores, hex,
   aspas escapadas à mão).
@@ -259,8 +261,9 @@ dentro de função e `eval(parse(text = ...))`.
 ## 7. Oracle 19.32 EE
 
 - SQL nativo do Oracle 19 nos templates `oracle_*`: um único comando sem `;` final ou um único
-  bloco PL/SQL terminado em `END;`. Executado por `DuckdbOracleExecute()` (comando) ou
-  `DuckdbOracleQuery()` (consulta), que dobram as aspas simples.
+  bloco PL/SQL terminado em `END;`. Executado por `DuckdbOracleExecuteTemplate()` (comando) ou
+  `DuckdbOracleQueryTemplate()` (consulta), que montam o SQL do template e o enviam por
+  `DuckdbOracleExecute()` e `DuckdbOracleQuery()`, que dobram as aspas simples.
 - A extensão faz commit ao fim de cada chamada; não existe transação entre chamadas. Operação
   que precisa ser atômica fica num único bloco PL/SQL.
 - Pelo catálogo `ora`, só `SELECT`. Escrita em massa só pelo `COPY` do `oraduck` para a
@@ -439,8 +442,9 @@ Dados e banco
 - [ ] Tabelas qualificadas (`qk.main.`, `im.main.`, `BDQ.`); templates `oracle_*` com um
       comando sem `;` ou um bloco PL/SQL
 - [ ] SQL só por template (`DuckdbExecuteTemplate`, `DuckdbGetQueryTemplate`,
-      `DuckdbOracleExecute`, `DuckdbOracleQuery`); `tibble` só por `DuckdbWriteTable`; nenhum
-      literal SQL montado com valores
+      `DuckdbOracleExecuteTemplate`, `DuckdbOracleQueryTemplate`); `tibble` só por
+      `DuckdbWriteTable`; nenhum literal SQL montado com valores; nenhum `TemplateRender()`
+      passado a `DuckdbExecute`, `DuckdbOracleExecute` ou `DuckdbOracleQuery`
 - [ ] Valores de tag validados; nada vindo do arquivo de origem entra cru no SQL
 - [ ] Contagens e tamanhos em `integer64`
 - [ ] Sem colunas `*_AT`, sem campo, argumento ou coluna não pedidos
