@@ -2,8 +2,8 @@
 #' @title Tabelas de dados e mapeamento do teste integrado
 #'
 #' @description
-#' Cria no schema `BDQ` do Oracle de teste as três tabelas de dados usadas pelo teste
-#' integrado, registra as três em `DI_INGEST_MAPPING` e cria os destinos dos scripts de
+#' Cria no schema `BDQ` do Oracle de teste as quatro tabelas de dados usadas pelo teste
+#' integrado, registra as quatro em `DI_INGEST_MAPPING` e cria os destinos dos scripts de
 #' `SandBox/`.
 #'
 #' @details
@@ -16,6 +16,7 @@
 #' | `TST_CONTA` | `tstv01` | 1 | `APPEND` | partição mensal por intervalo, subpartição por `HASH`, CHECK de domínio |
 #' | `TST_CANAL` | `tstv02` | 2 | `UPSERT` | `VARCHAR2` em caracteres, duas linhas já carregadas |
 #' | `TST_BORDA` | `tstv03` | 1 | `UPSERT` | tipos de borda: `BINARY_FLOAT`, `NUMBER` sem precisão, `TIMESTAMP(3)` |
+#' | `TST_MOVIMENTO` | `tstv04` | 2 | `APPEND` | `INTEGER`, `TIMESTAMP(6)`, `FLOAT`, `BINARY_DOUBLE`, `CHAR`; mil linhas ou mais por mês |
 #'
 #' Exclusivo do ambiente de teste.
 #'
@@ -105,6 +106,35 @@ CREATE UNIQUE INDEX BDQ.PK_TST_BORDA ON BDQ.TST_BORDA (CHAVE_BF) TABLESPACE BDQ_
 ALTER TABLE BDQ.TST_BORDA ADD CONSTRAINT PK_TST_BORDA
 PRIMARY KEY (CHAVE_BF) USING INDEX BDQ.PK_TST_BORDA ENABLE VALIDATE;
 
+-- Tabela mensal com tipos variados: inteiro, timestamp, float, decimal, double, char e nvarchar
+CREATE TABLE BDQ.TST_MOVIMENTO (
+    DATA_REFERENCIA                    DATE               NOT NULL ENABLE VALIDATE,
+    ID_MOVIMENTO                       INTEGER            NOT NULL ENABLE VALIDATE,
+    INSTANTE                           TIMESTAMP(6),
+    VALOR_FLOAT                        FLOAT,
+    TAXA                               NUMBER(10,4),
+    MEDIDA                             BINARY_DOUBLE,
+    TIPO                               CHAR(1 BYTE)       NOT NULL ENABLE VALIDATE,
+    DESCRICAO                          VARCHAR2(30 CHAR),
+    DATA_LANCAMENTO                    DATE,
+    CONSTRAINT CK_TST_MOVIMENTO_TIPO CHECK (TIPO IN ('C', 'D')) ENABLE VALIDATE
+)
+SEGMENT CREATION DEFERRED
+TABLESPACE BDQ_001_DUUD
+PCTFREE 0 INITRANS 2
+NOLOGGING
+ROW STORE COMPRESS ADVANCED
+PARTITION BY RANGE (DATA_REFERENCIA) INTERVAL (NUMTOYMINTERVAL(1, 'MONTH'))
+(
+    PARTITION P_TST_MOVIMENTO_DATA_REFERENCIA_LEGACY VALUES LESS THAN (DATE '2026-01-01')
+);
+
+-- Indice local e chave primaria da tabela de movimentos
+CREATE UNIQUE INDEX BDQ.PK_TST_MOVIMENTO ON BDQ.TST_MOVIMENTO (DATA_REFERENCIA, ID_MOVIMENTO)
+LOCAL TABLESPACE BDQ_001_IUUB NOLOGGING;
+ALTER TABLE BDQ.TST_MOVIMENTO ADD CONSTRAINT PK_TST_MOVIMENTO
+PRIMARY KEY (DATA_REFERENCIA, ID_MOVIMENTO) USING INDEX BDQ.PK_TST_MOVIMENTO ENABLE VALIDATE;
+
 -- Destinos dos testes de SandBox/01_oracle_blob.R e SandBox/05_oraduck_copy.R
 CREATE TABLE BDQ.TST_BLOB_DESTINO (
     ID_TESTE                           VARCHAR2(36 BYTE)  NOT NULL ENABLE VALIDATE,
@@ -126,5 +156,7 @@ INSERT INTO BDQ.DI_INGEST_MAPPING (TABLE_CODE, TABLE_NAME, BATCH_NUM, LOAD_MODE,
 VALUES ('tstv02', 'TST_CANAL', 2, 'UPSERT', 'QUALIFIED');
 INSERT INTO BDQ.DI_INGEST_MAPPING (TABLE_CODE, TABLE_NAME, BATCH_NUM, LOAD_MODE, LIFECYCLE_STAGE)
 VALUES ('tstv03', 'TST_BORDA', 1, 'UPSERT', 'QUALIFIED');
+INSERT INTO BDQ.DI_INGEST_MAPPING (TABLE_CODE, TABLE_NAME, BATCH_NUM, LOAD_MODE, LIFECYCLE_STAGE)
+VALUES ('tstv04', 'TST_MOVIMENTO', 2, 'APPEND', 'QUALIFIED');
 
 COMMIT;

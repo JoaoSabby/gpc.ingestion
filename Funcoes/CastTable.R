@@ -1,17 +1,17 @@
 CastTable <- function(cleanTable, sourceDataLayout, tableStructure){
 
-  ## Monta o texto de origem e o valor tipado de cada coluna da tabela de destino
+  ## Monta o texto de origem e o valor tipado de cada coluna com origem no txt
 
-  # Colunas com tipo do motor de processamento, familia, escala e precisao de tempo
-  oracleColumns <- tableStructure$COLUMNS[[1L]]
+  # Colunas da tabela de destino com origem no txt ou na data do mes; as demais sao
+  # acrescentadas pelo enriquecimento
+  oracleColumns <- tableStructure$COLUMNS[[1L]] |>
+    filter(COLUMN_NAME %in% c(sourceDataLayout$COLUMN_NAME, "DATA_REFERENCIA"))
 
-  # Texto de origem: campo do layout, data do mes ou NULL
-  sourceExpressions <- fcase(
+  # Texto de origem: campo do layout ou data do mes
+  sourceExpressions <- fifelse(
     oracleColumns$COLUMN_NAME %in% sourceDataLayout$COLUMN_NAME,
     paste0('"', oracleColumns$COLUMN_NAME, '"'),
-    oracleColumns$COLUMN_NAME == "DATA_REFERENCIA",
-    paste0("'", cleanTable$DATA_REFERENCIA, "'"),
-    default = "CAST(NULL AS VARCHAR)"
+    paste0("'", cleanTable$DATA_REFERENCIA, "'")
   )
 
   # Data e hora nos formatos ISO, dd/mm/aaaa, dd/mm/aaaa hh:mm:ss e aaaammdd

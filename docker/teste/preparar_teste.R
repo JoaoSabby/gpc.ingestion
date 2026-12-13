@@ -113,6 +113,39 @@ bordaLines <- c("1;1.5;2026-01-01 10:00:00.123;2026-01-01;abcd;ok",
   "7;2;;;;éééééééé", "16777216;3;;;;", "9;infinity;;;;",
   "10;2;;2026-01-01 10:00:00.5;;", "11;123456789012345678.1234567891;;;;")
 
+# Linhas sinteticas da TST_MOVIMENTO: virgula decimal nas linhas pares e quatro linhas
+# invalidas no fim (mes errado, CHECK, escala acima de 4 casas e timestamp impossivel)
+ComposeMovimentoLines <- function(dataReferencia, rowCount){
+  movimentoIds <- seq_len(rowCount)
+  movimentoTaxas <- as.character(round(movimentoIds / 7, 4L))
+  isEven <- (movimentoIds %% 2L == 0L)
+  movimentoTaxas[isEven] <- chartr(".", ",", movimentoTaxas[isEven])
+  movimentoLines <- paste(
+    dataReferencia,
+    movimentoIds,
+    paste0(
+      str_sub(dataReferencia, 1L, 8L), str_pad(movimentoIds %% 28L + 1L, 2L, pad = "0"), " ",
+      str_pad(movimentoIds %% 24L, 2L, pad = "0"), ":15:30.", str_pad(movimentoIds, 6L, pad = "0")
+    ),
+    movimentoIds * 1.5 + 0.000001,
+    movimentoTaxas,
+    movimentoIds * 1e-3,
+    c("C", "D")[movimentoIds %% 2L + 1L],
+    paste("Lançamento nº", movimentoIds),
+    paste0(str_pad(movimentoIds %% 28L + 1L, 2L, pad = "0"), "/01/2026"),
+    sep = ";"
+  )
+  c(
+    movimentoLines,
+    paste0("2025-01-01;", rowCount + 1L, ";;1;1;1;C;mes errado;"),
+    paste0(dataReferencia, ";", rowCount + 2L, ";;1;1;1;X;tipo fora do dominio;"),
+    paste0(dataReferencia, ";", rowCount + 3L, ";;1;1,12345;1;D;escala;"),
+    paste0(dataReferencia, ";", rowCount + 4L, ";2026-13-01 00:00:00;1;1;1;C;instante;")
+  )
+}
+layoutMovimento <- c("CAMPO", "DATA_REFERENCIA", "ID_MOVIMENTO", "INSTANTE", "VALOR_FLOAT", "TAXA",
+  "MEDIDA", "TIPO", "DESCRICAO", "DATA_LANCAMENTO")
+
 # ZIPs de 202609
 WriteTestZip(
   zipPath  = file.path(pathInput, "bdqv01_20260901.zip"),
@@ -129,7 +162,9 @@ WriteTestZip(
   zipPath  = file.path(pathInput, "bdqv02_20260901.zip"),
   zipFiles = list(
     tstv02_20260901.txt = c("1;Agência", "2;Internet", "3;Caixa eletrônico"),
-    tstv02_20260901_layout.txt = layoutCanal
+    tstv02_20260901_layout.txt = layoutCanal,
+    tstv04_20260901.txt = ComposeMovimentoLines("2026-09-01", 1000L),
+    tstv04_20260901_layout.txt = layoutMovimento
   )
 )
 
@@ -148,7 +183,30 @@ WriteTestZip(
   zipFiles = list(
     tstv02_20261001.txt = c("1;Agência", "2;Internet", "3;Caixa eletrônico",
       "4;Correspondente"),
-    tstv02_20261001_layout.txt = layoutCanal
+    tstv02_20261001_layout.txt = layoutCanal,
+    tstv04_20261001.txt = ComposeMovimentoLines("2026-10-01", 1200L),
+    tstv04_20261001_layout.txt = layoutMovimento
+  )
+)
+
+# ZIPs de 202611, todos validos
+WriteTestZip(
+  zipPath  = file.path(pathInput, "bdqv01_20261101.zip"),
+  zipFiles = list(
+    tstv01_20261101.txt = c("1;A;12;2025-01-15", "2;E;22;", "3;A;6;2025-01-01", "4;E;7,25;"),
+    tstv01_20261101_layout.txt = layoutConta,
+    tstv03_20261101.txt = c(bordaLines, "12;7;;;;", "13;8;;;;"),
+    tstv03_20261101_layout.txt = layoutBorda
+  )
+)
+WriteTestZip(
+  zipPath  = file.path(pathInput, "bdqv02_20261101.zip"),
+  zipFiles = list(
+    tstv02_20261101.txt = c("1;Agência", "2;Internet", "3;Caixa eletrônico",
+      "4;Correspondente", "5;Aplicativo"),
+    tstv02_20261101_layout.txt = layoutCanal,
+    tstv04_20261101.txt = ComposeMovimentoLines("2026-11-01", 1500L),
+    tstv04_20261101_layout.txt = layoutMovimento
   )
 )
 message("ZIPs do teste gravados em ", pathInput, ".")
