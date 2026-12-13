@@ -20,12 +20,9 @@ CastTable <- function(cleanTable, sourceDataLayout, tableStructure){
     sourceExpressions, ", ['%d/%m/%Y', '%d/%m/%Y %H:%M:%S', '%Y%m%d']))"
   )
 
-  # Valor tipado conforme o tipo Oracle: numero com virgula decimal, BINARY_FLOAT por
-  # FLOAT para manter a precisao e DATE sem fracao de segundo
+  # Valor tipado conforme o tipo Oracle: numero com virgula decimal e DATE sem fracao de segundo
   typedExpressions <- fcase(
     oracleColumns$TYPE_FAMILY == "TEXT", sourceExpressions,
-    oracleColumns$DATA_TYPE == "BINARY_FLOAT",
-    paste0("CAST(TRY_CAST(replace(", sourceExpressions, ", ',', '.') AS FLOAT) AS DOUBLE)"),
     oracleColumns$TYPE_FAMILY == "NUMBER",
     paste0(
       "TRY_CAST(replace(", sourceExpressions, ", ',', '.') AS ", oracleColumns$DUCKDB_TYPE, ")"
