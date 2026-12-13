@@ -12,7 +12,7 @@ ValidateTableRules <- function(rawTable, auditTable, tableStructure){
   maxRejectedPct <- ConfigGet("max_rejected_pct")
 
   # Interrompe quando a rejeicao passa do limite definido
-  if(length(maxRejectedPct) == 1L && rejectedPct > maxRejectedPct){
+  if(isTRUE(rejectedPct > maxRejectedPct)){
     cli_abort("Tabela com {rejectedPct}% de linhas rejeitadas; limite {maxRejectedPct}%.")
   }
 

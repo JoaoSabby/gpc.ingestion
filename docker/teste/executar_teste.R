@@ -7,15 +7,15 @@ source("docker/teste/RunExpectedError.R")
 source("docker/teste/ShowOracle.R")
 source("docker/teste/WriteTestZip.R")
 
-message("\n#### 1. IngestCurrent: mes 2026-09, tres tabelas")
+message("\n#### 1. IngestCurrent: mes 2026-09, quatro tabelas")
 resultSeptember <- IngestCurrent()
 print(resultSeptember)
-stopifnot(all(resultSeptember$LOAD_STATUS == "COMPLETE"), nrow(resultSeptember) == 3L)
+stopifnot(all(resultSeptember$LOAD_STATUS == "COMPLETE"), nrow(resultSeptember) == 4L)
 
 message("\n#### 2. IngestCurrent: mes 2026-10, TST_CONTA com coluna nova reprova a carga")
 columnError <- RunExpectedError("IngestCurrent com coluna nova", IngestCurrent())
 stopifnot(grepl("tstv01: .*coluna fora da tabela de destino", conditionMessage(columnError)))
-stopifnot(length(list.files("/soft/bdq/data/Entrada/extratoresantigos")) == 2L)
+stopifnot(length(list.files("/soft/bdq/data/Entrada/extratoresantigos")) == 4L)
 
 message("\n#### 3. ZIP corrigido sem a coluna nova; so a TST_CONTA e processada")
 WriteTestZip(
@@ -40,10 +40,15 @@ stopifnot(
   all(resultOctober$LOAD_STATUS[resultOctober$TABLE_CODE != "tstv01"] == "SKIPPED")
 )
 
-message("\n#### 4. IngestCurrent sem ZIP na entrada")
+message("\n#### 4. IngestCurrent: mes 2026-11, quatro tabelas")
+resultNovember <- IngestCurrent()
+print(resultNovember)
+stopifnot(all(resultNovember$LOAD_STATUS == "COMPLETE"), nrow(resultNovember) == 4L)
+
+message("\n#### 5. IngestCurrent sem ZIP na entrada")
 stopifnot(isFALSE(IngestCurrent()))
 
-message("\n#### 5. Conferencia no Oracle")
+message("\n#### 6. Conferencia no Oracle")
 ShowOracle("DI_INGEST_RUN", paste(
   "SELECT ID_DI_INGEST_RUN, SOURCE_KIND, RUN_REASON FROM BDQ.DI_INGEST_RUN",
   "ORDER BY ID_DI_INGEST_RUN"
@@ -93,6 +98,8 @@ checkCounts <- DuckdbOracleQuery(paste(
   "  AND PARTITION_NAME NOT LIKE '%LEGACY' AND READ_ONLY <> 'YES') AS N_OPEN,",
   "(SELECT COUNT(*) FROM BDQ.TST_CONTA WHERE DATA_REFERENCIA = DATE '2026-09-01') AS N_CONTA_09,",
   "(SELECT COUNT(*) FROM BDQ.TST_CONTA WHERE DATA_REFERENCIA = DATE '2026-10-01') AS N_CONTA_10,",
+  "(SELECT COUNT(*) FROM BDQ.TST_CONTA WHERE DATA_REFERENCIA = DATE '2026-11-01') AS N_CONTA_11,",
+  "(SELECT COUNT(*) FROM BDQ.TST_MOVIMENTO) AS N_MOVIMENTO,",
   "(SELECT COUNT(*) FROM BDQ.TST_CANAL) AS N_CANAL,",
   "(SELECT COUNT(*) FROM BDQ.DI_INGEST_MANIFEST m WHERE NOT EXISTS",
   "  (SELECT 1 FROM BDQ.DQ_PROFILE_COLUMN p WHERE p.ID_DI_INGEST_RUN = m.ID_DI_INGEST_RUN",
@@ -107,17 +114,19 @@ backupZips <- list.files("/soft/bdq/backup/csv", recursive = TRUE)
 inputZips <- list.files("/soft/bdq/data/Entrada/extratoresantigos")
 message("ZIPs no backup: ", paste(backupZips, collapse = ", "))
 stopifnot(
-  checkCounts$N_RUN == 3,
-  checkCounts$N_MANIFEST == 6,
+  checkCounts$N_RUN == 4,
+  checkCounts$N_MANIFEST == 12,
   checkCounts$N_EXTRA_COLUMN == 1,
   checkCounts$N_STAGE == 0,
   checkCounts$N_OPEN == 0,
   checkCounts$N_CONTA_09 == 3,
   checkCounts$N_CONTA_10 == 1,
-  checkCounts$N_CANAL == 4,
+  checkCounts$N_CONTA_11 == 4,
+  checkCounts$N_MOVIMENTO == 3700,
+  checkCounts$N_CANAL == 5,
   checkCounts$N_NO_PROFILE == 0,
   checkCounts$N_TEXT_NO_TOP == 0,
-  length(backupZips) == 4L,
+  length(backupZips) == 6L,
   length(inputZips) == 0L
 )
 message("\nTESTE CONCLUIDO: todas as verificacoes passaram.")

@@ -2,8 +2,9 @@ ComposeStructureRules <- function(cleanTable, sourceDataLayout, tableStructure){
 
   ## Classifica as colunas da tabela de destino
 
-  # Colunas com tipo do motor de processamento, familia, escala e precisao de tempo
-  oracleColumns <- tableStructure$COLUMNS[[1L]]
+  # Colunas da tabela de destino com origem no txt ou na data do mes, as mesmas da view tipada
+  oracleColumns <- tableStructure$COLUMNS[[1L]] |>
+    filter(COLUMN_NAME %in% c(sourceDataLayout$COLUMN_NAME, "DATA_REFERENCIA"))
 
   # Texto de origem na view tipada
   sourceColumns <- paste0('"', oracleColumns$COLUMN_NAME, '__SOURCE"')

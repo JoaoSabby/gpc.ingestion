@@ -18,7 +18,7 @@ ComposeTypeConditions <- function(oracleColumns){
   ## Monta a condicao de violacao de tipo de cada coluna
 
   # Data fora do intervalo do Oracle ou com fracao alem da precisao (o TIMESTAMP tambem
-  # com mais de seis digitos), numero sem precisao declarada com escala acima do limite,
+  # com mais de seis digitos), numero com mais casas decimais que a escala maxima,
   # ou valor preenchido que nao converte
   typeConditions <- fcase(
     oracleColumns$TYPE_FAMILY == "DATETIME",

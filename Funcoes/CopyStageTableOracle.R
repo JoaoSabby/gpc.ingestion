@@ -1,5 +1,19 @@
 CopyStageTableOracle <- function(enrichedTable, tableStructure){
 
+  ## Confere que a tabela final tem todas as colunas da tabela oficial
+
+  # Colunas do Oracle sem origem no txt e sem enriquecimento
+  missingColumns <- setdiff(
+    tableStructure$COLUMNS[[1L]]$COLUMN_NAME,
+    tbl(DuckdbConnection(), I(paste0("qk.main.", enrichedTable$ENRICHED_TABLE))) |>
+      colnames()
+  )
+
+  # Interrompe quando falta coluna, que deve vir do txt ou de EnrichTable_<TABLE_NAME>
+  if(length(missingColumns) > 0L){
+    cli_abort("Colunas sem origem no txt nem no enriquecimento: {missingColumns}.")
+  }
+
   ## Recria a _STAGE vazia no Oracle, com as colunas da tabela oficial
   DuckdbOracleExecute(
     TemplateRender(

@@ -1,6 +1,6 @@
 EnrichTable <- function(conformedTable){
 
-  ## Define a tabela final: a conformada, quando a tabela nao tem enriquecimento proprio
+  ## Define a tabela final: a conformada, quando a tabela nao tem colunas derivadas
 
   # Nome da funcao de enriquecimento propria da tabela
   enrichFunction <- paste0("EnrichTable_", conformedTable$TABLE_NAME)
@@ -19,7 +19,7 @@ EnrichTable <- function(conformedTable){
     return(enrichedTable)
   }
 
-  ## Aplica o enriquecimento, que grava a tabela final e devolve seu nome
+  ## Acrescenta as colunas derivadas: a funcao da tabela grava a tabela final e devolve o nome
   enrichedTable$ENRICHED_TABLE <- exec(enrichFunction, conformedTable)
 
   ## Confere que o enriquecimento manteve as linhas
