@@ -80,7 +80,15 @@ CreateManifest <- function(workSchema, sourceDataFile){
     FILE_SHA256 = sourceDataFile$FILE_SHA256
   )
 
-  ## Encerra o pipeline sem erro quando o arquivo e igual ao da ultima entrega concluida
+  ## Arquivo igual: apaga o TXT de dados extraido, que nao sera lido, e cancela o no; os nos
+  ## seguintes nao rodam, e ReadIngestionResult conclui a tabela pelo manifesto
+
+  # Apaga o TXT de dados extraido quando o arquivo e igual
+  if(isSameFile){
+    unlink(sourceDataFile$FILE_PATH)
+  }
+
+  # Cancela o no quando o arquivo e igual
   tar_cancel(isSameFile)
 
   ## Monta o manifesto da entrega: chave da carga, tabela, modo de carga e chave do manifesto

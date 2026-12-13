@@ -106,6 +106,22 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout){
     "'OBSERVED_VALUE': CAST(FIELD_COUNT AS VARCHAR), 'CONSTRAINT_NAME': NULL::VARCHAR} END"
   )
 
+  # Posicao da coluna DATA_REFERENCIA no layout; vazia quando o TXT nao a traz
+  monthPosition <- which(sourceDataLayout$COLUMN_NAME == "DATA_REFERENCIA")
+
+  # DATA_REFERENCIA convertida de cada linha do TXT
+  monthSource <- paste0(
+    "CAST(try_strptime(", columnQuoted[monthPosition], ", '", dateFormats[monthPosition],
+    "') AS DATE)"
+  )
+
+  # DATA_REFERENCIA do TXT diferente do mes da carga, apontada na linha
+  monthFinding <- paste0(
+    "CASE WHEN ", monthSource, " <> DATE '", ingestManifest$DATA_REFERENCIA,
+    "' THEN {'RULE': 'DATA_REFERENCIA', 'COLUMN_NAME': 'DATA_REFERENCIA', ",
+    "'OBSERVED_VALUE': ", columnQuoted[monthPosition], ", 'CONSTRAINT_NAME': NULL::VARCHAR} END"
+  )[length(monthPosition) > 0L]
+
   ## Acrescenta a data do mes no APPEND, quando o TXT nao a traz
 
   # Tabela por mes de referencia sem a coluna DATA_REFERENCIA no TXT
@@ -138,7 +154,7 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout){
           collapse = ",\n  "
         ),
         tag_finding_expressions = stri_flatten(
-          c(fieldCountFinding, findingExpressions),
+          c(fieldCountFinding, monthFinding, findingExpressions),
           collapse = ",\n    "
         )
       )

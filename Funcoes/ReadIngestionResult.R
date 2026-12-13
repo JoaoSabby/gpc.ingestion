@@ -15,9 +15,13 @@ ReadIngestionResult <- function(ingestionTable, pipelineResult = NULL){
   # Pipeline sem erro
   isPipelineOk <- is.null(pipelineResult)
 
-  # Tabela concluida: pipeline sem erro e manifesto concluido; o erro do pipeline
-  # prevalece, pois pode ter ocorrido depois da conclusao, na limpeza
-  isComplete <- isPipelineOk && isConcluded
+  # Arquivo igual ao da ultima entrega: manifesto concluido sem carga, com a entrega de origem;
+  # o no do manifesto e cancelado e os nos seguintes falham sem carregar a dependencia
+  isSameFile <- isConcluded && !is.na(runManifest$ID_DI_INGEST_MANIFEST_ORIGINAL)
+
+  # Tabela concluida: pipeline sem erro e manifesto concluido, ou arquivo igual; nos demais
+  # casos o erro do pipeline prevalece, pois pode ter ocorrido depois da conclusao, na limpeza
+  isComplete <- (isPipelineOk && isConcluded) || isSameFile
 
   ## Monta o resultado da tabela
 
@@ -44,9 +48,6 @@ ReadIngestionResult <- function(ingestionTable, pipelineResult = NULL){
     ingestionResult$LOADED_ROW_COUNT <- as.integer64(runManifest$LOADED_ROW_COUNT)
     ingestionResult$MESSAGE <- ""
   }
-
-  # Arquivo igual ao da ultima entrega: concluida sem carga, apontando a entrega de origem
-  isSameFile <- isComplete && !is.na(runManifest$ID_DI_INGEST_MANIFEST_ORIGINAL)
 
   # Mensagem com a entrega de origem do arquivo
   if(isSameFile){

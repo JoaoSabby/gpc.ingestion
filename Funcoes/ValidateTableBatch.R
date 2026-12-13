@@ -66,7 +66,7 @@ ValidateTableBatch <- function(sourceTable, tableStructure){
       filter(sql("len(FINDINGS) = 0")) |>
       count(across(all_of(uniqueKey))) |>
       filter(n > 1L) |>
-      summarise(DUPLICATE_ROW_COUNT = sum(n, na.rm = TRUE)) |>
+      summarise(DUPLICATE_ROW_COUNT = coalesce(sum(n, na.rm = TRUE), 0L)) |>
       pull(DUPLICATE_ROW_COUNT) |>
       as.integer64()
   }

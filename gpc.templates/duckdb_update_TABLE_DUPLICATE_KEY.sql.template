@@ -1,14 +1,22 @@
-UPDATE dk.INGESTION.{{tag_table_name}} AS t
-SET FINDINGS = list_append(
-  t.FINDINGS,
-  {
-    'RULE': 'DUPLICATE_KEY',
-    'COLUMN_NAME': '{{tag_key_names}}',
-    'OBSERVED_VALUE': d.KEY_TEXT,
-    'CONSTRAINT_NAME': NULL::VARCHAR
-  }
-)
-FROM (
+-- O Quack nao implementa UPDATE: a tabela de trabalho e recriada com o apontamento de chave repetida
+CREATE OR REPLACE TABLE dk.INGESTION.{{tag_table_name}} AS
+SELECT
+  t.* REPLACE (
+    CASE
+      WHEN d.LINE_NUMBER IS NULL THEN t.FINDINGS
+      ELSE list_append(
+        t.FINDINGS,
+        {
+          'RULE': 'DUPLICATE_KEY',
+          'COLUMN_NAME': '{{tag_key_names}}',
+          'OBSERVED_VALUE': d.KEY_TEXT,
+          'CONSTRAINT_NAME': NULL::VARCHAR
+        }
+      )
+    END AS FINDINGS
+  )
+FROM dk.INGESTION.{{tag_table_name}} AS t
+LEFT JOIN (
   -- Linhas sem apontamento cuja chave unica aparece mais de uma vez
   SELECT LINE_NUMBER, KEY_TEXT
   FROM (
@@ -21,4 +29,5 @@ FROM (
   )
   WHERE KEY_COUNT > 1
 ) AS d
-WHERE t.LINE_NUMBER = d.LINE_NUMBER
+  ON d.LINE_NUMBER = t.LINE_NUMBER
+ORDER BY t.LINE_NUMBER
