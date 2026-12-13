@@ -25,6 +25,10 @@ ComposeIngestionTableList <- function(zipFilesTable){
     ) |>
     select(DATA_REFERENCIA, everything())
 
+  # Interrompe quando nenhuma tabela qualificada tem ZIP do mes na entrada
+  if(nrow(ingestionTableList) == 0L){
+    cli_abort("Nenhuma tabela qualificada com ZIP do mês {ConfigGet('data_referencia_edit')}.")
+  }
 
   # Retorna a configuracao do pipeline com a lista de tabelas
   return(ingestionTableList)
