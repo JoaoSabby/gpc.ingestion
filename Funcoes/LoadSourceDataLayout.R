@@ -1,5 +1,22 @@
 LoadSourceDataLayout <- function(sourceLayoutFile){
 
+  ## Preserva a ordem do arquivo na leitura, base da numeracao das linhas
+
+  # Liga a preservacao da ordem de insercao
+  DuckdbExecuteTemplate(
+    fileTemplate = "duckdb_set_PRESERVE_INSERTION_ORDER.sql",
+    tagsTemplate = list(tag_preserve_insertion_order = "TRUE")
+  )
+
+  # Desliga a preservacao ao sair, mesmo com erro
+  on.exit(
+    DuckdbExecuteTemplate(
+      fileTemplate = "duckdb_set_PRESERVE_INSERTION_ORDER.sql",
+      tagsTemplate = list(tag_preserve_insertion_order = "FALSE")
+    ),
+    add = TRUE
+  )
+
   ## Le as colunas do layout e o total de registros do rodape, ja tratados pelo DuckDB
 
   # Nomes na ordem do arquivo, sem acentos, sem espacos nas pontas, em maiusculas e com
