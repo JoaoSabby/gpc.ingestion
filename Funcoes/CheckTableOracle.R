@@ -5,8 +5,8 @@ CheckTableOracle <- function(sourceBatch){
   # Nome da tabela de destino
   tableName <- sourceBatch$TABLE_NAME
 
-  # Tabelas do esquema BDQ com o nome da tabela de destino
-  tableCount <- Db("ALL_TABLES", exibirTabela = FALSE) |>
+  # Tabelas do esquema BDQ com o nome da tabela de destino; tabela do sistema pede o oraduck
+  tableCount <- Db("ALL_TABLES", driverOracle = "duckdb_oraduck", exibirTabela = FALSE) |>
     select(OWNER, TABLE_NAME) |>
     filter(
       OWNER == "BDQ",
