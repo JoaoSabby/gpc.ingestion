@@ -5,13 +5,13 @@ LogNodeError <- function(nodeCommand){
 
   ## Avalia o comando do no e registra no log o erro que o interromper, sem trata-lo
   nodeResult <- tryCatch(
-    expr  = nodeCommand,
+    expr = nodeCommand,
     error = function(nodeError){
 
       # Registra o erro com o passo e a mensagem completa, inclusive a causa
       log_error(
         ERROR_MESSAGE = conditionMessage(nodeError),
-        .topcall      = nodeCall
+        .topcall = nodeCall
       )
 
       # Repassa o mesmo erro ao targets

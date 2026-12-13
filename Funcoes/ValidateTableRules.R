@@ -5,34 +5,68 @@ ValidateTableRules <- function(rawTable, auditTable, tableStructure){
   # Linhas sem nao conformidade
   validRowCount <- rawTable$TOTAL_ROW_COUNT - auditTable$REJECTED_ROW_COUNT
 
-  # Percentual de linhas rejeitadas, com duas casas decimais
-  rejectedPct <- round(100 * auditTable$REJECTED_ROW_COUNT / rawTable$TOTAL_ROW_COUNT, 2L)
+  # Percentual de linhas rejeitadas, sem arredondamento, usado na decisao
+  rejectedPct <- 100L * as.numeric(auditTable$REJECTED_ROW_COUNT) /
+    as.numeric(rawTable$TOTAL_ROW_COUNT)
 
   # Limite de linhas rejeitadas; vazio desliga a regra
   maxRejectedPct <- ConfigGet("max_rejected_pct")
 
+  # Rejeicao acima do limite definido
+  isAboveLimit <- isTRUE(rejectedPct > maxRejectedPct)
+
+  # Percentual com duas casas decimais, so para a mensagem
+  rejectedPctText <- round(
+    x = rejectedPct,
+    digits = 2L
+  )
+
   # Interrompe quando a rejeicao passa do limite definido
-  if(isTRUE(rejectedPct > maxRejectedPct)){
-    cli_abort("Tabela com {rejectedPct}% de linhas rejeitadas; limite {maxRejectedPct}%.")
+  if(isAboveLimit){
+    cli_abort("Tabela com {rejectedPctText}% de linhas rejeitadas; limite {maxRejectedPct}%.")
   }
 
-  ## Regra 2: UPSERT nao pode ter menos linhas validas que o ultimo manifesto da tabela
+  ## Regra 2: UPSERT nao pode voltar a um mes anterior nem ter menos linhas validas que o
+  ## ultimo manifesto da tabela
 
-  # Linhas validas do ultimo manifesto da tabela no UPSERT; vazio no APPEND ou sem manifesto
-  lastValidRowCount <- integer64(0L)
+  # Ultimo manifesto da tabela no UPSERT; vazio no APPEND ou sem manifesto
+  lastManifest <- tibble(
+    DATA_REFERENCIA = as_date(character(0L)),
+    VALID_ROW_COUNT = integer64(0L)
+  )
 
   # No UPSERT, le o ultimo manifesto pelo mes e pelo UUIDv7, ordenado no tempo
   if(identical(ConfigGet("ingestion_table")$LOAD_MODE, "UPSERT")){
-    lastValidRowCount <- Db("DI_INGEST_MANIFEST", exibirTabela = FALSE) |>
+    lastManifest <- Db("DI_INGEST_MANIFEST", exibirTabela = FALSE) |>
       filter(TABLE_CODE == !!auditTable$TABLE_CODE) |>
       arrange(desc(DATA_REFERENCIA), desc(ID_DI_INGEST_MANIFEST)) |>
       head(1L) |>
-      pull(VALID_ROW_COUNT) |>
-      as.integer64()
+      select(DATA_REFERENCIA, VALID_ROW_COUNT) |>
+      collect()
   }
 
+  # Tabela com manifesto anterior no UPSERT
+  hasLastManifest <- (nrow(lastManifest) == 1L)
+
+  # Mes do ultimo manifesto
+  lastMonthLoaded <- as_date(lastManifest$DATA_REFERENCIA, tz = "UTC")
+
+  # Linhas validas do ultimo manifesto
+  lastValidRowCount <- as.integer64(lastManifest$VALID_ROW_COUNT)
+
+  # Mes da carga anterior ao do ultimo manifesto
+  isOlderMonth <- hasLastManifest && (as_date(auditTable$DATA_REFERENCIA) < lastMonthLoaded)
+
+  # Interrompe quando a carga total substituiria uma versao mais recente
+  if(isOlderMonth){
+    cli_abort("UPSERT do mês {auditTable$DATA_REFERENCIA}; último manifesto: {lastMonthLoaded}.")
+  }
+
+  # Carga com menos linhas validas que o ultimo manifesto
+  isFewerRows <- hasLastManifest && (validRowCount < lastValidRowCount)
+
   # Interrompe quando a carga total perderia linhas
-  if(length(lastValidRowCount) == 1L && validRowCount < lastValidRowCount){
+  if(isFewerRows){
     cli_abort("UPSERT com {validRowCount} linhas válidas; último manifesto: {lastValidRowCount}.")
   }
 

@@ -15,13 +15,13 @@ ProfileTableValues <- function(enrichedTable, tableStructure){
   valueProfile <- tibble(
     TABLE_CODE = enrichedTable$TABLE_CODE,
     DATA_REFERENCIA = enrichedTable$DATA_REFERENCIA,
-    COLUMN_NAME = character(0),
-    IS_ENUM = character(0),
-    MODE_VALUE = character(0),
+    COLUMN_NAME = character(0L),
+    IS_ENUM = character(0L),
+    MODE_VALUE = character(0L),
     MODE_COUNT = integer64(0L),
-    TOP_VALUES = character(0),
-    ENTROPY = numeric(0),
-    CATEGORY_VALUES = character(0)
+    TOP_VALUES = character(0L),
+    ENTROPY = numeric(0L),
+    CATEGORY_VALUES = character(0L)
   )
 
   # Sem coluna de texto, nao ha frequencia a calcular

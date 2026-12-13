@@ -33,7 +33,7 @@
 -- Tabela mensal: particao por intervalo de DATA_REFERENCIA e subparticao por cliente
 CREATE TABLE BDQ.TST_CONTA (
     DATA_REFERENCIA                    DATE               NOT NULL ENABLE VALIDATE,
-    SEQUENCIA_CLIENTE                  NUMBER(10)         NOT NULL ENABLE VALIDATE,
+    SEQUENCIA_CLIENTE                  NUMBER(10,0)       NOT NULL ENABLE VALIDATE,
     COD_SITUACAO                       VARCHAR2(1 BYTE)   NOT NULL ENABLE VALIDATE,
     VALOR                              NUMBER(12,2),
     DATA_ABERTURA                      DATE,
@@ -60,7 +60,7 @@ PRIMARY KEY (DATA_REFERENCIA, SEQUENCIA_CLIENTE) USING INDEX BDQ.PK_TST_CONTA EN
 
 -- Tabela de dominio carregada por chave primaria
 CREATE TABLE BDQ.TST_CANAL (
-    COD_CANAL                          NUMBER(2)          NOT NULL ENABLE VALIDATE,
+    COD_CANAL                          NUMBER(2,0)        NOT NULL ENABLE VALIDATE,
     DESC_CANAL                         VARCHAR2(20 CHAR)  NOT NULL ENABLE VALIDATE,
     CONSTRAINT CK_TST_CANAL_COD_CANAL CHECK (COD_CANAL BETWEEN 1 AND 99) ENABLE VALIDATE
 )
@@ -142,7 +142,7 @@ CREATE TABLE BDQ.TST_BLOB_DESTINO (
 )
 TABLESPACE BDQ_001_DUUD;
 CREATE TABLE BDQ.TST_COPY_DESTINO (
-    ID                                 NUMBER(10),
+    ID                                 NUMBER(10,0),
     NOME                               VARCHAR2(100 BYTE),
     DATA_REFERENCIA                    DATE,
     VALOR                              NUMBER(12,2)

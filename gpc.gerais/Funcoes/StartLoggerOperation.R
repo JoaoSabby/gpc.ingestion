@@ -11,9 +11,9 @@ StartLoggerOperation <- function(){
   # Uma linha JSON por registro, com instante, nivel, passo e processo antes dos campos
   log_layout(layout_json_parser(
     fields = c(
-      LOG_TIME   = "time",
-      LOG_LEVEL  = "level",
-      STEP_NAME  = "fn",
+      LOG_TIME = "time",
+      LOG_LEVEL = "level",
+      STEP_NAME = "fn",
       PROCESS_ID = "pid"
     )
   ))

@@ -36,7 +36,7 @@ LoadTableOracle <- function(stageTableOracle, tableStructure){
     tagsTemplate = list(
       tag_table_name = loadedTable$TABLE_NAME,
       tag_partition_query = loadedTable$PARTITION_QUERY,
-      tag_partition_alter = loadedTable$PARTITION_ALTER,
+      tag_partition_name = loadedTable$PARTITION_NAME,
       tag_column_names = stri_flatten(tableStructure$COLUMNS[[1L]]$COLUMN_NAME, collapse = ", ")
     )
   )

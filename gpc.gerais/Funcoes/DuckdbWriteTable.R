@@ -44,7 +44,7 @@
 #' @param truncate Lógico escalar. `TRUE` esvazia a tabela antes da gravação; `FALSE`
 #'   (padrão) acrescenta aos registros existentes.
 #'
-#' @return Inteiro com o número de registros gravados, igual a `nrow(tableValue)`.
+#' @return `integer64` com o número de registros gravados, igual a `nrow(tableValue)`.
 #'
 #' @seealso \code{\link{DuckdbConnection}}, \code{\link{DuckdbExecuteTemplate}},
 #'   \code{\link[DBI]{Id}}, \code{\link[DBI]{dbWriteTable}},
@@ -79,8 +79,8 @@ DuckdbWriteTable <- function(tableCatalog, tableName, tableValue, truncate = FAL
   ## Identifica a tabela de destino
   tableId <- Id(
     catalog = tableCatalog,
-    schema  = "main",
-    table   = tableName
+    schema = "main",
+    table = tableName
   )
 
   ## Esvazia a tabela quando pedido, mantendo estrutura e restricoes
@@ -88,28 +88,28 @@ DuckdbWriteTable <- function(tableCatalog, tableName, tableValue, truncate = FAL
   # Nome qualificado e protegido da tabela
   tableQuoted <- dbQuoteIdentifier(
     conn = DuckdbConnection(),
-    x    = tableId
+    x = tableId
   )
 
   # Remove os registros sem recriar a tabela
   if(truncate){
     dbExecute(
-      conn      = DuckdbConnection(),
+      conn = DuckdbConnection(),
       statement = glue("TRUNCATE {tableQuoted}")
     )
   }
 
   ## Acrescenta os registros na tabela existente
   dbWriteTable(
-    conn      = DuckdbConnection(),
-    name      = tableId,
-    value     = tableValue,
+    conn = DuckdbConnection(),
+    name = tableId,
+    value = tableValue,
     overwrite = FALSE,
-    append    = TRUE
+    append = TRUE
   )
 
   # Numero de registros gravados
-  writtenRows <- nrow(tableValue)
+  writtenRows <- as.integer64(nrow(tableValue))
 
   # Retorna o numero de registros gravados
   return(writtenRows)

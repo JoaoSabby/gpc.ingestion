@@ -87,7 +87,7 @@ ConfigSet <- function(configKey, configValue){
 
   ## Grava o valor no armazenamento da configuracao
   ConfigStoreWrite(
-    configKey   = configKey,
+    configKey = configKey,
     configValue = configValue
   )
 

@@ -11,7 +11,7 @@ IsIngestionTableLoaded <- function(ingestionTable){
     as.numeric()
 
   # Tabela carregada: ao menos um manifesto no mes
-  isLoaded <- manifestCount > 0
+  isLoaded <- (manifestCount > 0L)
 
   # Retorna TRUE quando a tabela ja tem entrega registrada no mes
   return(isLoaded)

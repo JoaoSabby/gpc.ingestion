@@ -42,7 +42,7 @@ LoadSourceData <- function(sourceZip, sourceDataFile, sourceDataLayout){
   rawCount <- tbl(DuckdbConnection(), I(paste0("qk.main.", rawTableName))) |>
     summarise(
       N_ROWS = n(),
-      N_LAST_LINE = coalesce(max(LINE_NUMBER, na.rm = TRUE), 0)
+      N_LAST_LINE = coalesce(max(LINE_NUMBER, na.rm = TRUE), 0L)
     ) |>
     collect()
 

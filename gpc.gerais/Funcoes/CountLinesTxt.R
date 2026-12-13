@@ -13,10 +13,10 @@ CountLinesTxt <- function(txtFiles, fileInfo = FALSE){
 
         # Monta a linha do arquivo ausente
         missingCount <- tibble(
-          TXT_FILE     = txtFile,
-          LINE_COUNT   = NA_integer64_,
-          SIZE_MB      = NA_real_,
-          SIZE_GB      = NA_real_,
+          TXT_FILE = txtFile,
+          LINE_COUNT = NA_integer64_,
+          SIZE_MB = NA_real_,
+          SIZE_GB = NA_real_,
           COUNT_STATUS = "error"
         )
 
@@ -30,9 +30,9 @@ CountLinesTxt <- function(txtFiles, fileInfo = FALSE){
       # Quebras de linha contadas pelo wc, com o arquivo na entrada padrao
       newlineText <- str_trim(system2(
         command = "wc",
-        args    = "-l",
-        stdin   = txtFile,
-        stdout  = TRUE
+        args = "-l",
+        stdin = txtFile,
+        stdout = TRUE
       ))
 
       # Saida do wc formada so por digitos
@@ -43,10 +43,10 @@ CountLinesTxt <- function(txtFiles, fileInfo = FALSE){
 
         # Monta a linha da contagem invalida
         invalidCount <- tibble(
-          TXT_FILE     = txtFile,
-          LINE_COUNT   = NA_integer64_,
-          SIZE_MB      = sizeBytes / 1024^2,
-          SIZE_GB      = sizeBytes / 1024^3,
+          TXT_FILE = txtFile,
+          LINE_COUNT = NA_integer64_,
+          SIZE_MB = sizeBytes / 1024L^2L,
+          SIZE_GB = sizeBytes / 1024L^3L,
           COUNT_STATUS = "error"
         )
 
@@ -61,14 +61,14 @@ CountLinesTxt <- function(txtFiles, fileInfo = FALSE){
       lastByte <- raw(0L)
 
       # Arquivo com conteudo: le o ultimo byte
-      if(sizeBytes > 0){
+      if(sizeBytes > 0L){
 
         # Abre o arquivo em modo binario e garante o fechamento
         txtConnection <- file(txtFile, open = "rb")
         on.exit(close(txtConnection), add = TRUE)
 
         # Posiciona no ultimo byte
-        seek(con = txtConnection, where = sizeBytes - 1)
+        seek(con = txtConnection, where = sizeBytes - 1L)
 
         # Le o ultimo byte
         lastByte <- readBin(con = txtConnection, what = "raw", n = 1L)
@@ -82,10 +82,10 @@ CountLinesTxt <- function(txtFiles, fileInfo = FALSE){
 
       # Monta a linha do arquivo contado
       fileCount <- tibble(
-        TXT_FILE     = txtFile,
-        LINE_COUNT   = lineCount,
-        SIZE_MB      = sizeBytes / 1024^2,
-        SIZE_GB      = sizeBytes / 1024^3,
+        TXT_FILE = txtFile,
+        LINE_COUNT = lineCount,
+        SIZE_MB = sizeBytes / 1024L^2L,
+        SIZE_GB = sizeBytes / 1024L^3L,
         COUNT_STATUS = "ok"
       )
 
