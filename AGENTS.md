@@ -331,6 +331,16 @@ dentro de função e `eval(parse(text = ...))`.
 - ZIP lido só com o pacote `zip` (`zip_list`, `unzip`). Nomes dos arquivos no ZIP pelo padrão
   do `config.yaml`: `<table_code>_<AAAAMMDD>.txt` e `<table_code>_<AAAAMMDD>_layout.txt`, com o
   código em minúsculas.
+- Tipos do layout: o `TIPO` do layout define o tipo da coluna no DuckDB e corresponde ao do
+  Oracle. Consultar esta tabela antes de implementar leitura, conversão ou carga:
+
+  | Layout TXT (`TIPO`, `TAM`, `DEC`, `FORMATO`) | DuckDB          | Oracle                        |
+  |----------------------------------------------|-----------------|-------------------------------|
+  | `CARACTER`, `TAM` n                          | `VARCHAR`       | `VARCHAR2(n)` (`CHAR(n)`, raro) |
+  | `NUMERICO`, `TAM` p, `DEC` 0 (inteiro)       | `DECIMAL(p,0)`  | `NUMBER(p,0)`                 |
+  | `NUMERICO`, `TAM` p, `DEC` s                 | `DECIMAL(p,s)`  | `NUMBER(p,s)`                 |
+  | `DATA`, `FORMATO` `YYYYMMDD`                 | `DATE`          | `DATE`                        |
+  | `DATAHORA`, `FORMATO` `DD/MM/YYYY HH24:MI:SS.FF` | `TIMESTAMP` (microssegundos) | `TIMESTAMP(6)`   |
 - Caminhos de produção completos (`/soft/bdq/link/ufrgs/...`), nunca relativos ao diretório
   corrente dentro de funções.
 
