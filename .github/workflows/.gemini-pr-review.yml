@@ -1,17 +1,17 @@
-# Define o fluxo de auditoria somente leitura de Pull Requests com registro em issues
+# Fluxo de auditoria somente leitura de Pull Requests com registro em issues
 name: Gemini PR Deep Review
 
-# Aciona o fluxo na abertura, atualizacao, reabertura e marcacao de pronto do PR
+# Gatilhos na abertura, atualizacao, reabertura e marcacao de pronto do PR
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
-# Cancela execucoes anteriores do mesmo PR ao receber novos commits na branch
+# Cancela execucoes anteriores do mesmo PR a cada novo push na branch
 concurrency:
   group: gemini-review-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-# Concede leitura do codigo e escrita apenas em Pull Requests e Issues
+# Permissoes minimas para leitura de codigo e escrita em PRs e Issues
 permissions:
   contents: read
   pull-requests: write
@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   gemini_review:
-    # Bloqueia execucao em forks externos para impedir exposicao de segredos
+    # Bloqueia execucao em forks externos para proteger segredos
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
 
@@ -30,23 +30,23 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Cria ou atualiza labels usadas para classificar issues geradas pelo agente
+      # Cria ou atualiza labels usadas para classificar issues do agente
       - name: Ensure review labels
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Garante label principal de rastreamento da auditoria automatizada
+          # Label principal de rastreamento da auditoria automatizada
           gh label create "gemini-review" --color "1D76DB" --description "Revisao automatica Gemini" --force
-          # Garante label para achados de severidade critica
+          # Label para achados de severidade critica
           gh label create "severity:critical" --color "B60205" --description "Correcao critica bloqueante" --force
-          # Garante label para achados de severidade alta
+          # Label para achados de severidade alta
           gh label create "severity:high" --color "D93F0B" --description "Correcao de alta prioridade" --force
-          # Garante label para achados de severidade media
+          # Label para achados de severidade media
           gh label create "severity:medium" --color "FBCA04" --description "Correcao de media prioridade" --force
-          # Garante label para achados de severidade baixa
+          # Label para achados de severidade baixa
           gh label create "severity:low" --color "0E8A16" --description "Melhoria de baixa prioridade" --force
 
-      # Executa o agente Gemini CLI em modo auditoria somente leitura via gh
+      # Executa o agente Gemini CLI em modo auditoria somente leitura
       - name: Run Gemini PR Review and Log Issues
         uses: google-github-actions/run-gemini-cli@v0
         env:
@@ -80,7 +80,7 @@ jobs:
               hierarquia de diretorios dos arquivos alterados no PR.
             - Utilize as regras, convencoes, arquitetura e contratos definidos nos
               AGENTS.md como criterio mandatorio de conformidade, respeitando a
-              precedencia de regras mais especificas de subdiretorios sobre a raiz.
+              precedencia de subdiretorios sobre a raiz.
 
             Escopo da auditoria:
             - Erros de logica, bugs, falhas de execucao e casos de borda.
