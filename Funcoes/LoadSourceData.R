@@ -25,7 +25,7 @@ LoadSourceData <- function(sourceBatch, sourceDataFile, sourceDataLayout){
         tag_txt_file_path      = sourceDataFile$FILE_PATH,
         tag_line_delimiter     = intToUtf8(31L),
         tag_field_delimiter    = ";",
-        tag_column_expressions = str_flatten(columnExpressions, collapse = ",\n  ")
+        tag_column_expressions = stri_flatten(columnExpressions, collapse = ",\n  ")
       )
     ),
     error = function(loadError){
@@ -79,13 +79,15 @@ LoadSourceData <- function(sourceBatch, sourceDataFile, sourceDataLayout){
     FILE_LINE_COUNT = fileLineCount
   )
 
-  ## Monta o lote bruto: tabela bruta e linhas carregadas
+  ## Monta o lote bruto: chave da carga, tabela bruta e linhas carregadas
   rawBatch <- tibble(
+    TABLE_CODE      = sourceBatch$TABLE_CODE,
+    DATA_REFERENCIA = sourceBatch$DATA_REFERENCIA,
     RAW_TABLE       = rawTable,
     TOTAL_ROW_COUNT = rowCount
   )
 
-  # Retorna o lote bruto
+  # Retorna a chave da carga e o lote bruto
   return(rawBatch)
 }
 ####

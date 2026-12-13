@@ -19,9 +19,9 @@ BuildPipelineConclusion <- function(){
       ingestManifest = ingestManifest
     ),
 
-    ## Cleaning: tabelas de trabalho e arquivos extraidos removidos
+    ## Cleaning: tabelas de trabalho removidas
 
-    # Remove as tabelas de trabalho e os arquivos extraidos da tabela concluida
+    # Remove as tabelas de trabalho da tabela concluida
     droppedStage = DropStageTables(
       profileColumn = profileColumn
     )
