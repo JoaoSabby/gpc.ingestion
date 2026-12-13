@@ -3,7 +3,7 @@ ReadSourceLayout <- function(sourceLayoutFile){
   ## Le o layout com cabecalho, todas as colunas como texto
   layoutTable <- DuckdbGetQueryTemplate(
     fileTemplate = "duckdb_select_LAYOUT_FILE.sql",
-    tagsTemplate = list(tag_layout_file_path = sourceLayoutFile)
+    tagsTemplate = list(tag_layout_file_path = sourceLayoutFile$FILE_PATH)
   )
 
   ## Extrai os nomes das colunas na ordem do arquivo
@@ -17,7 +17,7 @@ ReadSourceLayout <- function(sourceLayoutFile){
   ## Valida quantidade, repeticao e formato dos nomes
 
   # Nome do arquivo para as mensagens
-  layoutFileName <- basename(sourceLayoutFile)
+  layoutFileName <- sourceLayoutFile$SOURCE_FILE
 
   # Interrompe quando o layout nao tem colunas
   if(length(columnNames) == 0L){
@@ -40,8 +40,11 @@ ReadSourceLayout <- function(sourceLayoutFile){
     cli_abort("Nomes inválidos no layout {.file {layoutFileName}}: {.val {invalidNames}}.")
   }
 
-  # Retorna os nomes das colunas na ordem do arquivo de dados
-  return(columnNames)
+  ## Monta as colunas do arquivo de dados, uma linha por coluna
+  sourceDataLayout <- tibble(COLUMN_NAME = columnNames)
+
+  # Retorna as colunas na ordem do arquivo de dados
+  return(sourceDataLayout)
 }
 ####
 ## Fim

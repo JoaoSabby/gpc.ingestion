@@ -1,6 +1,6 @@
 
 # Pacotes e funcoes do projeto
-source("_Setup.R")
+source("/soft/bdq/link/ufrgs/gpc.ingestion/_Setup.R")
 
 # Funcoes auxiliares do roteiro de teste
 source("docker/teste/RunExpectedError.R")
@@ -21,16 +21,16 @@ message("\n#### 3. ZIP corrigido sem a coluna nova; so a TST_CONTA e processada"
 WriteTestZip(
   zipPath  = "/soft/bdq/data/Entrada/extratoresantigos/bdqv01_20261001.zip",
   zipFiles = list(
-    tstv01.txt = c("abc;A;11;2025-01-15", "2;Z;21;", "3;A;5;2025-01-01"),
-    tstv01_layout.csv = c("CAMPO;TIPO", "SEQUENCIA_CLIENTE;N", "COD_SITUACAO;C", "VALOR;N",
-      "DATA_ABERTURA;D"),
-    tstv03.txt = c("1;1.5;2026-01-01 10:00:00.123;2026-01-01;abcd;ok",
+    tstv01_20261001.txt = c("abc;A;11;2025-01-15", "2;Z;21;", "3;A;5;2025-01-01"),
+    tstv01_20261001_layout.txt = c("CAMPO;TIPO", "SEQUENCIA_CLIENTE;N", "COD_SITUACAO;C",
+      "VALOR;N", "DATA_ABERTURA;D"),
+    tstv03_20261001.txt = c("1;1.5;2026-01-01 10:00:00.123;2026-01-01;abcd;ok",
       "2;1.12345678901;;;;", "3;2;2026-01-01 10:00:00.1234;;;",
       "4;2;2026-01-01 10:00:00.123456789;;;", "5;2;;10000-01-01;;", "6;2;;;ééééé;",
       "7;2;;;;éééééééé", "16777216;3;;;;", "9;infinity;;;;",
       "10;2;;2026-01-01 10:00:00.5;;", "11;123456789012345678.1234567891;;;;", "12;7;;;;"),
-    tstv03_layout.csv = c("CAMPO", "CHAVE_BF", "VALOR_N", "INSTANTE", "DATA_D", "TEXTO",
-      "TEXTO2")
+    tstv03_20261001_layout.txt = c("CAMPO", "CHAVE_BF", "VALOR_N", "INSTANTE", "DATA_D",
+      "TEXTO", "TEXTO2")
   )
 )
 resultOctober <- IngestCurrent()

@@ -89,9 +89,12 @@ services:
       QUACK_SERVER_TOKEN: ${GI_QUACK_TOKEN:-QuackTeste_2026}
       NLS_LANG: AMERICAN_AMERICA.AL32UTF8
       R_DB_KEY_VALUE: valkey
+      # pacman anexado em toda sessao R, como no servidor, para p_load e p_loaded sem prefixo
+      R_DEFAULT_PACKAGES: datasets,utils,grDevices,graphics,stats,methods,pacman
     volumes:
       - ..:/soft/bdq/link/ufrgs/gpc.ingestion
       - ./gerais:/soft/bdq/link/ufrgs/gpc.gerais/Funcoes:ro
+      - ../gpc.gerais/Sources:/soft/bdq/link/ufrgs/gpc.gerais/Sources:ro
       - ludu_data:/soft/bdq/data
       - ludu_backup:/soft/bdq/backup
       - ../quack_server/duckdb_server_startup.sh:/opt/hpc/scripts/duckdb/duckdb_server_startup.sh:ro

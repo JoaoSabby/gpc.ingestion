@@ -1,4 +1,4 @@
-ValidateStageConstraints <- function(cleanStage, tableConstraints){
+ValidateStageConstraints <- function(cleanStage, sourceDataLayout, tableConstraints){
 
   ## Le a tabela do mes gravada pela IngestCurrent
   ingestionTable <- ConfigGet("ingestion_table")
@@ -6,7 +6,7 @@ ValidateStageConstraints <- function(cleanStage, tableConstraints){
   ## Reune as colunas do destino e os dados da tabela no mes
 
   # Colunas da tabela de destino, com tipo e familia
-  oracleColumns <- tableConstraints$columns
+  oracleColumns <- tableConstraints$COLUMNS[[1L]]
 
   # Nomes das colunas da tabela de destino
   columnNames <- oracleColumns$COLUMN_NAME
@@ -15,7 +15,7 @@ ValidateStageConstraints <- function(cleanStage, tableConstraints){
   tableName <- cleanStage$TABLE_NAME
 
   # Colunas presentes no layout do arquivo
-  layoutColumns <- cleanStage$SOURCE_LAYOUT
+  layoutColumns <- sourceDataLayout$COLUMN_NAME
 
   # Data do mes de referencia no formato ISO
   referenceDate <- as.character(as_date(ingestionTable$DATA_REFERENCIA))
@@ -172,7 +172,7 @@ ValidateStageConstraints <- function(cleanStage, tableConstraints){
   ## Monta a tabela de regras: nome, tipo, coluna, valor observado e condicao
 
   # CHECKs da tabela de destino
-  checkTable <- tableConstraints$checks
+  checkTable <- tableConstraints$CHECKS[[1L]]
 
   # Data de referencia do arquivo diferente do mes da carga
   referenceCondition <- paste0(
@@ -305,7 +305,7 @@ ValidateStageConstraints <- function(cleanStage, tableConstraints){
   cleanStage$STAGE_TABLE <- paste0(tableName, "_TYPED")
 
   # Linhas rejeitadas, para o manifesto
-  cleanStage$MANIFEST$REJECTED_ROW_COUNT <- rejectedCount
+  cleanStage$REJECTED_ROW_COUNT <- rejectedCount
 
   # Retorna o stage validado
   return(cleanStage)

@@ -7,17 +7,21 @@ BuildPipelinePreparation <- function(){
 
     # Remove controles e espacos e devolve o stage higienizado
     cleanStage = CleanseStage(
-      stageTable   = stageTable,
-      sourceLayout = sourceLayout
+      sourceBatch      = sourceBatch,
+      rawBatch         = rawBatch,
+      sourceDataLayout = sourceDataLayout
     ),
 
     ## Validating: restricoes por linha e regras do lote
 
     # Le colunas, CHECKs, chaves e particionamento da tabela de destino
-    tableConstraints = ReadTableConstraintsOracle(),
+    tableConstraints = ReadTableConstraintsOracle(
+      targetTable = targetTable
+    ),
     # Aplica as restricoes por linha, grava a auditoria e devolve o stage tipado
     validStage = ValidateStageConstraints(
       cleanStage       = cleanStage,
+      sourceDataLayout = sourceDataLayout,
       tableConstraints = tableConstraints
     ),
     # Aplica as regras do lote e devolve a contagem de linhas validas

@@ -6,10 +6,10 @@ ValidateStageBatch <- function(validStage, tableConstraints){
   ## Conta as linhas do lote
 
   # Linhas lidas do arquivo
-  totalRows <- as.numeric(validStage$MANIFEST$TOTAL_ROW_COUNT)
+  totalRows <- as.numeric(validStage$TOTAL_ROW_COUNT)
 
   # Linhas com ao menos uma nao conformidade
-  rejectedRows <- as.numeric(validStage$MANIFEST$REJECTED_ROW_COUNT)
+  rejectedRows <- as.numeric(validStage$REJECTED_ROW_COUNT)
 
   # Linhas validas
   validRows <- totalRows - rejectedRows
@@ -70,7 +70,7 @@ ValidateStageBatch <- function(validStage, tableConstraints){
   ## Regra 3: chave do lote sem repeticao entre as linhas validas
 
   # Colunas da chave do lote
-  batchKey <- tableConstraints$batch_key
+  batchKey <- tableConstraints$BATCH_KEY[[1L]]
 
   # View tipada do stage no catalogo qk
   typedTable <- paste0("qk.main.", validStage$TABLE_NAME, "_TYPED")
@@ -129,11 +129,11 @@ ValidateStageBatch <- function(validStage, tableConstraints){
   }
 
   ## Reune o resultado da validacao do lote
-  validBatch <- list(
+  validBatch <- tibble(
     VALID_ROW_COUNT      = validRows,
     REJECTED_PCT         = rejectedPct,
     LAST_VALID_ROW_COUNT = lastValidRows,
-    BATCH_KEY            = batchKey
+    BATCH_KEY            = list(batchKey)
   )
 
   # Retorna as contagens e a chave do lote

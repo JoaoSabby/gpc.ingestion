@@ -1,21 +1,24 @@
-ExtractSourceLayoutFile <- function(sourceZip){
-
-  ## Le a tabela do mes gravada pela IngestCurrent
-  ingestionTable <- ConfigGet("ingestion_table")
+ExtractSourceLayoutFile <- function(sourceBatch){
 
   ## Extrai do ZIP o layout da tabela
 
-  # Padrao do nome do layout: inicia pelo codigo da tabela e contem a palavra layout
-  layoutPattern <- paste0("^", ingestionTable$TABLE_CODE, ".*layout")
+  # Pasta de extracao no store
+  pathExtract <- file.path(tar_path_store(), "extract")
 
-  # Caminho do layout extraido na pasta extract do store
-  sourceLayoutFile <- ExtractZipEntry(
-    zipPath      = sourceZip$SOURCE_ZIP,
-    entryPattern = layoutPattern,
-    pathExtract  = file.path(tar_path_store(), "extract")
+  # Extrai o layout conferido na Verification
+  unzip(
+    zipfile = sourceBatch$SOURCE_ZIP,
+    files   = sourceBatch$LAYOUT_ENTRY,
+    exdir   = pathExtract
   )
 
-  # Retorna o caminho do layout extraido
+  ## Descreve o layout extraido
+  sourceLayoutFile <- tibble(
+    FILE_PATH   = file.path(pathExtract, sourceBatch$LAYOUT_ENTRY),
+    SOURCE_FILE = sourceBatch$LAYOUT_ENTRY
+  )
+
+  # Retorna a descricao do layout extraido
   return(sourceLayoutFile)
 }
 ####

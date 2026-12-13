@@ -2,24 +2,29 @@ BuildPipeline <- function(){
 
   ## Junta as fases na ordem do processo
   pipeline <- list(
-    BuildPipelineBegin(),
+    # Confere as dependencias: ZIP, TXT e layout no ZIP, arquivo repetido e tabela no Oracle
+    BuildPipelineVerification(),
+    # Extrai do ZIP o TXT e o layout e carrega o lote bruto
     BuildPipelineExtraction(),
+    # Limpa, valida, conforma, enriquece e perfila o lote
     BuildPipelinePreparation(),
-    BuildPipelineLoading(),
-    BuildPipelineFinish()
+    # Grava o lote na stage do Oracle, insere na tabela oficial e sela a carga
+    BuildPipelineIntegration(),
+    # Publica o manifesto e apaga as tabelas de trabalho
+    BuildPipelineConclusion()
   )
 
-  ## Limpa o catalogo guardado pelo cliente quack antes de cada no, pois o no anterior pode ter
-  ## rodado em outro worker e criado tabelas que este processo ainda nao enxerga
-  pipeline <- tar_hook_before(
-    targets = pipeline,
-    hook    = DuckdbClearCache()
-  )
-
-  ## Aplica a telemetria em todos os nos
+  ## Envolve a funcao de cada no com o registro de erro no log e a telemetria; aplicado
+  ## primeiro para que o preparo do worker rode antes do envoltorio
   pipeline <- tar_hook_outer(
     targets = pipeline,
-    hook    = LogNodeRun(.x)
+    hook    = HookOuterOperation(.x)
+  )
+
+  ## Prepara o processo do worker antes de cada no
+  pipeline <- tar_hook_before(
+    targets = pipeline,
+    hook    = HookBeforeOperation()
   )
 
   # Retorna o pipeline completo para o _targets.R

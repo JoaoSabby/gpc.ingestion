@@ -1,7 +1,7 @@
-BuildPipelineLoading <- function(){
+BuildPipelineIntegration <- function(){
 
-  ## Monta os targets da fase Loading
-  pipelineLoading <- tar_plan(
+  ## Monta os targets da fase Integration
+  pipelineIntegration <- tar_plan(
 
     ## Integrating: lote inserido na tabela oficial
 
@@ -21,11 +21,18 @@ BuildPipelineLoading <- function(){
     reconciledCounts = ReconcileTableOracle(
       loadedTable   = loadedTable,
       enrichedStage = enrichedStage
+    ),
+
+    ## Sealing: particao fechada para escrita
+
+    # Nomeia e fecha a particao, coleta estatisticas e descarta a _STAGE do Oracle
+    sealedTable = SealTableOracle(
+      reconciledCounts = reconciledCounts
     )
   )
 
-  # Retorna a lista de targets da fase Loading para o BuildPipeline
-  return(pipelineLoading)
+  # Retorna a lista de targets da fase Integration para o BuildPipeline
+  return(pipelineIntegration)
 }
 ####
 ## Fim

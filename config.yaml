@@ -11,6 +11,10 @@ path_store: /soft/bdq/data/ufrgs/gpc.ingestion
 zip_name_format: bdqv%02d_%s.zip
 # Padrao do nome do ZIP: grupo 1 = lote, grupo 2 = data de referencia
 zip_name_regex: ^bdqv0([12])_([0-9]{8})\.zip$
+# Nome do TXT de dados no ZIP: codigo da tabela em minusculas e data de referencia AAAAMMDD
+data_file_name: "{table_code}_{data_referencia}.txt"
+# Nome do layout no ZIP: o nome do TXT com o sufixo _layout
+layout_file_name: "{table_code}_{data_referencia}_layout.txt"
 
 ## Execucao
 # Tabelas processadas em paralelo pela IngestCurrent
