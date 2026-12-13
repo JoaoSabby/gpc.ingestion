@@ -1,0 +1,96 @@
+# Define o fluxo de auditoria somente leitura de Pull Requests com registro em issues
+name: Gemini PR Deep Review
+
+# Aciona o fluxo na abertura, atualizacao, reabertura e marcacao de pronto do PR
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+# Cancela execucoes anteriores do mesmo PR ao receber novos commits na branch
+concurrency:
+  group: gemini-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# Concede leitura do codigo e escrita apenas em Pull Requests e Issues
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  gemini_review:
+    # Bloqueia execucao em forks externos para impedir exposicao de segredos
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+
+    steps:
+      # Clona o repositorio com historico completo para analise integral do diff
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Cria ou atualiza labels usadas para classificar issues geradas pelo agente
+      - name: Ensure review labels
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Garante label principal de rastreamento da auditoria automatizada
+          gh label create "gemini-review" --color "1D76DB" --description "Revisao automatica Gemini" --force
+          # Garante label para achados de severidade critica
+          gh label create "severity:critical" --color "B60205" --description "Correcao critica bloqueante" --force
+          # Garante label para achados de severidade alta
+          gh label create "severity:high" --color "D93F0B" --description "Correcao de alta prioridade" --force
+          # Garante label para achados de severidade media
+          gh label create "severity:medium" --color "FBCA04" --description "Correcao de media prioridade" --force
+          # Garante label para achados de severidade baixa
+          gh label create "severity:low" --color "0E8A16" --description "Melhoria de baixa prioridade" --force
+
+      # Executa o agente Gemini CLI em modo auditoria somente leitura via gh
+      - name: Run Gemini PR Review and Log Issues
+        uses: google-github-actions/run-gemini-cli@v0
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          prompt: |
+            Execute uma auditoria tecnica profunda e estritamente somente leitura do
+            Pull Request #${{ github.event.pull_request.number }} no repositorio
+            ${{ github.repository }}.
+
+            Restricao absoluta de execucao:
+            - NAO modifique, crie, apague ou formate nenhum arquivo do repositorio.
+            - NAO execute git commit, git push ou qualquer alteracao no codigo-fonte.
+            - Atue exclusivamente na identificacao de erros, falhas de padrao e registro
+              em GitHub Issues.
+
+            Referencia obrigatoria de padroes:
+            - Leia integralmente o arquivo README.md na raiz do repositorio antes de iniciar
+              a analise do diff.
+            - Utilize as regras, convencoes, arquitetura e contratos definidos no README.md
+              como criterio mandatorio de conformidade.
+
+            Escopo da auditoria:
+            - Erros de logica, bugs, falhas de execucao e casos de borda.
+            - Violacoes dos padroes documentados no README.md.
+            - Quebras de contrato de dados, idempotencia, seguranca, performance e
+              tratamento de erros.
+
+            Protocolo obrigatorio de registro em GitHub Issues:
+            - Consulte antes as issues abertas com a label "gemini-review":
+              gh issue list --state open --label "gemini-review" --json number,title,body
+            - Nao duplique issues existentes para o mesmo PR e mesmo problema em novos
+              commits (synchronize). Se o achado mudar, atualize a issue existente com
+              gh issue comment.
+            - Para cada novo erro ou falha de padrao identificado, crie uma issue individual
+              via gh issue create:
+              * Titulo: "[PR #${{ github.event.pull_request.number }}][<Severidade>] <Resumo objetivo>"
+              * Labels: "gemini-review" e "severity:<critical|high|medium|low>"
+              * Corpo: referencia ao PR (#${{ github.event.pull_request.number }}), arquivo e
+                linhas afetadas, regra do README.md violada (quando aplicavel), diagnostico
+                tecnico, impacto e sugestao de correcao em texto.
+            - Se nenhum erro ou violacao for encontrado, nao crie issues.
+            - Ao concluir, publique um unico comentario resumo no PR
+              #${{ github.event.pull_request.number }} via gh pr comment listando os links
+              das issues criadas ou atualizadas (ou confirmando conformidade).
