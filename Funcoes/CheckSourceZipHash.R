@@ -1,9 +1,11 @@
 CheckSourceZipHash <- function(sourceZip){
 
   ## Calcula o hash SHA-256 do ZIP inteiro, sem descompactar
+  LoggerPipelineBlock("Calcula o hash SHA-256 do ZIP inteiro, sem descompactar")
   zipSha256 <- FileSha256(sourceZip$SOURCE_ZIP)
 
   ## Confere que o ZIP nao foi entregue em outro mes da tabela
+  LoggerPipelineBlock("Confere que o ZIP nao foi entregue em outro mes da tabela")
 
   # Modo de carga por mes de referencia
   isAppend <- (sourceZip$LOAD_MODE == "APPEND")
@@ -21,7 +23,7 @@ CheckSourceZipHash <- function(sourceZip){
         INGEST_PHASE == "CONCLUDED"
       ) |>
       count() |>
-      pull(n)
+      DbPull("n")
   }
 
   # Nome do ZIP para a mensagem
@@ -33,12 +35,14 @@ CheckSourceZipHash <- function(sourceZip){
   }
 
   ## Registra o hash conferido no log do pipeline
-  log_info(
+  LoggerPipelineBlock(
+    blockDescription = "Registra o hash conferido no log do pipeline",
     SOURCE_ZIP = sourceZip$SOURCE_ZIP,
     ZIP_SHA256 = zipSha256
   )
 
   ## Monta o hash conferido do ZIP: chave da carga e hash
+  LoggerPipelineBlock("Monta o hash conferido do ZIP: chave da carga e hash")
   sourceZipHash <- tibble(
     TABLE_CODE = sourceZip$TABLE_CODE,
     DATA_REFERENCIA = sourceZip$DATA_REFERENCIA,

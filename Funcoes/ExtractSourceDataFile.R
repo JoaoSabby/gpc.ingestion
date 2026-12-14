@@ -1,6 +1,7 @@
 ExtractSourceDataFile <- function(workSchema){
 
   ## Prepara a pasta de extracao no store do pipeline
+  LoggerPipelineBlock("Prepara a pasta de extracao no store do pipeline")
 
   # Pasta dos arquivos extraidos, removida pela DropWorkTables na Conclusion
   pathExtract <- file.path(tar_path_store(), "extracted_txt")
@@ -13,6 +14,7 @@ ExtractSourceDataFile <- function(workSchema){
   )
 
   ## Extrai do ZIP o arquivo de dados da tabela
+  LoggerPipelineBlock("Extrai do ZIP o arquivo de dados da tabela")
 
   # Extrai o TXT conferido na Verification; no reprocesso, sobrescreve o arquivo existente
   unzip(
@@ -26,6 +28,7 @@ ExtractSourceDataFile <- function(workSchema){
   sourceDataPath <- file.path(pathExtract, workSchema$DATA_ENTRY)
 
   ## Descreve o arquivo extraido, para o manifesto
+  LoggerPipelineBlock("Descreve o arquivo extraido, para o manifesto")
 
   # Tamanho do arquivo em bytes, em inteiro de 64 bits
   fileSizeBytes <- as.integer64(file.size(sourceDataPath))

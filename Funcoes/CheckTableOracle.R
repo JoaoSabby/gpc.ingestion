@@ -1,6 +1,7 @@
 CheckTableOracle <- function(sourceZip){
 
   ## Confere a existencia da tabela de destino no esquema BDQ
+  LoggerPipelineBlock("Confere a existencia da tabela de destino no esquema BDQ")
 
   # Nome da tabela de destino
   tableName <- sourceZip$TABLE_NAME
@@ -13,7 +14,7 @@ CheckTableOracle <- function(sourceZip){
       TABLE_NAME == !!tableName
     ) |>
     count() |>
-    pull(n)
+    DbPull("n")
 
   # Tabela presente no esquema BDQ
   isTargetTable <- (tableCount == 1L)
@@ -24,9 +25,13 @@ CheckTableOracle <- function(sourceZip){
   }
 
   ## Registra a tabela conferida no log do pipeline
-  log_info(TABLE_NAME = tableName)
+  LoggerPipelineBlock(
+    blockDescription = "Registra a tabela conferida no log do pipeline",
+    TABLE_NAME = tableName
+  )
 
   ## Monta a descricao da tabela de destino conferida
+  LoggerPipelineBlock("Monta a descricao da tabela de destino conferida")
   targetTable <- tibble(
     TABLE_CODE = sourceZip$TABLE_CODE,
     DATA_REFERENCIA = sourceZip$DATA_REFERENCIA,

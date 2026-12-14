@@ -1,6 +1,7 @@
 CreateManifest <- function(workSchema, sourceDataFile){
 
   ## Monta a chave da entrega
+  LoggerPipelineBlock("Monta a chave da entrega")
 
   # Identificador da execucao
   ingestRunId <- ConfigGet("ingest_run_id")
@@ -9,6 +10,7 @@ CreateManifest <- function(workSchema, sourceDataFile){
   manifestId <- DuckdbGetQueryTemplate("duckdb_select_UUIDV7.sql")$ID
 
   ## Localiza, no MERGE, a ultima entrega concluida da tabela
+  LoggerPipelineBlock("Localiza, no MERGE, a ultima entrega concluida da tabela")
 
   # Ultimo manifesto concluido; vazio no APPEND ou sem entrega anterior
   lastManifest <- tibble(
@@ -27,10 +29,11 @@ CreateManifest <- function(workSchema, sourceDataFile){
       arrange(desc(ID_DI_INGEST_MANIFEST)) |>
       head(1L) |>
       select(ID_DI_INGEST_MANIFEST, FILE_SHA256, ID_DI_INGEST_MANIFEST_ORIGINAL) |>
-      collect()
+      DbCollect()
   }
 
   ## Define a fase inicial: arquivo igual ao da ultima entrega conclui sem carga
+  LoggerPipelineBlock("Define a fase inicial: arquivo igual ao da ultima entrega conclui sem carga")
 
   # Tabela com entrega concluida anterior no MERGE
   hasLastManifest <- (nrow(lastManifest) == 1L)
@@ -56,6 +59,7 @@ CreateManifest <- function(workSchema, sourceDataFile){
   }
 
   ## Registra a entrega da tabela no mes, sem contagens
+  LoggerPipelineBlock("Registra a entrega da tabela no mes, sem contagens")
   DuckdbOracleExecuteTemplate(
     fileTemplate = "oracle_insert_DI_INGEST_MANIFEST.sql",
     tagsTemplate = list(
@@ -74,7 +78,8 @@ CreateManifest <- function(workSchema, sourceDataFile){
   )
 
   ## Registra o manifesto no log do pipeline
-  log_info(
+  LoggerPipelineBlock(
+    blockDescription = "Registra o manifesto no log do pipeline",
     ID_DI_INGEST_MANIFEST = manifestId,
     INGEST_PHASE = ingestPhase,
     FILE_SHA256 = sourceDataFile$FILE_SHA256
@@ -82,6 +87,10 @@ CreateManifest <- function(workSchema, sourceDataFile){
 
   ## Arquivo igual: apaga o TXT de dados extraido, que nao sera lido, e cancela o no; os nos
   ## seguintes nao rodam, e ReadIngestionResult conclui a tabela pelo manifesto
+  LoggerPipelineBlock(paste(
+    "Arquivo igual: apaga o TXT de dados extraido, que nao sera lido, e cancela o no; os nos",
+    "seguintes nao rodam, e ReadIngestionResult conclui a tabela pelo manifesto"
+  ))
 
   # Apaga o TXT de dados extraido quando o arquivo e igual
   if(isSameFile){
@@ -92,6 +101,9 @@ CreateManifest <- function(workSchema, sourceDataFile){
   tar_cancel(isSameFile)
 
   ## Monta o manifesto da entrega: chave da carga, tabela, modo de carga e chave do manifesto
+  LoggerPipelineBlock(
+    "Monta o manifesto da entrega: chave da carga, tabela, modo de carga e chave do manifesto"
+  )
   ingestManifest <- tibble(
     TABLE_CODE = workSchema$TABLE_CODE,
     DATA_REFERENCIA = workSchema$DATA_REFERENCIA,

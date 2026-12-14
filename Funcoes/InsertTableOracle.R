@@ -1,6 +1,7 @@
 InsertTableOracle <- function(auditTable, tableStructure){
 
   ## Define a particao de destino: a do mes no APPEND e a unica P_ALL no MERGE
+  LoggerPipelineBlock("Define a particao de destino: a do mes no APPEND e a unica P_ALL no MERGE")
 
   # Carga por mes de referencia
   isAppend <- (auditTable$LOAD_MODE == "APPEND")
@@ -31,6 +32,7 @@ InsertTableOracle <- function(auditTable, tableStructure){
     )
 
   ## Define o limite de linhas rejeitadas e o percentual da entrega
+  LoggerPipelineBlock("Define o limite de linhas rejeitadas e o percentual da entrega")
 
   # Limite do config.yaml; vazio desliga a regra, o que equivale a aceitar 100%
   maxRejectedPct <- fcoalesce(ConfigGet("max_rejected_pct") %||% NA_real_, 100)
@@ -42,6 +44,7 @@ InsertTableOracle <- function(auditTable, tableStructure){
   )
 
   ## Monta as listas de colunas da carga
+  LoggerPipelineBlock("Monta as listas de colunas da carga")
 
   # Colunas da tabela oficial entre aspas, na ordem do Oracle
   columnQuoted <- paste0('"', tableStructure$COLUMNS[[1L]]$COLUMN_NAME, '"')
@@ -66,6 +69,9 @@ InsertTableOracle <- function(auditTable, tableStructure){
   )
 
   ## APPEND: insere as linhas da _STAGE em uma unica transacao, com limite, ERR$ e manifesto
+  LoggerPipelineBlock(
+    "APPEND: insere as linhas da _STAGE em uma unica transacao, com limite, ERR$ e manifesto"
+  )
   if(isAppend){
     DuckdbOracleExecuteTemplate(
       fileTemplate = "oracle_append_TABLE_FROM_STAGE.sql",
@@ -74,6 +80,9 @@ InsertTableOracle <- function(auditTable, tableStructure){
   }
 
   ## MERGE: atualiza as linhas que mudaram e insere as novas pela chave unica da tabela
+  LoggerPipelineBlock(
+    "MERGE: atualiza as linhas que mudaram e insere as novas pela chave unica da tabela"
+  )
 
   # Colunas da chave unica da tabela
   uniqueKey <- tableStructure$UNIQUE_KEY[[1L]]
@@ -124,7 +133,8 @@ InsertTableOracle <- function(auditTable, tableStructure){
   }
 
   ## Registra a carga no log do pipeline
-  log_info(
+  LoggerPipelineBlock(
+    blockDescription = "Registra a carga no log do pipeline",
     TABLE_NAME = auditTable$TABLE_NAME,
     LOAD_MODE = auditTable$LOAD_MODE,
     PARTITION_NAME = insertedTable$PARTITION_NAME

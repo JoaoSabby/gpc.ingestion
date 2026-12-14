@@ -1,6 +1,7 @@
 LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tableStructure){
 
   ## Preserva a ordem do arquivo na leitura, base da numeracao das linhas
+  LoggerPipelineBlock("Preserva a ordem do arquivo na leitura, base da numeracao das linhas")
 
   # Liga a preservacao da ordem de insercao
   DuckdbExecuteTemplate(
@@ -18,6 +19,7 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   )
 
   ## Define os nomes da carga
+  LoggerPipelineBlock("Define os nomes da carga")
 
   # Nome do TXT para o log e as mensagens
   sourceFileName <- sourceDataFile$SOURCE_FILE
@@ -42,6 +44,11 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   ## Monta o texto de origem de cada campo: o texto do Oracle segue bruto para a validacao
   ## de codificacao; os demais perdem os caracteres de controle e os espacos das pontas, e o
   ## campo vazio vira nulo
+  LoggerPipelineBlock(paste(
+    "Monta o texto de origem de cada campo: o texto do Oracle segue bruto para a validacao de",
+    "codificacao; os demais perdem os caracteres de controle e os espacos das pontas, e o campo",
+    "vazio vira nulo"
+  ))
   sourceExpressions <- fifelse(
     isTextColumn,
     paste0("FIELDS[", seq_along(columnQuoted), "] AS ", columnQuoted),
@@ -52,6 +59,7 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   )
 
   ## Monta o valor tipado de cada coluna
+  LoggerPipelineBlock("Monta o valor tipado de cada coluna")
 
   # Formato da data no layout, no padrao do strptime
   dateFormats <- sourceDataLayout$DATE_FORMAT
@@ -85,6 +93,7 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   )
 
   ## Monta os apontamentos de cada coluna
+  LoggerPipelineBlock("Monta os apontamentos de cada coluna")
 
   # Escala declarada no layout para os numeros
   dataScales <- sourceDataLayout$DATA_SCALE
@@ -150,6 +159,7 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   )[length(monthPosition) > 0L]
 
   ## Acrescenta a data do mes no APPEND, quando o TXT nao a traz
+  LoggerPipelineBlock("Acrescenta a data do mes no APPEND, quando o TXT nao a traz")
 
   # Tabela por mes de referencia sem a coluna DATA_REFERENCIA no TXT
   isMonthColumn <- (ingestManifest$LOAD_MODE == "APPEND") &&
@@ -164,6 +174,7 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   }
 
   ## Carrega o TXT na tabela tipada do schema de trabalho
+  LoggerPipelineBlock("Carrega o TXT na tabela tipada do schema de trabalho")
 
   # Recria a tabela: uma linha por linha fisica do TXT, numerada, com o registro bruto, as
   # colunas tipadas e os apontamentos; byte fora de UTF-8 interrompe a leitura
@@ -195,6 +206,7 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   )
 
   ## Confere a carga com a contagem independente do TXT e com o layout (R1)
+  LoggerPipelineBlock("Confere a carga com a contagem independente do TXT e com o layout (R1)")
 
   # Linhas carregadas e numero da ultima linha na tabela
   sourceCount <- tbl(DuckdbConnection(), I(sourceTableName)) |>
@@ -202,7 +214,7 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
       N_ROWS = n(),
       N_LAST_LINE = coalesce(max(LINE_NUMBER, na.rm = TRUE), 0L)
     ) |>
-    collect()
+    DbCollect()
 
   # Linhas carregadas na tabela
   rowCount <- as.integer64(sourceCount$N_ROWS)
@@ -234,7 +246,8 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   }
 
   ## Registra a carga no log do pipeline
-  log_info(
+  LoggerPipelineBlock(
+    blockDescription = "Registra a carga no log do pipeline",
     SOURCE_FILE = sourceFileName,
     SOURCE_TABLE = sourceTableName,
     TOTAL_ROW_COUNT = rowCount,
@@ -243,6 +256,7 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   )
 
   ## Monta a tabela carregada: chave da carga, tabela tipada e linhas carregadas
+  LoggerPipelineBlock("Monta a tabela carregada: chave da carga, tabela tipada e linhas carregadas")
   sourceTable <- tibble(
     TABLE_CODE = ingestManifest$TABLE_CODE,
     DATA_REFERENCIA = ingestManifest$DATA_REFERENCIA,

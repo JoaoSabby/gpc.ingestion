@@ -1,6 +1,7 @@
 PublishProfile <- function(stageExceptions, tableStructure){
 
   ## Define o tipo de perfil de cada coluna pela familia do tipo Oracle
+  LoggerPipelineBlock("Define o tipo de perfil de cada coluna pela familia do tipo Oracle")
 
   # Colunas da tabela de destino, na ordem do Oracle
   oracleColumns <- tableStructure$COLUMNS[[1L]]
@@ -13,6 +14,7 @@ PublishProfile <- function(stageExceptions, tableStructure){
   )
 
   ## Define as estatisticas e os tipos de perfil a que cada uma se aplica
+  LoggerPipelineBlock("Define as estatisticas e os tipos de perfil a que cada uma se aplica")
 
   # <col> e a coluna; nao ha BOOLEAN no Oracle 19, e as contagens de logicos ficam nulas
   statDefinitions <- tibble(
@@ -48,6 +50,9 @@ PublishProfile <- function(stageExceptions, tableStructure){
   )
 
   ## Calcula as estatisticas de todas as colunas em uma leitura das linhas sem apontamento
+  LoggerPipelineBlock(
+    "Calcula as estatisticas de todas as colunas em uma leitura das linhas sem apontamento"
+  )
 
   # Uma estrutura por coluna, com os mesmos campos e tipos; o que nao se aplica fica nulo
   columnStats <- map2_chr(
@@ -96,6 +101,10 @@ PublishProfile <- function(stageExceptions, tableStructure){
 
   ## Calcula moda, mais frequentes e, nas categorias, entropia e distribuicao das colunas de
   ## texto, em uma leitura das linhas sem apontamento
+  LoggerPipelineBlock(paste(
+    "Calcula moda, mais frequentes e, nas categorias, entropia e distribuicao das colunas de",
+    "texto, em uma leitura das linhas sem apontamento"
+  ))
 
   # Colunas de texto
   textColumns <- oracleColumns$COLUMN_NAME[oracleColumns$TYPE_FAMILY == "TEXT"]
@@ -145,6 +154,7 @@ PublishProfile <- function(stageExceptions, tableStructure){
   }
 
   ## Registra as estatisticas e as frequencias no DuckDB como views temporarias
+  LoggerPipelineBlock("Registra as estatisticas e as frequencias no DuckDB como views temporarias")
 
   # Nome das views, proprio da tabela
   profileView <- paste0(stageExceptions$TABLE_NAME, "_PROFILE")
@@ -158,6 +168,7 @@ PublishProfile <- function(stageExceptions, tableStructure){
   on.exit(duckdb_unregister(DuckdbConnection(), paste0(profileView, "_VALUE")), add = TRUE)
 
   ## Grava o perfil, uma linha por coluna, vinculado ao manifesto
+  LoggerPipelineBlock("Grava o perfil, uma linha por coluna, vinculado ao manifesto")
   DuckdbExecuteTemplate(
     fileTemplate = "duckdb_insert_DQ_PROFILE_COLUMN.sql",
     tagsTemplate = list(
@@ -168,12 +179,13 @@ PublishProfile <- function(stageExceptions, tableStructure){
   )
 
   ## Confere o perfil gravado
+  LoggerPipelineBlock("Confere o perfil gravado")
 
   # Colunas do perfil gravadas para o manifesto
   profileColumnCount <- Db("DQ_PROFILE_COLUMN", exibirTabela = FALSE) |>
     filter(ID_DI_INGEST_MANIFEST == !!stageExceptions$ID_DI_INGEST_MANIFEST) |>
     count() |>
-    pull(n) |>
+    DbPull("n") |>
     as.integer64()
 
   # Interrompe quando o perfil gravado nao tem uma linha por coluna da tabela
@@ -182,6 +194,9 @@ PublishProfile <- function(stageExceptions, tableStructure){
   }
 
   ## Monta o perfil gravado: chave da carga, tabela, manifesto e colunas do perfil
+  LoggerPipelineBlock(
+    "Monta o perfil gravado: chave da carga, tabela, manifesto e colunas do perfil"
+  )
   profileColumn <- stageExceptions |>
     select(TABLE_CODE, DATA_REFERENCIA, TABLE_NAME, ID_DI_INGEST_RUN, ID_DI_INGEST_MANIFEST) |>
     mutate(PROFILE_COLUMN_COUNT = profileColumnCount)

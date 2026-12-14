@@ -1,6 +1,7 @@
 CopyTableStageOracle <- function(enrichedTable, tableStructure){
 
   ## Confere que a tabela de trabalho tem todas as colunas da tabela oficial
+  LoggerPipelineBlock("Confere que a tabela de trabalho tem todas as colunas da tabela oficial")
 
   # Colunas da tabela oficial, na ordem do Oracle
   oracleColumns <- tableStructure$COLUMNS[[1L]]
@@ -18,6 +19,7 @@ CopyTableStageOracle <- function(enrichedTable, tableStructure){
   }
 
   ## Recria a _STAGE vazia por CTAS, sem indices, em NOLOGGING e aceitando nulo
+  LoggerPipelineBlock("Recria a _STAGE vazia por CTAS, sem indices, em NOLOGGING e aceitando nulo")
 
   # Colunas da oficial entre aspas
   columnQuoted <- paste0('"', oracleColumns$COLUMN_NAME, '"')
@@ -47,6 +49,9 @@ CopyTableStageOracle <- function(enrichedTable, tableStructure){
   )
 
   ## Monta as constraints da _STAGE: nulidade, tamanho, precisao e CHECKs da oficial
+  LoggerPipelineBlock(
+    "Monta as constraints da _STAGE: nulidade, tamanho, precisao e CHECKs da oficial"
+  )
 
   # Coluna obrigatoria na oficial
   notNullRules <- oracleColumns |>
@@ -117,6 +122,7 @@ CopyTableStageOracle <- function(enrichedTable, tableStructure){
   }
 
   ## Copia para a _STAGE as linhas sem apontamento, em direct path
+  LoggerPipelineBlock("Copia para a _STAGE as linhas sem apontamento, em direct path")
   DuckdbExecuteTemplate(
     fileTemplate = "duckdb_copy_TABLE_STAGE.sql",
     tagsTemplate = list(
@@ -126,12 +132,13 @@ CopyTableStageOracle <- function(enrichedTable, tableStructure){
   )
 
   ## Confere as linhas copiadas com as linhas sem apontamento
+  LoggerPipelineBlock("Confere as linhas copiadas com as linhas sem apontamento")
 
   # Linhas sem apontamento na tabela de trabalho
   validRowCount <- tbl(DuckdbConnection(), I(enrichedTable$SOURCE_TABLE)) |>
     filter(sql("len(FINDINGS) = 0")) |>
     count() |>
-    pull(n) |>
+    DbPull("n") |>
     as.integer64()
 
   # Linhas na _STAGE, contadas no Oracle
@@ -149,6 +156,7 @@ CopyTableStageOracle <- function(enrichedTable, tableStructure){
   }
 
   ## Monta a _STAGE carregada: tabela enriquecida, linhas copiadas e constraints
+  LoggerPipelineBlock("Monta a _STAGE carregada: tabela enriquecida, linhas copiadas e constraints")
 
   # Nome, regra, coluna e nome original de cada constraint, para o rastreio das excecoes
   constraintRules <- select(stageConstraints, CONSTRAINT_NAME, RULE, COLUMN_NAME, ORIGINAL_NAME)

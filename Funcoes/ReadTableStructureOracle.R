@@ -1,6 +1,7 @@
 ReadTableStructureOracle <- function(targetTable){
 
   ## Le do dicionario do Oracle a estrutura da tabela de destino
+  LoggerPipelineBlock("Le do dicionario do Oracle a estrutura da tabela de destino")
 
   # Colunas com tipo do motor de processamento, familia, escala e precisao de tempo
   oracleColumns <- DuckdbOracleQueryTemplate(
@@ -27,6 +28,7 @@ ReadTableStructureOracle <- function(targetTable){
   )
 
   ## Reune a estrutura da tabela de destino
+  LoggerPipelineBlock("Reune a estrutura da tabela de destino")
   tableStructure <- tibble(
     TABLE_CODE = targetTable$TABLE_CODE,
     DATA_REFERENCIA = targetTable$DATA_REFERENCIA,

@@ -1,6 +1,7 @@
 LoadSourceDataLayout <- function(sourceLayoutFile){
 
   ## Preserva a ordem do arquivo na leitura, base da numeracao das linhas
+  LoggerPipelineBlock("Preserva a ordem do arquivo na leitura, base da numeracao das linhas")
 
   # Liga a preservacao da ordem de insercao
   DuckdbExecuteTemplate(
@@ -18,6 +19,9 @@ LoadSourceDataLayout <- function(sourceLayoutFile){
   )
 
   ## Le as colunas do layout e o total de registros do rodape, ja tratados pelo DuckDB
+  LoggerPipelineBlock(
+    "Le as colunas do layout e o total de registros do rodape, ja tratados pelo DuckDB"
+  )
 
   # Nomes na ordem do arquivo, sem acentos, sem espacos nas pontas, em maiusculas e com
   # sufixo _1, _2, ... em cada ocorrencia de nome repetido; formato das datas no padrao do
@@ -34,6 +38,7 @@ LoadSourceDataLayout <- function(sourceLayoutFile){
   columnNames <- layoutTable$COLUMN_NAME
 
   ## Valida quantidade, repeticao e formato dos nomes
+  LoggerPipelineBlock("Valida quantidade, repeticao e formato dos nomes")
 
   # Nome do arquivo para as mensagens
   layoutFileName <- sourceLayoutFile$SOURCE_FILE
@@ -91,6 +96,7 @@ LoadSourceDataLayout <- function(sourceLayoutFile){
   }
 
   ## Valida o tipo de cada coluna pela tabela de tipos do layout
+  LoggerPipelineBlock("Valida o tipo de cada coluna pela tabela de tipos do layout")
 
   # NUMERICO com DEC acima do TAM ou TAM acima de 38, limite do DECIMAL e do NUMBER
   isInvalidNumber <- (layoutTable$DATA_TYPE == "NUMERICO") &
@@ -121,6 +127,7 @@ LoadSourceDataLayout <- function(sourceLayoutFile){
   }
 
   ## Valida o formato das datas, que entra no SQL da tipagem
+  LoggerPipelineBlock("Valida o formato das datas, que entra no SQL da tipagem")
 
   # Formatos com algo alem de %Y, %m, %d, %H, %M, %S, %f e dos separadores / : . - e espaco
   invalidFormats <- layoutTable$DATE_FORMAT[
@@ -137,6 +144,7 @@ LoadSourceDataLayout <- function(sourceLayoutFile){
   }
 
   ## Valida o total de registros do rodape
+  LoggerPipelineBlock("Valida o total de registros do rodape")
 
   # Layout sem a linha QTD TOTAL DE REGISTROS
   isMissingRecordCount <- anyNA(layoutTable$RECORD_COUNT)
@@ -147,6 +155,9 @@ LoadSourceDataLayout <- function(sourceLayoutFile){
   }
 
   ## Monta as colunas do arquivo de dados, uma linha por coluna, com a chave da carga
+  LoggerPipelineBlock(
+    "Monta as colunas do arquivo de dados, uma linha por coluna, com a chave da carga"
+  )
   sourceDataLayout <- tibble(
     TABLE_CODE = sourceLayoutFile$TABLE_CODE,
     DATA_REFERENCIA = sourceLayoutFile$DATA_REFERENCIA,

@@ -1,6 +1,7 @@
 ValidateTableBatch <- function(sourceTable, tableStructure){
 
   ## Confere que o arquivo nao traz coluna ausente na tabela de destino
+  LoggerPipelineBlock("Confere que o arquivo nao traz coluna ausente na tabela de destino")
 
   # Colunas carregadas do arquivo, sem as colunas tecnicas
   sourceColumns <- setdiff(
@@ -21,6 +22,9 @@ ValidateTableBatch <- function(sourceTable, tableStructure){
   }
 
   ## Regra do MERGE: o arquivo nao pode ser de mes anterior ao da ultima entrega concluida
+  LoggerPipelineBlock(
+    "Regra do MERGE: o arquivo nao pode ser de mes anterior ao da ultima entrega concluida"
+  )
 
   # Ultima entrega concluida da tabela no MERGE; vazia no APPEND ou sem entrega
   lastManifest <- tibble(DATA_REFERENCIA = as_date(character(0L)))
@@ -35,7 +39,7 @@ ValidateTableBatch <- function(sourceTable, tableStructure){
       arrange(desc(DATA_REFERENCIA)) |>
       head(1L) |>
       select(DATA_REFERENCIA) |>
-      collect()
+      DbCollect()
   }
 
   # Tabela com entrega concluida no MERGE
@@ -53,6 +57,7 @@ ValidateTableBatch <- function(sourceTable, tableStructure){
   }
 
   ## Aponta as linhas sem outro apontamento que repetem a chave unica da tabela
+  LoggerPipelineBlock("Aponta as linhas sem outro apontamento que repetem a chave unica da tabela")
 
   # Colunas da chave unica da tabela
   uniqueKey <- tableStructure$UNIQUE_KEY[[1L]]
@@ -67,7 +72,7 @@ ValidateTableBatch <- function(sourceTable, tableStructure){
       count(across(all_of(uniqueKey))) |>
       filter(n > 1L) |>
       summarise(DUPLICATE_ROW_COUNT = coalesce(sum(n, na.rm = TRUE), 0L)) |>
-      pull(DUPLICATE_ROW_COUNT) |>
+      DbPull("DUPLICATE_ROW_COUNT") |>
       as.integer64()
   }
 
@@ -92,12 +97,14 @@ ValidateTableBatch <- function(sourceTable, tableStructure){
   }
 
   ## Registra a validacao do arquivo no log do pipeline
-  log_info(
+  LoggerPipelineBlock(
+    blockDescription = "Registra a validacao do arquivo no log do pipeline",
     SOURCE_TABLE = sourceTable$SOURCE_TABLE,
     DUPLICATE_ROW_COUNT = duplicateRowCount
   )
 
   ## Monta a tabela validada: tabela carregada e linhas com chave repetida
+  LoggerPipelineBlock("Monta a tabela validada: tabela carregada e linhas com chave repetida")
   validatedTable <- sourceTable |>
     mutate(DUPLICATE_ROW_COUNT = duplicateRowCount)
 
