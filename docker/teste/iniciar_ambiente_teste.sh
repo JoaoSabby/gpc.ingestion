@@ -86,7 +86,7 @@ v_path_log_dockerd="/tmp/dockerd.log"
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 # Inicia o dockerd quando o Docker nao responde e espera ate 60 s
-banri_start_dockerd() {
+test_env_start_dockerd() {
   if docker info > /dev/null 2>&1; then
     echo "Docker ativo."
     return 0
@@ -97,7 +97,7 @@ banri_start_dockerd() {
 }
 
 # Constroi a imagem do ludu, com proxy e certificado quando houver
-banri_build_image_ludu() {
+test_env_build_image_ludu() {
   local list_options_build=(--network host -t "${v_name_image_ludu}")
   if [ "${v_is_no_cache}" = "true" ]; then
     list_options_build+=(--no-cache --pull)
@@ -115,26 +115,26 @@ banri_build_image_ludu() {
 }
 
 # Sobe os servicos e espera o Oracle e o Valkey saudaveis
-banri_start_services() {
+test_env_start_services() {
   docker compose -f "${v_path_docker}/compose.yaml" pull oracle valkey
   docker compose -f "${v_path_docker}/compose.yaml" up -d --no-build --wait --wait-timeout 900
 }
 
 # Espera as portas dos servidores Quack qk e im dentro do ludu
-banri_wait_quack() {
+test_env_wait_quack() {
   docker compose -f "${v_path_docker}/compose.yaml" exec -T ludu timeout 60 bash -c \
     'until ss -ltnH | grep -q ":9494 " && ss -ltnH | grep -q ":9696 "; do sleep 1; done'
   echo "Servidores Quack qk e im ativos."
 }
 
 # Recria as tabelas e os ZIPs do teste
-banri_prepare_test() {
+test_env_prepare_test() {
   docker compose -f "${v_path_docker}/compose.yaml" exec -T ludu \
     Rscript docker/teste/preparar_teste.R
 }
 
 # Confere que cada servico responde
-banri_check_environment() {
+test_env_check_environment() {
   docker compose -f "${v_path_docker}/compose.yaml" exec -T ludu \
     Rscript docker/teste/conferir_ambiente.R
 }
@@ -143,12 +143,12 @@ banri_check_environment() {
 # EXECUCAO
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-banri_start_dockerd
-banri_build_image_ludu
-banri_start_services
-banri_wait_quack
-banri_prepare_test
-banri_check_environment
+test_env_start_dockerd
+test_env_build_image_ludu
+test_env_start_services
+test_env_wait_quack
+test_env_prepare_test
+test_env_check_environment
 echo "Ambiente pronto. Teste: docker compose exec ludu Rscript docker/teste/executar_teste.R"
 
 ####

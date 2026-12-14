@@ -69,6 +69,9 @@ BEGIN
   WHERE ID_DI_INGEST_RUN = '{{tag_ingest_run_id}}'
     AND ID_DI_INGEST_MANIFEST = '{{tag_manifest_id}}'
     AND INGEST_PHASE = 'VALIDATED';
+  IF SQL%ROWCOUNT <> 1 THEN
+    RAISE_APPLICATION_ERROR(-20005, 'Manifesto {{tag_manifest_id}} não passou para LOADED.');
+  END IF;
   COMMIT;
 EXCEPTION
   WHEN OTHERS THEN

@@ -189,11 +189,8 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout){
   # TXT sem linhas
   isEmptyFile <- (rowCount == 0L)
 
-  # Lacuna na numeracao das linhas carregadas
-  hasLineGap <- (rowCount != lastLine)
-
-  # Linhas carregadas diferentes das linhas do TXT
-  hasLineDifference <- (rowCount != fileLineCount)
+  # Ultima linha carregada alem das linhas do TXT; linhas em branco ficam fora da tabela
+  hasLineDifference <- (lastLine > fileLineCount)
 
   # Total de registros informado no rodape do layout
   recordCount <- sourceDataLayout$RECORD_COUNT[1L]
@@ -201,9 +198,8 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout){
   # Linhas carregadas diferentes do total do layout
   hasRecordDifference <- (rowCount != recordCount)
 
-  # Interrompe quando o TXT esta vazio, a numeracao tem lacuna ou a carga diverge do TXT
-  # ou do layout
-  if(isEmptyFile || hasLineGap || hasLineDifference || hasRecordDifference){
+  # Interrompe quando o TXT esta vazio ou a carga diverge do TXT ou do layout
+  if(isEmptyFile || hasLineDifference || hasRecordDifference){
     cli_abort(paste(
       "R1: carregadas {rowCount} linhas, última {lastLine}, TXT com {fileLineCount} linhas,",
       "layout com {recordCount} registros."

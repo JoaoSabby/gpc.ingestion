@@ -79,7 +79,6 @@ Todo nome de tabela no SQL leva o catálogo (`dk.main.TABELA`, `ora.BDQ.TABELA`)
 │   ├── gpc.templates/      # templates SQL do ingestion, a levar para gpc.templates
 │   ├── Sources/            # DDL das tabelas DI_*, executado uma vez
 │   ├── SandBox/            # scripts de verificacao do ambiente
-│   └── docs/               # Tech Guide (Quarto), fluxograma e checklist de implementacao
 ├── gpc.gerais/Funcoes/     # funcoes reutilizaveis por todos os projetos
 └── gpc.templates/          # templates SQL (*.sql.template), lidos por TemplateRead()
 ```
@@ -326,7 +325,7 @@ flowchart LR
   C4 --> F[finish_run]
 ```
 
-Os passos entre `start_run` e `finish_run` se repetem por tabela. O fluxo detalhado está em `docs/fluxo_ingestion.mmd`.
+Os passos entre `start_run` e `finish_run` se repetem por tabela. 
 
 **Telemetria:** o `tar_hook_outer()` envolve cada passo em `LogNodeRun()`. Um arquivo por passo em `<store>/telemetry/<passo>_<AAAAMMDD_HHMMSS>.log`, com intervalo de 1 segundo e o nome do passo em cada linha. O `on.exit()` grava mesmo se o passo falhar. Sem o pacote `autometric`, a execução para com erro. Passo com menos de 1 segundo não gera linhas.
 

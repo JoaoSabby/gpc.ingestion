@@ -18,7 +18,7 @@ ReadTableStructureOracle <- function(targetTable){
     )
   )
 
-  # Colunas das chaves primaria e unicas, com a marca da chave unica da tabela
+  # Colunas dos indices UNIQUE, com a marca da chave escolhida para a carga
   oracleKeys <- DuckdbOracleQueryTemplate(
     fileTemplate = "oracle_select_TABLE_KEYS.sql",
     tagsTemplate = list(

@@ -19,7 +19,7 @@ fabricar problemas: se um trecho esta correto, dizer que esta.
 2. `AGENTS.md` da raiz e de cada diretorio alterado (o de subdiretorio prevalece no conflito).
    Localizar todos com `find . -name "AGENTS.md"` e ler cada um inteiro antes do diff.
 3. Codigo atual da branch `main`.
-4. `plano_producao.md`, `README.md`, `docs/` e `todo_list.md`: desatualizados. Divergencia
+4. `plano_producao.md`, `README.md` e `todo_list.md`: desatualizados. Divergencia
    entre o codigo e esses documentos nao e defeito.
 
 Toda regra do `AGENTS.md` e criterio obrigatorio. Este arquivo repete as regras que mais

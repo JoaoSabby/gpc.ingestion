@@ -85,7 +85,7 @@
 #' @md
 #'
 #' @author
-#' {{< include /docs/authors.qmd >}}
+#' {{< include /authors/authors.qmd >}}
 */
 
 -- Encerra o processo no primeiro comando com erro (o servidor nao sobe com configuracao recusada)

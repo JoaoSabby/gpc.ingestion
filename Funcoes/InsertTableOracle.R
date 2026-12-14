@@ -83,7 +83,7 @@ InsertTableOracle <- function(auditTable, tableStructure){
 
   # Interrompe quando a tabela MERGE nao tem chave unica
   if(isMergeWithoutKey){
-    cli_abort("Tabela MERGE {.val BDQ.{auditTable$TABLE_NAME}} sem chave primária ou única.")
+    cli_abort("Tabela MERGE {.val BDQ.{auditTable$TABLE_NAME}} sem índice UNIQUE.")
   }
 
   # Colunas fora da chave, as unicas atualizadas
