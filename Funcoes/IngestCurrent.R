@@ -1,13 +1,13 @@
 #' @title Ingerir as tabelas do mês corrente
 #'
 #' @usage
-#' IngestCurrent(monitorProcess = TRUE, resultReport = TRUE, resultPanel = TRUE)
+#' IngestCurrent(monitorProcess = TRUE, resultPanel = TRUE)
 #'
 #' @description
 #' Executa a ingestão do mês corrente: trava a ingestão, carrega a configuração, monta
 #' a lista de ZIPs da entrada, registra a execução e roda um pipeline \code{targets}
 #' por tabela, em sequência, arquivando os ZIPs quando todas as tabelas concluem. Pode
-#' abrir o monitor da execução e, ao fim, exibir o relatório e gerar o painel HTML.
+#' abrir o monitor da execução e, ao fim, gerar o Painel Global.
 #'
 #' @details
 #' A trava de \code{\link{CreateIngestionLock}} é criada antes de qualquer alteração na
@@ -26,29 +26,26 @@
 #' Com \code{monitorProcess}, \code{\link{StartPipelineMonitor}} abre, antes dos
 #' pipelines, o monitor ao vivo (uma unidade por tabela, no endereço \code{visual_host}
 #' e na porta \code{visual_port}), encerrado por \code{\link{StopPipelineMonitor}} no
-#' \code{on.exit()}. Com \code{resultReport}, \code{\link{ShowIngestionReport}} exibe o
-#' resultado de cada tabela no console. Com \code{resultPanel},
-#' \code{\link{CreateIngestionDashboard}} grava o painel HTML em \code{path_report}.
-#' O relatório e o painel rodam depois dos pipelines e antes da interrupção por falha,
-#' de modo que também aparecem quando alguma tabela falha. A falha do monitor ou do
-#' painel vira aviso e não interrompe a ingestão.
+#' \code{on.exit()}. Com \code{resultPanel}, \code{\link{CreateGlobalPanel}} grava o Painel
+#' Global em \code{path_report}, depois dos pipelines e antes da interrupção por falha,
+#' de modo que ele também é atualizado quando alguma tabela falha. O Painel Ingestion
+#' de cada tabela é gerado no próprio pipeline (\code{\link{CreateIngestionPanel}}).
+#' A falha do monitor ou do painel vira aviso e não interrompe a ingestão.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(IngestCurrent, code = FALSE), "IngestCurrent")`
 #'
 #' @param monitorProcess Lógico escalar: abre o monitor ao vivo da execução (padrão:
 #'   \code{TRUE}).
-#' @param resultReport Lógico escalar: exibe o resultado de cada tabela no console
-#'   (padrão: \code{TRUE}).
-#' @param resultPanel Lógico escalar: gera o painel HTML da ingestão (padrão:
+#' @param resultPanel Lógico escalar: gera o Painel Global da ingestão (padrão:
 #'   \code{TRUE}).
 #'
 #' @return \code{tibble} com o resultado de cada tabela processada, ou \code{FALSE}
 #'   quando não há ZIP na entrada.
 #'
 #' @seealso \code{\link{RunPipeline}}, \code{\link{IngestBackup}},
-#'   \code{\link{BuildPipeline}}, \code{\link{CreateIngestionDashboard}},
-#'   \code{\link{ShowIngestionReport}}, \code{\link{StartPipelineMonitor}}
+#'   \code{\link{BuildPipeline}}, \code{\link{CreateGlobalPanel}},
+#'   \code{\link{StartPipelineMonitor}}
 #'
 #' @references
 #' Landau, W. M. (2021). The targets R package: a dynamic Make-like function-oriented
@@ -70,7 +67,7 @@
 #' }
 #'
 #' @export
-IngestCurrent <- function(monitorProcess = TRUE, resultReport = TRUE, resultPanel = TRUE){
+IngestCurrent <- function(monitorProcess = TRUE, resultPanel = TRUE){
 
   ## Trava a ingestao antes de alterar a configuracao, que outra execucao pode estar usando
 
@@ -179,14 +176,9 @@ IngestCurrent <- function(monitorProcess = TRUE, resultReport = TRUE, resultPane
   # Adiciona o identificador da execucao
   ingestionResults$ID_DI_INGEST_RUN <- ingestRunId
 
-  ## Exibe o resultado de cada tabela no console
-  if(resultReport){
-    ShowIngestionReport(ingestionResults)
-  }
-
-  ## Gera o painel HTML; a falha do painel vira aviso e nao interrompe a ingestao
+  ## Gera o Painel Global; a falha do painel vira aviso e nao interrompe a ingestao
   if(resultPanel){
-    CreateIngestionDashboard(ingestionResults)
+    CreateGlobalPanel()
   }
 
   ## Mantem os ZIPs na entrada quando alguma tabela falhou

@@ -1,0 +1,35 @@
+/*
+#' @title Coluna de cada CHECK da tabela de destino
+#'
+#' @description
+#' Lê do dicionário a coluna de cada constraint CHECK que envolve uma única coluna.
+#'
+#' @details
+#' Consulta nativa, executada por `DuckdbOracleQueryTemplate()` na `ReadAuditFindings()`,
+#' do Painel Ingestion. O apontamento `CHECK` traz só o nome da constraint; a coluna
+#' marca o campo no registro bruto. CHECK de várias colunas fica de fora.
+#'
+#' Tag: `tag_table_name`.
+#'
+#' @references
+#' Oracle Database Reference 19c: ALL_CONS_COLUMNS.
+#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_CONS_COLUMNS.html}
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+-- Coluna das constraints CHECK de uma unica coluna
+SELECT
+  k.CONSTRAINT_NAME,
+  MIN(k.COLUMN_NAME) AS CHECK_COLUMN
+FROM ALL_CONSTRAINTS c
+JOIN ALL_CONS_COLUMNS k
+  ON k.OWNER = c.OWNER
+ AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME
+WHERE c.OWNER = 'BDQ'
+  AND c.TABLE_NAME = '{{tag_table_name}}'
+  AND c.CONSTRAINT_TYPE = 'C'
+GROUP BY k.CONSTRAINT_NAME
+HAVING COUNT(*) = 1

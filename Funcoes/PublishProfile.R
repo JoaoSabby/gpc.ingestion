@@ -33,7 +33,7 @@
 #'   \code{TABLE_NAME}, \code{ID_DI_INGEST_RUN}, \code{ID_DI_INGEST_MANIFEST} e
 #'   \code{PROFILE_COLUMN_COUNT}.
 #'
-#' @seealso \code{\link{DetectProfileDrift}}, \code{\link{PublishManifest}}
+#' @seealso \code{\link{PublishManifest}}
 #'
 #' @references
 #' Abedjan, Z.; Golab, L.; Naumann, F. (2015). Profiling relational data: a survey. The
