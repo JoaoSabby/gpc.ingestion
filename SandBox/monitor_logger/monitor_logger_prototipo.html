@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<!-- Prototipo visual do monitor com o log do pipeline em tempo real. Dados simulados; sem requisicoes externas. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acompanhamento do pipeline</title>
+<style>
+  :root {
+    --bg: #f4f6f9; --surface: #ffffff; --line: #e2e6ec; --line-strong: #c9d0da;
+    --text-1: #172033; --text-2: #5d6778; --text-3: #8a93a3;
+    --accent: #257de0; --accent-soft: #e6f0fc; --accent-strong: #1757ac;
+    --good: #0f9b2c; --good-soft: #e5f5e9; --bad: #dc3c3d; --bad-soft: #fdecec;
+    --wait: #c3cad5; --radius: 12px;
+    --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text-1);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Barra superior */
+  header {
+    display: flex; align-items: center; gap: 24px; padding: 16px 28px;
+    background: var(--surface); border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; flex-direction: column; min-width: 0; }
+  .brand-kicker { font-size: 12px; color: var(--text-3); letter-spacing: .06em; text-transform: uppercase; }
+  .brand-title { font-size: 20px; font-weight: 650; white-space: nowrap; }
+  .live {
+    display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px;
+    background: var(--good-soft); color: var(--good); font-weight: 600; font-size: 13px;
+  }
+  .live::before {
+    content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor;
+    animation: blink 1.4s ease-in-out infinite;
+  }
+  .live.off { background: #eef0f3; color: var(--text-2); }
+  .live.off::before { animation: none; }
+  .overall { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+  .overall-text { text-align: right; }
+  .overall-value { font-size: 20px; font-weight: 650; }
+  .overall-label { font-size: 12px; color: var(--text-2); }
+  .overall-bar { width: 220px; height: 8px; background: #edf0f4; border-radius: 99px; overflow: hidden; }
+  .overall-bar > div { height: 100%; background: var(--accent); border-radius: 99px; transition: width .6s ease; }
+
+  /* Corpo: lista de tabelas e fluxo */
+  main { display: grid; grid-template-columns: 300px 1fr; gap: 20px; padding: 20px 28px 28px; }
+  aside { display: flex; flex-direction: column; gap: 10px; }
+  .aside-head { display: flex; justify-content: space-between; align-items: baseline; color: var(--text-2); }
+  .aside-head b { color: var(--text-1); font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+  .follow { font: inherit; font-size: 12px; color: var(--text-2); background: none; border: 0; cursor: pointer; }
+  .follow[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
+  .unit {
+    display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; padding: 12px 14px; text-align: left;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); cursor: pointer; font: inherit; color: inherit; width: 100%;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .unit:hover { border-color: var(--line-strong); }
+  .unit.selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .unit-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .unit-meta { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 12px; color: var(--text-2); }
+  .unit-bar { grid-column: 1 / -1; height: 5px; background: #edf0f4; border-radius: 99px; overflow: hidden; }
+  .unit-bar > div { height: 100%; border-radius: 99px; transition: width .6s ease; background: var(--accent); }
+  .unit[data-status="done"] .unit-bar > div { background: var(--good); }
+  .unit[data-status="error"] .unit-bar > div { background: var(--bad); }
+  .pill { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 99px; white-space: nowrap; }
+  .pill[data-status="waiting"] { background: #eef0f3; color: var(--text-2); }
+  .pill[data-status="running"] { background: var(--accent-soft); color: var(--accent-strong); }
+  .pill[data-status="done"] { background: var(--good-soft); color: var(--good); }
+  .pill[data-status="error"] { background: var(--bad-soft); color: var(--bad); }
+
+  /* Destaque do passo atual */
+  .now {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 18px 22px; display: grid;
+    grid-template-columns: 1fr auto; gap: 4px 24px; align-items: center; margin-bottom: 16px;
+  }
+  .now-kicker { font-size: 12px; color: var(--text-3); letter-spacing: .06em; text-transform: uppercase; }
+  .now-title { font-size: 22px; font-weight: 650; }
+  .now-step { color: var(--text-2); font-size: 15px; min-height: 22px; }
+  .now-step b { color: var(--text-1); }
+  .now-side { grid-row: 1 / span 3; grid-column: 2; text-align: right; }
+  .now-clock { font-size: 30px; font-weight: 650; }
+  .now-error {
+    grid-column: 1 / -1; margin-top: 10px; padding: 10px 12px; border-radius: 8px;
+    background: var(--bad-soft); color: var(--bad); font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 12.5px; white-space: pre-wrap;
+  }
+
+  /* Fluxo: fases em colunas ligadas por setas */
+  .flow { display: grid; align-items: start; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 28px; }
+  .phase {
+    position: relative; background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 12px 12px;
+    display: flex; flex-direction: column; gap: 10px; transition: border-color .3s, box-shadow .3s;
+  }
+  .phase:not(:last-child)::after {
+    content: ""; position: absolute; right: -21px; top: 26px; width: 14px; height: 14px;
+    border-top: 2.5px solid var(--line-strong); border-right: 2.5px solid var(--line-strong);
+    transform: rotate(45deg);
+  }
+  .phase[data-status="running"] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .phase[data-status="done"]:not(:last-child)::after { border-color: var(--good); }
+  .phase[data-status="error"] { border-color: var(--bad); }
+  .phase-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px; }
+  .phase-name { font-weight: 700; font-size: 15px; }
+  .phase-count { font-size: 12px; color: var(--text-3); }
+  .stage { display: flex; flex-direction: column; gap: 6px; }
+  .stage-name {
+    font-size: 11.5px; font-weight: 600; color: var(--text-3); text-transform: uppercase;
+    letter-spacing: .05em; padding: 0 4px;
+  }
+  .step {
+    display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: center;
+    padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: #fbfcfd;
+    transition: background .3s, border-color .3s, color .3s;
+  }
+  .step-name { font-size: 13px; font-weight: 550; overflow-wrap: anywhere; }
+  .step-fn {
+    font-size: 11px; color: var(--text-3); font-family: ui-monospace, Menlo, Consolas, monospace;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .step > span:last-child { min-width: 0; }
+  .icon { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; }
+  .step[data-status="waiting"] .icon { border: 2px solid var(--wait); }
+  .step[data-status="waiting"] { color: var(--text-2); }
+  .step[data-status="done"] { background: var(--surface); }
+  .step[data-status="done"] .icon { background: var(--good); }
+  .step[data-status="done"] .icon::after {
+    content: ""; width: 5px; height: 9px; margin-top: -2px; border: solid #fff;
+    border-width: 0 2px 2px 0; transform: rotate(45deg);
+  }
+  .step[data-status="running"] {
+    background: var(--accent-soft); border-color: var(--accent); animation: glow 1.6s ease-in-out infinite;
+  }
+  .step[data-status="running"] .icon {
+    border: 2.5px solid var(--accent-soft); border-top-color: var(--accent); animation: spin .8s linear infinite;
+  }
+  .step[data-status="error"] { background: var(--bad-soft); border-color: var(--bad); }
+  .step[data-status="error"] .icon { background: var(--bad); }
+  .step[data-status="error"] .icon::after { content: "!"; color: #fff; font-weight: 800; font-size: 13px; }
+
+  footer { padding: 0 28px 20px; color: var(--text-3); font-size: 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes blink { 50% { opacity: .35; } }
+  @keyframes glow { 50% { box-shadow: 0 0 0 4px rgba(37, 125, 224, .18); } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+  @media (max-width: 1100px) {
+    main { grid-template-columns: 1fr; }
+    .flow { grid-auto-flow: row; }
+    .phase:not(:last-child)::after { display: none; }
+  }
+
+  /* Prototipo: pagina em altura fixa, fluxo com rolagem propria e log fixo embaixo */
+  html, body { height: 100%; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  main { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); padding-bottom: 20px; }
+  aside { overflow: auto; padding: 2px; }
+  #units { display: flex; flex-direction: column; gap: 10px; }
+  section.work { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 16px; min-height: 0; }
+  section.work .now { margin-bottom: 0; }
+  .flow-wrap { overflow: auto; min-height: 0; padding: 2px 2px 4px; }
+  .step-name { overflow-wrap: normal; word-break: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill[data-status="skipped"] { background: #eef3fb; color: #4a5a78; }
+  .unit[data-status="skipped"] .unit-bar > div { background: #9fb0c8; }
+
+  /* Log em tempo real */
+  .log {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 0; height: 300px;
+  }
+  .log.error-mode { border-color: #f1c4c4; }
+  .log-head {
+    display: flex; align-items: center; gap: 14px; padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .log-title { display: flex; flex-direction: column; min-width: 0; }
+  .log-kicker { font-size: 12px; color: var(--text-3); letter-spacing: .06em; text-transform: uppercase; }
+  .log-file {
+    font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; color: var(--text-2);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .log-count { font-size: 12px; color: var(--text-2); white-space: nowrap; }
+  .log-count b { color: var(--text-1); font-weight: 600; }
+  .log-count .bad { color: var(--bad); }
+  .seg { margin-left: auto; display: inline-flex; background: #eef1f5; border-radius: 8px; padding: 2px; }
+  .seg button {
+    font: inherit; font-size: 12px; border: 0; background: none; color: var(--text-2);
+    padding: 4px 11px; border-radius: 6px; cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text-1); font-weight: 600; box-shadow: var(--shadow); }
+  .seg button .n { color: var(--text-3); font-weight: 500; margin-left: 4px; }
+  .seg button.bad .n { color: var(--bad); }
+  .log-follow { font: inherit; font-size: 12px; color: var(--text-2); background: none; border: 0; cursor: pointer; white-space: nowrap; }
+  .log-follow[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
+
+  .log-body {
+    flex: 1; min-height: 0; overflow: auto; padding: 4px 0 6px;
+    font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px;
+  }
+  .row {
+    display: grid; grid-template-columns: 4px 92px 40px 196px minmax(0, 1fr) auto;
+    gap: 0 12px; align-items: baseline; padding: 4px 16px 4px 0; cursor: default;
+  }
+  .row:hover { background: #f7f9fb; }
+  .row.fresh { animation: fresh 1.6s ease-out; }
+  .row .bar { align-self: stretch; border-radius: 0 3px 3px 0; }
+  .row .t { color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .row .lv { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; }
+  .row .lv.info { color: var(--text-3); }
+  .row .lv.sql { color: var(--accent-strong); }
+  .row .lv.error { color: var(--bad); }
+  .row .op { color: var(--text-1); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .op small { display: none; font-weight: 400; color: var(--text-3); font-size: 10.5px; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .row .msg { color: var(--text-1); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .msg code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: var(--text-2); }
+  .row .rows { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .row .rows b { color: var(--text-1); font-weight: 600; }
+  .row.is-sql { cursor: pointer; }
+  .row.is-sql .msg::before { content: "▸ "; color: var(--text-3); }
+  .row.is-sql.open .msg::before { content: "▾ "; }
+  .row .detail {
+    grid-column: 5 / -1; margin: 6px 0 4px; padding: 10px 12px; border-radius: 8px;
+    background: #f6f8fb; border: 1px solid var(--line); color: #2b3448; white-space: pre-wrap; overflow: auto;
+    font-size: 11.5px; line-height: 1.5;
+  }
+  .row .detail .kw { color: var(--accent-strong); font-weight: 600; }
+  .row.is-error { background: var(--bad-soft); }
+  .row.is-error:hover { background: #fbe3e3; }
+  .row.is-error .msg { color: var(--bad); font-weight: 600; white-space: normal; }
+  .row.is-error .detail { background: #fff; border-color: #f1c4c4; color: var(--bad); white-space: pre-wrap; }
+  .row.node-run .msg { color: var(--text-2); }
+  .log-empty { padding: 28px; text-align: center; color: var(--text-3); font-family: system-ui, sans-serif; font-size: 13px; }
+
+  /* Ponto da cor do no no passo em execucao, ligando fluxo e log */
+  .phase-head { position: sticky; top: -14px; z-index: 1; background: var(--surface); margin: -14px -12px 0; padding: 14px 16px 10px; border-radius: var(--radius) var(--radius) 0 0; box-shadow: 0 6px 6px -6px rgba(16, 24, 40, .12); }
+  .step .dot { display: none; }
+  .step[data-status="running"] .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-left: 6px; vertical-align: middle; }
+
+  @keyframes fresh { from { background: #eaf2fd; } to { background: transparent; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="brand-kicker">Acompanhamento do pipeline</span>
+    <span class="brand-title" id="title">Conectando…</span>
+  </div>
+  <span class="live" id="live">Ao vivo</span>
+  <div class="overall">
+    <div class="overall-text">
+      <div class="overall-value num" id="overall-value">–</div>
+      <div class="overall-label" id="overall-label">concluídas</div>
+    </div>
+    <div class="overall-bar"><div id="overall-bar" style="width:0"></div></div>
+  </div>
+</header>
+<main>
+  <aside>
+    <div class="aside-head">
+      <b id="unit-title">Execuções</b>
+      <button type="button" class="follow" id="follow" aria-pressed="true">Seguir a execução</button>
+    </div>
+    <div id="units"></div>
+  </aside>
+  <section class="work">
+    <div class="now" id="now" aria-live="polite"></div>
+    <div class="flow-wrap"><div class="flow" id="flow"></div></div>
+    <div class="log" id="log">
+      <div class="log-head">
+        <div class="log-title">
+          <span class="log-kicker">Log do pipeline</span>
+          <span class="log-file" id="log-file"></span>
+        </div>
+        <span class="log-count" id="log-count"></span>
+        <div class="seg" id="log-filter" role="group" aria-label="Filtro do log">
+          <button type="button" data-filter="all" aria-pressed="true">Tudo<span class="n" id="n-all"></span></button>
+          <button type="button" data-filter="block" aria-pressed="false">Blocos<span class="n" id="n-block"></span></button>
+          <button type="button" data-filter="sql" aria-pressed="false">SQL<span class="n" id="n-sql"></span></button>
+          <button type="button" data-filter="error" class="bad" aria-pressed="false">Erros<span class="n" id="n-error"></span></button>
+        </div>
+        <button type="button" class="log-follow" id="log-follow" aria-pressed="true">Seguir o fim</button>
+      </div>
+      <div class="log-body" id="log-body" role="log" aria-live="off"></div>
+    </div>
+  </section>
+</main>
+<script src="dados_simulados.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  // Estado da pagina entre leituras
+  const statusLabels = {waiting: "Aguardando", running: "Em execução", done: "Concluída", error: "Erro", skipped: "Pulada"};
+  const stepLabels = {waiting: "aguardando", running: "em execução", done: "concluído", error: "erro"};
+  const labelOf = (status) => status === "waiting" && !view.online ? "Não executada" : statusLabels[status];
+  const stepStatus = {
+    waiting: "waiting", dispatched: "running", completed: "done", skipped: "done",
+    errored: "error", canceled: "error"
+  };
+  const view = {data: null, selected: null, follow: true, receivedAt: Date.now(), online: true, built: false,
+    unitsHtml: "", logFilter: "all", logFollow: true, logOpen: {}};
+  const unitKey = (u) => `${u.label}|${u.detail}`;
+  const el = (id) => document.getElementById(id);
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+  })[c]);
+  const fmtInt = (n) => Number(n).toLocaleString("pt-BR");
+
+  // Tempo em mm:ss ou h:mm:ss
+  function formatClock(seconds){
+    const s = Math.max(0, Math.floor(seconds));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    return h > 0 ? `${h}:${pad(m)}:${pad(r)}` : `${pad(m)}:${pad(r)}`;
+  }
+  const unitElapsed = (unit) => unit.elapsed;
+
+  // Cor estavel por no: liga a linha do log ao passo do fluxo
+  const nodeColors = ["#257de0", "#7a5af5", "#0f9b8e", "#d97706", "#c2418c", "#4f7a28", "#5b6ee1", "#b4532a"];
+  function colorOf(op){
+    let h = 0;
+    for(const ch of String(op)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return nodeColors[h % nodeColors.length];
+  }
+
+  function summarize(unit){
+    const steps = view.data.steps;
+    const states = steps.map((s) => stepStatus[unit.steps[s.STEP]] || "waiting");
+    const doneCount = states.filter((s) => s === "done").length;
+    const currentIndex = states.findIndex((s) => s === "running" || s === "error");
+    const running = steps.filter((s, k) => states[k] === "running");
+    return {states, doneCount, running, current: currentIndex >= 0 ? steps[currentIndex] : null};
+  }
+
+  function buildFlow(){
+    const phases = [];
+    view.data.steps.forEach((s, k) => {
+      let phase = phases.find((p) => p.name === s.PHASE);
+      if(!phase){ phase = {name: s.PHASE, stages: []}; phases.push(phase); }
+      let stage = phase.stages.find((g) => g.name === s.STAGE);
+      if(!stage){ stage = {name: s.STAGE, steps: []}; phase.stages.push(stage); }
+      stage.steps.push({...s, index: k});
+    });
+    el("flow").innerHTML = phases.map((p) =>
+      `<div class="phase" data-phase="${esc(p.name)}">` +
+        `<div class="phase-head"><span class="phase-name">${esc(p.name)}</span>` +
+        `<span class="phase-count num"></span></div>` +
+        p.stages.map((g) =>
+          `<div class="stage"><div class="stage-name">${esc(g.name)}</div>` +
+          g.steps.map((s) =>
+            `<div class="step" data-index="${s.index}" title="${esc(s.STEP_FUNCTION)}">` +
+              `<span class="icon"></span><span><div class="step-name">${esc(s.STEP)}` +
+              `<span class="dot" style="background:${colorOf(s.STEP_FUNCTION)}"></span></div>` +
+              `<div class="step-fn">${esc(s.STEP_FUNCTION)}()</div></span></div>`
+          ).join("") + `</div>`
+        ).join("") +
+      `</div>`
+    ).join("");
+    view.built = true;
+  }
+
+  function pickSelected(){
+    const units = view.data.units;
+    if(view.follow){
+      const running = units.filter((u) => u.status === "running");
+      const pick = running.length ? running[running.length - 1]
+        : units.find((u) => u.status === "error") || units.slice().reverse().find((u) => u.status === "done") || units[0];
+      view.selected = pick ? unitKey(pick) : null;
+    }
+    return units.find((u) => unitKey(u) === view.selected) || units[0];
+  }
+
+  // Realce simples de palavras-chave do SQL
+  function highlightSql(sql){
+    return esc(sql).replace(/\b(SELECT|FROM|WHERE|AND|OR|INSERT|INTO|CREATE|OR REPLACE|TABLE|AS|COPY|FORMAT|CONNECTION|BEGIN|END|MERGE|USING|WHEN|MATCHED|THEN|UPDATE|SET|VALUES|ALTER|ENABLE|VALIDATE|CONSTRAINT|EXCEPTIONS|GROUP BY|ORDER BY|COUNT|LEFT JOIN|ON|DROP|SCHEMA|CASCADE|IF EXISTS|LOG ERRORS|REJECT LIMIT|PARTITION|FOR|DATE|READ ONLY|NOT|NULL|IS|REPLACE|read_csv|DISTINCT|UNION ALL)\b/g,
+      '<span class="kw">$1</span>');
+  }
+
+  // Uma linha do log, a partir do registro JSON
+  function logRow(r, k, isNew){
+    const isError = r.LOG_LEVEL === "ERROR";
+    const isSql = !isError && r.SQL;
+    const kind = isError ? "error" : isSql ? "sql" : "info";
+    const open = isError || view.logOpen[k];
+    const time = r.LOG_TIME.slice(11, 23);
+    const msg = isError ? esc(r.ERROR_MESSAGE.split("\n")[0])
+      : isSql ? `<code>${esc(r.SQL.replace(/\s+/g, " ").slice(0, 160))}</code>`
+      : esc(r.BLOCK);
+    const rows = r.ROWS != null ? `<span class="rows"><b>${fmtInt(r.ROWS)}</b> ${Number(r.ROWS) === 1 ? "linha" : "linhas"}</span>` : `<span></span>`;
+    const detail = open && isSql ? `<div class="detail">${highlightSql(r.SQL)}</div>`
+      : open && isError && r.ERROR_MESSAGE.includes("\n") ? `<div class="detail">${esc(r.ERROR_MESSAGE.split("\n").slice(1).join("\n"))}</div>` : "";
+    return `<div class="row${isSql ? " is-sql" : ""}${isError ? " is-error" : ""}${open ? " open" : ""}${isNew ? " fresh" : ""}" data-k="${k}" ` +
+      `title="${esc(r.PHASE + " · " + r.STAGE)}">` +
+      `<span class="bar" style="background:${colorOf(r.OPERATION)}"></span>` +
+      `<span class="t">${time}</span>` +
+      `<span class="lv ${kind}">${isError ? "ERRO" : isSql ? "SQL" : "INFO"}</span>` +
+      `<span class="op">${esc(r.OPERATION)}<small>${esc(r.PHASE)} · ${esc(r.STAGE)}</small></span>` +
+      `<span class="msg">${msg}</span>${rows}${detail}</div>`;
+  }
+
+  function renderLog(unit){
+    const lines = unit.log || [];
+    const count = {all: lines.length, block: 0, sql: 0, error: 0};
+    lines.forEach((r) => { count[r.LOG_LEVEL === "ERROR" ? "error" : r.SQL ? "sql" : "block"] += 1; });
+    ["all", "block", "sql", "error"].forEach((f) => { el(`n-${f}`).textContent = count[f]; });
+    el("log-file").textContent = unit.logFile || "";
+    el("log").classList.toggle("error-mode", count.error > 0);
+    el("log-count").innerHTML = unit.status === "running"
+      ? `<b>${count.all}</b> linhas · ${unit.runningNodes} nós em paralelo`
+      : count.error ? `<b class="bad">${count.error} erro</b> · ${count.all} linhas` : `<b>${count.all}</b> linhas`;
+    const keep = lines.map((r, k) => [r, k]).filter(([r]) => view.logFilter === "all"
+      || (view.logFilter === "error" && r.LOG_LEVEL === "ERROR")
+      || (view.logFilter === "sql" && r.SQL && r.LOG_LEVEL !== "ERROR")
+      || (view.logFilter === "block" && !r.SQL && r.LOG_LEVEL !== "ERROR"));
+    const fresh = unit.status === "running" ? lines.length - 3 : Infinity;
+    const body = el("log-body");
+    body.innerHTML = keep.length
+      ? keep.map(([r, k]) => logRow(r, k, k >= fresh)).join("")
+      : `<div class="log-empty">${unit.status === "waiting" ? "A tabela ainda não começou; o log aparece quando o primeiro nó rodar." : "Nenhuma linha neste filtro."}</div>`;
+    if(view.logFollow) body.scrollTop = body.scrollHeight;
+  }
+
+  function render(){
+    if(!view.data) return;
+    if(!view.built) buildFlow();
+    const data = view.data, units = data.units, total = data.steps.length;
+    const finished = units.filter((u) => ["done", "error", "skipped"].includes(u.status)).length;
+    el("title").textContent = data.title;
+    el("unit-title").textContent = data.unitTitle;
+    el("overall-value").textContent = `${finished} de ${units.length}`;
+    el("overall-bar").style.width = `${units.length ? 100 * finished / units.length : 0}%`;
+    el("live").className = view.online ? "live" : "live off";
+    el("live").textContent = view.online ? "Ao vivo" : "Execução encerrada";
+
+    const unit = pickSelected();
+    el("units").innerHTML = units.map((u) => {
+      const s = summarize(u), key = unitKey(u);
+      const meta = u.status === "skipped" ? `${esc(u.detail)} · ${esc(u.skipReason)}`
+        : `${esc(u.detail)} · ${s.doneCount}/${total} passos`;
+      const width = u.status === "skipped" ? 100 : 100 * s.doneCount / total;
+      return `<button type="button" class="unit${key === view.selected ? " selected" : ""}" ` +
+        `data-key="${esc(key)}" data-status="${u.status}">` +
+        `<span class="unit-name">${esc(u.label)}</span>` +
+        `<span class="pill" data-status="${u.status}">${labelOf(u.status)}</span>` +
+        `<span class="unit-bar"><div style="width:${width}%"></div></span>` +
+        `<span class="unit-meta"><span>${meta}</span>` +
+        `<span class="num">${["waiting", "skipped"].includes(u.status) ? "" : formatClock(unitElapsed(u))}</span></span>` +
+        `</button>`;
+    }).join("");
+    if(!unit) return;
+
+    const s = summarize(unit);
+    const runningText = s.running.length > 1
+      ? `<b>${esc(s.running[0].PHASE)} · ${esc(s.running[0].STAGE)}</b> — ` +
+        s.running.map((r) => `<span style="color:${colorOf(r.STEP_FUNCTION)}">●</span> ${esc(r.STEP)}`).join("  ")
+      : s.current ? `<b>${esc(s.current.PHASE)} · ${esc(s.current.STAGE)} · ${esc(s.current.STEP)}</b>` +
+        ` — ${esc(s.current.STEP_FUNCTION)}()` : "Preparando a execução…";
+    const stepText = unit.status === "done" ? "Todos os passos concluídos."
+      : unit.status === "waiting" ? (view.online ? "Aguardando o início." : "Não executada nesta task.")
+      : runningText;
+    el("now").innerHTML =
+      `<span class="now-kicker">${unit.status === "error" ? "Falhou em" : view.online ? "Agora" : "Último estado"}</span>` +
+      `<span class="now-title">${esc(unit.label)} <span style="color:var(--text-3);font-weight:500">· ${esc(unit.detail)}</span></span>` +
+      `<span class="now-step">${stepText}</span>` +
+      `<div class="now-side"><div class="now-clock num">${unit.status === "waiting" ? "–" : formatClock(unitElapsed(unit))}</div>` +
+      `<span class="pill" data-status="${unit.status}">${labelOf(unit.status)}</span></div>`;
+
+    document.querySelectorAll(".step").forEach((node) => {
+      const state = s.states[Number(node.dataset.index)];
+      node.dataset.status = state;
+      node.setAttribute("aria-label", `${node.querySelector(".step-name").textContent}: ${stepLabels[state]}`);
+    });
+    document.querySelectorAll(".phase").forEach((node) => {
+      const states = [...node.querySelectorAll(".step")].map((n) => n.dataset.status);
+      const done = states.filter((x) => x === "done").length;
+      node.querySelector(".phase-count").textContent = `${done}/${states.length}`;
+      node.dataset.status = states.includes("error") ? "error" : states.includes("running") ? "running"
+        : done === states.length ? "done" : "waiting";
+    });
+    renderLog(unit);
+    const focus = document.querySelector(".step[data-status=\"error\"], .step[data-status=\"running\"]");
+    if(focus) focus.scrollIntoView({block: "nearest"});
+  }
+
+  el("units").addEventListener("click", (event) => {
+    const button = event.target.closest(".unit");
+    if(!button) return;
+    view.selected = button.dataset.key;
+    view.follow = false;
+    el("follow").setAttribute("aria-pressed", "false");
+    render();
+  });
+  el("follow").addEventListener("click", () => {
+    view.follow = true; el("follow").setAttribute("aria-pressed", "true"); render();
+  });
+  el("log-filter").addEventListener("click", (event) => {
+    const b = event.target.closest("button"); if(!b) return;
+    view.logFilter = b.dataset.filter;
+    el("log-filter").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    render();
+  });
+  el("log-follow").addEventListener("click", () => {
+    view.logFollow = !view.logFollow; el("log-follow").setAttribute("aria-pressed", String(view.logFollow)); render();
+  });
+  el("log-body").addEventListener("click", (event) => {
+    const row = event.target.closest(".row.is-sql"); if(!row) return;
+    view.logOpen[row.dataset.k] = !view.logOpen[row.dataset.k];
+    view.logFollow = false; el("log-follow").setAttribute("aria-pressed", "false");
+    const top = el("log-body").scrollTop; render(); el("log-body").scrollTop = top;
+  });
+
+  // Prototipo: cenario simulado escolhido pelo hash (#execucao, #erro, #concluido)
+  const scenario = (location.hash || "#execucao").slice(1);
+  view.data = window.buildScenario(scenario);
+  view.online = scenario === "execucao";
+  (window.scenarioOpen || []).forEach((k) => { view.logOpen[k] = true; });
+  render();
+})();
+</script>
+</body>
+</html>
