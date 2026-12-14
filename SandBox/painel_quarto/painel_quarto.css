@@ -25,3 +25,15 @@
 .gi-back:hover { opacity: 1; }
 .gi-legend-note { color: var(--gi-ink-2); font-size: .82rem; }
 .gi-kv thead th { font-weight: 600; color: var(--gi-ink); border-bottom: 2px solid var(--gi-grid); }
+.gi-raw { line-height: 2.1; }
+.gi-raw-sep { color: #b0b6bf; padding: 0 .05rem; }
+.gi-raw mark.gi-raw-bad { background: #fde2e2; color: #b42324; font-weight: 600; padding: .05rem .3rem;
+  border-radius: .25rem; outline: 1.5px solid #ec4647; position: relative; }
+.gi-raw mark.gi-raw-bad::after { content: attr(data-col); position: absolute; left: 0; top: 100%;
+  font-size: .6rem; font-weight: 600; color: #b42324; white-space: nowrap; line-height: 1;
+  font-family: var(--bs-body-font-family); }
+.gi-findings td { vertical-align: top; }
+.gi-test-name { font-weight: 600; font-size: .85rem; }
+.gi-test-code { font-family: var(--bs-font-monospace); font-size: .82rem; color: #444; background: #f4f6f9;
+  border-radius: .3rem; padding: .1rem .4rem; display: inline-block; margin-top: .15rem; }
+.gi-findings th { width: auto; }

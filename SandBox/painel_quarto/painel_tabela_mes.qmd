@@ -107,18 +107,58 @@ ruleInfo <- tibble(
   ),
   RULE_COLOR = rep_len(reportPalette[c(8L, 4L, 2L, 5L, 7L, 9L, 6L, 3L, 1L)], 9L)
 )
-# Coluna da constraint CHECK, pelo dicionario do Oracle, para apontar o campo do registro
-checkColumns <- DuckdbOracleQuery(paste0(
-  "SELECT CONSTRAINT_NAME, MIN(COLUMN_NAME) AS CHECK_COLUMN FROM ALL_CONS_COLUMNS ",
-  "WHERE OWNER = 'BDQ' AND TABLE_NAME = '", auditManifest$TABLE_NAME, "' ",
-  "GROUP BY CONSTRAINT_NAME HAVING COUNT(*) = 1"
+# CHECKs da oficial, pelo dicionario do Oracle: condicao e coluna (quando e uma so)
+checkConstraints <- DuckdbOracleQuery(paste0(
+  "SELECT c.CONSTRAINT_NAME, c.SEARCH_CONDITION_VC AS CHECK_CONDITION, ",
+  "CASE WHEN COUNT(*) = 1 THEN MIN(k.COLUMN_NAME) END AS CHECK_COLUMN ",
+  "FROM ALL_CONSTRAINTS c JOIN ALL_CONS_COLUMNS k ON k.OWNER = c.OWNER ",
+  "AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.OWNER = 'BDQ' AND c.TABLE_NAME = '",
+  auditManifest$TABLE_NAME, "' AND c.CONSTRAINT_TYPE = 'C' ",
+  "GROUP BY c.CONSTRAINT_NAME, c.SEARCH_CONDITION_VC"
 )) |>
   as_tibble()
 
+# Colunas da oficial, para escrever o teste de tamanho, precisao e conversao
+oracleColumns <- DuckdbOracleQuery(paste0(
+  "SELECT COLUMN_NAME, DATA_TYPE, DATA_PRECISION, DATA_SCALE, DATA_LENGTH, CHAR_LENGTH, CHAR_USED ",
+  "FROM ALL_TAB_COLUMNS WHERE OWNER = 'BDQ' AND TABLE_NAME = '", auditManifest$TABLE_NAME, "'"
+)) |>
+  as_tibble() |>
+  mutate(ORACLE_TYPE = fcase(
+    DATA_TYPE == "NUMBER", paste0("NUMBER(", DATA_PRECISION, ",", DATA_SCALE, ")"),
+    DATA_TYPE %in% c("VARCHAR2", "CHAR"), paste0(DATA_TYPE, "(", CHAR_LENGTH, ")"),
+    default = DATA_TYPE
+  ))
+
+# Chave primaria da oficial, para o teste de chave repetida
+keyColumns <- DuckdbOracleQuery(paste0(
+  "SELECT k.COLUMN_NAME FROM ALL_CONSTRAINTS c JOIN ALL_CONS_COLUMNS k ON k.OWNER = c.OWNER ",
+  "AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.OWNER = 'BDQ' AND c.TABLE_NAME = '",
+  auditManifest$TABLE_NAME, "' AND c.CONSTRAINT_TYPE = 'P' ORDER BY k.POSITION"
+))$COLUMN_NAME
+
+## Apontamentos com coluna, regra e o teste que reprovou o valor
 auditFindings <- auditFindings |>
   left_join(ruleInfo, by = "RULE") |>
-  left_join(checkColumns, by = "CONSTRAINT_NAME") |>
-  mutate(COLUMN_NAME = fcoalesce(COLUMN_NAME, CHECK_COLUMN))
+  left_join(checkConstraints, by = "CONSTRAINT_NAME") |>
+  mutate(COLUMN_NAME = fcoalesce(COLUMN_NAME, CHECK_COLUMN)) |>
+  left_join(oracleColumns, by = "COLUMN_NAME") |>
+  mutate(
+    CONSTRAINT_LABEL = fifelse(RULE == "CHECK", CONSTRAINT_NAME, "teste da ingestão"),
+    TEST_TEXT = fcase(
+      RULE == "CHECK", CHECK_CONDITION,
+      RULE == "NOT_NULL", paste0(COLUMN_NAME, " IS NOT NULL"),
+      RULE == "LENGTH" & CHAR_USED == "C", paste0("LENGTH(", COLUMN_NAME, ") <= ", CHAR_LENGTH),
+      RULE == "LENGTH", paste0("LENGTHB(", COLUMN_NAME, ") <= ", DATA_LENGTH),
+      RULE == "PRECISION", paste0("ABS(", COLUMN_NAME, ") < POWER(10, ", DATA_PRECISION - DATA_SCALE, ")"),
+      RULE == "CONVERSION", paste0(COLUMN_NAME, " convertido para ", ORACLE_TYPE),
+      RULE == "ENCODING", "texto sem caractere de substituição (U+FFFD)",
+      RULE == "FIELD_COUNT", paste0("quantidade de campos = ", nrow(sourceLayout), " (layout)"),
+      RULE == "DATA_REFERENCIA", paste0("DATA_REFERENCIA = ", params$data_referencia),
+      RULE == "DUPLICATE_KEY", paste0("chave única: ", str_flatten(keyColumns, collapse = ", ")),
+      default = NA_character_
+    )
+  )
 
 ## Monta um card de campo-valor a partir de uma linha de manifesto
 manifestFields <- c(
@@ -224,65 +264,10 @@ auditKpis <- div(
   CreateDashboardKpi("Linhas rejeitadas", FormatDashboardNumber(rejectedRows),
     paste0(FormatDashboardNumber(rejectedPct, 2L), "% das lidas · limite ",
       ConfigGet("max_rejected_pct"), "%"), kpiStatus = rejectedStatus),
-  CreateDashboardKpi("Apontamentos", FormatDashboardNumber(nrow(auditFindings)), "linha × regra"),
-  CreateDashboardKpi("Regras violadas", n_distinct(auditFindings$RULE)),
-  CreateDashboardKpi("Colunas afetadas", n_distinct(na.omit(auditFindings$COLUMN_NAME)))
+  CreateDashboardKpi("Apontamentos", FormatDashboardNumber(nrow(auditFindings)), "linha × regra")
 )
 
-## Linhas rejeitadas por regra
-ruleCounts <- auditFindings |>
-  distinct(LINE_NUMBER, RULE, RULE_LABEL, RULE_COLOR, RULE_HELP) |>
-  count(RULE_LABEL, RULE_COLOR, RULE_HELP, name = "LINES") |>
-  arrange(LINES)
-ruleChart <- ruleCounts |>
-  mutate(color = RULE_COLOR, borderRadius = 4) |>
-  e_charts(RULE_LABEL) |>
-  e_bar(LINES, name = "Linhas", barMaxWidth = 26,
-    label = list(show = TRUE, position = "right", fontWeight = 600)) |>
-  e_add_nested("itemStyle", color, borderRadius) |>
-  e_flip_coords() |>
-  e_grid(left = 150, right = 40, top = 10, bottom = 30) |>
-  e_legend(show = FALSE) |>
-  e_tooltip(formatter = htmlwidgets::JS(paste0(
-    "function (p) { var help = ", jsonlite::toJSON(set_names(as.list(ruleCounts$RULE_HELP),
-      ruleCounts$RULE_LABEL), auto_unbox = TRUE), ";",
-    " return '<b>' + p.name + '</b><br>' + p.value[0] + ' linha(s)<br><span style=\"opacity:.8\">' + help[p.name] + '</span>'; }"))) |>
-  e_y_axis(axisTick = list(show = FALSE)) |>
-  e_x_axis(minInterval = 1, splitLine = list(lineStyle = list(type = "dashed", color = "#e7e7e7"))) |>
-  e_text_style(fontFamily = "IBM Plex Sans")
-
-## Linhas rejeitadas por coluna, empilhadas pela regra (mesmas cores do grafico das regras)
-columnTable <- auditFindings |>
-  mutate(COLUMN_NAME = fcoalesce(COLUMN_NAME, "Linha inteira")) |>
-  distinct(LINE_NUMBER, COLUMN_NAME, RULE_LABEL) |>
-  count(COLUMN_NAME, RULE_LABEL, name = "LINES")
-columnOrder <- columnTable |>
-  count(COLUMN_NAME, wt = LINES, name = "TOTAL") |>
-  arrange(TOTAL)
-columnRules <- ruleInfo |>
-  filter(RULE_LABEL %in% columnTable$RULE_LABEL)
-columnWide <- columnTable |>
-  pivot_wider(names_from = RULE_LABEL, values_from = LINES) |>
-  right_join(columnOrder, by = "COLUMN_NAME") |>
-  arrange(TOTAL)
-columnChart <- reduce(
-  .x = columnRules$RULE_LABEL,
-  .f = function(chart, ruleLabel){
-    chart |> e_bar_(ruleLabel, stack = "regra", barMaxWidth = 26,
-      itemStyle = list(borderRadius = 3, borderColor = "#fff", borderWidth = 1))
-  },
-  .init = columnWide |> e_charts_(x = "COLUMN_NAME")
-) |>
-  e_color(columnRules$RULE_COLOR) |>
-  e_flip_coords() |>
-  e_grid(left = 150, right = 30, top = 36, bottom = 30) |>
-  e_legend(top = 0, itemWidth = 14, itemHeight = 8) |>
-  e_tooltip(trigger = "axis", axisPointer = list(type = "shadow")) |>
-  e_y_axis(axisTick = list(show = FALSE)) |>
-  e_x_axis(minInterval = 1, splitLine = list(lineStyle = list(type = "dashed", color = "#e7e7e7"))) |>
-  e_text_style(fontFamily = "IBM Plex Sans")
-
-## Uma linha por registro rejeitado, com o registro aberto campo a campo no detalhe
+## Uma linha do grid por registro rejeitado
 layoutNames <- sourceLayout$COLUMN_NAME
 lineTable <- auditFindings |>
   group_by(LINE_NUMBER, RAW_RECORD) |>
@@ -293,56 +278,56 @@ lineTable <- auditFindings |>
   ) |>
   arrange(LINE_NUMBER)
 
-# Registro aberto em campos, com os campos apontados em vermelho e o motivo
+# Registro bruto com os campos apontados marcados, e a constraint ou o teste de cada apontamento
 CreateRecordDetail <- function(lineNumber){
   lineFindings <- auditFindings |> filter(LINE_NUMBER == lineNumber)
   rawRecord <- first(lineFindings$RAW_RECORD)
   fieldValues <- str_split_1(rawRecord, ";")
-  if(length(fieldValues) > length(layoutNames) && last(fieldValues) == ""){
-    fieldValues <- head(fieldValues, -1L)
-  }
-  fieldNames <- c(layoutNames, paste("Campo", seq_along(fieldValues)))[seq_along(fieldValues)]
-  fieldNames[seq_len(min(length(layoutNames), length(fieldValues)))] <-
-    layoutNames[seq_len(min(length(layoutNames), length(fieldValues)))]
-  fieldCards <- map2(
+  fieldNames <- c(layoutNames, rep(NA_character_, length(fieldValues)))[seq_along(fieldValues)]
+  rawFields <- map2(
     .x = fieldNames,
     .y = fieldValues,
     .f = function(fieldName, fieldValue){
-      fieldFindings <- lineFindings |> filter(COLUMN_NAME == fieldName)
-      isBad <- nrow(fieldFindings) > 0L
-      div(
-        class = paste("gi-field", if(isBad) "is-bad" else ""),
-        div(class = "gi-field-name", fieldName),
-        div(class = paste("gi-field-value", if(fieldValue == "") "is-empty" else ""),
-          if(fieldValue == "") "vazio" else fieldValue),
-        if(isBad) div(class = "gi-field-why",
-          paste0(fieldFindings$RULE_LABEL, ": ", fieldFindings$RULE_HELP, collapse = " "))
+      isBad <- isTRUE(fieldName %in% lineFindings$COLUMN_NAME)
+      if(!isBad){
+        return(span(class = "gi-raw-field", title = fieldName, fieldValue))
+      }
+      tags$mark(class = "gi-raw-bad", `data-col` = fieldName, title = fieldName,
+        if(fieldValue == "") "∅" else fieldValue)
+    }
+  )
+  rawLine <- head(unlist(map(rawFields, function(rawField) list(rawField, span(class = "gi-raw-sep", ";"))),
+    recursive = FALSE), -1L)
+  findingRows <- map(
+    .x = seq_len(nrow(lineFindings)),
+    .f = function(findingIndex){
+      findingRow <- lineFindings[findingIndex, ]
+      tags$tr(
+        tags$td(class = "gi-mono", fcoalesce(findingRow$COLUMN_NAME, "Linha inteira")),
+        tags$td(span(class = "gi-rule-chip", style = paste0("background:", findingRow$RULE_COLOR),
+          findingRow$RULE_LABEL)),
+        tags$td(class = "gi-mono", fcoalesce(findingRow$OBSERVED_VALUE,
+          fieldValues[match(findingRow$COLUMN_NAME, fieldNames)], "—")),
+        tags$td(div(class = "gi-test-name", findingRow$CONSTRAINT_LABEL),
+          div(class = "gi-test-code", fcoalesce(findingRow$TEST_TEXT, "—")))
       )
     }
   )
-  lineLevel <- lineFindings |> filter(is.na(COLUMN_NAME) | !(COLUMN_NAME %in% fieldNames))
-  lineNotes <- map(
-    .x = seq_len(nrow(lineLevel)),
-    .f = function(findingIndex){
-      findingRow <- lineLevel[findingIndex, ]
-      div(class = "gi-field-why", tags$b(findingRow$RULE_LABEL), " ",
-        fcoalesce(findingRow$CONSTRAINT_NAME, ""), " — ", findingRow$RULE_HELP,
-        if(!is.na(findingRow$OBSERVED_VALUE)) paste0(" Valor observado: ", findingRow$OBSERVED_VALUE))
-    }
-  )
   div(class = "gi-detail",
-    tags$h6(paste("Linha", lineNumber, "do arquivo, campo a campo")),
-    div(class = "gi-fields", fieldCards),
-    lineNotes,
-    tags$h6("Registro bruto"),
-    div(class = "gi-raw", rawRecord))
+    tags$h6(paste("Registro bruto da linha", lineNumber)),
+    div(class = "gi-raw", rawLine),
+    tags$h6("Apontamentos"),
+    tags$table(class = "gi-kv gi-findings",
+      tags$thead(tags$tr(tags$th("Coluna"), tags$th("Regra"), tags$th("Valor observado"),
+        tags$th("Constraint ou teste"))),
+      tags$tbody(findingRows)))
 }
 
 lineGrid <- reactable(
   lineTable |> select(LINE_NUMBER, RULES, COLUMNS, RAW_RECORD),
   searchable = TRUE,
   highlight = TRUE,
-  defaultPageSize = 15,
+  defaultPageSize = 20,
   onClick = "expand",
   rowStyle = list(cursor = "pointer"),
   details = function(rowIndex){
@@ -350,13 +335,13 @@ lineGrid <- reactable(
   },
   columns = list(
     LINE_NUMBER = colDef(name = "Linha", minWidth = 70, align = "right"),
-    RULES = colDef(name = "O que foi rejeitado", minWidth = 220, sortable = FALSE,
+    RULES = colDef(name = "Regra", minWidth = 220, sortable = FALSE,
       cell = function(ruleList){
         map2(ruleList$RULE_LABEL, ruleList$RULE_COLOR, function(ruleLabel, ruleColor){
           span(class = "gi-rule-chip", style = paste0("background:", ruleColor), ruleLabel)
         })
       }),
-    COLUMNS = colDef(name = "Onde", minWidth = 180),
+    COLUMNS = colDef(name = "Coluna", minWidth = 180, cell = function(columnNames) span(class = "gi-mono", columnNames)),
     RAW_RECORD = colDef(name = "Registro bruto", minWidth = 320,
       cell = function(rawRecord) span(class = "gi-mono", rawRecord))
   )
@@ -375,19 +360,11 @@ div(
       if(nrow(originalManifest) == 1L) "apontamentos da entrega original" else "apontamentos desta entrega")),
   auditKpis,
   emptyNote,
-  if(nrow(auditFindings) > 0L) layout_columns(
-    fill = FALSE,
-    col_widths = c(5, 7),
-    card(card_header("O que foi rejeitado", span(class = "gi-card-note", "linhas por regra; passe o mouse para a explicação")),
-      card_body(ruleChart)),
-    card(card_header("Onde", span(class = "gi-card-note", "linhas rejeitadas por coluna, na cor da regra")),
-      card_body(columnChart))
-  ),
   if(nrow(auditFindings) > 0L) card(
-    card_header("Linhas rejeitadas", span(class = "gi-card-note", "clique na linha para ver o registro campo a campo")),
+    card_header("Registros rejeitados", span(class = "gi-card-note", "clique no registro para ver o bruto marcado e a constraint")),
     card_body(lineGrid)
   ),
   div(class = "gi-footer", paste0("Gerado em ", FormatDashboardTime(Sys.time()),
-    " a partir de DI_INGEST_MANIFEST, DI_INGEST_AUDIT e do layout do arquivo"))
+    " a partir de DI_INGEST_MANIFEST, DI_INGEST_AUDIT, do layout do arquivo e do dicionário do Oracle"))
 )
 ```
