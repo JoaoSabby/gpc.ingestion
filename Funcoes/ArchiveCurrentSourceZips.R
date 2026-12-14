@@ -1,3 +1,50 @@
+#' @title Arquivar no backup os ZIPs do mês corrente
+#'
+#' @usage
+#' ArchiveCurrentSourceZips(zipFilesTable)
+#'
+#' @description
+#' Copia para a pasta de backup do mês os ZIPs de origem do mês corrente, confere as
+#' cópias e só então remove os originais da pasta de entrada.
+#'
+#' @details
+#' Os ZIPs do mês são os de `zipFilesTable` com `DATA_REFERENCIA` igual a
+#' `ConfigGet("data_referencia")`. A pasta de destino é
+#' `<path_backup>/<AAAAMMDD>`, criada quando ausente. A cópia preserva a data dos
+#' arquivos e sobrescreve uma cópia anterior.
+#'
+#' Cada cópia é conferida por existência e tamanho em bytes. Se alguma falhar, a
+#' função interrompe com erro e não remove nenhum original, de modo que a entrada
+#' continua íntegra para uma nova execução.
+#'
+#' ::: {.callout-important}
+#' A `IngestCurrent` só chama esta função quando nenhuma tabela terminou em falha.
+#' :::
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(ArchiveCurrentSourceZips, code = FALSE), "ArchiveCurrentSourceZips")`
+#'
+#' @param zipFilesTable `tibble` dos ZIPs da entrada, montado por
+#'   \code{\link{GenerateZipFilesTable}}, com as colunas `SOURCE_ZIP` (caminho completo)
+#'   e `DATA_REFERENCIA` (`Date`).
+#'
+#' @return Vetor de caracteres com o caminho completo de cada cópia no backup.
+#'
+#' @seealso \code{\link{IngestCurrent}}, \code{\link{GenerateZipFilesTable}}
+#'
+#' @references
+#' R Core Team. Funções `file.copy` e `unlink` do pacote base.
+#' \url{https://stat.ethz.ch/R-manual/R-devel/library/base/html/files.html}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' zipBackups <- ArchiveCurrentSourceZips(zipFilesTable)
+#' }
+#'
+#' @export
 ArchiveCurrentSourceZips <- function(zipFilesTable){
 
   ## Localiza os ZIPs do mes corrente na entrada

@@ -1,3 +1,47 @@
+#' @title Ler o histórico de ingestão usado pelo painel
+#'
+#' @usage
+#' ReadIngestionHistory()
+#'
+#' @description
+#' Lê do Oracle o histórico de eventos de carga, o resumo e a amostra das não
+#' conformidades, as combinações de restrições violadas e o perfil das colunas dos
+#' últimos meses, reunidos em uma lista para o painel de ingestão.
+#'
+#' @details
+#' Os eventos e as combinações de restrições usam os templates
+#' \code{oracle_select_DI_LOAD_EVENT_HISTORY.sql} e
+#' \code{oracle_select_DI_LOAD_AUDIT_COMBINATION.sql}; o resumo, a amostra e o perfil
+#' são lidos em dbplyr por \code{Db()}. A função pertence ao painel, que está fora da
+#' \code{\link{IngestCurrent}} por enquanto, e ainda lê as tabelas do modelo anterior
+#' (\code{DI_LOAD_*}).
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(ReadIngestionHistory, code = FALSE), "ReadIngestionHistory")`
+#'
+#' @return Lista com os elementos \code{loadEvents}, \code{auditSummary},
+#'   \code{auditCombinations}, \code{auditSample} e \code{profileHistory}, todos
+#'   \code{tibble}.
+#'
+#' @seealso \code{\link{CreateIngestionDashboard}}, \code{\link{ReadStepDurations}},
+#'   \code{\link{DetectProfileDrift}}
+#'
+#' @references
+#' Lex, A.; Gehlenborg, N.; Strobelt, H.; Vuillemot, R.; Pfister, H. (2014). UpSet:
+#' Visualization of Intersecting Sets. IEEE Transactions on Visualization and Computer
+#' Graphics, 20(12), 1983-1992. \url{https://doi.org/10.1109/TVCG.2014.2346248}
+#'
+#' dbplyr: A dplyr back end for databases. \url{https://dbplyr.tidyverse.org/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' ingestionHistory <- ReadIngestionHistory()
+#' }
+#'
+#' @export
 ReadIngestionHistory <- function(){
 
   ## Le os eventos de todo o historico, com o manifesto e o nome da tabela

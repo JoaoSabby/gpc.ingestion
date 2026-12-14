@@ -1,3 +1,49 @@
+#' @title Conferir o ZIP de origem e seus arquivos
+#'
+#' @usage
+#' CheckSourceZip()
+#'
+#' @description
+#' Primeiro nó da fase Verification. Confere que o ZIP da tabela no mês existe e que
+#' contém o arquivo de dados e o arquivo de layout da tabela, e devolve a descrição da
+#' carga.
+#'
+#' @details
+#' A tabela e o mês vêm de `ConfigGet("ingestion_table")`, gravado pela
+#' \code{\link{RunPipeline}}. Os nomes esperados dentro do ZIP seguem os padrões
+#' `data_file_name` e `layout_file_name` do `config.yaml`, com o código da tabela em
+#' minúsculas e o mês no formato `AAAAMMDD`
+#' (por exemplo, `bigve1_20261101.txt` e `bigve1_20261101_layout.txt`).
+#'
+#' O índice do ZIP é lido com `zip_list()`, sem descompactar. A função interrompe com
+#' erro quando o ZIP não existe ou quando falta um dos dois arquivos. Os caminhos
+#' conferidos são gravados no log do pipeline.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(CheckSourceZip, code = FALSE), "CheckSourceZip")`
+#'
+#' @return `tibble` de uma linha com `TABLE_CODE`, `TABLE_NAME`, `DATA_REFERENCIA`
+#'   (`Date`), `LOAD_MODE`, `SOURCE_ZIP` (caminho do ZIP), `DATA_ENTRY` e
+#'   `LAYOUT_ENTRY` (nomes dos arquivos dentro do ZIP).
+#'
+#' @seealso \code{\link{CheckSourceZipHash}}, \code{\link{CheckTableOracle}},
+#'   \code{\link[zip]{zip_list}}
+#'
+#' @references
+#' PKWARE. APPNOTE.TXT: .ZIP File Format Specification.
+#' \url{https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT}
+#'
+#' zip: Cross-Platform zip Compression. \url{https://r-lib.github.io/zip/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' sourceZip <- CheckSourceZip()
+#' }
+#'
+#' @export
 CheckSourceZip <- function(){
 
   ## Identifica a tabela e o mes da carga em andamento

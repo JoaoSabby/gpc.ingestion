@@ -1,3 +1,63 @@
+#' @title Inserir a _STAGE validada na tabela oficial do Oracle
+#'
+#' @usage
+#' InsertTableOracle(auditTable, tableStructure)
+#'
+#' @description
+#' Move as linhas válidas da tabela \code{_STAGE} para a tabela oficial do Oracle em
+#' uma única transação, por \code{APPEND} na partição do mês ou por \code{MERGE} na
+#' partição única \code{P_ALL}, com limite de rejeição e DML Error Logging.
+#'
+#' @details
+#' A partição de destino é \code{FOR (DATE '<DATA_REFERENCIA>')} no \code{APPEND} e
+#' \code{P_ALL} no \code{MERGE}. O limite \code{max_rejected_pct} vem da configuração
+#' (vazio equivale a 100\%) e é comparado, dentro do bloco PL/SQL, com o percentual
+#' rejeitado \eqn{100 \cdot R / T}, em que \eqn{R} são as linhas rejeitadas e \eqn{T}
+#' as lidas. A tabela de erros segue o nome padrão do \code{DBMS_ERRLOG}
+#' (\code{ERR$_<TABELA>}, com até 25 caracteres do nome). No \code{MERGE}, a chave é o
+#' índice \code{UNIQUE} da tabela e só as linhas com alguma coluna diferente
+#' (comparação por \code{DECODE}, que trata nulos como iguais) são atualizadas; tabela
+#' \code{MERGE} sem índice \code{UNIQUE} interrompe a carga. Os templates são
+#' \code{oracle_append_TABLE_FROM_STAGE.sql} e
+#' \code{oracle_merge_TABLE_FROM_STAGE.sql}, executados por
+#' \code{DuckdbOracleExecuteTemplate()}.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(InsertTableOracle, code = FALSE), "InsertTableOracle")`
+#'
+#' @param auditTable \code{tibble} devolvido por \code{\link{PublishAudit}}, com a
+#'   chave da carga, \code{LOAD_MODE}, o manifesto e as contagens \code{TOTAL_ROW_COUNT},
+#'   \code{VALID_ROW_COUNT} e \code{REJECTED_ROW_COUNT}.
+#' @param tableStructure \code{tibble} devolvido por
+#'   \code{\link{ReadTableStructureOracle}}, com as colunas e a chave única da tabela
+#'   oficial.
+#'
+#' @return \code{tibble} de uma linha com a chave da carga, \code{LOAD_MODE}, o
+#'   manifesto, \code{VALID_ROW_COUNT} e as colunas da partição de destino
+#'   (\code{PARTITION_ALTER}, \code{PARTITION_QUERY} e \code{PARTITION_NAME}).
+#'
+#' @seealso \code{\link{PublishAudit}}, \code{\link{SealTableOracle}},
+#'   \code{\link{ReconcileTableOracle}}
+#'
+#' @references
+#' Oracle (2024). Database SQL Language Reference 19c: INSERT (error_logging_clause) e
+#' MERGE. \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/}
+#'
+#' Oracle (2024). Database PL/SQL Packages and Types Reference 19c: DBMS_ERRLOG.
+#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/arpls/DBMS_ERRLOG.html}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' insertedTable <- InsertTableOracle(
+#'   auditTable = auditTable,
+#'   tableStructure = tableStructure
+#' )
+#' }
+#'
+#' @export
 InsertTableOracle <- function(auditTable, tableStructure){
 
   ## Define a particao de destino: a do mes no APPEND e a unica P_ALL no MERGE

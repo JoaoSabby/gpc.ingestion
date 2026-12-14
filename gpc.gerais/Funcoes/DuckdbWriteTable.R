@@ -44,8 +44,8 @@
 #' @param truncate Lógico escalar. `TRUE` esvazia a tabela antes da gravação; `FALSE`
 #'   (padrão) acrescenta aos registros existentes.
 #'
-#' @param logger Lógico escalar. `TRUE` (padrão) registra o SQL e as linhas no log do pipeline,
-#'   somente dentro de um pipeline `targets` em execução; `FALSE` não registra.
+#' @param logger Lógico escalar. `TRUE` (padrão) registra o SQL e as linhas no log do
+#'   pipeline, somente dentro de um pipeline `targets` em execução; `FALSE` não registra.
 #'
 #' @return `integer64` com o número de registros gravados, igual a `nrow(tableValue)`.
 #'

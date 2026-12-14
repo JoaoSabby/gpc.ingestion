@@ -1,3 +1,44 @@
+#' @title Ler a duração dos passos de cada pipeline
+#'
+#' @usage
+#' ReadStepDurations(loadEvents)
+#'
+#' @description
+#' Localiza o store do último evento de cada tabela e mês e lê, nos metadados do
+#' \code{targets}, a duração de cada passo na ordem em que terminou.
+#'
+#' @details
+#' O store de cada tabela e mês segue o caminho montado pelas tasks,
+#' \code{<path_store>/<TABLE_CODE>/<AAAAMMDD>}, e guarda só o último evento. Stores que
+#' não estão mais em disco são ignorados; sem nenhum store, a função devolve a
+#' estrutura vazia. A leitura usa \code{tar_meta()}. A função pertence ao painel, fora
+#' da \code{\link{IngestCurrent}} por enquanto.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(ReadStepDurations, code = FALSE), "ReadStepDurations")`
+#'
+#' @param loadEvents \code{tibble} de eventos de carga, elemento \code{loadEvents} de
+#'   \code{\link{ReadIngestionHistory}}.
+#'
+#' @return \code{tibble} com uma linha por passo: \code{ID_DI_LOAD_EVENT},
+#'   \code{TASK_RUN_ID}, \code{TABLE_NAME}, \code{DATA_REFERENCIA}, \code{STEP_ORDER},
+#'   \code{STEP_NAME}, \code{SECONDS} e \code{HAS_ERROR}.
+#'
+#' @seealso \code{\link{ReadIngestionHistory}}, \code{\link{CreateDashboardExecution}}
+#'
+#' @references
+#' Landau, W. M. (2021). The targets R package. Journal of Open Source Software, 6(57),
+#' 2959. \url{https://doi.org/10.21105/joss.02959}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' stepDurations <- ReadStepDurations(loadEvents = ingestionHistory$loadEvents)
+#' }
+#'
+#' @export
 ReadStepDurations <- function(loadEvents){
 
   ## Localiza o store de cada tabela e mes

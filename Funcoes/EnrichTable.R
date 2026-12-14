@@ -1,3 +1,43 @@
+#' @title Enriquecer a tabela validada com a função própria da tabela
+#'
+#' @usage
+#' EnrichTable(validatedTable)
+#'
+#' @description
+#' Chama, quando existe, a função \code{EnrichTable_<TABLE_NAME>} da tabela, que
+#' acrescenta ou melhora colunas na própria tabela de trabalho do DuckDB, e confere que
+#' a quantidade de linhas não mudou.
+#'
+#' @details
+#' Sem função de enriquecimento definida para a tabela, a tabela validada segue sem
+#' alteração. Com função, ela é chamada por \code{exec()} com a tabela validada e atua
+#' diretamente sobre a tabela de trabalho \code{SOURCE_TABLE}. Depois, a contagem de
+#' linhas da tabela de trabalho, lida por \code{\link{DbPull}}, é comparada com
+#' \code{TOTAL_ROW_COUNT}; a diferença interrompe a carga com \code{cli_abort()}.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(EnrichTable, code = FALSE), "EnrichTable")`
+#'
+#' @param validatedTable \code{tibble} de uma linha com a chave da carga,
+#'   \code{TABLE_NAME}, \code{SOURCE_TABLE} e \code{TOTAL_ROW_COUNT} (\code{integer64}).
+#'
+#' @return O próprio \code{validatedTable}, sem alteração de colunas.
+#'
+#' @seealso \code{\link{ValidateTableBatch}}, \code{\link{CopyTableStageOracle}}
+#'
+#' @references
+#' targets: Dynamic Function-Oriented Make-Like Declarative Pipelines.
+#' \url{https://docs.ropensci.org/targets/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' enrichedTable <- EnrichTable(validatedTable = validatedTable)
+#' }
+#'
+#' @export
 EnrichTable <- function(validatedTable){
 
   ## Define a tabela enriquecida: a propria tabela validada, quando nao ha enriquecimento

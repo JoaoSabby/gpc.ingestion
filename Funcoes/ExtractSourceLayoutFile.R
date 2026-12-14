@@ -1,3 +1,40 @@
+#' @title Extrair do ZIP o arquivo de layout da tabela
+#'
+#' @usage
+#' ExtractSourceLayoutFile(workSchema)
+#'
+#' @description
+#' Extrai do ZIP de origem o arquivo de layout da tabela para a pasta
+#' \code{extracted_txt} do store e devolve sua descrição.
+#'
+#' @details
+#' Usa a mesma pasta de extração do TXT de dados, removida pela
+#' \code{\link{DropWorkTables}} na Conclusion. No reprocesso, o arquivo existente é
+#' sobrescrito.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(ExtractSourceLayoutFile, code = FALSE), "ExtractSourceLayoutFile")`
+#'
+#' @param workSchema \code{tibble} devolvido por \code{\link{CreateWorkSchema}}, com
+#'   \code{SOURCE_ZIP} e \code{LAYOUT_ENTRY}.
+#'
+#' @return \code{tibble} de uma linha com \code{TABLE_CODE}, \code{DATA_REFERENCIA},
+#'   \code{FILE_PATH} e \code{SOURCE_FILE}.
+#'
+#' @seealso \code{\link{ExtractSourceDataFile}}, \code{\link{LoadSourceDataLayout}}
+#'
+#' @references
+#' zip: Cross-Platform zip Compression. \url{https://r-lib.github.io/zip/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' sourceLayoutFile <- ExtractSourceLayoutFile(workSchema = workSchema)
+#' }
+#'
+#' @export
 ExtractSourceLayoutFile <- function(workSchema){
 
   ## Prepara a pasta de extracao no store do pipeline

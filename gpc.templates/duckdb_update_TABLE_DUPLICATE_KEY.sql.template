@@ -1,3 +1,25 @@
+/*
+#' @title Apontamento de chave repetida na tabela de trabalho
+#'
+#' @description
+#' Acrescenta o apontamento `DUPLICATE_KEY` em todas as linhas sem outro apontamento cuja
+#' chave única aparece mais de uma vez na tabela de trabalho.
+#'
+#' @details
+#' Usado pela `ValidateTableBatch()`. O Quack não implementa `UPDATE`: a tabela de
+#' trabalho é recriada por `CREATE OR REPLACE` com o apontamento.
+#'
+#' Tags: `tag_table_name`, `tag_key_columns`, `tag_key_names` e `tag_key_text`.
+#'
+#' @references
+#' DuckDB Foundation. CREATE TABLE (CREATE OR REPLACE) e List Functions.
+#' https://duckdb.org/docs/sql/statements/create_table
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
 -- O Quack nao implementa UPDATE: a tabela de trabalho e recriada com o apontamento de chave repetida
 CREATE OR REPLACE TABLE dk.INGESTION.{{tag_table_name}} AS
 SELECT

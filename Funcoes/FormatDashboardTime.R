@@ -1,3 +1,36 @@
+#' @title Formatar instantes no padrão brasileiro
+#'
+#' @usage
+#' FormatDashboardTime(timeValue)
+#'
+#' @description
+#' Converte instantes em texto no formato DD/MM/AAAA HH:MM, no fuso local.
+#'
+#' @details
+#' O instante passa primeiro pelo texto ISO 8601 (AAAA-MM-DDTHH:MM:SS) e é reordenado
+#' para o formato brasileiro.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(FormatDashboardTime, code = FALSE), "FormatDashboardTime")`
+#'
+#' @param timeValue Vetor de instantes (\code{POSIXct}).
+#'
+#' @return Vetor de caracteres com os instantes formatados.
+#'
+#' @seealso \code{\link{FormatDashboardNumber}}
+#'
+#' @references
+#' ISO 8601-1:2019. Date and time: Representations for information interchange.
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' FormatDashboardTime(Sys.time())
+#' }
+#'
+#' @export
 FormatDashboardTime <- function(timeValue){
 
   ## Converte para texto ISO 8601 no fuso local (AAAA-MM-DDTHH:MM:SS)

@@ -1,3 +1,31 @@
+#' @title Roteiro do teste integrado
+#'
+#' @description
+#' Executa o teste integrado do pipeline no ambiente Docker: prepara os dados, roda os
+#' cenários com o limite de rejeição desligado e confere os resultados.
+#'
+#' @details
+#' Executado dentro do contêiner `ludu`, a partir da pasta do projeto:
+#'
+#' ```bash
+#'
+#' docker compose exec -T ludu Rscript docker/teste/executar_teste.R
+#'
+#' ```
+#'
+#' Os cenários 1 a 6, em `executar_cenarios.R`, rejeitam linhas de propósito e rodam com
+#' `max_rejected_pct` 100; a configuração original volta mesmo quando um cenário falha. O
+#' cenário do limite de 2\% e o de arquivo repetido no MERGE rodam com a configuração
+#' original. Ao fim, imprime `TESTE CONCLUIDO` quando todas as verificações passam.
+#'
+#' @references
+#' Nenhuma referência verificável identificada.
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+
 # Pacotes e funcoes do projeto
 source("/soft/bdq/link/ufrgs/gpc.ingestion/_Setup.R")
 

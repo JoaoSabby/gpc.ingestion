@@ -1,3 +1,39 @@
+#' @title Montar o detalhe do perfil de uma coluna
+#'
+#' @usage
+#' CreateDashboardProfileDetail(profileRow, detailLabels)
+#'
+#' @description
+#' Monta o detalhe expansível de uma coluna no perfil: os campos do perfil e as barras
+#' das categorias ou dos valores mais frequentes.
+#'
+#' @details
+#' As categorias e os valores mais frequentes vêm em JSON e são lidos com
+#' \code{jsonlite}.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(CreateDashboardProfileDetail, code = FALSE), "CreateDashboardProfileDetail")`
+#'
+#' @param profileRow \code{tibble} de uma linha com o perfil da coluna.
+#' @param detailLabels Vetor nomeado com os rótulos exibidos de cada campo.
+#'
+#' @return Objeto \code{htmltools} com o detalhe da coluna.
+#'
+#' @seealso \code{\link{CreateDashboardProfile}}, \code{\link{CreateDashboardBarCell}}
+#'
+#' @references
+#' Ooms, J. (2014). The jsonlite Package: A Practical and Consistent Mapping Between
+#' JSON Data and R Objects. \url{https://arxiv.org/abs/1403.2805}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' CreateDashboardProfileDetail(profileRow = profileRow, detailLabels = detailLabels)
+#' }
+#'
+#' @export
 CreateDashboardProfileDetail <- function(profileRow, detailLabels){
 
   ## Formata cada campo do detalhe
