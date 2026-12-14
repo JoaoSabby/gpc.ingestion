@@ -13,7 +13,8 @@
 #' e válidas com igualdade no APPEND e com \code{<=} no MERGE. Tabela sem mês vigente
 #' mostra um painel informativo.
 #'
-#' O painel é de acompanhamento e, por ora, não é chamado pela IngestCurrent.
+#' O painel é de acompanhamento e é gerado pela \code{\link{IngestCurrent}} quando
+#' \code{resultPanel = TRUE}.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(CreateDashboardReconciliation, code = FALSE), "CreateDashboardReconciliation")`

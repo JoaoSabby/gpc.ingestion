@@ -69,7 +69,6 @@ ConfigPipeline <- function(configFile = "config.yaml"){
     "report_audit_sample_lines",
     "report_drift_min_months",
     "report_palette",
-    "visual_mode",
     "visual_host",
     "visual_port"
   )
@@ -136,9 +135,6 @@ ConfigPipeline <- function(configFile = "config.yaml"){
     .x = pipelineConfig[positiveIntegerKeys],
     .f = as.integer
   )
-
-  # Modo visual: ligado somente quando a chave e verdadeira
-  pipelineConfig$visual_mode <- isTRUE(as.logical(pipelineConfig$visual_mode))
 
   # Limite de linhas rejeitadas ja conferido
   pipelineConfig$max_rejected_pct <- as.numeric(maxRejectedPct)

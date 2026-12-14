@@ -2,7 +2,7 @@
 #'
 #' @description
 #' Define as pastas do servidor, os nomes dos arquivos de origem, os parâmetros de
-#' execução, do perfil das colunas, do painel e do modo visual, lidos pela
+#' execução, do perfil das colunas, do painel e do monitor, lidos pela
 #' `ConfigPipeline()` e gravados nas funções `Config*`.
 #'
 #' @details
@@ -15,7 +15,7 @@
 #'     (`max_rejected_pct`; vazio desliga a regra);
 #' 1. perfil das colunas: limite de distintos de categoria e quantidade de valores mais
 #'     frequentes;
-#' 1. painel e modo visual: pasta, janelas de histórico, paleta, endereço e porta.
+#' 1. painel e monitor: pasta, janelas de histórico, paleta, endereço e porta.
 #'
 #' Os nomes das chaves estão em snake_case, como as chaves das funções `Config*`.
 #'
@@ -58,7 +58,7 @@ enum_max_distinct: 50
 # Quantidade de valores mais frequentes guardados em TOP_VALUES
 top_values_n: 10
 
-## Painel de acompanhamento gerado no fim da IngestCurrent
+## Painel de acompanhamento, ligado pelo parametro resultPanel da IngestCurrent
 # Pasta do HTML do painel
 path_report: /soft/bdq/data/ufrgs/gpc.ingestion/painel
 # Meses de perfil exibidos, contados a partir do mes atual
@@ -70,9 +70,7 @@ report_drift_min_months: 4
 # Cores das series dos graficos, em ordem fixa
 report_palette: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 
-## Modo visual
-# Abre o painel ao vivo da execucao: fases, passo atual e tempo de cada tabela
-visual_mode: false
-# Endereco e porta do painel, sem senha: 127.0.0.1 so aceita acesso local ou por tunel SSH
+## Monitor da execucao, ligado pelo parametro monitorProcess da IngestCurrent
+# Endereco e porta do monitor, sem senha: 127.0.0.1 so aceita acesso local ou por tunel SSH
 visual_host: 127.0.0.1
 visual_port: 8765

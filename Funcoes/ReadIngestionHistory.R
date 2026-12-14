@@ -9,7 +9,8 @@
 #' reunidos em uma lista para o painel de ingestão.
 #'
 #' @details
-#' Cada leitura usa um template Oracle: \code{oracle_select_DI_INGEST_MANIFEST_HISTORY.sql}
+#' Cada leitura usa um template Oracle:
+#' \code{oracle_select_DI_INGEST_MANIFEST_HISTORY.sql}
 #' (entregas com execução e tabela; a entrega vigente é a última \code{CONCLUDED} sem
 #' entrega de origem da tabela no mês, pela ordem do UUIDv7, que também dá o instante),
 #' \code{oracle_select_DI_INGEST_AUDIT_SUMMARY.sql},
@@ -35,7 +36,7 @@
 #' Graphics, 20(12), 1983-1992. \url{https://doi.org/10.1109/TVCG.2014.2346248}
 #'
 #' Oracle. JSON_TABLE. Oracle Database 19c SQL Language Reference.
-#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/JSON_TABLE.html}
+#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/}
 #'
 #' @author
 #' {{< include /authors/authors.qmd >}}

@@ -22,8 +22,8 @@
 #' provisório, pois o servidor em segundo plano falharia sem aviso. Os passos vêm de
 #' \code{\link{ReadPipelineSteps}}. O servidor (\code{\link{ServePipelineMonitor}})
 #' roda por \code{r_bg()} do \code{callr}, com as funções do painel levadas como
-#' argumento. Ao final, a função informa o endereço e o acesso remoto pelo túnel. O
-#' painel está fora da \code{\link{IngestCurrent}} por enquanto.
+#' argumento. Ao final, a função informa o endereço e o acesso remoto pelo túnel. A
+#' \code{\link{IngestCurrent}} abre o painel quando \code{monitorProcess = TRUE}.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(StartPipelineMonitor, code = FALSE), "StartPipelineMonitor")`

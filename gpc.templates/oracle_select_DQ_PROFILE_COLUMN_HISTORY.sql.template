@@ -5,7 +5,8 @@
 #' Lê o perfil das colunas das entregas a partir do primeiro mês exibido.
 #'
 #' @details
-#' Usado pela `ReadIngestionHistory()`, do painel, que mantém só a entrega vigente. Tag: `tag_first_month` (AAAA-MM-DD).
+#' Usado pela `ReadIngestionHistory()`, do painel, que mantém só a entrega vigente.
+#' Tag: `tag_first_month` (AAAA-MM-DD).
 #'
 #' @references
 #' Nenhuma referência verificável identificada.

@@ -6,7 +6,8 @@
 #'
 #' @details
 #' Grava a configuração do projeto, lida pelo painel, e chama a
-#' `CreateIngestionDashboard()`. O painel está fora da `IngestCurrent()` por enquanto.
+#' `CreateIngestionDashboard()`. Na produção, o painel é gerado pela
+#' `IngestCurrent(resultPanel = TRUE)`.
 #'
 #' @references
 #' Nenhuma referência verificável identificada.
