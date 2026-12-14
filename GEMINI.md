@@ -69,7 +69,7 @@ quebram a execucao; o `AGENTS.md` continua valendo por inteiro.
   `PRECISION`, `CHECK` (`ValidateTableStageOracle`, por `EXCEPTIONS INTO
   BDQ.DI_EXCEPTION_STAGE`, `ROWID` -> `LINE_NUMBER`).
 - Texto (requisito do responsavel): so colunas `VARCHAR2` e `CHAR` do dicionario do Oracle,
-  nesta ordem: maiusculas, `strip_accents`, retirada do que esta fora do ASCII imprimivel,
+  nesta ordem: maiusculas, `strip_accents`, troca do que esta fora do ASCII imprimivel por espaco,
   espacos repetidos reduzidos a um e pontas aparadas; vazio vira `NULL`. A validacao de
   codificacao olha o texto bruto.
   `DATE` do layout fica `DATE`.

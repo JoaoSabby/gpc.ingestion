@@ -138,7 +138,7 @@ arquivo.
   tabela própria no schema (`dk.INGESTION.<TABLE_NAME>_EXCEPTION`).
 - Tratamento de texto, requisito do responsável: só nas colunas `VARCHAR2` e `CHAR` da tabela
   de destino, pelo dicionário do Oracle (`ReadTableStructureOracle`), nesta ordem: maiúsculas,
-  troca de acentuados (`strip_accents`), retirada do que está fora do ASCII imprimível,
+  troca de acentuados (`strip_accents`), troca do que está fora do ASCII imprimível por espaço,
   espaços repetidos reduzidos a um e pontas aparadas; vazio vira `NULL`. A validação de
   codificação olha o texto bruto, antes do tratamento. `DATE` do layout fica `DATE`, nunca `TIMESTAMP`.
 - O DuckDB só valida conversão e formato, codificação, mês do TXT e chave repetida. Nulidade,

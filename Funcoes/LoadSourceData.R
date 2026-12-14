@@ -62,11 +62,12 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   )
 
   # Texto do Oracle, nesta ordem: maiusculas; troca de acentuados, antes da limpeza para nao
-  # perder a letra; retirada do que esta fora do ASCII imprimivel (inclui controles e
-  # tabulacao); espacos repetidos reduzidos a um; pontas aparadas; vazio vira nulo
+  # perder a letra; numa unica passada, cada sequencia de espacos e de caracteres fora do
+  # ASCII imprimivel (controles, tabulacao) vira um espaco, sem juntar palavras; pontas
+  # aparadas; vazio vira nulo
   textExpressions <- paste0(
-    "nullif(trim(regexp_replace(regexp_replace(strip_accents(upper(", columnQuoted,
-    ")), '[^ -~]', '', 'g'), ' {2,}', ' ', 'g')), '')"
+    "nullif(trim(regexp_replace(strip_accents(upper(", columnQuoted,
+    ")), '[^!-~]+', ' ', 'g')), '')"
   )
 
   # Texto tratado so nas colunas de texto do Oracle; texto fora delas como lido; numero com
