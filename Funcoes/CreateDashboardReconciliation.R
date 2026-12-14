@@ -1,3 +1,49 @@
+#' @title Montar a aba de reconciliação do painel
+#'
+#' @usage
+#' CreateDashboardReconciliation(ingestManifests, tableNames)
+#'
+#' @description
+#' Monta a aba do painel com as checagens de reconciliação das contagens de cada
+#' entrega.
+#'
+#' @details
+#' A checagem R1 interrompe o pipeline, então vale sempre que o manifesto tem as linhas
+#' contadas; R2 e R3 são calculadas sobre as contagens gravadas, e R3 compara carregadas
+#' e válidas com igualdade no APPEND e com \code{<=} no MERGE. Tabela sem mês vigente
+#' mostra um painel informativo.
+#'
+#' O painel é de acompanhamento e, por ora, não é chamado pela IngestCurrent.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(CreateDashboardReconciliation, code = FALSE), "CreateDashboardReconciliation")`
+#'
+#' @param ingestManifests \code{tibble} das entregas de todo o histórico.
+#' @param tableNames Vetor de caracteres com os nomes das tabelas, na ordem do seletor.
+#'
+#' @return Objeto \code{htmltools} com o conteúdo da aba.
+#'
+#' @seealso \code{\link{ReconcileTableOracle}}, \code{\link{CreateIngestionDashboard}}
+#'
+#' @references
+#' Posit. bslib: Custom Bootstrap Sass themes for shiny and rmarkdown.
+#' \url{https://rstudio.github.io/bslib/}
+#'
+#' Lin, G. reactable: Interactive Data Tables for R.
+#' \url{https://glin.github.io/reactable/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' reconciliationTab <- CreateDashboardReconciliation(
+#'   ingestManifests = ingestManifests,
+#'   tableNames = tableNames
+#' )
+#' }
+#'
+#' @export
 CreateDashboardReconciliation <- function(ingestManifests, tableNames){
 
   ## Calcula as checagens de cada entrega; R1 interrompe o pipeline, entao vale com as linhas

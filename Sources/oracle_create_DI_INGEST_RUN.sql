@@ -1,6 +1,23 @@
 /*
-Tabela DI_INGEST_RUN no schema BDQ. Script de instalacao, executado uma vez fora do pipeline.
-Ordem: tabela, indices, constraints sobre os indices.
+#' @title Criação da tabela DI_INGEST_RUN
+#'
+#' @description
+#' Cria no schema `BDQ` a tabela de execuções: um registro por execução da
+#' `IngestCurrent()` ou da `IngestBackup()`, só com inclusão, cujo identificador liga
+#' todas as entregas da execução.
+#'
+#' @details
+#' Script de instalação, executado uma vez fora do pipeline. Ordem: tabela, índices e
+#' constraints sobre os índices.
+#'
+#' @references
+#' Davis, K.; Peabody, B.; Leach, P. (2024). RFC 9562: Universally Unique IDentifiers
+#' (UUIDs). https://www.rfc-editor.org/rfc/rfc9562
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 */
 
 -- ============================================================================

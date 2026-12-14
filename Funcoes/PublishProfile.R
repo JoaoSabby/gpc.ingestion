@@ -1,3 +1,62 @@
+#' @title Gravar o perfil das colunas da entrega
+#'
+#' @usage
+#' PublishProfile(stageExceptions, tableStructure)
+#'
+#' @description
+#' Calcula o perfil estatístico de cada coluna da tabela de trabalho, só com as linhas
+#' sem apontamento, e grava uma linha por coluna em \code{DQ_PROFILE_COLUMN}, vinculada
+#' ao manifesto.
+#'
+#' @details
+#' O tipo de perfil (\code{TEXT}, \code{NUMERIC} ou \code{DATE}) vem da família do tipo
+#' Oracle de cada coluna. As estatísticas (contagens, nulos, distintos, mínimo, máximo,
+#' quantis de 1\% a 99\%, média, desvio-padrão, soma, assimetria, curtose e
+#' comprimentos do texto) são calculadas em uma única leitura pelo template
+#' \code{duckdb_select_TABLE_COLUMN_STATS.sql}. Moda, valores mais frequentes e, nas
+#' categorias de texto, a entropia de Shannon \deqn{H = -\sum_{i} p_i \log_2 p_i} e a
+#' distribuição vêm de \code{duckdb_select_TABLE_VALUE_FREQUENCY.sql}. Os resultados
+#' viram views temporárias e são gravados por
+#' \code{duckdb_insert_DQ_PROFILE_COLUMN.sql}; a quantidade de colunas gravadas é
+#' conferida.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(PublishProfile, code = FALSE), "PublishProfile")`
+#'
+#' @param stageExceptions \code{tibble} devolvido por
+#'   \code{\link{ValidateTableStageOracle}}, com a chave da carga, o manifesto e a tabela
+#'   de trabalho.
+#' @param tableStructure \code{tibble} devolvido por
+#'   \code{\link{ReadTableStructureOracle}}, com as colunas e os tipos no Oracle.
+#'
+#' @return \code{tibble} de uma linha com \code{TABLE_CODE}, \code{DATA_REFERENCIA},
+#'   \code{TABLE_NAME}, \code{ID_DI_INGEST_RUN}, \code{ID_DI_INGEST_MANIFEST} e
+#'   \code{PROFILE_COLUMN_COUNT}.
+#'
+#' @seealso \code{\link{DetectProfileDrift}}, \code{\link{PublishManifest}}
+#'
+#' @references
+#' Abedjan, Z.; Golab, L.; Naumann, F. (2015). Profiling relational data: a survey. The
+#' VLDB Journal, 24(4), 557-581. \url{https://doi.org/10.1007/s00778-015-0389-y}
+#'
+#' Shannon, C. E. (1948). A Mathematical Theory of Communication. Bell System Technical
+#' Journal, 27(3), 379-423.
+#'
+#' ISO 8000-8:2015. Data quality, Part 8: Information and data quality: Concepts and
+#' measuring.
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' profileColumn <- PublishProfile(
+#'   stageExceptions = stageExceptions,
+#'   tableStructure = tableStructure
+#' )
+#' }
+#'
+#' @export
 PublishProfile <- function(stageExceptions, tableStructure){
 
   ## Define o tipo de perfil de cada coluna pela familia do tipo Oracle

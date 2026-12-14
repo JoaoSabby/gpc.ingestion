@@ -1,3 +1,28 @@
+/*
+#' @title Apontamentos das exceções da _STAGE na tabela de trabalho
+#'
+#' @description
+#' Monta os apontamentos de cada linha da _STAGE reprovada, um por constraint violada,
+#' ligados pelo `ROWID` ao `LINE_NUMBER`, e os acrescenta às linhas da tabela de
+#' trabalho.
+#'
+#' @details
+#' Usado pela `ValidateTableStageOracle()`. O Quack não aceita leitura do Oracle junto da
+#' tabela de trabalho: os apontamentos ficam antes em `dk.INGESTION.<TABELA>_EXCEPTION`.
+#' Como o Quack não implementa `UPDATE`, a tabela de trabalho é recriada por `CREATE OR
+#' REPLACE`.
+#'
+#' Tags: `tag_table_name` e `tag_constraint_rules` (regra e coluna de cada constraint).
+#'
+#' @references
+#' Oracle (2024). Database SQL Language Reference 19c: constraint (exceptions_clause).
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/constraint.html
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
 -- Apontamentos de cada linha da _STAGE reprovada, um por constraint violada
 -- O Quack nao aceita leitura do Oracle junto da tabela de trabalho: os apontamentos ficam em tabela propria
 CREATE OR REPLACE TABLE dk.INGESTION.{{tag_table_name}}_EXCEPTION AS

@@ -1,3 +1,48 @@
+#' @title Montar a aba de perfil das colunas do painel
+#'
+#' @usage
+#' CreateDashboardProfile(profileHistory, tableNames)
+#'
+#' @description
+#' Monta a aba do painel com o perfil das colunas de cada tabela nos últimos meses, com
+#' o detalhe de cada coluna. O perfil é o da entrega vigente de cada mês.
+#'
+#' @details
+#' Os números guardados como texto no perfil são exibidos com quatro casas decimais.
+#' Tabela sem perfil mostra um painel informativo.
+#'
+#' O painel é de acompanhamento e, por ora, não é chamado pela IngestCurrent.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(CreateDashboardProfile, code = FALSE), "CreateDashboardProfile")`
+#'
+#' @param profileHistory \code{tibble} do perfil das colunas, lido por
+#'   \code{\link{ReadIngestionHistory}}.
+#' @param tableNames Vetor de caracteres com os nomes das tabelas, na ordem do seletor.
+#'
+#' @return Objeto \code{htmltools} com o conteúdo da aba.
+#'
+#' @seealso \code{\link{CreateDashboardProfileDetail}}, \code{\link{PublishProfile}}
+#'
+#' @references
+#' Posit. bslib: Custom Bootstrap Sass themes for shiny and rmarkdown.
+#' \url{https://rstudio.github.io/bslib/}
+#'
+#' Lin, G. reactable: Interactive Data Tables for R.
+#' \url{https://glin.github.io/reactable/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' profileTab <- CreateDashboardProfile(
+#'   profileHistory = profileHistory,
+#'   tableNames = tableNames
+#' )
+#' }
+#'
+#' @export
 CreateDashboardProfile <- function(profileHistory, tableNames){
 
   ## Define os rotulos exibidos

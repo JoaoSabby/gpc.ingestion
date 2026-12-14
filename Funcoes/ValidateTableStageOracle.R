@@ -1,3 +1,46 @@
+#' @title Validar as constraints da _STAGE no Oracle
+#'
+#' @usage
+#' ValidateTableStageOracle(stageTable)
+#'
+#' @description
+#' Habilita as constraints da tabela \code{_STAGE} com \code{EXCEPTIONS INTO}, leva as
+#' violações como apontamentos às linhas da tabela de trabalho no DuckDB e conta as
+#' linhas reprovadas.
+#'
+#' @details
+#' A tabela de exceções é esvaziada mesmo sem constraints, para que exceção de outra
+#' carga não exclua linha desta; cada constraint é habilitada pelo template
+#' \code{oracle_enable_TABLE_STAGE_CONSTRAINT.sql}, seguindo depois de cada violação.
+#' As exceções, ligadas pelo \code{ROWID} ao \code{LINE_NUMBER}, entram na tabela de
+#' trabalho pelo template \code{duckdb_update_TABLE_EXCEPTION.sql}. As linhas
+#' reprovadas são as copiadas para a \code{_STAGE} que passaram a ter apontamento.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(ValidateTableStageOracle, code = FALSE), "ValidateTableStageOracle")`
+#'
+#' @param stageTable \code{tibble} devolvido por \code{\link{CopyTableStageOracle}},
+#'   com \code{STAGE_CONSTRAINTS} (lista).
+#'
+#' @return O \code{stageTable} sem \code{STAGE_CONSTRAINTS} e acrescido de
+#'   \code{EXCEPTION_ROW_COUNT}.
+#'
+#' @seealso \code{\link{CopyTableStageOracle}}, \code{\link{PublishAudit}},
+#'   \code{\link{PublishProfile}}
+#'
+#' @references
+#' Oracle (2024). Database SQL Language Reference 19c: constraint (exceptions_clause).
+#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/constraint.html}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' stageExceptions <- ValidateTableStageOracle(stageTable = stageTable)
+#' }
+#'
+#' @export
 ValidateTableStageOracle <- function(stageTable){
 
   ## Valida as constraints da _STAGE e registra as linhas que as violam

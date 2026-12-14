@@ -1,3 +1,22 @@
+/*
+#' @title Conclusão do manifesto
+#'
+#' @description
+#' Passa o manifesto da entrega da fase `LOADED` para `CONCLUDED`.
+#'
+#' @details
+#' Usado pela `PublishManifest()`.
+#'
+#' Tags: `tag_ingest_run_id` e `tag_manifest_id`.
+#'
+#' @references
+#' Nenhuma referência verificável identificada.
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
 UPDATE BDQ.DI_INGEST_MANIFEST
 SET INGEST_PHASE = 'CONCLUDED'
 WHERE ID_DI_INGEST_RUN = '{{tag_ingest_run_id}}'

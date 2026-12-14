@@ -1,3 +1,43 @@
+#' @title Montar os targets da fase Extraction
+#'
+#' @usage
+#' BuildPipelineExtraction()
+#'
+#' @description
+#' Monta, com `tar_plan()`, os nós da fase Extraction do pipeline de uma tabela em um
+#' mês.
+#'
+#' @details
+#' Cria o schema de trabalho (`workSchema`), extrai do ZIP o TXT de dados e o layout
+#' (`sourceDataFile`, `sourceLayoutFile`), registra a entrega no manifesto
+#' (`ingestManifest`), lê o layout e a estrutura da tabela de destino
+#' (`sourceDataLayout`, `tableStructure`) e carrega a tabela tipada (`sourceTable`).
+#'
+#' A função não tem lógica: cada nó é escrito como `nome = Funcao(argumento = target)`,
+#' e os comentários `## <Etapa>:` do plano dão a etapa gravada no log do pipeline por
+#' \code{\link{LoggerPipelineStart}}.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(BuildPipelineExtraction, code = FALSE), "BuildPipelineExtraction")`
+#'
+#' @return Lista de objetos de target da fase, consumida por \code{\link{BuildPipeline}}.
+#'
+#' @seealso \code{\link{BuildPipeline}}, \code{\link[tarchetypes]{tar_plan}}
+#'
+#' @references
+#' The targets R Package User Manual. \url{https://books.ropensci.org/targets/}
+#'
+#' tarchetypes: Archetypes for Targets. \url{https://docs.ropensci.org/tarchetypes/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' BuildPipelineExtraction()
+#' }
+#'
+#' @export
 BuildPipelineExtraction <- function(){
 
   ## Monta os targets da fase Extraction

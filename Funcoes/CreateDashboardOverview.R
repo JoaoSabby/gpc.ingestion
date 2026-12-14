@@ -1,3 +1,50 @@
+#' @title Montar a aba de visão geral do painel
+#'
+#' @usage
+#' CreateDashboardOverview(ingestionResults, ingestRunId, ingestManifests)
+#'
+#' @description
+#' Monta a aba inicial do painel com os indicadores da execução e do histórico, o
+#' gráfico de linhas válidas e rejeitadas por tabela e a tabela de resultado de cada
+#' tabela.
+#'
+#' @details
+#' O painel é de acompanhamento e, por ora, não é chamado pela IngestCurrent.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(CreateDashboardOverview, code = FALSE), "CreateDashboardOverview")`
+#'
+#' @param ingestionResults \code{tibble} com o resultado de cada tabela na execução.
+#' @param ingestRunId Texto escalar com o identificador da execução (\code{ID_DI_INGEST_RUN}).
+#' @param ingestManifests \code{tibble} das entregas de todo o histórico.
+#'
+#' @return Objeto \code{htmltools} com o conteúdo da aba.
+#'
+#' @seealso \code{\link{CreateIngestionDashboard}}, \code{\link{CreateDashboardKpi}}
+#'
+#' @references
+#' Coene, J. echarts4r: Create Interactive Graphs with Echarts JavaScript.
+#' \url{https://echarts4r.john-coene.com/}
+#'
+#' Posit. bslib: Custom Bootstrap Sass themes for shiny and rmarkdown.
+#' \url{https://rstudio.github.io/bslib/}
+#'
+#' Lin, G. reactable: Interactive Data Tables for R.
+#' \url{https://glin.github.io/reactable/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' overviewTab <- CreateDashboardOverview(
+#'   ingestionResults = ingestionResults,
+#'   ingestRunId = ingestRunId,
+#'   ingestManifests = ingestManifests
+#' )
+#' }
+#'
+#' @export
 CreateDashboardOverview <- function(ingestionResults, ingestRunId, ingestManifests){
 
   ## Prepara o resultado da execucao

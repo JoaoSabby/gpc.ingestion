@@ -1,3 +1,20 @@
+/*
+#' @title Contagem dos apontamentos
+#'
+#' @description
+#' Conta os apontamentos de todo o histórico por entrega, regra, constraint e coluna.
+#'
+#' @details
+#' Usado pela `ReadIngestionHistory()`, do painel. Lê `AUDIT_CONTENT.FINDINGS` com `JSON_TABLE`. Sem tags.
+#'
+#' @references
+#' Oracle. JSON_TABLE. <https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/JSON_TABLE.html>
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
 -- Apontamentos de todo o historico, contados por entrega, regra, constraint e coluna
 SELECT
   a.ID_DI_INGEST_MANIFEST,

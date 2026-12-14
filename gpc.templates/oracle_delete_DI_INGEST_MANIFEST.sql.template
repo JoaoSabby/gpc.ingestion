@@ -1,3 +1,25 @@
+/*
+#' @title Remoção de uma entrega
+#'
+#' @description
+#' Apaga, em uma transação, as pendências de auditoria, o perfil e o manifesto de uma
+#' entrega.
+#'
+#' @details
+#' Bloco PL/SQL usado pela `IngestionDelete()`, que não é chamada pelo pipeline. Em erro,
+#' desfaz as remoções e repassa o erro.
+#'
+#' Tags: `tag_ingest_run_id` e `tag_manifest_id`.
+#'
+#' @references
+#' Oracle (2024). Database PL/SQL Language Reference 19c.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpls/
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
 BEGIN
   -- Apaga as pendencias de auditoria da entrega
   DELETE FROM BDQ.DI_INGEST_AUDIT

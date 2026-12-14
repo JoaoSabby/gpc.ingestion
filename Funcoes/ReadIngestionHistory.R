@@ -1,3 +1,51 @@
+#' @title Ler o histórico de ingestão usado pelo painel
+#'
+#' @usage
+#' ReadIngestionHistory()
+#'
+#' @description
+#' Lê do Oracle o histórico de entregas, a contagem e a amostra dos apontamentos, as
+#' combinações de apontamentos na mesma linha e o perfil das colunas dos últimos meses,
+#' reunidos em uma lista para o painel de ingestão.
+#'
+#' @details
+#' Cada leitura usa um template Oracle: \code{oracle_select_DI_INGEST_MANIFEST_HISTORY.sql}
+#' (entregas com execução e tabela; a entrega vigente é a última \code{CONCLUDED} sem
+#' entrega de origem da tabela no mês, pela ordem do UUIDv7, que também dá o instante),
+#' \code{oracle_select_DI_INGEST_AUDIT_SUMMARY.sql},
+#' \code{oracle_select_DI_INGEST_AUDIT_COMBINATION.sql} e
+#' \code{oracle_select_DI_INGEST_AUDIT_SAMPLE.sql} (apontamentos do JSON
+#' \code{FINDINGS} lidos com \code{JSON_TABLE}) e
+#' \code{oracle_select_DQ_PROFILE_COLUMN_HISTORY.sql}. O perfil fica só com a entrega
+#' vigente de cada mês, e os JSON guardados em \code{BLOB} são convertidos em texto.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(ReadIngestionHistory, code = FALSE), "ReadIngestionHistory")`
+#'
+#' @return Lista com os elementos \code{ingestManifests}, \code{auditSummary},
+#'   \code{auditCombinations}, \code{auditSample} e \code{profileHistory}, todos
+#'   \code{tibble}.
+#'
+#' @seealso \code{\link{CreateIngestionDashboard}}, \code{\link{ReadStepDurations}},
+#'   \code{\link{DetectProfileDrift}}
+#'
+#' @references
+#' Lex, A.; Gehlenborg, N.; Strobelt, H.; Vuillemot, R.; Pfister, H. (2014). UpSet:
+#' Visualization of Intersecting Sets. IEEE Transactions on Visualization and Computer
+#' Graphics, 20(12), 1983-1992. \url{https://doi.org/10.1109/TVCG.2014.2346248}
+#'
+#' Oracle. JSON_TABLE. Oracle Database 19c SQL Language Reference.
+#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/JSON_TABLE.html}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' ingestionHistory <- ReadIngestionHistory()
+#' }
+#'
+#' @export
 ReadIngestionHistory <- function(){
 
   ## Le as entregas de todo o historico, com a execucao e o nome da tabela

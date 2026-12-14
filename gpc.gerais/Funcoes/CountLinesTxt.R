@@ -1,3 +1,49 @@
+#' @title Contar as linhas de arquivos de texto pelo sistema operacional
+#'
+#' @usage
+#' CountLinesTxt(txtFiles, fileInfo = FALSE)
+#'
+#' @description
+#' Conta as linhas de cada arquivo de texto com o \code{wc -l} do sistema operacional,
+#' sem depender do R nem do DuckDB, como contagem independente para conferir a
+#' importação.
+#'
+#' @details
+#' O \code{wc -l} conta as quebras de linha; quando o último byte do arquivo não é uma
+#' quebra (\code{LF}), a última linha é somada. Arquivo ausente ou saída do \code{wc}
+#' que não seja só dígitos recebem contagem \code{NA} e situação \code{error}. As
+#' contagens são \code{integer64}, pois podem passar do limite do inteiro de 32 bits.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(CountLinesTxt, code = FALSE), "CountLinesTxt")`
+#'
+#' @param txtFiles Vetor de texto com os caminhos dos arquivos.
+#' @param fileInfo Lógico. \code{FALSE} (padrão) devolve só as contagens; \code{TRUE}
+#'   devolve a tabela com as informações dos arquivos.
+#'
+#' @return Com \code{fileInfo = FALSE}, vetor \code{integer64} com as linhas de cada
+#'   arquivo, na ordem informada. Com \code{fileInfo = TRUE}, \code{tibble} com
+#'   \code{TXT_FILE}, \code{LINE_COUNT}, \code{SIZE_MB}, \code{SIZE_GB} e
+#'   \code{COUNT_STATUS} (\code{ok} ou \code{error}).
+#'
+#' @seealso \code{\link{LoadSourceData}}
+#'
+#' @references
+#' The Open Group (2018). POSIX.1-2017: wc.
+#' \url{https://pubs.opengroup.org/onlinepubs/9699919799/utilities/wc.html}
+#'
+#' bit64: A S3 Class for Vectors of 64bit Integers.
+#' \url{https://cran.r-project.org/package=bit64}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' lineCount <- CountLinesTxt(txtFiles = sourceDataFile$FILE_PATH)
+#' }
+#'
+#' @export
 CountLinesTxt <- function(txtFiles, fileInfo = FALSE){
 
   ## Conta as linhas de cada arquivo pelo sistema operacional, sem depender do R nem do DuckDB

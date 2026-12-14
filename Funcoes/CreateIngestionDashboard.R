@@ -1,3 +1,48 @@
+#' @title Gerar o painel HTML da ingestão
+#'
+#' @usage
+#' CreateIngestionDashboard(ingestionResults)
+#'
+#' @description
+#' Gera o painel HTML autocontido de acompanhamento da ingestão, com as abas de visão
+#' geral, entregas, auditoria, perfil, drift, reconciliação e execução.
+#'
+#' @details
+#' Lê o histórico com \code{\link{ReadIngestionHistory}}, a duração dos passos com
+#' \code{\link{ReadStepDurations}} e o drift com \code{\link{DetectProfileDrift}},
+#' monta o seletor de tabelas (as da execução primeiro) e grava o arquivo na pasta
+#' \code{path_report}.
+#'
+#' Uma falha na geração vira aviso e não interrompe a task, pois o painel é só de
+#' acompanhamento. O painel é de acompanhamento e, por ora, não é chamado pela
+#' IngestCurrent.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(CreateIngestionDashboard, code = FALSE), "CreateIngestionDashboard")`
+#'
+#' @param ingestionResults \code{tibble} com o resultado de cada tabela na execução.
+#'
+#' @return Texto com o caminho do arquivo do painel, ou \code{NA} quando não foi
+#'   gerado.
+#'
+#' @seealso \code{\link{CreateDashboardOverview}}, \code{\link{SaveHtmlStandalone}}
+#'
+#' @references
+#' Posit. bslib: Custom Bootstrap Sass themes for shiny and rmarkdown.
+#' \url{https://rstudio.github.io/bslib/}
+#'
+#' Lin, G. reactable: Interactive Data Tables for R.
+#' \url{https://glin.github.io/reactable/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' dashboardFile <- CreateIngestionDashboard(ingestionResults)
+#' }
+#'
+#' @export
 CreateIngestionDashboard <- function(ingestionResults){
 
   ## Gera o painel; a falha dele vira aviso e nao interrompe a task, pois e de acompanhamento

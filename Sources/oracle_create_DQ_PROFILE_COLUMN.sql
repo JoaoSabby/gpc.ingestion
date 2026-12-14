@@ -1,6 +1,25 @@
 /*
-Tabela DQ_PROFILE_COLUMN no schema BDQ. Script de instalacao, executado uma vez fora do pipeline.
-Ordem: tabela, indices, constraints sobre os indices.
+#' @title Criação da tabela DQ_PROFILE_COLUMN
+#'
+#' @description
+#' Cria no schema `BDQ` a tabela do perfil de dados: estatísticas descritivas por coluna
+#' de cada entrega registrada no manifesto.
+#'
+#' @details
+#' Script de instalação, executado uma vez fora do pipeline. Ordem: tabela, índices e
+#' constraints sobre os índices. A tabela é gravada pela `PublishProfile()`.
+#'
+#' @references
+#' Abedjan, Z.; Golab, L.; Naumann, F. (2015). Profiling relational data: a survey. The
+#' VLDB Journal, 24(4), 557-581. https://doi.org/10.1007/s00778-015-0389-y
+#'
+#' ISO 8000-8:2015. Data quality, Part 8: Information and data quality: Concepts and
+#' measuring.
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 */
 
 -- ============================================================================

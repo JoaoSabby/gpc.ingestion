@@ -1,3 +1,46 @@
+#' @title Ler a situação de cada unidade monitorada do pipeline
+#'
+#' @usage
+#' ReadPipelineProgress(monitorPlan)
+#'
+#' @description
+#' Lê no store de cada unidade monitorada o progresso dos passos do \code{targets} e
+#' monta a situação da unidade (aguardando, em execução, concluída ou com erro), com a
+#' mensagem de erro e o tempo decorrido, para o painel de monitoramento.
+#'
+#' @details
+#' Sem atividade no store desde o início do monitoramento, a unidade continua
+#' aguardando. Com atividade, vale o último estado de cada passo, lido de
+#' \code{meta/progress}: algum passo com erro ou cancelado marca a unidade com erro;
+#' todos concluídos ou pulados, concluída; nos demais casos, em execução. A mensagem é
+#' a do primeiro passo que falhou. O tempo decorrido conta do início mais recente entre
+#' a criação do store e o início do monitoramento até o último registro, ou até o
+#' instante atual na execução.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(ReadPipelineProgress, code = FALSE), "ReadPipelineProgress")`
+#'
+#' @param monitorPlan Lista do plano do painel, montada por
+#'   \code{\link{StartPipelineMonitor}}, com as unidades e os passos.
+#'
+#' @return Lista com o elemento \code{units}: uma lista por unidade com \code{label},
+#'   \code{detail}, \code{status}, \code{steps}, \code{elapsed} e, na falha, a mensagem.
+#'
+#' @seealso \code{\link{StartPipelineMonitor}}, \code{\link{ServePipelineMonitor}}
+#'
+#' @references
+#' targets: tar_progress.
+#' \url{https://docs.ropensci.org/targets/reference/tar_progress.html}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' monitorProgress <- ReadPipelineProgress(monitorPlan = monitorPlan)
+#' }
+#'
+#' @export
 ReadPipelineProgress <- function(monitorPlan){
 
   ## Le a situacao de cada unidade monitorada no seu store

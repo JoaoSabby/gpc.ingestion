@@ -1,3 +1,46 @@
+#' @title Montar a aba de drift do painel
+#'
+#' @usage
+#' CreateDashboardDrift(profileDrift, tableNames)
+#'
+#' @description
+#' Monta a aba do painel que mostra, por tabela e coluna, as métricas do perfil de cada
+#' mês frente à faixa de Tukey do próprio histórico.
+#'
+#' @details
+#' Cada métrica no mês é classificada como dentro ou fora da faixa calculada por
+#' \code{\link{DetectProfileDrift}}. Tabela sem perfil mostra um painel informativo.
+#'
+#' O painel é de acompanhamento e, por ora, não é chamado pela IngestCurrent.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(CreateDashboardDrift, code = FALSE), "CreateDashboardDrift")`
+#'
+#' @param profileDrift \code{tibble} devolvido por \code{\link{DetectProfileDrift}}.
+#' @param tableNames Vetor de caracteres com os nomes das tabelas, na ordem do seletor.
+#'
+#' @return Objeto \code{htmltools} com o conteúdo da aba.
+#'
+#' @seealso \code{\link{DetectProfileDrift}}, \code{\link{CreateIngestionDashboard}}
+#'
+#' @references
+#' Tukey, J. W. (1977). Exploratory Data Analysis. Addison-Wesley.
+#'
+#' Posit. bslib: Custom Bootstrap Sass themes for shiny and rmarkdown.
+#' \url{https://rstudio.github.io/bslib/}
+#'
+#' Lin, G. reactable: Interactive Data Tables for R.
+#' \url{https://glin.github.io/reactable/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' driftTab <- CreateDashboardDrift(profileDrift = profileDrift, tableNames = tableNames)
+#' }
+#'
+#' @export
 CreateDashboardDrift <- function(profileDrift, tableNames){
 
   ## Classifica cada metrica no mes frente a faixa de Tukey do historico

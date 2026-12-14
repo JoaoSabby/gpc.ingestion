@@ -30,11 +30,11 @@
 #'
 #' @param fileTemplate Texto escalar com o nome do template sem a extensão `.template`
 #'   (ex.: `"duckdb_delete_CT_CONFIG_STORE.sql"`).
-#' @param tagsTemplate Lista nomeada com o valor de cada tag do template, ou `NULL` (padrão)
-#'   para template sem tags.
+#' @param tagsTemplate Lista nomeada com o valor de cada tag do template, ou `NULL`
+#'   (padrão) para template sem tags.
 #'
-#' @param logger Lógico escalar. `TRUE` (padrão) registra o SQL e as linhas no log do pipeline,
-#'   somente dentro de um pipeline `targets` em execução; `FALSE` não registra.
+#' @param logger Lógico escalar. `TRUE` (padrão) registra o SQL e as linhas no log do
+#'   pipeline, somente dentro de um pipeline `targets` em execução; `FALSE` não registra.
 #'
 #' @return Retorna invisivelmente (`invisible`) o número de linhas afetadas pelo comando,
 #'   devolvido por `dbExecute()`.

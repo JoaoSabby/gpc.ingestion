@@ -1,3 +1,21 @@
+#' @title Geração do painel de ingestão no teste
+#'
+#' @description
+#' Gera, no ambiente de teste, o painel HTML com o resultado da execução mais recente
+#' entre as que registraram mais entregas em \code{DI_INGEST_MANIFEST}.
+#'
+#' @details
+#' Grava a configuração do projeto, lida pelo painel, e chama a
+#' `CreateIngestionDashboard()`. O painel está fora da `IngestCurrent()` por enquanto.
+#'
+#' @references
+#' Nenhuma referência verificável identificada.
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+
 # Pacotes e funcoes do projeto
 source("_Setup.R")
 

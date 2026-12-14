@@ -28,8 +28,8 @@
 #' @param querySQL Vetor de caracteres de comprimento 1 com uma consulta Oracle sem `;`
 #'   final.
 #'
-#' @param logger Lógico escalar. `TRUE` (padrão) registra o SQL e as linhas no log do pipeline,
-#'   somente dentro de um pipeline `targets` em execução; `FALSE` não registra.
+#' @param logger Lógico escalar. `TRUE` (padrão) registra o SQL e as linhas no log do
+#'   pipeline, somente dentro de um pipeline `targets` em execução; `FALSE` não registra.
 #'
 #' @returns Data frame com o resultado da consulta.
 #'

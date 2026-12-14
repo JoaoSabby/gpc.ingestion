@@ -1,3 +1,26 @@
+/*
+#' @title Criação da tabela de configuração CT_CONFIG_STORE
+#'
+#' @description
+#' Cria no catálogo `im` do DuckDB a tabela `CT_CONFIG_STORE`, armazenamento chave-valor
+#' das funções `Config*`, com uma coluna de lista por tipo primitivo do R e `RAW_VALUE`
+#' para objetos com atributos ou estrutura.
+#'
+#' @details
+#' Script de instalação, executado uma vez fora do pipeline; nenhuma função o chama. A
+#' chave `CONFIG_KEY` é a chave primária e o CHECK exige ao menos uma coluna de valor
+#' preenchida. As colunas `DOUBLE[]`, `INTEGER[]`, `BOOLEAN[]` e `VARCHAR[]` guardam
+#' vetores; `RAW_VALUE` (`BLOB`) guarda o objeto serializado.
+#'
+#' @references
+#' DuckDB Foundation. CREATE TABLE Statement e List Type.
+#' https://duckdb.org/docs/sql/statements/create_table
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
 CREATE TABLE IF NOT EXISTS im.main.CT_CONFIG_STORE (
   CONFIG_KEY                 VARCHAR   NOT NULL,
   DOUBLE_VALUE               DOUBLE[]  DEFAULT NULL,

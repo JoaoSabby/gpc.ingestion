@@ -1,3 +1,26 @@
+#' @title Teste das funções de configuração
+#'
+#' @description
+#' Testa as funções `Config*` no armazenamento definido em `R_DB_KEY_VALUE` (`duckdb`,
+#' padrão, ou `valkey`).
+#'
+#' @details
+#' Qualquer aviso vira erro, pois as funções `Config*` não podem emitir aviso. Os casos
+#' cobrem vetores primitivos com `NA` e `NaN`, vetor vazio, objetos serializados,
+#' regravação, normalização do nome para snake_case, nome inválido, chave em branco,
+#' chave inexistente, `ConfigSet()` com `NULL`, `ConfigDel()`, `ConfigLoad()`,
+#' `ConfigList()`, `ConfigReset()` e ferramenta desconhecida.
+#'
+#' @references
+#' Valkey Documentation. https://valkey.io/docs/
+#'
+#' DuckDB Foundation. DuckDB Documentation. https://duckdb.org/docs/
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+
 # Pacotes e funcoes do projeto
 source("_Setup.R")
 

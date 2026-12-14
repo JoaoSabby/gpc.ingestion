@@ -1,3 +1,51 @@
+#' @title Montar a aba de execução do painel
+#'
+#' @usage
+#' CreateDashboardExecution(stepDurations, ingestRunId)
+#'
+#' @description
+#' Monta a aba do painel com a duração dos passos do pipeline: indicadores da execução,
+#' gráfico do tempo de cada passo frente à mediana do histórico e tabelas por passo e
+#' por pipeline.
+#'
+#' @details
+#' Sem store em disco não há duração, e a aba mostra um painel informativo. Os
+#' pipelines da execução atual aparecem primeiro.
+#'
+#' O painel é de acompanhamento e, por ora, não é chamado pela IngestCurrent.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(CreateDashboardExecution, code = FALSE), "CreateDashboardExecution")`
+#'
+#' @param stepDurations \code{tibble} devolvido por \code{\link{ReadStepDurations}}.
+#' @param ingestRunId Texto escalar com o identificador da execução (\code{ID_DI_INGEST_RUN}).
+#'
+#' @return Objeto \code{htmltools} com o conteúdo da aba.
+#'
+#' @seealso \code{\link{ReadStepDurations}}, \code{\link{CreateIngestionDashboard}}
+#'
+#' @references
+#' Coene, J. echarts4r: Create Interactive Graphs with Echarts JavaScript.
+#' \url{https://echarts4r.john-coene.com/}
+#'
+#' Posit. bslib: Custom Bootstrap Sass themes for shiny and rmarkdown.
+#' \url{https://rstudio.github.io/bslib/}
+#'
+#' Lin, G. reactable: Interactive Data Tables for R.
+#' \url{https://glin.github.io/reactable/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' executionTab <- CreateDashboardExecution(
+#'   stepDurations = stepDurations,
+#'   ingestRunId = ingestRunId
+#' )
+#' }
+#'
+#' @export
 CreateDashboardExecution <- function(stepDurations, ingestRunId){
 
   ## Sem store em disco nao ha duracao para mostrar

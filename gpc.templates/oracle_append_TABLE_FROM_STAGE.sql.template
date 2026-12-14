@@ -1,3 +1,43 @@
+/*
+#' @title Carga APPEND da _STAGE na tabela oficial
+#'
+#' @description
+#' Bloco PL/SQL que carrega na partição do mês da tabela oficial as linhas válidas da
+#' _STAGE, em uma única transação, com limite de rejeição, DML Error Logging e registro
+#' no manifesto.
+#'
+#' @details
+#' Usado pela `InsertTableOracle()` no modo `APPEND`. Etapas:
+#'
+#' 1. Grava a fase `VALIDATED` e as contagens no manifesto, que fica gravada mesmo se a
+#'     carga parar.
+#' 1. Para a carga quando as linhas rejeitadas passam do limite `max_rejected_pct`.
+#' 1. Para a carga quando o mês já tem linhas na tabela, pois nunca há remoção de linhas.
+#' 1. Abre para escrita a partição selada em carga anterior.
+#' 1. Insere em direct path e em paralelo as linhas da _STAGE sem exceção, com os índices
+#'     ativos; erro de linha vai para a tabela `ERR$` marcado com o manifesto.
+#' 1. Desfaz a carga quando alguma linha caiu na `ERR$`.
+#' 1. Grava a fase `LOADED` com as linhas inseridas, na mesma transação da inserção.
+#'
+#' Em qualquer erro, desfaz a inserção, devolve o selo anterior e repassa o erro.
+#'
+#' Tags: `tag_table_name`, `tag_data_referencia`, `tag_ingest_run_id`, `tag_manifest_id`,
+#' `tag_total_row_count`, `tag_valid_row_count`, `tag_rejected_row_count`,
+#' `tag_rejected_pct`, `tag_max_rejected_pct`, `tag_partition_name`, `tag_error_table` e
+#' `tag_column_names`.
+#'
+#' @references
+#' Oracle (2024). Database SQL Language Reference 19c: INSERT (error_logging_clause).
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/INSERT.html
+#'
+#' Oracle (2024). Database VLDB and Partitioning Guide 19c: Parallel DML.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/vldbg/
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
 DECLARE
   v_text_read_only ALL_TAB_PARTITIONS.READ_ONLY%TYPE := 'NO';
   v_n_month_row NUMBER;

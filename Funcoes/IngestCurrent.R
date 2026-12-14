@@ -1,3 +1,53 @@
+#' @title Ingerir as tabelas do mês corrente
+#'
+#' @usage
+#' IngestCurrent()
+#'
+#' @description
+#' Executa a ingestão do mês corrente: trava a ingestão, carrega a configuração, monta
+#' a lista de ZIPs da entrada, registra a execução e roda um pipeline \code{targets}
+#' por tabela, em sequência, arquivando os ZIPs quando todas as tabelas concluem.
+#'
+#' @details
+#' A trava de \code{\link{CreateIngestionLock}} é criada antes de qualquer alteração na
+#' configuração e liberada por \code{on.exit()}. A configuração é limpa por
+#' \code{ConfigReset()} e gravada por \code{\link{ConfigPipeline}}. Sem ZIP na entrada,
+#' a função devolve \code{FALSE}. O período corrente é definido por
+#' \code{\link{DefineIngestCurrent}}, e as tabelas qualificadas, por
+#' \code{\link{ComposeIngestionTableList}}. A execução recebe um UUID v7
+#' (\code{ingest_run_id}), gravado em \code{DI_INGEST_RUN} por
+#' \code{\link{Publish_DI_INGEST_RUN}}; o processo \code{IngestCurrent} fica em
+#' \code{ingest_process} para o log do pipeline. Cada tabela é processada por
+#' \code{\link{RunPipeline}}, uma por vez. Se alguma tabela falhar, os ZIPs permanecem
+#' na entrada e a função interrompe com \code{cli_abort()}; caso contrário,
+#' \code{\link{ArchiveCurrentSourceZips}} os arquiva.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(IngestCurrent, code = FALSE), "IngestCurrent")`
+#'
+#' @return \code{tibble} com o resultado de cada tabela processada, ou \code{FALSE}
+#'   quando não há ZIP na entrada.
+#'
+#' @seealso \code{\link{RunPipeline}}, \code{\link{IngestBackup}},
+#'   \code{\link{BuildPipeline}}
+#'
+#' @references
+#' Landau, W. M. (2021). The targets R package: a dynamic Make-like function-oriented
+#' pipeline toolkit for reproducibility and high-performance computing. Journal of Open
+#' Source Software, 6(57), 2959. \url{https://doi.org/10.21105/joss.02959}
+#'
+#' DAMA International (2017). DAMA-DMBOK: Data Management Body of Knowledge, 2nd ed.,
+#' cap. 8 (Data Integration and Interoperability). Technics Publications.
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' ingestionResults <- IngestCurrent()
+#' }
+#'
+#' @export
 IngestCurrent <- function(){
 
   ## Trava a ingestao antes de alterar a configuracao, que outra execucao pode estar usando

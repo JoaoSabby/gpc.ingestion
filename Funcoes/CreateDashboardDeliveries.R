@@ -1,3 +1,48 @@
+#' @title Montar a aba de entregas do painel
+#'
+#' @usage
+#' CreateDashboardDeliveries(ingestManifests, tableNames)
+#'
+#' @description
+#' Monta a aba do painel com o histórico de entregas de cada tabela, classificando cada
+#' entrega como vigente, arquivo repetido, substituída ou não concluída.
+#'
+#' @details
+#' Cada tabela tem um bloco próprio, com uma tabela interativa das entregas e o detalhe
+#' de cada entrega. A ordem das entregas segue o UUIDv7 do manifesto.
+#'
+#' O painel é de acompanhamento e, por ora, não é chamado pela IngestCurrent.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(CreateDashboardDeliveries, code = FALSE), "CreateDashboardDeliveries")`
+#'
+#' @param ingestManifests \code{tibble} das entregas de todo o histórico, lido por
+#'   \code{\link{ReadIngestionHistory}}.
+#' @param tableNames Vetor de caracteres com os nomes das tabelas, na ordem do seletor.
+#'
+#' @return Objeto \code{htmltools} com o conteúdo da aba.
+#'
+#' @seealso \code{\link{CreateIngestionDashboard}}, \code{\link{ReadIngestionHistory}}
+#'
+#' @references
+#' Posit. bslib: Custom Bootstrap Sass themes for shiny and rmarkdown.
+#' \url{https://rstudio.github.io/bslib/}
+#'
+#' Lin, G. reactable: Interactive Data Tables for R.
+#' \url{https://glin.github.io/reactable/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' deliveriesTab <- CreateDashboardDeliveries(
+#'   ingestManifests = ingestManifests,
+#'   tableNames = tableNames
+#' )
+#' }
+#'
+#' @export
 CreateDashboardDeliveries <- function(ingestManifests, tableNames){
 
   ## Classifica cada entrega: vigente, arquivo repetido, substituida ou nao concluida

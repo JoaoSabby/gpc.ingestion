@@ -3,11 +3,11 @@
 #'
 #' @description
 #' Atualiza as estatísticas do otimizador da partição carregada: a do mês no APPEND e a
-#' `P_ALL` no UPSERT.
+#' `P_ALL` no MERGE.
 #'
 #' @details
-#' Bloco PL/SQL único, executado por `DuckdbOracleExecute()` na `GatherTableStatsOracle()`.
-#' Pode ser repetido.
+#' Bloco PL/SQL único, executado por `DuckdbOracleExecuteTemplate()` na
+#' `GatherTableStatsOracle()`. Pode ser repetido.
 #'
 #' Tags: `tag_table_name` e `tag_partition_name`.
 #'

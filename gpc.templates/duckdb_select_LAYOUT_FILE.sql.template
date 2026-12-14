@@ -32,8 +32,9 @@
 #' | `DD/MM/YYYY HH24:MI:SS.FF` | `%d/%m/%Y %H:%M:%S.%f` |
 #'
 #' `%f` lê até seis dígitos de fração (microssegundos), a precisão do `TIMESTAMP` do
-#' DuckDB e do `TIMESTAMP(6)` do Oracle; a `LoadSourceData()` corta os dígitos além do sexto
-#' antes da conversão (`%n` devolveria `TIMESTAMP_NS`, limitado aos anos 1677 a 2262).
+#' DuckDB e do `TIMESTAMP(6)` do Oracle; a `LoadSourceData()` corta os dígitos além do
+#' sexto antes da conversão (`%n` devolveria `TIMESTAMP_NS`, limitado aos anos 1677 a
+#' 2262).
 #'
 #' Tags: `tag_layout_file_path` (caminho do layout extraído) e `tag_line_delimiter`
 #' (caractere 31).

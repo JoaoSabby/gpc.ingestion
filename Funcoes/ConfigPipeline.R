@@ -1,3 +1,48 @@
+#' @title Carregar e conferir a configuração do pipeline
+#'
+#' @usage
+#' ConfigPipeline(configFile = "config.yaml")
+#'
+#' @description
+#' Lê o arquivo de configuração do projeto, confere chaves e valores e grava cada chave
+#' no armazenamento chave-valor da configuração.
+#'
+#' @details
+#' Etapas:
+#'
+#' 1. Lê o YAML por \code{\link{ReadYamlFile}}.
+#' 1. Confere a presença das chaves obrigatórias (caminhos, padrões de nome do ZIP e
+#'    dos arquivos, workers, parâmetros do perfil e do painel).
+#' 1. Confere, antes da conversão, que as chaves numéricas são inteiros positivos e que
+#'    `max_rejected_pct`, quando informado, é um percentual válido.
+#' 1. Converte os tipos e confere a paleta do painel (ao menos oito cores `#RRGGBB`).
+#' 1. Grava tudo com \code{\link{ConfigLoad}}.
+#'
+#' Qualquer chave ausente ou valor inválido interrompe com erro, sem gravar nada.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(ConfigPipeline, code = FALSE), "ConfigPipeline")`
+#'
+#' @param configFile Texto escalar com o caminho do arquivo YAML (padrão
+#'   `"config.yaml"`).
+#'
+#' @return `TRUE`, de forma invisível, quando a configuração foi gravada.
+#'
+#' @seealso \code{\link{ConfigLoad}}, \code{\link{ConfigGet}}, \code{\link{IngestCurrent}}
+#'
+#' @references
+#' YAML Ain't Markup Language (YAML) Version 1.2.2. \url{https://yaml.org/spec/1.2.2/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' ConfigReset()
+#' ConfigPipeline()
+#' }
+#'
+#' @export
 ConfigPipeline <- function(configFile = "config.yaml"){
 
   ## Le o arquivo de configuracao do projeto

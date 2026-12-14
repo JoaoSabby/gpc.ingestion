@@ -1,3 +1,45 @@
+#' @title Servir a página do painel de monitoramento do pipeline
+#'
+#' @usage
+#' ServePipelineMonitor(monitorPlan, visualHost, visualPort)
+#'
+#' @description
+#' Atende por HTTP a página do painel na raiz e a situação atual das unidades em
+#' \code{/status}, em JSON e sem cache, até o servidor ser encerrado.
+#'
+#' @details
+#' O servidor usa \code{runServer()} do \code{httpuv} e bloqueia o processo; por isso
+#' roda em processo próprio, iniciado por \code{\link{StartPipelineMonitor}}. A
+#' situação de cada requisição vem de \code{\link{ReadPipelineProgress}}.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(ServePipelineMonitor, code = FALSE), "ServePipelineMonitor")`
+#'
+#' @param monitorPlan Lista do plano do painel, com a página, as unidades e os passos.
+#' @param visualHost Texto com o endereço de escuta.
+#' @param visualPort Inteiro com a porta de escuta.
+#'
+#' @return \code{invisible(NULL)} quando o servidor é encerrado.
+#'
+#' @seealso \code{\link{StartPipelineMonitor}}, \code{\link{StopPipelineMonitor}}
+#'
+#' @references
+#' httpuv: HTTP and WebSocket Server Library.
+#' \url{https://cran.r-project.org/package=httpuv}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' ServePipelineMonitor(
+#'   monitorPlan = monitorPlan,
+#'   visualHost = "127.0.0.1",
+#'   visualPort = 8765L
+#' )
+#' }
+#'
+#' @export
 ServePipelineMonitor <- function(monitorPlan, visualHost, visualPort){
 
   ## Atende a pagina na raiz e a situacao atual em /status

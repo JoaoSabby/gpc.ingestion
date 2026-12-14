@@ -1,3 +1,44 @@
+#' @title Conferir que o ZIP não foi entregue em outro mês
+#'
+#' @usage
+#' CheckSourceZipHash(sourceZip)
+#'
+#' @description
+#' Calcula o SHA-256 do ZIP de origem e, no modo APPEND, interrompe quando o mesmo ZIP
+#' já foi entregue e concluído em outro mês da mesma tabela.
+#'
+#' @details
+#' O hash é calculado sobre o arquivo inteiro por \code{\link{FileSha256}}, sem
+#' descompactar. A procura é feita na `BDQ.DI_INGEST_MANIFEST` pelos manifestos
+#' `CONCLUDED` da tabela, com o mesmo `ZIP_SHA256` e `DATA_REFERENCIA` diferente do mês
+#' da carga. No modo MERGE a conferência não se aplica: o arquivo repetido é tratado
+#' pela \code{\link{CreateManifest}}.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(CheckSourceZipHash, code = FALSE), "CheckSourceZipHash")`
+#'
+#' @param sourceZip `tibble` devolvido por \code{\link{CheckSourceZip}}, com
+#'   `TABLE_CODE`, `DATA_REFERENCIA`, `LOAD_MODE` e `SOURCE_ZIP`.
+#'
+#' @return `tibble` de uma linha com `TABLE_CODE`, `DATA_REFERENCIA` e `ZIP_SHA256`
+#'   (texto hexadecimal de 64 caracteres).
+#'
+#' @seealso \code{\link{CheckSourceZip}}, \code{\link{FileSha256}},
+#'   \code{\link{DbPull}}
+#'
+#' @references
+#' NIST (2015). FIPS PUB 180-4: Secure Hash Standard (SHS).
+#' \url{https://doi.org/10.6028/NIST.FIPS.180-4}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' sourceZipHash <- CheckSourceZipHash(sourceZip = sourceZip)
+#' }
+#'
+#' @export
 CheckSourceZipHash <- function(sourceZip){
 
   ## Calcula o hash SHA-256 do ZIP inteiro, sem descompactar

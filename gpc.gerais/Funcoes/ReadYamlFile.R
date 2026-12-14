@@ -1,3 +1,43 @@
+#' @title Ler um arquivo YAML pelo DuckDB
+#'
+#' @usage
+#' ReadYamlFile(yamlFile)
+#'
+#' @description
+#' Lê um arquivo YAML de um único documento pela extensão \code{yaml} do DuckDB e
+#' devolve suas chaves com os valores como lista.
+#'
+#' @details
+#' O arquivo deve existir; caso contrário, a função interrompe. O caminho absoluto
+#' entra no template \code{duckdb_select_YAML_FILE.sql} com as aspas simples escapadas.
+#' O documento é lido como uma linha com uma coluna por chave; mais de um documento
+#' interrompe a leitura. As colunas são convertidas em lista de valores simples.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(ReadYamlFile, code = FALSE), "ReadYamlFile")`
+#'
+#' @param yamlFile Texto com o caminho do arquivo YAML.
+#'
+#' @return Lista nomeada com as chaves do arquivo e seus valores.
+#'
+#' @seealso \code{\link{ConfigPipeline}}
+#'
+#' @references
+#' YAML Language Development Team (2021). YAML Ain't Markup Language, version 1.2.2.
+#' \url{https://yaml.org/spec/1.2.2/}
+#'
+#' DuckDB yaml extension.
+#' \url{https://duckdb.org/community_extensions/extensions/yaml.html}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' yamlValues <- ReadYamlFile(yamlFile = "config.yaml")
+#' }
+#'
+#' @export
 ReadYamlFile <- function(yamlFile){
 
   ## Valida o arquivo
