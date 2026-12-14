@@ -78,8 +78,8 @@ arquivo.
 - Fases: Verification só confere dependências (ZIP, TXT e layout dentro do ZIP, ZIP repetido
   por SHA-256, tabela de destino no Oracle); as demais fases não testam dependências, só fazem.
   Extraction cria o schema de trabalho (`CreateWorkSchema`, depois da Verification), extrai
-  os TXT, grava o manifesto em `EXTRACTED` (`CreateManifest`) e carrega a tabela tipada
-  (`LoadSourceData`); Preparation lê a estrutura da tabela de destino, valida o lote importado
+  os TXT, grava o manifesto em `EXTRACTED` (`CreateManifest`), lê a estrutura da tabela de
+  destino e carrega a tabela tipada (`LoadSourceData`); Preparation valida o lote importado
   (`ValidateTableBatch`) e enriquece (`EnrichTable`); Integration copia para a `_STAGE`
   (`CopyTableStageOracle`), valida as constraints na `_STAGE`
   (`ValidateTableStageOracle`), grava auditoria e perfil (`PublishAudit`, `PublishProfile`),
@@ -96,8 +96,8 @@ arquivo.
   | Extraction | `sourceDataFile`, `sourceLayoutFile` | `ExtractSourceDataFile`, `ExtractSourceLayoutFile` | `workSchema` |
   | Extraction | `ingestManifest` | `CreateManifest` | `workSchema`, `sourceDataFile` |
   | Extraction | `sourceDataLayout` | `LoadSourceDataLayout` | `sourceLayoutFile` |
-  | Extraction | `sourceTable` | `LoadSourceData` | `ingestManifest`, `sourceDataFile`, `sourceDataLayout` |
-  | Preparation | `tableStructure` | `ReadTableStructureOracle` | `targetTable` |
+  | Extraction | `tableStructure` | `ReadTableStructureOracle` | `targetTable` |
+  | Extraction | `sourceTable` | `LoadSourceData` | `ingestManifest`, `sourceDataFile`, `sourceDataLayout`, `tableStructure` |
   | Preparation | `validatedTable` | `ValidateTableBatch` | `sourceTable`, `tableStructure` |
   | Preparation | `enrichedTable` | `EnrichTable` | `validatedTable` |
   | Integration | `stageTable` | `CopyTableStageOracle` | `enrichedTable`, `tableStructure` |
@@ -136,9 +136,11 @@ arquivo.
   grava no `dk` na mesma consulta. Acrescentar apontamentos é recriar a tabela com
   `CREATE OR REPLACE TABLE ... AS SELECT t.* REPLACE (...)`; dado do Oracle passa antes por
   tabela própria no schema (`dk.INGESTION.<TABLE_NAME>_EXCEPTION`).
-- Tratamento de texto, requisito do responsável: só nas colunas `VARCHAR` do DuckDB, nesta
-  ordem: maiúsculas, troca de acentuados (`strip_accents`), espaços repetidos reduzidos a um
-  e pontas aparadas; vazio vira `NULL`. `DATE` do layout fica `DATE`, nunca `TIMESTAMP`.
+- Tratamento de texto, requisito do responsável: só nas colunas `VARCHAR2` e `CHAR` da tabela
+  de destino, pelo dicionário do Oracle (`ReadTableStructureOracle`), nesta ordem: maiúsculas,
+  troca de acentuados (`strip_accents`), troca do que está fora do ASCII imprimível por espaço,
+  espaços repetidos reduzidos a um e pontas aparadas; vazio vira `NULL`. A validação de
+  codificação olha o texto bruto, antes do tratamento. `DATE` do layout fica `DATE`, nunca `TIMESTAMP`.
 - O DuckDB só valida conversão e formato, codificação, mês do TXT e chave repetida. Nulidade,
   tamanho, precisão e `CHECK` são validados pelo Oracle na `_STAGE`.
 - `EnrichTable_<TABLE_NAME>`, quando existir, atualiza `dk.INGESTION.<TABLE_NAME>` e não muda

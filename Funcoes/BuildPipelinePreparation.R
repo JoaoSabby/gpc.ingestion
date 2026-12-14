@@ -3,12 +3,8 @@ BuildPipelinePreparation <- function(){
   ## Monta os targets da fase Preparation
   pipelinePreparation <- tar_plan(
 
-    ## Validating: estrutura e regras do arquivo importado
+    ## Validating: regras do arquivo importado
 
-    # Le chave, colunas, data types e CHECKs da tabela de destino
-    tableStructure = ReadTableStructureOracle(
-      targetTable = targetTable
-    ),
     # Reprova coluna nova, aplica a regra do MERGE e aponta as linhas com chave repetida
     validatedTable = ValidateTableBatch(
       sourceTable = sourceTable,
