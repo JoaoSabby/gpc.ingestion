@@ -107,8 +107,18 @@ ruleInfo <- tibble(
   ),
   RULE_COLOR = rep_len(reportPalette[c(8L, 4L, 2L, 5L, 7L, 9L, 6L, 3L, 1L)], 9L)
 )
+# Coluna da constraint CHECK, pelo dicionario do Oracle, para apontar o campo do registro
+checkColumns <- DuckdbOracleQuery(paste0(
+  "SELECT CONSTRAINT_NAME, MIN(COLUMN_NAME) AS CHECK_COLUMN FROM ALL_CONS_COLUMNS ",
+  "WHERE OWNER = 'BDQ' AND TABLE_NAME = '", auditManifest$TABLE_NAME, "' ",
+  "GROUP BY CONSTRAINT_NAME HAVING COUNT(*) = 1"
+)) |>
+  as_tibble()
+
 auditFindings <- auditFindings |>
-  left_join(ruleInfo, by = "RULE")
+  left_join(ruleInfo, by = "RULE") |>
+  left_join(checkColumns, by = "CONSTRAINT_NAME") |>
+  mutate(COLUMN_NAME = fcoalesce(COLUMN_NAME, CHECK_COLUMN))
 
 ## Monta um card de campo-valor a partir de uma linha de manifesto
 manifestFields <- c(
@@ -241,21 +251,35 @@ ruleChart <- ruleCounts |>
   e_x_axis(minInterval = 1, splitLine = list(lineStyle = list(type = "dashed", color = "#e7e7e7"))) |>
   e_text_style(fontFamily = "IBM Plex Sans")
 
-## Mapa coluna x regra
-heatTable <- auditFindings |>
-  mutate(COLUMN_NAME = fcoalesce(COLUMN_NAME, CONSTRAINT_NAME, "(linha inteira)")) |>
+## Linhas rejeitadas por coluna, empilhadas pela regra (mesmas cores do grafico das regras)
+columnTable <- auditFindings |>
+  mutate(COLUMN_NAME = fcoalesce(COLUMN_NAME, "Linha inteira")) |>
   distinct(LINE_NUMBER, COLUMN_NAME, RULE_LABEL) |>
   count(COLUMN_NAME, RULE_LABEL, name = "LINES")
-heatChart <- heatTable |>
-  e_charts(RULE_LABEL) |>
-  e_heatmap(COLUMN_NAME, LINES, label = list(show = TRUE, fontWeight = 600),
-    itemStyle = list(borderColor = "#fff", borderWidth = 3, borderRadius = 6)) |>
-  e_visual_map(LINES, show = FALSE, inRange = list(color = c("#fde7e7", "#ec4647"))) |>
-  e_grid(left = 170, right = 20, top = 10, bottom = 60) |>
-  e_x_axis(axisLabel = list(interval = 0, rotate = 20), axisTick = list(show = FALSE)) |>
+columnOrder <- columnTable |>
+  count(COLUMN_NAME, wt = LINES, name = "TOTAL") |>
+  arrange(TOTAL)
+columnRules <- ruleInfo |>
+  filter(RULE_LABEL %in% columnTable$RULE_LABEL)
+columnWide <- columnTable |>
+  pivot_wider(names_from = RULE_LABEL, values_from = LINES) |>
+  right_join(columnOrder, by = "COLUMN_NAME") |>
+  arrange(TOTAL)
+columnChart <- reduce(
+  .x = columnRules$RULE_LABEL,
+  .f = function(chart, ruleLabel){
+    chart |> e_bar_(ruleLabel, stack = "regra", barMaxWidth = 26,
+      itemStyle = list(borderRadius = 3, borderColor = "#fff", borderWidth = 1))
+  },
+  .init = columnWide |> e_charts_(x = "COLUMN_NAME")
+) |>
+  e_color(columnRules$RULE_COLOR) |>
+  e_flip_coords() |>
+  e_grid(left = 150, right = 30, top = 36, bottom = 30) |>
+  e_legend(top = 0, itemWidth = 14, itemHeight = 8) |>
+  e_tooltip(trigger = "axis", axisPointer = list(type = "shadow")) |>
   e_y_axis(axisTick = list(show = FALSE)) |>
-  e_tooltip(formatter = htmlwidgets::JS(
-    "function (p) { return p.value[1] + '<br>' + p.value[0] + ': <b>' + p.value[2] + '</b> linha(s)'; }")) |>
+  e_x_axis(minInterval = 1, splitLine = list(lineStyle = list(type = "dashed", color = "#e7e7e7"))) |>
   e_text_style(fontFamily = "IBM Plex Sans")
 
 ## Uma linha por registro rejeitado, com o registro aberto campo a campo no detalhe
@@ -264,7 +288,7 @@ lineTable <- auditFindings |>
   group_by(LINE_NUMBER, RAW_RECORD) |>
   summarise(
     RULES = list(distinct(tibble(RULE_LABEL, RULE_COLOR))),
-    COLUMNS = str_flatten(unique(fcoalesce(COLUMN_NAME, CONSTRAINT_NAME, "(linha inteira)")), collapse = ", "),
+    COLUMNS = str_flatten(unique(fcoalesce(COLUMN_NAME, "Linha inteira")), collapse = ", "),
     .groups = "drop"
   ) |>
   arrange(LINE_NUMBER)
@@ -356,8 +380,8 @@ div(
     col_widths = c(5, 7),
     card(card_header("O que foi rejeitado", span(class = "gi-card-note", "linhas por regra; passe o mouse para a explicação")),
       card_body(ruleChart)),
-    card(card_header("Onde", span(class = "gi-card-note", "linhas por coluna e regra")),
-      card_body(heatChart))
+    card(card_header("Onde", span(class = "gi-card-note", "linhas rejeitadas por coluna, na cor da regra")),
+      card_body(columnChart))
   ),
   if(nrow(auditFindings) > 0L) card(
     card_header("Linhas rejeitadas", span(class = "gi-card-note", "clique na linha para ver o registro campo a campo")),
