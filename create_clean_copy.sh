@@ -82,12 +82,13 @@ remove_hidden_items() {
   find "${v_path_copy}" -mindepth 2 -name ".*" -prune -exec rm -rf -- {} +
 }
 
-# Lista os arquivos que ainda citam termos proibidos e aborta se houver algum
+# Lista as linhas que ainda citam termos proibidos e aborta se houver alguma; links de
+# referencia de pacotes (\url{...}) nao contam
 check_copy_traces() {
   local v_list_file
-  v_list_file="$(grep -rilE "${v_regex_trace}" "${v_path_copy}" || true)"
+  v_list_file="$(grep -rniE "${v_regex_trace}" "${v_path_copy}" | grep -v "\\url{" || true)"
   if [[ -n "${v_list_file}" ]]; then
-    echo "Arquivos da cópia com termos proibidos:" >&2
+    echo "Linhas da cópia com termos proibidos:" >&2
     echo "${v_list_file}" >&2
     exit 1
   fi
