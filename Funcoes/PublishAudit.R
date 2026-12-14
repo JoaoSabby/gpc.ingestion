@@ -1,3 +1,49 @@
+#' @title Gravar as pendências de auditoria da entrega
+#'
+#' @usage
+#' PublishAudit(stageExceptions)
+#'
+#' @description
+#' Grava em \code{DI_INGEST_AUDIT} uma linha por linha do arquivo com apontamento, com
+#' o registro bruto e os apontamentos numerados em JSON, e acrescenta à tabela as
+#' contagens de linhas válidas e rejeitadas.
+#'
+#' @details
+#' A gravação usa o template \code{duckdb_insert_DI_INGEST_AUDIT.sql}. As linhas
+#' rejeitadas são as que têm ao menos um apontamento, e as válidas, \eqn{V = T - R}, em
+#' que \eqn{T} é o total lido. A quantidade de linhas gravadas na auditoria, lida por
+#' \code{\link{DbPull}}, é conferida com as rejeitadas; a divergência interrompe a
+#' carga.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(PublishAudit, code = FALSE), "PublishAudit")`
+#'
+#' @param stageExceptions \code{tibble} devolvido por
+#'   \code{\link{ValidateTableStageOracle}}, com a chave da carga, o manifesto e
+#'   \code{TOTAL_ROW_COUNT}.
+#'
+#' @return O \code{stageExceptions} acrescido de \code{VALID_ROW_COUNT} e
+#'   \code{REJECTED_ROW_COUNT}.
+#'
+#' @seealso \code{\link{ValidateTableStageOracle}}, \code{\link{InsertTableOracle}},
+#'   \code{\link{IngestionDelete}}
+#'
+#' @references
+#' Bray, T. (2017). RFC 8259: The JavaScript Object Notation (JSON) Data Interchange
+#' Format. \url{https://www.rfc-editor.org/rfc/rfc8259}
+#'
+#' DAMA International (2017). DAMA-DMBOK, 2nd ed., cap. 13 (Data Quality). Technics
+#' Publications.
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' auditTable <- PublishAudit(stageExceptions = stageExceptions)
+#' }
+#'
+#' @export
 PublishAudit <- function(stageExceptions){
 
   ## Grava as pendencias de auditoria: uma linha por linha do arquivo com apontamento, com o

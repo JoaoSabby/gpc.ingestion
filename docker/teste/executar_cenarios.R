@@ -1,3 +1,30 @@
+#' @title Cenários do teste integrado
+#'
+#' @description
+#' Executa os cenários do roteiro de teste e as verificações automáticas, chamados pelo
+#' `executar_teste.R` com `max_rejected_pct` 100.
+#'
+#' @details
+#' 1. Mês 2026-09 com quatro tabelas, todas concluídas.
+#' 1. Mês 2026-10 com coluna nova na `TST_CONTA`, que reprova a carga (`EXTRA_COLUMN`) e
+#'     mantém os ZIPs na entrada.
+#' 1. ZIP corrigido sem a coluna nova: só a `TST_CONTA` é processada e as demais tabelas
+#'     são puladas pelo manifesto.
+#' 1. Mês 2026-11 com quatro tabelas, todas concluídas.
+#' 1. Execução sem ZIP na entrada, que devolve `FALSE`.
+#'
+#' Ao fim, as verificações conferem no Oracle execuções, manifestos, fases, _STAGE
+#' removidas, partições seladas e linhas carregadas de cada tabela; falha em uma
+#' verificação interrompe o roteiro.
+#'
+#' @references
+#' Nenhuma referência verificável identificada.
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+
 # Cenarios do roteiro de teste, executados por executar_teste.R com max_rejected_pct 100
 
 message("\n#### 1. IngestCurrent: mes 2026-09, quatro tabelas")

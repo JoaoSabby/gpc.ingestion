@@ -1,3 +1,23 @@
+/*
+#' @title Combinações de restrições violadas na mesma linha
+#'
+#' @description
+#' Conta, por evento de carga, as linhas que violaram cada combinação de restrições, para
+#' o gráfico UpSet do painel.
+#'
+#' @details
+#' Usado pela `ReadIngestionHistory()`, do painel, que ainda lê as tabelas do modelo
+#' anterior (`DI_LOAD_*`). Sem tags.
+#'
+#' @references
+#' Lex, A. et al. (2014). UpSet: Visualization of Intersecting Sets. IEEE TVCG, 20(12),
+#' 1983-1992. https://doi.org/10.1109/TVCG.2014.2346248
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
 -- Combinacoes de restricoes violadas juntas na mesma linha, por evento
 SELECT ID_DI_LOAD_EVENT, CONSTRAINT_SET, COUNT(*) AS QTD_LINES
 FROM (

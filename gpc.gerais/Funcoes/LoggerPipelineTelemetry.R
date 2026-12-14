@@ -10,12 +10,13 @@
 #' do `autometric`, em um arquivo por passo dentro do store.
 #'
 #' @details
-#' Aplicada a todos os passos por `tarchetypes::tar_hook_outer()`, no `_targets.R`; nenhuma
-#' outra função chama o `autometric`. O arquivo é
-#' `<store>/telemetry/<passo>_<AAAAMMDDTHHMMSS>.log`, com leitura a cada 1 segundo, e o
-#' nome do passo identifica o processo em cada linha. O registro é encerrado no
-#' `on.exit()`, inclusive quando o passo falha. Passos com menos de 1 segundo não geram
-#' linhas.
+#' Chamada pela \code{\link{HookOuterOperation}}, aplicada a todos os passos por
+#' `tar_hook_outer()` na \code{\link{BuildPipeline}}, envolvendo
+#' \code{\link{LoggerPipelineError}}; nenhuma outra função chama o `autometric`.
+#' O arquivo é `<store>/telemetry/<passo>_<AAAAMMDDTHHMMSS>.log`, com leitura a cada
+#' 1 segundo, e o nome do passo identifica o processo em cada linha. O registro é
+#' encerrado no `on.exit()`, inclusive quando o passo falha. Passos com menos de 1 segundo
+#' não geram linhas.
 #'
 #' @section Estrutura da Função:
 #' `r flow_embed(flow_view(LoggerPipelineTelemetry, prefix = "##", code = FALSE,
@@ -35,7 +36,7 @@
 #'
 #' @family Funções Gerais
 #'
-#' @seealso \code{\link[tarchetypes]{tar_hook_outer}}
+#' @seealso \code{\link{HookOuterOperation}}, \code{\link{LoggerPipelineError}}
 #'
 #' @references
 #' autometric: Background Resource Logging. \url{https://wlandau.github.io/autometric/}
@@ -45,7 +46,7 @@
 #'
 #' @examples
 #' \dontrun{
-#' tarchetypes::tar_hook_outer(hook = LoggerPipelineTelemetry(.x))
+#' nodeResult <- LoggerPipelineTelemetry(LoggerPipelineError(LoadSourceData(...)))
 #' }
 #'
 #' @importFrom autometric log_start log_stop

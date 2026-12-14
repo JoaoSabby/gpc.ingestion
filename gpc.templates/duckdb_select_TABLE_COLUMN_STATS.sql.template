@@ -1,3 +1,29 @@
+/*
+#' @title Estatísticas de todas as colunas da tabela de trabalho
+#'
+#' @description
+#' Calcula, em uma única leitura das linhas sem apontamento de `dk.INGESTION.<TABELA>`,
+#' as estatísticas de cada coluna, uma linha por coluna, com os percentuais de nulos e de
+#' verdadeiros e os limites de Tukey.
+#'
+#' @details
+#' Usado pela `PublishProfile()`. Os limites de Tukey são `Q25 - 1,5 * IQR` e `Q75 + 1,5
+#' * IQR`, com `IQR = Q75 - Q25`.
+#'
+#' Tags: `tag_table_name` e `tag_column_stats` (uma estrutura de estatísticas por coluna,
+#' montada na função).
+#'
+#' @references
+#' Tukey, J. W. (1977). Exploratory Data Analysis. Addison-Wesley.
+#'
+#' DuckDB Foundation. Aggregate Functions.
+#' https://duckdb.org/docs/sql/functions/aggregates
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
 SELECT
   *,
   100.0 * QTD_NULL / NULLIF(ROW_COUNT, 0) AS NULL_PERCENTAGE,

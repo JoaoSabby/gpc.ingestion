@@ -1,3 +1,64 @@
+#' @title Desenhar um gráfico UpSet das combinações de conjuntos
+#'
+#' @usage
+#' PlotUpSet(
+#'   dataMembership,
+#'   countColumn = NULL,
+#'   countLabel = "Linhas",
+#'   title = NULL,
+#'   maxIntersections = 40L,
+#'   dirAssets = "gpc.gerais/Recursos/upset"
+#' )
+#'
+#' @description
+#' Monta um gráfico UpSet, autocontido em HTML, com a quantidade de linhas (ou a soma
+#' de uma coluna de peso) em cada combinação de conjuntos, a partir de uma tabela de
+#' pertinência com uma coluna lógica por conjunto.
+#'
+#' @details
+#' Os argumentos são validados na entrada: a pertinência deve ser tabela com colunas
+#' lógicas ou 0/1 sem ausentes e nomes únicos, a coluna de peso deve existir, o limite
+#' de combinações deve ser inteiro positivo e os arquivos do gráfico devem estar em
+#' \code{dirAssets}. As linhas são agregadas por combinação; as linhas fora de todos os
+#' conjuntos são separadas. As combinações são ordenadas pelo total e limitadas a
+#' \code{maxIntersections}. A especificação vai em JSON, e bibliotecas, estilo e
+#' chamada de desenho são embutidos no próprio HTML.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(PlotUpSet, code = FALSE), "PlotUpSet")`
+#'
+#' @param dataMembership \code{tibble} de pertinência, com uma coluna lógica (ou 0/1)
+#'   por conjunto.
+#' @param countColumn Texto com o nome da coluna de peso, ou \code{NULL} (padrão) para
+#'   contar linhas.
+#' @param countLabel Texto do rótulo da contagem (padrão \code{"Linhas"}).
+#' @param title Texto do título do gráfico, ou \code{NULL} (padrão) sem título.
+#' @param maxIntersections Inteiro com o máximo de combinações exibidas (padrão
+#'   \code{40L}).
+#' @param dirAssets Texto com a pasta dos arquivos JavaScript e CSS do gráfico.
+#'
+#' @return Objeto \code{browsable} do \code{htmltools} (\code{tagList}) com o gráfico.
+#'
+#' @seealso \code{\link{CreateDashboardAudit}}, \code{\link{SaveHtmlStandalone}}
+#'
+#' @references
+#' Lex, A.; Gehlenborg, N.; Strobelt, H.; Vuillemot, R.; Pfister, H. (2014). UpSet:
+#' Visualization of Intersecting Sets. IEEE Transactions on Visualization and Computer
+#' Graphics, 20(12), 1983-1992. \url{https://doi.org/10.1109/TVCG.2014.2346248}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' upsetPlot <- PlotUpSet(
+#'   dataMembership = auditCombinations,
+#'   countColumn = "ROW_COUNT",
+#'   title = "Restrições violadas"
+#' )
+#' }
+#'
+#' @export
 PlotUpSet <- function(
   dataMembership,
   countColumn = NULL,

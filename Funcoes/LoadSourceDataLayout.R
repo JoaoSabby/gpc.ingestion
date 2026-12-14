@@ -1,3 +1,51 @@
+#' @title Carregar e validar o layout do arquivo de dados
+#'
+#' @usage
+#' LoadSourceDataLayout(sourceLayoutFile)
+#'
+#' @description
+#' Lê o arquivo de layout da entrega (colunas \code{POSICAO}, \code{CODIGO},
+#' \code{CAMPO}, \code{TIPO}, \code{TAM}, \code{DEC} e \code{FORMATO}, com o rodapé de
+#' informações da extração), valida nomes, posições, tipos, formatos e total de
+#' registros, e devolve uma linha por coluna do arquivo de dados.
+#'
+#' @details
+#' A leitura usa o template \code{duckdb_select_LAYOUT_FILE.sql}, que já trata os nomes
+#' (sem acento, maiúsculas e sufixo \code{_n} nos repetidos), com a ordem do arquivo
+#' preservada. A validação interrompe a carga quando o layout não tem colunas, quando
+#' as posições saem da sequência \eqn{1, \dots, n}, quando há nomes repetidos,
+#' inválidos ou reservados, quando o \code{TIPO} não está na tabela de tipos do layout
+#' (AGENTS.md, seção 10), quando datas não têm \code{FORMATO} ou o formato não é
+#' previsto, e quando falta a quantidade total de registros do rodapé.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(LoadSourceDataLayout, code = FALSE), "LoadSourceDataLayout")`
+#'
+#' @param sourceLayoutFile \code{tibble} devolvido por
+#'   \code{\link{ExtractSourceLayoutFile}}, com o caminho do layout extraído.
+#'
+#' @return \code{tibble} com uma linha por coluna: \code{TABLE_CODE},
+#'   \code{DATA_REFERENCIA}, \code{COLUMN_NAME}, \code{DATA_TYPE}, \code{DATA_LENGTH},
+#'   \code{DATA_SCALE}, \code{DUCKDB_TYPE}, \code{DATE_FORMAT} e \code{RECORD_COUNT}.
+#'
+#' @seealso \code{\link{ExtractSourceLayoutFile}}, \code{\link{LoadSourceData}}
+#'
+#' @references
+#' ISO/IEC 11179-5:2015. Information technology: Metadata registries (MDR), Part 5:
+#' Naming principles.
+#'
+#' DuckDB Foundation. DuckDB Documentation: CSV Import.
+#' \url{https://duckdb.org/docs/data/csv/overview}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' sourceDataLayout <- LoadSourceDataLayout(sourceLayoutFile = sourceLayoutFile)
+#' }
+#'
+#' @export
 LoadSourceDataLayout <- function(sourceLayoutFile){
 
   ## Preserva a ordem do arquivo na leitura, base da numeracao das linhas

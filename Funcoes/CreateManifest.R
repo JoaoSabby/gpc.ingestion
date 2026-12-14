@@ -1,3 +1,54 @@
+#' @title Registrar a entrega no manifesto
+#'
+#' @usage
+#' CreateManifest(workSchema, sourceDataFile)
+#'
+#' @description
+#' Grava na `BDQ.DI_INGEST_MANIFEST` a entrega da tabela no mês, na fase `EXTRACTED`,
+#' e devolve a chave do manifesto para os nós seguintes.
+#'
+#' @details
+#' A chave do manifesto é um UUIDv7 gerado no DuckDB. A execução vem de
+#' `ConfigGet("ingest_run_id")`.
+#'
+#' No modo MERGE, a função lê a última entrega `CONCLUDED` da tabela. Quando o TXT tem
+#' o mesmo `FILE_SHA256` dessa entrega, o manifesto já nasce `CONCLUDED`, ligado à
+#' entrega original por `ID_DI_INGEST_MANIFEST_ORIGINAL`; o TXT extraído é apagado e o
+#' nó é cancelado com `tar_cancel()`. Os nós seguintes não rodam, e a
+#' \code{\link{ReadIngestionResult}} conclui a tabela pelo manifesto.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(CreateManifest, code = FALSE), "CreateManifest")`
+#'
+#' @param workSchema `tibble` devolvido por \code{\link{CreateWorkSchema}}.
+#' @param sourceDataFile `tibble` devolvido por \code{\link{ExtractSourceDataFile}},
+#'   com `FILE_PATH` e `FILE_SHA256` do TXT de dados.
+#'
+#' @return `tibble` de uma linha com `TABLE_CODE`, `DATA_REFERENCIA`, `TABLE_NAME`,
+#'   `LOAD_MODE`, `ID_DI_INGEST_RUN` e `ID_DI_INGEST_MANIFEST`.
+#'
+#' @seealso \code{\link{PublishManifest}}, \code{\link{ReadIngestionResult}},
+#'   \code{\link[targets]{tar_cancel}}
+#'
+#' @references
+#' Davis, K., Peabody, B. e Leach, P. (2024). RFC 9562: Universally Unique IDentifiers
+#' (UUIDs). \url{https://www.rfc-editor.org/rfc/rfc9562}
+#'
+#' DAMA International (2017). DAMA-DMBOK: Data Management Body of Knowledge, 2. ed.,
+#' cap. 8 (Data Integration and Interoperability). Technics Publications.
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' ingestManifest <- CreateManifest(
+#'   workSchema = workSchema,
+#'   sourceDataFile = sourceDataFile
+#' )
+#' }
+#'
+#' @export
 CreateManifest <- function(workSchema, sourceDataFile){
 
   ## Monta a chave da entrega

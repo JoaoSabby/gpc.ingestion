@@ -1,3 +1,45 @@
+#' @title Montar a aba de eventos de carga do painel
+#'
+#' @usage
+#' CreateDashboardEvents(loadEvents, tableNames)
+#'
+#' @description
+#' Monta a aba do painel com o histórico de cargas de cada tabela, classificando cada
+#' evento como vigente, substituído por recarga ou sem manifesto.
+#'
+#' @details
+#' Cada tabela tem um bloco próprio, com uma tabela interativa dos eventos e o detalhe
+#' de cada evento.
+#'
+#' O painel é de acompanhamento e, por ora, não é chamado pela IngestCurrent.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(CreateDashboardEvents, code = FALSE), "CreateDashboardEvents")`
+#'
+#' @param loadEvents \code{tibble} dos eventos de carga de todo o histórico, lido por
+#'   \code{\link{ReadIngestionHistory}}.
+#' @param tableNames Vetor de caracteres com os nomes das tabelas, na ordem do seletor.
+#'
+#' @return Objeto \code{htmltools} com o conteúdo da aba.
+#'
+#' @seealso \code{\link{CreateIngestionDashboard}}, \code{\link{ReadIngestionHistory}}
+#'
+#' @references
+#' Posit. bslib: Custom Bootstrap Sass themes for shiny and rmarkdown.
+#' \url{https://rstudio.github.io/bslib/}
+#'
+#' Lin, G. reactable: Interactive Data Tables for R.
+#' \url{https://glin.github.io/reactable/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' eventsTab <- CreateDashboardEvents(loadEvents = loadEvents, tableNames = tableNames)
+#' }
+#'
+#' @export
 CreateDashboardEvents <- function(loadEvents, tableNames){
 
   ## Classifica cada evento: vigente, substituido por recarga ou sem manifesto

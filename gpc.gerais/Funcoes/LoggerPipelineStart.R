@@ -1,3 +1,49 @@
+#' @title Configurar o logger do pipeline no processo do nó
+#'
+#' @usage
+#' LoggerPipelineStart()
+#'
+#' @description
+#' Configura o logger do processo que executa o nó: nível \code{INFO}, uma linha JSON
+#' por registro (JSON Lines) no arquivo \code{<store>/logger/pipeline.log} e, em todo
+#' registro, o processo, a fase e a etapa do nó.
+#'
+#' @details
+#' O layout grava primeiro \code{LOG_TIME}, \code{LOG_LEVEL} e \code{PROCESS_ID}. A
+#' fase (\code{PHASE}) e a etapa (\code{STAGE}) são lidas dos arquivos
+#' \code{BuildPipeline<Fase>.R} da pasta \code{Funcoes} do projeto do
+#' \code{_targets.R}: a fase vem do nome do arquivo, e a etapa, do último comentário
+#' \code{## <Etapa>:} antes da linha \code{<nó> = Funcao(}. O processo (\code{PROCESS})
+#' vem de \code{ConfigGet("ingest_process")}, gravado pela task. Esses campos são
+#' fixados no \code{log_formatter()} em volta de \code{formatter_json()}. A pasta
+#' \code{logger} é criada pela \code{\link{RunPipeline}}.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(LoggerPipelineStart, code = FALSE), "LoggerPipelineStart")`
+#'
+#' @return \code{invisible(TRUE)} ao concluir a configuração.
+#'
+#' @seealso \code{\link{LoggerPipelineBlock}}, \code{\link{LoggerPipelineQuery}},
+#'   \code{\link{HookBeforeOperation}}
+#'
+#' @references
+#' logger: A Lightweight, Modern and Flexible Logging Utility.
+#' \url{https://daroczig.github.io/logger/}
+#'
+#' JSON Lines. \url{https://jsonlines.org/}
+#'
+#' Bray, T. (2017). RFC 8259: The JavaScript Object Notation (JSON) Data Interchange
+#' Format. \url{https://www.rfc-editor.org/rfc/rfc8259}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' LoggerPipelineStart()
+#' }
+#'
+#' @export
 LoggerPipelineStart <- function(){
 
   ## Configura o nivel, o layout e o arquivo do log

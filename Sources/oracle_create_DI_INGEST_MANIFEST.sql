@@ -1,6 +1,24 @@
 /*
-Tabela DI_INGEST_MANIFEST no schema BDQ. Script de instalacao, executado uma vez fora do pipeline.
-Ordem: tabela, indices, constraints sobre os indices.
+#' @title Criação da tabela DI_INGEST_MANIFEST
+#'
+#' @description
+#' Cria no schema `BDQ` a tabela de manifestos: um registro por entrega de uma tabela em
+#' um mês, com a origem, os hashes SHA-256, a fase da ingestão e as contagens.
+#'
+#' @details
+#' Script de instalação, executado uma vez fora do pipeline. Ordem: tabela, índices e
+#' constraints sobre os índices. O índice por `TABLE_CODE`, `FILE_SHA256` e
+#' `INGEST_PHASE` localiza a entrega repetida. As fases são `EXTRACTED`, `VALIDATED`,
+#' `LOADED` e `CONCLUDED`; o manifesto é atualizado a cada fase.
+#'
+#' @references
+#' Moreau, L.; Missier, P. (Eds.) (2013). PROV-DM: The PROV Data Model. W3C
+#' Recommendation. https://www.w3.org/TR/prov-dm/
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 */
 
 -- ============================================================================

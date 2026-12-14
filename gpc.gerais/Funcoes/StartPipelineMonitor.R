@@ -1,3 +1,66 @@
+#' @title Iniciar o painel de monitoramento do pipeline
+#'
+#' @usage
+#' StartPipelineMonitor(
+#'   monitorUnits, monitorTitle,
+#'   unitTitle = "Execuções",
+#'   visualHost = "127.0.0.1",
+#'   visualPort = 8765L,
+#'   dirFunctions = "Funcoes",
+#'   dirAssets = "gpc.gerais/Recursos/pipeline_monitor"
+#' )
+#'
+#' @description
+#' Valida as unidades monitoradas, confere que a porta está livre, monta o plano do
+#' painel com os passos do pipeline e inicia, em processo próprio, o servidor da
+#' página.
+#'
+#' @details
+#' As unidades devem ser tabela com linhas e com as colunas exigidas; títulos e
+#' endereço devem ser texto; a porta deve ser um inteiro entre 1024 e 65535; e a página
+#' do painel deve existir em \code{dirAssets}. A porta é testada com um servidor
+#' provisório, pois o servidor em segundo plano falharia sem aviso. Os passos vêm de
+#' \code{\link{ReadPipelineSteps}}. O servidor (\code{\link{ServePipelineMonitor}})
+#' roda por \code{r_bg()} do \code{callr}, com as funções do painel levadas como
+#' argumento. Ao final, a função informa o endereço e o acesso remoto pelo túnel. O
+#' painel está fora da \code{\link{IngestCurrent}} por enquanto.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(StartPipelineMonitor, code = FALSE), "StartPipelineMonitor")`
+#'
+#' @param monitorUnits \code{tibble} das unidades monitoradas, com rótulo, detalhe e
+#'   \code{STORE_PIPELINE}.
+#' @param monitorTitle Texto do título do painel.
+#' @param unitTitle Texto do título das unidades (padrão \code{"Execuções"}).
+#' @param visualHost Texto com o endereço de escuta (padrão \code{"127.0.0.1"}).
+#' @param visualPort Inteiro com a porta de escuta (padrão \code{8765L}).
+#' @param dirFunctions Texto com a pasta das funções do projeto (padrão
+#'   \code{"Funcoes"}).
+#' @param dirAssets Texto com a pasta da página e dos recursos do painel.
+#'
+#' @return Objeto \code{r_process} do \code{callr} com o processo do servidor.
+#'
+#' @seealso \code{\link{StopPipelineMonitor}}, \code{\link{ServePipelineMonitor}},
+#'   \code{\link{ReadPipelineProgress}}
+#'
+#' @references
+#' callr: Call R from R. \url{https://callr.r-lib.org/}
+#'
+#' httpuv: HTTP and WebSocket Server Library.
+#' \url{https://cran.r-project.org/package=httpuv}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' monitorProcess <- StartPipelineMonitor(
+#'   monitorUnits = monitorUnits,
+#'   monitorTitle = "IngestCurrent"
+#' )
+#' }
+#'
+#' @export
 StartPipelineMonitor <- function(
   monitorUnits,
   monitorTitle,

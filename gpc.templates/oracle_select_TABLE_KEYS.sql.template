@@ -1,3 +1,25 @@
+/*
+#' @title Chaves da tabela de destino
+#'
+#' @description
+#' Lê as colunas dos índices `UNIQUE` válidos da tabela de destino e marca a chave única
+#' usada na carga.
+#'
+#' @details
+#' Usado pela `ReadTableStructureOracle()`. A chave da tabela é o índice `UNIQUE` que não
+#' é só a coluna surrogate `ID_`; sem ele, o primeiro.
+#'
+#' Tag: `tag_table_name`.
+#'
+#' @references
+#' Oracle (2024). Database Reference 19c: ALL_INDEXES e ALL_IND_COLUMNS.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
 WITH KEY_COLUMNS AS (
   -- Colunas dos indices UNIQUE validos da tabela
   SELECT

@@ -1,3 +1,63 @@
+#' @title Copiar as linhas válidas para a _STAGE do Oracle
+#'
+#' @usage
+#' CopyTableStageOracle(enrichedTable, tableStructure)
+#'
+#' @description
+#' Recria a `BDQ.<TABELA>_STAGE` vazia, cria nela as regras da tabela oficial como
+#' constraints desabilitadas e copia em massa as linhas sem apontamento da tabela de
+#' trabalho.
+#'
+#' @details
+#' Etapas:
+#'
+#' 1. Confere que a tabela de trabalho tem todas as colunas da tabela oficial; a falta
+#'    de coluna (sem origem no TXT nem no enriquecimento) interrompe com erro.
+#' 1. Recria a `_STAGE` por CTAS (`oracle_create_TABLE_STAGE.sql`), sem índices, em
+#'    `NOLOGGING`, com `LINE_NUMBER` e tipos largos que aceitam nulo
+#'    (`VARCHAR2(4000 BYTE)`, `NUMBER(38,s)`, `DATE`, `TIMESTAMP(6)`), para que todo
+#'    valor chegue ao Oracle e seja reprovado pelas constraints, e não pela cópia.
+#' 1. Monta as constraints `CHECK` desabilitadas: nulidade (`NOT_NULL`), tamanho em
+#'    caracteres ou bytes (`LENGTH`), dígitos inteiros
+#'    (`PRECISION`: \eqn{|x| < 10^{p-s}}) e os `CHECK` da oficial, com nomes
+#'    `ST_<TABLE_CODE>_<n>`.
+#' 1. Copia as linhas com `len(FINDINGS) = 0` por `COPY ... (FORMAT ORADUCK)` em
+#'    caminho direto (`duckdb_copy_TABLE_STAGE.sql`).
+#' 1. Confere a contagem da `_STAGE` contra as linhas sem apontamento.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(CopyTableStageOracle, code = FALSE), "CopyTableStageOracle")`
+#'
+#' @param enrichedTable `tibble` devolvido por \code{\link{EnrichTable}}, com
+#'   `TABLE_CODE`, `TABLE_NAME` e `SOURCE_TABLE` (tabela de trabalho).
+#' @param tableStructure `tibble` devolvido por \code{\link{ReadTableStructureOracle}},
+#'   com as listas `COLUMNS` (colunas e tipos da oficial) e `CHECKS`.
+#'
+#' @return `enrichedTable` acrescido de `STAGE_ROW_COUNT` (`integer64`) e
+#'   `STAGE_CONSTRAINTS` (lista com `CONSTRAINT_NAME`, `RULE`, `COLUMN_NAME` e
+#'   `ORIGINAL_NAME` de cada constraint).
+#'
+#' @seealso \code{\link{ValidateTableStageOracle}}, \code{\link{InsertTableOracle}}
+#'
+#' @references
+#' Oracle Database 19c SQL Language Reference: CREATE TABLE (constraint states).
+#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/constraint.html}
+#'
+#' oraduck: DuckDB extension for Oracle direct path load.
+#' \url{https://github.com/cofin/duckdb-oracle}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' stageTable <- CopyTableStageOracle(
+#'   enrichedTable = enrichedTable,
+#'   tableStructure = tableStructure
+#' )
+#' }
+#'
+#' @export
 CopyTableStageOracle <- function(enrichedTable, tableStructure){
 
   ## Confere que a tabela de trabalho tem todas as colunas da tabela oficial

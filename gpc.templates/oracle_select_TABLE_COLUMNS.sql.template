@@ -13,8 +13,8 @@
 #' `DATA_LENGTH` é o limite em bytes da coluna; com `CHARACTER_SET` = `AL32UTF8`, ele
 #' permite validar, nas colunas com semântica de caractere, também o teto em bytes.
 #'
-#' Tipos usados no banco: `NUMBER(p,s)` sempre com precisão e escala declaradas (inteiro com
-#' escala 0), `VARCHAR2(n)` e `CHAR(n)` com tamanho, `DATE` e `TIMESTAMP(6)`.
+#' Tipos usados no banco: `NUMBER(p,s)` sempre com precisão e escala declaradas (inteiro
+#' com escala 0), `VARCHAR2(n)` e `CHAR(n)` com tamanho, `DATE` e `TIMESTAMP(6)`.
 #'
 #' Tag: `tag_table_name`.
 #'

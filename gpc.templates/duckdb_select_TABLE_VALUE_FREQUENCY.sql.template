@@ -1,3 +1,28 @@
+/*
+#' @title Frequência dos valores das colunas de texto
+#'
+#' @description
+#' Conta, em uma única leitura das linhas sem apontamento de `dk.INGESTION.<TABELA>`, os
+#' valores de cada coluna de texto e devolve a moda, os valores mais frequentes e, nas
+#' categorias, a entropia de Shannon em bits e a distribuição completa.
+#'
+#' @details
+#' Usado pela `PublishProfile()`. A frequência relativa é calculada sobre os valores não
+#' nulos; uma coluna é categoria quando tem até `tag_enum_max_distinct` valores
+#' distintos.
+#'
+#' Tags: `tag_table_name`, `tag_column_name_case`, `tag_column_value_case`,
+#' `tag_grouping_sets`, `tag_top_values_n` e `tag_enum_max_distinct`.
+#'
+#' @references
+#' Shannon, C. E. (1948). A Mathematical Theory of Communication. Bell System Technical
+#' Journal, 27(3), 379-423.
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
 WITH VALUE_COUNTS AS (
   -- Uma unica leitura da tabela, com a contagem de valores de cada coluna de texto
   SELECT

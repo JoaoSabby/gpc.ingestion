@@ -33,8 +33,8 @@
 #' @param querySQL Vetor de caracteres de comprimento 1 com um único comando Oracle sem
 #'   `;` final, ou um único bloco PL/SQL terminado em `END;`. Não pode ser `SELECT`.
 #'
-#' @param logger Lógico escalar. `TRUE` (padrão) registra o SQL e as linhas no log do pipeline,
-#'   somente dentro de um pipeline `targets` em execução; `FALSE` não registra.
+#' @param logger Lógico escalar. `TRUE` (padrão) registra o SQL e as linhas no log do
+#'   pipeline, somente dentro de um pipeline `targets` em execução; `FALSE` não registra.
 #'
 #' @returns `integer64` com as linhas afetadas; `0` para DDL e blocos PL/SQL.
 #'

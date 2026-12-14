@@ -1,3 +1,47 @@
+#' @title Detectar drift no perfil das colunas
+#'
+#' @usage
+#' DetectProfileDrift(profileHistory)
+#'
+#' @description
+#' Marca, para cada tabela, coluna e métrica do perfil, os meses cujo valor sai da faixa
+#' de Tukey calculada sobre o próprio histórico.
+#'
+#' @details
+#' As métricas acompanhadas são percentual de nulos, média, mediana, desvio padrão,
+#' distintos, entropia, tamanho médio e percentual de verdadeiro. O histórico é posto
+#' em formato longo, sem valores não finitos.
+#'
+#' Para cada série, com quartis \eqn{Q_1} e \eqn{Q_3} e \eqn{IQR = Q_3 - Q_1}:
+#' \deqn{[Q_1 - 1{,}5\,IQR,\; Q_3 + 1{,}5\,IQR]}
+#' Um mês tem drift quando o valor sai dessa faixa e a série tem ao menos
+#' `ConfigGet("report_drift_min_months")` meses.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(DetectProfileDrift, code = FALSE), "DetectProfileDrift")`
+#'
+#' @param profileHistory `tibble` do histórico de perfil
+#'   (`BDQ.DQ_PROFILE_COLUMN`), com `TABLE_NAME`, `COLUMN_NAME`, `DATA_REFERENCIA` e as
+#'   colunas das métricas.
+#'
+#' @return `tibble` com uma linha por tabela, coluna, mês e métrica: `METRIC_NAME`,
+#'   `METRIC_VALUE`, `MONTH_COUNT`, `HISTORY_MEDIAN`, `LOWER_FENCE`, `UPPER_FENCE` e
+#'   `IS_DRIFT`.
+#'
+#' @seealso \code{\link{CreateDashboardDrift}}, \code{\link{ReadIngestionHistory}}
+#'
+#' @references
+#' Tukey, J. W. (1977). Exploratory Data Analysis. Addison-Wesley.
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' profileDrift <- DetectProfileDrift(profileHistory)
+#' }
+#'
+#' @export
 DetectProfileDrift <- function(profileHistory){
 
   ## Monta as metricas acompanhadas mes a mes, em formato longo

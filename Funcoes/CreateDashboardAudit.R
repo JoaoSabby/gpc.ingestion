@@ -1,3 +1,56 @@
+#' @title Montar a aba de auditoria do painel
+#'
+#' @usage
+#' CreateDashboardAudit(ingestionHistory, tableNames)
+#'
+#' @description
+#' Monta a aba do painel de ingestão com as reprovações de cada tabela: contagem por
+#' tipo de restrição, combinações de restrições violadas na mesma linha (UpSet) e
+#' amostra das linhas reprovadas.
+#'
+#' @details
+#' Os tipos de restrição seguem uma ordem fixa, para que a cor de cada tipo seja a
+#' mesma em todas as tabelas. Cada tabela tem um bloco próprio, exibido pelo seletor de
+#' tabela do painel; tabela sem reprovação mostra um painel informativo.
+#'
+#' O painel é de acompanhamento e, por ora, não é chamado pela IngestCurrent.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(CreateDashboardAudit, code = FALSE), "CreateDashboardAudit")`
+#'
+#' @param ingestionHistory Lista devolvida por \code{\link{ReadIngestionHistory}}, com
+#'   as agregações das não conformidades, as combinações de restrições e a amostra das
+#'   linhas reprovadas.
+#' @param tableNames Vetor de caracteres com os nomes das tabelas, na ordem do seletor.
+#'
+#' @return Objeto \code{htmltools} com o conteúdo da aba.
+#'
+#' @seealso \code{\link{CreateIngestionDashboard}},
+#'   \code{\link{CreateDashboardTablePanels}}, \code{\link{PlotUpSet}}
+#'
+#' @references
+#' Lex, A., Gehlenborg, N., Strobelt, H., Vuillemot, R. e Pfister, H. (2014). UpSet:
+#' Visualization of Intersecting Sets. IEEE Transactions on Visualization and Computer
+#' Graphics, 20(12), 1983-1992. \url{https://doi.org/10.1109/TVCG.2014.2346248}
+#'
+#' Posit. bslib: Custom Bootstrap Sass themes for shiny and rmarkdown.
+#' \url{https://rstudio.github.io/bslib/}
+#'
+#' Lin, G. reactable: Interactive Data Tables for R.
+#' \url{https://glin.github.io/reactable/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' auditTab <- CreateDashboardAudit(
+#'   ingestionHistory = ingestionHistory,
+#'   tableNames = tableNames
+#' )
+#' }
+#'
+#' @export
 CreateDashboardAudit <- function(ingestionHistory, tableNames){
 
   ## Define os tipos de restricao em ordem fixa, para a cor seguir o tipo em todas as tabelas

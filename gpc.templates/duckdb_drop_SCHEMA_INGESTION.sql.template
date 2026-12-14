@@ -1,1 +1,18 @@
+/*
+#' @title Remoção do schema de trabalho da ingestão
+#'
+#' @description
+#' Remove o schema `dk.INGESTION` com todas as tabelas de trabalho da carga.
+#'
+#' @details
+#' Usado pela `DropWorkTables()`, na Conclusion. Sem tags.
+#'
+#' @references
+#' DuckDB Foundation. DROP Statement. https://duckdb.org/docs/sql/statements/drop
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
 DROP SCHEMA IF EXISTS dk.INGESTION CASCADE;

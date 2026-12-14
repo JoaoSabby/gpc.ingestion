@@ -1,3 +1,22 @@
+/*
+#' @title Histórico dos eventos de carga
+#'
+#' @description
+#' Lê o histórico de eventos de carga com o manifesto; `IS_CURRENT` marca o último evento
+#' concluído da tabela no mês.
+#'
+#' @details
+#' Usado pela `ReadIngestionHistory()`, do painel, que ainda lê as tabelas do modelo
+#' anterior (`DI_LOAD_*`). Sem tags.
+#'
+#' @references
+#' Nenhuma referência verificável identificada.
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
 -- Historico de eventos com o manifesto; IS_CURRENT marca o ultimo evento concluido da tabela no mes
 SELECT
   e.ID_DI_LOAD_EVENT,

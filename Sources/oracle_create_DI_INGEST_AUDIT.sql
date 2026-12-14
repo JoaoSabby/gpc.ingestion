@@ -1,6 +1,27 @@
 /*
-Tabela DI_INGEST_AUDIT no schema BDQ. Script de instalacao, executado uma vez fora do pipeline.
-Ordem: tabela, indices, constraints sobre os indices.
+#' @title Criação da tabela DI_INGEST_AUDIT
+#'
+#' @description
+#' Cria no schema `BDQ` a tabela das pendências de auditoria: uma linha por linha do
+#' arquivo da entrega com apontamento, com o registro bruto e os apontamentos numerados
+#' em JSON.
+#'
+#' @details
+#' Script de instalação, executado uma vez fora do pipeline. Ordem: tabela, índices e
+#' constraints sobre os índices. `AUDIT_CONTENT` é `BLOB` com `CHECK (IS JSON)`. A tabela
+#' é gravada pela `PublishAudit()`.
+#'
+#' @references
+#' Oracle (2024). JSON Developer's Guide 19c.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/adjsn/
+#'
+#' DAMA International (2017). DAMA-DMBOK, 2nd ed., cap. 13 (Data Quality). Technics
+#' Publications.
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 */
 
 -- ============================================================================

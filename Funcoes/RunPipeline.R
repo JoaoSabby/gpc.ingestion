@@ -1,3 +1,49 @@
+#' @title Executar o pipeline de uma tabela no mês
+#'
+#' @usage
+#' RunPipeline(ingestionTable)
+#'
+#' @description
+#' Executa o pipeline \code{targets} de uma tabela em um mês, no store próprio da
+#' tabela e mês, e devolve o resultado lido no Oracle; a tabela que já tem manifesto
+#' concluído no mês é pulada.
+#'
+#' @details
+#' A tabela já carregada, segundo \code{\link{IsIngestionTableLoaded}}, devolve
+#' \code{SKIPPED} sem processar. Caso contrário, a tabela é gravada em
+#' \code{ConfigSet("ingestion_table")}, lida pelos nós em outros processos; o store
+#' anterior é apagado por \code{tar_destroy()}, pois toda execução começa do zero; a
+#' pasta \code{logger} do store é criada; e o \code{tar_make()} roda com \code{use_crew
+#' = TRUE} e o script de caminho completo. O erro de um nó vira falha da tabela, com a
+#' mensagem no resultado, e as demais tabelas seguem.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(RunPipeline, code = FALSE), "RunPipeline")`
+#'
+#' @param ingestionTable \code{tibble} de uma linha da lista de tabelas, com
+#'   \code{TABLE_CODE}, \code{DATA_REFERENCIA} e \code{STORE_PIPELINE}.
+#'
+#' @return \code{tibble} de uma linha com \code{TABLE_CODE}, \code{DATA_REFERENCIA},
+#'   \code{LOAD_STATUS}, \code{LOADED_ROW_COUNT} e \code{MESSAGE}.
+#'
+#' @seealso \code{\link{IngestCurrent}}, \code{\link{ReadIngestionResult}},
+#'   \code{\link{BuildPipeline}}
+#'
+#' @references
+#' Landau, W. M. (2021). The targets R package. Journal of Open Source Software, 6(57),
+#' 2959. \url{https://doi.org/10.21105/joss.02959}
+#'
+#' crew: A Distributed Worker Launcher Framework. \url{https://wlandau.github.io/crew/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' ingestionResult <- RunPipeline(ingestionTable = ingestionTable)
+#' }
+#'
+#' @export
 RunPipeline <- function(ingestionTable){
 
   ## Encerra sem processar a tabela que ja tem manifesto no mes

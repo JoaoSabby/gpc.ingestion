@@ -1,3 +1,41 @@
+#' @title Exibir o relatório da ingestão no console
+#'
+#' @usage
+#' ShowIngestionReport(ingestionResults)
+#'
+#' @description
+#' Exibe uma linha por tabela e mês com a situação, as linhas carregadas e a mensagem,
+#' marcada pelo alerta do \code{cli} correspondente à situação, e interrompe quando
+#' alguma tabela falhou.
+#'
+#' @details
+#' As linhas carregadas são escritas no formato brasileiro por
+#' \code{\link{FormatDashboardNumber}}. As situações \code{COMPLETE}, \code{SKIPPED} e
+#' \code{FAIL} usam alertas distintos. Havendo falha, a função termina com
+#' \code{cli_abort()}; sem falha, informa a conclusão.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(ShowIngestionReport, code = FALSE), "ShowIngestionReport")`
+#'
+#' @param ingestionResults \code{tibble} com o resultado de cada tabela, como o
+#'   devolvido por \code{\link{IngestCurrent}}.
+#'
+#' @return \code{invisible(ingestionResults)}, sem alteração.
+#'
+#' @seealso \code{\link{IngestCurrent}}, \code{\link{ReadIngestionResult}}
+#'
+#' @references
+#' cli: Helpers for Developing Command Line Interfaces. \url{https://cli.r-lib.org/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' ShowIngestionReport(ingestionResults = ingestionResults)
+#' }
+#'
+#' @export
 ShowIngestionReport <- function(ingestionResults){
 
   ## Monta uma linha por tabela e mes
