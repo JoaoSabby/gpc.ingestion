@@ -1,0 +1,370 @@
+---
+title: "gpc.ingestion"
+subtitle: "Painel Ingestion"
+lang: pt-BR
+params:
+  table_code: "tstv01"
+  data_referencia: "2026-09-01"
+format:
+  dashboard:
+    embed-resources: true
+    theme: painel_ingestao.scss
+    nav-buttons:
+      - icon: house
+        href: ../../painel_ingestao.html
+        aria-label: Painel Global
+    css:
+      - ../../Sources/dashboard/dashboard.css
+      - painel_quarto.css
+execute:
+  echo: false
+  warning: false
+knitr:
+  opts_knit:
+    root.dir: /soft/bdq/link/ufrgs/gpc.ingestion
+---
+
+```{r}
+#| label: setup
+#| include: false
+
+# Pacotes e funcoes do projeto
+source("_Setup.R")
+
+# Configuracao do projeto
+ConfigPipeline()
+
+# Paleta do painel
+reportPalette <- ConfigGet("report_palette")
+
+# Textos das tabelas interativas em portugues
+options(reactable.language = reactableLang(searchPlaceholder = "Buscar", noData = "Sem registros",
+  pageNext = "Próxima", pagePrevious = "Anterior", pageInfo = "{rowStart}–{rowEnd} de {rows} linhas",
+  filterPlaceholder = "Filtrar", detailsExpandLabel = "Ver o registro"))
+
+## Manifestos da tabela no mes, do mais recente ao mais antigo
+ingestManifests <- DuckdbOracleQueryTemplate(
+  fileTemplate = "oracle_select_DI_INGEST_MANIFEST_HISTORY.sql",
+  logger = FALSE
+) |>
+  as_tibble()
+monthManifests <- ingestManifests |>
+  filter(TABLE_CODE == params$table_code, DATA_REFERENCIA == params$data_referencia) |>
+  arrange(desc(ID_DI_INGEST_MANIFEST))
+
+# Manifesto exibido: o mais recente do mes
+shownManifest <- monthManifests |> slice(1L)
+
+# Manifesto original, quando o arquivo repetiu uma entrega anterior
+originalManifest <- ingestManifests |>
+  filter(ID_DI_INGEST_MANIFEST == shownManifest$ID_DI_INGEST_MANIFEST_ORIGINAL)
+
+# Manifesto dono dos apontamentos: o original, quando houver
+auditManifest <- originalManifest
+if(nrow(auditManifest) == 0L){
+  auditManifest <- shownManifest
+}
+
+## Apontamentos da entrega com o registro bruto, um apontamento por linha do resultado
+auditFindings <- DuckdbOracleQuery(paste0(
+  "SELECT a.LINE_NUMBER, a.RAW_RECORD, f.FINDING_ID, f.RULE, f.COLUMN_NAME, f.OBSERVED_VALUE, ",
+  "f.CONSTRAINT_NAME FROM (SELECT LINE_NUMBER, AUDIT_CONTENT, JSON_VALUE(AUDIT_CONTENT, ",
+  "'$.RAW_RECORD' RETURNING VARCHAR2(4000)) AS RAW_RECORD FROM BDQ.DI_INGEST_AUDIT ",
+  "WHERE ID_DI_INGEST_MANIFEST = '", auditManifest$ID_DI_INGEST_MANIFEST, "') a, ",
+  "JSON_TABLE(a.AUDIT_CONTENT FORMAT JSON, '$.FINDINGS[*]' COLUMNS (",
+  "FINDING_ID NUMBER(10,0) PATH '$.FINDING_ID', RULE VARCHAR2(30) PATH '$.RULE', ",
+  "COLUMN_NAME VARCHAR2(128) PATH '$.COLUMN_NAME', OBSERVED_VALUE VARCHAR2(4000) PATH ",
+  "'$.OBSERVED_VALUE', CONSTRAINT_NAME VARCHAR2(128) PATH '$.CONSTRAINT_NAME')) f ",
+  "ORDER BY a.LINE_NUMBER, f.FINDING_ID"
+)) |>
+  as_tibble()
+
+## Layout do arquivo, lido do store da unidade (ordem dos campos do registro bruto)
+storePath <- file.path(ConfigGet("path_store"), params$table_code,
+  str_remove_all(params$data_referencia, "-"))
+sourceLayout <- tryCatch(
+  tar_read(sourceDataLayout, store = storePath),
+  error = function(layoutError) tibble(COLUMN_NAME = character(), DATA_TYPE = character(),
+    DATA_LENGTH = integer(), DATA_SCALE = integer())
+)
+
+## Regras: rotulo, explicacao curta e cor fixa
+ruleInfo <- tibble(
+  RULE = c("FIELD_COUNT", "ENCODING", "CONVERSION", "DATA_REFERENCIA", "DUPLICATE_KEY",
+    "NOT_NULL", "LENGTH", "PRECISION", "CHECK"),
+  RULE_LABEL = c("Quantidade de campos", "Codificação", "Conversão de tipo", "Mês de referência",
+    "Chave repetida", "Não nulo", "Tamanho máximo", "Precisão", "Domínio (CHECK)"),
+  RULE_HELP = c(
+    "A linha não tem o número de campos do layout.",
+    "O texto tem caractere inválido (erro de codificação).",
+    "O valor não pôde ser convertido para o tipo do layout.",
+    "O mês informado na linha é diferente do mês do arquivo.",
+    "A chave da tabela aparece mais de uma vez no arquivo.",
+    "Campo obrigatório veio vazio.",
+    "O texto é maior que o tamanho da coluna no Oracle.",
+    "O número tem mais dígitos que a precisão da coluna.",
+    "O valor está fora do domínio permitido pela constraint."
+  ),
+  RULE_COLOR = rep_len(reportPalette[c(8L, 4L, 2L, 5L, 7L, 9L, 6L, 3L, 1L)], 9L)
+)
+# CHECKs da oficial, pelo dicionario do Oracle: condicao e coluna (quando e uma so)
+checkConstraints <- DuckdbOracleQuery(paste0(
+  "SELECT c.CONSTRAINT_NAME, c.SEARCH_CONDITION_VC AS CHECK_CONDITION, ",
+  "CASE WHEN COUNT(*) = 1 THEN MIN(k.COLUMN_NAME) END AS CHECK_COLUMN ",
+  "FROM ALL_CONSTRAINTS c JOIN ALL_CONS_COLUMNS k ON k.OWNER = c.OWNER ",
+  "AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.OWNER = 'BDQ' AND c.TABLE_NAME = '",
+  auditManifest$TABLE_NAME, "' AND c.CONSTRAINT_TYPE = 'C' ",
+  "GROUP BY c.CONSTRAINT_NAME, c.SEARCH_CONDITION_VC"
+)) |>
+  as_tibble()
+
+# Colunas da oficial, para escrever o teste de tamanho, precisao e conversao
+oracleColumns <- DuckdbOracleQuery(paste0(
+  "SELECT COLUMN_NAME, DATA_TYPE, DATA_PRECISION, DATA_SCALE, DATA_LENGTH, CHAR_LENGTH, CHAR_USED ",
+  "FROM ALL_TAB_COLUMNS WHERE OWNER = 'BDQ' AND TABLE_NAME = '", auditManifest$TABLE_NAME, "'"
+)) |>
+  as_tibble() |>
+  mutate(ORACLE_TYPE = fcase(
+    DATA_TYPE == "NUMBER", paste0("NUMBER(", DATA_PRECISION, ",", DATA_SCALE, ")"),
+    DATA_TYPE %in% c("VARCHAR2", "CHAR"), paste0(DATA_TYPE, "(", CHAR_LENGTH, ")"),
+    default = DATA_TYPE
+  ))
+
+# Chave primaria da oficial, para o teste de chave repetida
+keyColumns <- DuckdbOracleQuery(paste0(
+  "SELECT k.COLUMN_NAME FROM ALL_CONSTRAINTS c JOIN ALL_CONS_COLUMNS k ON k.OWNER = c.OWNER ",
+  "AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.OWNER = 'BDQ' AND c.TABLE_NAME = '",
+  auditManifest$TABLE_NAME, "' AND c.CONSTRAINT_TYPE = 'P' ORDER BY k.POSITION"
+))$COLUMN_NAME
+
+## Apontamentos com coluna, regra e o teste que reprovou o valor
+auditFindings <- auditFindings |>
+  left_join(ruleInfo, by = "RULE") |>
+  left_join(checkConstraints, by = "CONSTRAINT_NAME") |>
+  mutate(COLUMN_NAME = fcoalesce(COLUMN_NAME, CHECK_COLUMN)) |>
+  left_join(oracleColumns, by = "COLUMN_NAME") |>
+  mutate(
+    CONSTRAINT_LABEL = fifelse(RULE == "CHECK", CONSTRAINT_NAME, "teste da ingestão"),
+    TEST_TEXT = fcase(
+      RULE == "CHECK", CHECK_CONDITION,
+      RULE == "NOT_NULL", paste0(COLUMN_NAME, " IS NOT NULL"),
+      RULE == "LENGTH" & CHAR_USED == "C", paste0("LENGTH(", COLUMN_NAME, ") <= ", CHAR_LENGTH),
+      RULE == "LENGTH", paste0("LENGTHB(", COLUMN_NAME, ") <= ", DATA_LENGTH),
+      RULE == "PRECISION", paste0("ABS(", COLUMN_NAME, ") < POWER(10, ", DATA_PRECISION - DATA_SCALE, ")"),
+      RULE == "CONVERSION", paste0(COLUMN_NAME, " convertido para ", ORACLE_TYPE),
+      RULE == "ENCODING", "texto sem caractere de substituição (U+FFFD)",
+      RULE == "FIELD_COUNT", paste0("quantidade de campos = ", nrow(sourceLayout), " (layout)"),
+      RULE == "DATA_REFERENCIA", paste0("DATA_REFERENCIA = ", params$data_referencia),
+      RULE == "DUPLICATE_KEY", paste0("chave única: ", str_flatten(keyColumns, collapse = ", ")),
+      default = NA_character_
+    )
+  )
+
+## Monta um card de campo-valor a partir de uma linha de manifesto
+manifestFields <- c(
+  TABLE_NAME = "Tabela", TABLE_CODE = "Código", DATA_REFERENCIA = "Mês de referência",
+  LOAD_MODE = "Modo de carga", INGEST_PHASE = "Fase", SOURCE_KIND = "Origem",
+  RUN_REASON = "Motivo", REASON_TEXT = "Justificativa", SOURCE_ZIP = "Arquivo ZIP",
+  SOURCE_FILE = "Arquivo TXT", FILE_SHA256 = "SHA-256 do TXT", FILE_SIZE_BYTES = "Tamanho (bytes)",
+  TOTAL_ROW_COUNT = "Linhas lidas", VALID_ROW_COUNT = "Linhas válidas",
+  REJECTED_ROW_COUNT = "Linhas rejeitadas", LOADED_ROW_COUNT = "Linhas carregadas",
+  ID_DI_INGEST_MANIFEST = "ID do manifesto", ID_DI_INGEST_RUN = "ID da execução",
+  ID_DI_INGEST_MANIFEST_ORIGINAL = "ID do manifesto original", CREATED_AT = "Registrado em (UTC)"
+)
+monoFields <- c("SOURCE_ZIP", "SOURCE_FILE", "FILE_SHA256", "ID_DI_INGEST_MANIFEST",
+  "ID_DI_INGEST_RUN", "ID_DI_INGEST_MANIFEST_ORIGINAL")
+CreateManifestTable <- function(manifestRow){
+  tags$table(
+    class = "gi-kv",
+    tags$thead(tags$tr(tags$th("Campo"), tags$th("Valor"))),
+    tags$tbody(map(
+      .x = names(manifestFields),
+      .f = function(fieldName){
+        fieldValue <- manifestRow[[fieldName]]
+        if(is.numeric(fieldValue)){
+          fieldValue <- FormatDashboardNumber(fieldValue)
+        }
+        if(fieldName == "INGEST_PHASE"){
+          fieldValue <- paste0(phaseLabels[[fieldValue]], " (", fieldValue, ")")
+        }
+        if(is.na(fieldValue) || fieldValue == ""){
+          fieldValue <- "—"
+        }
+        tags$tr(tags$th(manifestFields[[fieldName]]),
+          tags$td(class = if(fieldName %in% monoFields) "gi-mono" else NULL, fieldValue))
+      }
+    ))
+  )
+}
+
+# Fase em pilula colorida
+phaseLabels <- c(CONCLUDED = "Concluída", LOADED = "Carregada", VALIDATED = "Validada",
+  EXTRACTED = "Extraída")
+phaseClass <- c(CONCLUDED = "is-good", LOADED = "is-neutral", VALIDATED = "is-warning",
+  EXTRACTED = "is-critical")
+
+# Arquivo repetido aparece como tal na pilula
+shownPhase <- shownManifest$INGEST_PHASE
+if(!is.na(shownManifest$ID_DI_INGEST_MANIFEST_ORIGINAL)){
+  shownPhase <- "REPEATED"
+}
+phaseLabels <- c(phaseLabels, REPEATED = "Arquivo repetido")
+phaseClass <- c(phaseClass, REPEATED = "is-neutral")
+monthLabel <- str_sub(params$data_referencia, 1L, 7L)
+```
+
+# Manifesto {scrolling="true"}
+
+```{r}
+#| label: manifesto
+
+# Bloco do manifesto original, quando houver
+originalBlock <- NULL
+if(nrow(originalManifest) == 1L){
+  originalBlock <- card(
+    card_header("Manifesto original",
+      span(class = "gi-card-note", "o arquivo é igual ao desta entrega anterior")),
+    card_body(CreateManifestTable(originalManifest))
+  )
+}
+
+div(
+  class = "gi-page",
+  div(class = "gi-page-head",
+    h2(shownManifest$TABLE_NAME, " · ", monthLabel, " ",
+      span(class = paste("gi-pill", phaseClass[[shownPhase]]),
+        phaseLabels[[shownPhase]])),
+    tags$a(href = "../../painel_ingestao.html", "← Painel Global")),
+  card(card_header("DI_INGEST_MANIFEST",
+      span(class = "gi-card-note", paste(nrow(monthManifests), "manifesto(s) no mês; exibido o mais recente"))),
+    card_body(CreateManifestTable(shownManifest))),
+  originalBlock
+)
+```
+
+# Audit {scrolling="true"}
+
+```{r}
+#| label: audit
+
+## Indicadores
+readRows <- as.numeric(auditManifest$TOTAL_ROW_COUNT)
+rejectedRows <- as.numeric(auditManifest$REJECTED_ROW_COUNT)
+rejectedPct <- 100 * rejectedRows / max(readRows, 1)
+rejectedStatus <- "good"
+if(isTRUE(rejectedRows > 0)){
+  rejectedStatus <- "warning"
+}
+if(isTRUE(rejectedPct > ConfigGet("max_rejected_pct"))){
+  rejectedStatus <- "critical"
+}
+auditKpis <- div(
+  class = "gi-kpis",
+  CreateDashboardKpi("Linhas lidas", FormatDashboardNumber(readRows)),
+  CreateDashboardKpi("Linhas rejeitadas", FormatDashboardNumber(rejectedRows),
+    paste0(FormatDashboardNumber(rejectedPct, 2L), "% das lidas · limite ",
+      ConfigGet("max_rejected_pct"), "%"), kpiStatus = rejectedStatus),
+  CreateDashboardKpi("Apontamentos", FormatDashboardNumber(nrow(auditFindings)), "linha × regra")
+)
+
+## Uma linha do grid por registro rejeitado
+layoutNames <- sourceLayout$COLUMN_NAME
+lineTable <- auditFindings |>
+  group_by(LINE_NUMBER, RAW_RECORD) |>
+  summarise(
+    RULES = list(distinct(tibble(RULE_LABEL, RULE_COLOR))),
+    COLUMNS = str_flatten(unique(fcoalesce(COLUMN_NAME, "Linha inteira")), collapse = ", "),
+    .groups = "drop"
+  ) |>
+  arrange(LINE_NUMBER)
+
+# Registro bruto com os campos apontados marcados, e a constraint ou o teste de cada apontamento
+CreateRecordDetail <- function(lineNumber){
+  lineFindings <- auditFindings |> filter(LINE_NUMBER == lineNumber)
+  rawRecord <- first(lineFindings$RAW_RECORD)
+  fieldValues <- str_split_1(rawRecord, ";")
+  fieldNames <- c(layoutNames, rep(NA_character_, length(fieldValues)))[seq_along(fieldValues)]
+  rawFields <- map2(
+    .x = fieldNames,
+    .y = fieldValues,
+    .f = function(fieldName, fieldValue){
+      isBad <- isTRUE(fieldName %in% lineFindings$COLUMN_NAME)
+      if(!isBad){
+        return(span(class = "gi-raw-field", title = fieldName, fieldValue))
+      }
+      tags$mark(class = "gi-raw-bad", `data-col` = fieldName, title = fieldName,
+        if(fieldValue == "") "∅" else fieldValue)
+    }
+  )
+  rawLine <- head(unlist(map(rawFields, function(rawField) list(rawField, span(class = "gi-raw-sep", ";"))),
+    recursive = FALSE), -1L)
+  findingRows <- map(
+    .x = seq_len(nrow(lineFindings)),
+    .f = function(findingIndex){
+      findingRow <- lineFindings[findingIndex, ]
+      tags$tr(
+        tags$td(class = "gi-mono", fcoalesce(findingRow$COLUMN_NAME, "Linha inteira")),
+        tags$td(span(class = "gi-rule-chip", style = paste0("background:", findingRow$RULE_COLOR),
+          findingRow$RULE_LABEL)),
+        tags$td(class = "gi-mono", fcoalesce(findingRow$OBSERVED_VALUE,
+          fieldValues[match(findingRow$COLUMN_NAME, fieldNames)], "—")),
+        tags$td(div(class = "gi-test-name", findingRow$CONSTRAINT_LABEL),
+          div(class = "gi-test-code", fcoalesce(findingRow$TEST_TEXT, "—")))
+      )
+    }
+  )
+  div(class = "gi-detail",
+    tags$h6(paste("Registro bruto da linha", lineNumber)),
+    div(class = "gi-raw", rawLine),
+    tags$h6("Apontamentos"),
+    tags$table(class = "gi-kv gi-findings",
+      tags$thead(tags$tr(tags$th("Coluna"), tags$th("Regra"), tags$th("Valor observado"),
+        tags$th("Constraint ou teste"))),
+      tags$tbody(findingRows)))
+}
+
+lineGrid <- reactable(
+  lineTable |> select(LINE_NUMBER, RULES, COLUMNS, RAW_RECORD),
+  searchable = TRUE,
+  highlight = TRUE,
+  defaultPageSize = 20,
+  onClick = "expand",
+  rowStyle = list(cursor = "pointer"),
+  details = function(rowIndex){
+    CreateRecordDetail(lineTable$LINE_NUMBER[[rowIndex]])
+  },
+  columns = list(
+    LINE_NUMBER = colDef(name = "Linha", minWidth = 70, align = "right"),
+    RULES = colDef(name = "Regra", minWidth = 220, sortable = FALSE,
+      cell = function(ruleList){
+        map2(ruleList$RULE_LABEL, ruleList$RULE_COLOR, function(ruleLabel, ruleColor){
+          span(class = "gi-rule-chip", style = paste0("background:", ruleColor), ruleLabel)
+        })
+      }),
+    COLUMNS = colDef(name = "Coluna", minWidth = 180, cell = function(columnNames) span(class = "gi-mono", columnNames)),
+    RAW_RECORD = colDef(name = "Registro bruto", minWidth = 320,
+      cell = function(rawRecord) span(class = "gi-mono", rawRecord))
+  )
+)
+
+## Pagina
+emptyNote <- NULL
+if(nrow(auditFindings) == 0L){
+  emptyNote <- div(class = "gi-empty", "Nenhuma linha rejeitada nesta entrega.")
+}
+div(
+  class = "gi-page",
+  div(class = "gi-page-head",
+    h2(shownManifest$TABLE_NAME, " · ", monthLabel),
+    div(class = "gi-meta", "DI_INGEST_AUDIT · ",
+      if(nrow(originalManifest) == 1L) "apontamentos da entrega original" else "apontamentos desta entrega")),
+  auditKpis,
+  emptyNote,
+  if(nrow(auditFindings) > 0L) card(
+    card_header("Registros rejeitados", span(class = "gi-card-note", "clique no registro para ver o bruto marcado e a constraint")),
+    card_body(lineGrid)
+  ),
+  div(class = "gi-footer", paste0("Gerado em ", FormatDashboardTime(Sys.time()),
+    " a partir de DI_INGEST_MANIFEST, DI_INGEST_AUDIT, do layout do arquivo e do dicionário do Oracle"))
+)
+```
