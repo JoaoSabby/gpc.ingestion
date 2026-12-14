@@ -14,9 +14,9 @@ Em caso de divergência, vale a primeira fonte da lista:
 1. Decisão explícita do responsável pelo projeto registrada no pull request ou na issue.
 2. Este AGENTS.md.
 3. O código atual da branch `main`, que reflete as decisões mais recentes.
-4. `plano_producao.md`, `README.md`, `docs/` e `todo_list.md`.
+4. `plano_producao.md`, `README.md` e `todo_list.md`.
 
-O plano de produção, o README e a pasta `docs/` estão desatualizados: ainda citam o prefixo
+O plano de produção e o README estão desatualizados: ainda citam o prefixo
 `Ingestion` nas funções, as fases Ingestion/Transformation/Serving, as tabelas `DI_LOAD_*`, o
 `RunStep()` e a tabela `_LOAD`. Nada disso vale mais. Divergência entre o código e esses
 documentos não é defeito do código; só é registrada quando o código também viola este
@@ -163,9 +163,10 @@ arquivo.
   (MERGE). O bloco grava o manifesto em `VALIDATED` com as contagens e faz `COMMIT`; para
   com erro quando as rejeitadas passam de `max_rejected_pct` (2% no `config.yaml`); no APPEND,
   para quando o mês já tem linhas; reabre a partição; insere com `INSERT /*+ APPEND
-  ENABLE_PARALLEL_DML PARALLEL */` (APPEND) ou `MERGE` pela chave única, atualizando só a
-  linha com campo diferente (MERGE); usa `LOG ERRORS INTO BDQ.ERR$_<TABELA>` como rede de
-  segurança (linha na `ERR$` = `ROLLBACK` e erro); grava `LOADED` na mesma transação.
+  ENABLE_PARALLEL_DML PARALLEL */` (APPEND) ou `MERGE` pela chave única (índice `UNIQUE` da
+  tabela de destino), atualizando só a linha com campo diferente (MERGE); usa
+  `LOG ERRORS INTO BDQ.ERR$_<TABELA>` como rede de segurança (linha na `ERR$` = `ROLLBACK` e
+  erro); grava `LOADED` na mesma transação, conferindo que o manifesto foi atualizado.
   APPEND usa a partição do mês; MERGE usa a partição única `P_ALL`.
 - Nunca há `DELETE` de linha nem de partição: registro ausente no TXT permanece na tabela.
   `ALTER TABLE ... EXCHANGE PARTITION` é proibido. `UPDATE` ou `DELETE` em tabela de dados
@@ -429,7 +430,7 @@ dentro de função e `eval(parse(text = ...))`.
   com acentuação correta do português.
 - Cabeçalho roxygen2 só é escrito quando o responsável pede. A ausência de cabeçalho não é
   defeito; cabeçalho existente que contradiz o código é.
-- Documentação (`docs/`, README, plano) só é gerada quando pedida.
+- Documentação (README, plano) só é gerada quando pedida.
 - Nenhuma referência a IA, Claude, Codex ou ferramentas de geração de código em arquivos do
   projeto, comentários, mensagens ou logs. As únicas exceções são este AGENTS.md e o GEMINI.md.
 

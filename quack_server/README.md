@@ -2,7 +2,7 @@
 
 Esta pasta guarda os scripts que sobem os dois servidores Quack usados pelo projeto no
 HPC. Cada servidor é um processo `duckdb` que publica uma base pelo protocolo Quack, e as
-sessões cliente (R, Python, DBeaver) se conectam a ele por `ATTACH`.
+sessões cliente (R, DBeaver) se conectam a ele por `ATTACH`.
 
 | Servidor | Base | Porta | Catálogo no cliente |
 | :--- | :--- | :--- | :--- |

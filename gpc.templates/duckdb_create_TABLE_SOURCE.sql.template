@@ -11,7 +11,9 @@
 #' separador de unidade (código 31), e aspas e escape ficam desligados. Nenhuma linha é
 #' descartada pelo leitor, e `LINE_NUMBER` corresponde à linha física do arquivo, com a
 #' ordem preservada por `preserve_insertion_order`. Linha com byte fora de UTF-8 faz a
-#' leitura falhar.
+#' leitura falhar. O `read_csv` não tem parâmetro para pular linha em branco (lida como
+#' nulo nesta leitura de uma coluna); ela é retirada depois da numeração, sem alterar o
+#' `LINE_NUMBER` das demais.
 #'
 #' Os campos são separados por `string_split()`. O texto de cada campo perde os caracteres
 #' de controle e os espaços das pontas, e o campo vazio vira nulo. As expressões de tipo e
@@ -61,6 +63,8 @@ v_source AS (
   FROM (
     SELECT LINE_NUMBER, LINE_TEXT, string_split(LINE_TEXT, '{{tag_field_delimiter}}') AS FIELDS
     FROM v_line
+    -- Linha em branco ou so com espacos nao e registro e fica fora da tabela
+    WHERE trim(coalesce(LINE_TEXT, '')) <> ''
   )
 )
 -- Valor tipado de cada coluna e apontamentos da linha

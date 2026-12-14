@@ -1,10 +1,10 @@
 /* Estilo do painel da ingestao; as fontes sao embutidas na gravacao do HTML */
 @font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-style: normal; font-display: swap;
-  src: url("../../docs/estilo/fontes/IBMPlexSans-Regular.woff2") format("woff2"); }
+  src: url("fontes/IBMPlexSans-Regular.woff2") format("woff2"); }
 @font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-style: normal; font-display: swap;
-  src: url("../../docs/estilo/fontes/IBMPlexSans-SemiBold.woff2") format("woff2"); }
+  src: url("fontes/IBMPlexSans-SemiBold.woff2") format("woff2"); }
 @font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-style: normal; font-display: swap;
-  src: url("../../docs/estilo/fontes/IBMPlexMono-Regular.woff2") format("woff2"); }
+  src: url("fontes/IBMPlexMono-Regular.woff2") format("woff2"); }
 :root {
   --gi-surface: #ffffff;
   --gi-plane: #f4f6f9;

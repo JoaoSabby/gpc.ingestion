@@ -23,7 +23,7 @@
 #' A `POSICAO` sai em `COLUMN_POSITION`, para a `LoadSourceDataLayout()` conferir a
 #' sequência 1 a n na ordem do arquivo. `TIPO`, `TAM` e `DEC` saem em `DATA_TYPE`,
 #' `DATA_LENGTH` e `DATA_SCALE`, e o tipo do DuckDB em `DUCKDB_TYPE`, pela tabela de tipos
-#' do layout do `AGENTS.md`: `CARACTER` -> `VARCHAR`, `NUMERICO` -> `DECIMAL(TAM,DEC)`,
+#' do layout: `CARACTER` -> `VARCHAR`, `NUMERICO` -> `DECIMAL(TAM,DEC)`,
 #' `DATA` -> `DATE` e `DATAHORA` -> `TIMESTAMP`. Tipo fora da tabela sai nulo.
 #'
 #' | FORMATO (Oracle) | `DATE_FORMAT` (`strptime`) |
@@ -113,7 +113,7 @@ SELECT
   DATA_TYPE,
   DATA_LENGTH,
   DATA_SCALE,
-  -- Tipo no DuckDB pela tabela de tipos do layout do AGENTS.md; TIPO fora dela fica nulo
+  -- Tipo no DuckDB pela tabela de tipos do layout; TIPO fora dela fica nulo
   CASE DATA_TYPE
     WHEN 'CARACTER' THEN 'VARCHAR'
     WHEN 'NUMERICO' THEN 'DECIMAL(' || DATA_LENGTH || ',' || DATA_SCALE || ')'
