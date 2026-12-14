@@ -1,4 +1,4 @@
-DuckdbGetQueryTemplate <- function(fileTemplate, tagsTemplate = NULL){
+DuckdbGetQueryTemplate <- function(fileTemplate, tagsTemplate = NULL, logger = TRUE){
 
   ## Monta o SQL a partir do template
 
@@ -15,6 +15,15 @@ DuckdbGetQueryTemplate <- function(fileTemplate, tagsTemplate = NULL){
 
   ## Executa a consulta no DuckDB
   queryResult <- DuckdbGetQuery(querySQL)
+
+  ## Registra o SQL no log do pipeline
+  if(logger){
+    LoggerPipelineQuery(
+      TEMPLATE = fileTemplate,
+      SQL = querySQL,
+      ROWS = as.integer64(nrow(queryResult))
+    )
+  }
 
   # Retorna o resultado da consulta
   return(queryResult)

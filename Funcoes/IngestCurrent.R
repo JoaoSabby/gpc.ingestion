@@ -47,6 +47,12 @@ IngestCurrent <- function(){
     configValue = ingestRunId
   )
 
+  # Grava o processo, que identifica a execucao no log do pipeline
+  ConfigSet(
+    configKey   = "ingest_process",
+    configValue = "IngestCurrent"
+  )
+
   # Registra a execucao no Oracle, antes dos pipelines das tabelas
   Publish_DI_INGEST_RUN(
     ingestRunId = ingestRunId,
