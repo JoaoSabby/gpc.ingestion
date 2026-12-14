@@ -93,8 +93,9 @@ arquivo.
   | Verification | `targetTable` | `CheckTableOracle` | `sourceZip` |
   | Verification | `sourceZipHash` | `CheckSourceZipHash` | `sourceZip` |
   | Extraction | `workSchema` | `CreateWorkSchema` | `sourceZip`, `sourceZipHash`, `targetTable` |
-  | Extraction | `sourceDataFile`, `sourceLayoutFile` | `ExtractSourceDataFile`, `ExtractSourceLayoutFile` | `workSchema` |
+  | Extraction | `sourceDataFile` | `ExtractSourceDataFile` | `workSchema` |
   | Extraction | `ingestManifest` | `CreateManifest` | `workSchema`, `sourceDataFile` |
+  | Extraction | `sourceLayoutFile` | `ExtractSourceLayoutFile` | `ingestManifest` |
   | Extraction | `sourceDataLayout` | `LoadSourceDataLayout` | `sourceLayoutFile` |
   | Extraction | `tableStructure` | `ReadTableStructureOracle` | `targetTable` |
   | Extraction | `sourceTable` | `LoadSourceData` | `ingestManifest`, `sourceDataFile`, `sourceDataLayout`, `tableStructure` |
@@ -179,8 +180,9 @@ arquivo.
   carga), `CONCLUDED` (`PublishManifest`). Só `CONCLUDED` conta como entrega para o pulo
   (`IsIngestionTableLoaded`) e para a regra do MERGE. No MERGE, TXT com o mesmo
   `FILE_SHA256` da última entrega concluída gera manifesto `CONCLUDED` com
-  `ID_DI_INGEST_MANIFEST_ORIGINAL` e cancela o nó (`tar_cancel()`); `ReadIngestionResult`
-  conclui a tabela pelo manifesto.
+  `ID_DI_INGEST_MANIFEST_ORIGINAL`, apaga a pasta dos TXT extraídos e o schema `dk.INGESTION`
+  e cancela o nó (`tar_cancel()`); o layout só é extraído depois do manifesto.
+  `ReadIngestionResult` conclui a tabela pelo manifesto.
 - Tabelas de registro: `DI_INGEST_RUN` (uma linha por execução de task), `DI_INGEST_MANIFEST`
   (uma linha por entrega de tabela x mês), `DI_INGEST_AUDIT`, `DI_INGEST_MAPPING`,
   `DI_EXCEPTION_STAGE` e `DQ_PROFILE_COLUMN`, mais uma `ERR$_<TABELA>` por tabela mapeada.

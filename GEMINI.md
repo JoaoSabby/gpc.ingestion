@@ -42,8 +42,8 @@ quebram a execucao; o `AGENTS.md` continua valendo por inteiro.
   | Verification | `targetTable` | `CheckTableOracle` | `sourceZip` |
   | Extraction | `workSchema` | `CreateWorkSchema` | `sourceZip`, `sourceZipHash`, `targetTable` |
   | Extraction | `sourceDataFile` | `ExtractSourceDataFile` | `workSchema` |
-  | Extraction | `sourceLayoutFile` | `ExtractSourceLayoutFile` | `workSchema` |
   | Extraction | `ingestManifest` | `CreateManifest` | `workSchema`, `sourceDataFile` |
+  | Extraction | `sourceLayoutFile` | `ExtractSourceLayoutFile` | `ingestManifest` |
   | Extraction | `sourceDataLayout` | `LoadSourceDataLayout` | `sourceLayoutFile` |
   | Extraction | `tableStructure` | `ReadTableStructureOracle` | `targetTable` |
   | Extraction | `sourceTable` | `LoadSourceData` | `ingestManifest`, `sourceDataFile`, `sourceDataLayout`, `tableStructure` |

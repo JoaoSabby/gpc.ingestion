@@ -58,10 +58,6 @@ BuildPipelineExtraction <- function(){
     sourceDataFile = ExtractSourceDataFile(
       workSchema = workSchema
     ),
-    # Extrai do ZIP o arquivo de layout da tabela e devolve seu caminho
-    sourceLayoutFile = ExtractSourceLayoutFile(
-      workSchema = workSchema
-    ),
 
     ## Registering: entrega registrada no manifesto
 
@@ -72,8 +68,13 @@ BuildPipelineExtraction <- function(){
       sourceDataFile = sourceDataFile
     ),
 
-    ## Loading: layout e estrutura de destino lidos e TXT carregado na tabela tipada
+    ## Loading: layout extraido e lido, estrutura de destino lida e TXT carregado na tabela
+    ## tipada
 
+    # Extrai do ZIP o arquivo de layout da tabela, depois do manifesto, e devolve seu caminho
+    sourceLayoutFile = ExtractSourceLayoutFile(
+      ingestManifest = ingestManifest
+    ),
     # Le chave, colunas, data types e CHECKs da tabela de destino
     tableStructure = ReadTableStructureOracle(
       targetTable = targetTable

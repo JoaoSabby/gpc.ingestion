@@ -13,9 +13,9 @@
 #'
 #' No modo MERGE, a função lê a última entrega `CONCLUDED` da tabela. Quando o TXT tem
 #' o mesmo `FILE_SHA256` dessa entrega, o manifesto já nasce `CONCLUDED`, ligado à
-#' entrega original por `ID_DI_INGEST_MANIFEST_ORIGINAL`; o TXT extraído é apagado e o
-#' nó é cancelado com `tar_cancel()`. Os nós seguintes não rodam, e a
-#' \code{\link{ReadIngestionResult}} conclui a tabela pelo manifesto.
+#' entrega original por `ID_DI_INGEST_MANIFEST_ORIGINAL`; a pasta dos TXT extraídos e o
+#' schema `dk.INGESTION` são apagados e o nó é cancelado com `tar_cancel()`. Os nós
+#' seguintes não rodam, e a \code{\link{ReadIngestionResult}} conclui a tabela pelo manifesto.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(CreateManifest, code = FALSE), "CreateManifest")`
@@ -25,7 +25,8 @@
 #'   com `FILE_PATH` e `FILE_SHA256` do TXT de dados.
 #'
 #' @return `tibble` de uma linha com `TABLE_CODE`, `DATA_REFERENCIA`, `TABLE_NAME`,
-#'   `LOAD_MODE`, `ID_DI_INGEST_RUN` e `ID_DI_INGEST_MANIFEST`.
+#'   `LOAD_MODE`, `SOURCE_ZIP`, `LAYOUT_ENTRY`, `ID_DI_INGEST_RUN` e
+#'   `ID_DI_INGEST_MANIFEST`.
 #'
 #' @seealso \code{\link{PublishManifest}}, \code{\link{ReadIngestionResult}},
 #'   \code{\link[targets]{tar_cancel}}
@@ -136,30 +137,41 @@ CreateManifest <- function(workSchema, sourceDataFile){
     FILE_SHA256 = sourceDataFile$FILE_SHA256
   )
 
-  ## Arquivo igual: apaga o TXT de dados extraido, que nao sera lido, e cancela o no; os nos
-  ## seguintes nao rodam, e ReadIngestionResult conclui a tabela pelo manifesto
+  ## Arquivo igual: apaga o que o processo criou ate aqui e cancela o no; os nos seguintes,
+  ## inclusive a DropWorkTables, nao rodam, e ReadIngestionResult conclui a tabela pelo
+  ## manifesto
   LoggerPipelineBlock(paste(
-    "Arquivo igual: apaga o TXT de dados extraido, que nao sera lido, e cancela o no; os nos",
-    "seguintes nao rodam, e ReadIngestionResult conclui a tabela pelo manifesto"
+    "Arquivo igual: apaga o que o processo criou ate aqui e cancela o no; os nos seguintes,",
+    "inclusive a DropWorkTables, nao rodam, e ReadIngestionResult conclui a tabela pelo",
+    "manifesto"
   ))
 
-  # Apaga o TXT de dados extraido quando o arquivo e igual
+  # Apaga a pasta dos TXT extraidos e o schema de trabalho quando o arquivo e igual; o
+  # layout so e extraido depois do manifesto, entao a pasta tem apenas o TXT de dados
   if(isSameFile){
-    unlink(sourceDataFile$FILE_PATH)
+    unlink(
+      x = file.path(tar_path_store(), "extracted_txt"),
+      recursive = TRUE
+    )
+    DuckdbExecuteTemplate(fileTemplate = "duckdb_drop_SCHEMA_INGESTION.sql")
   }
 
   # Cancela o no quando o arquivo e igual
   tar_cancel(isSameFile)
 
-  ## Monta o manifesto da entrega: chave da carga, tabela, modo de carga e chave do manifesto
-  LoggerPipelineBlock(
-    "Monta o manifesto da entrega: chave da carga, tabela, modo de carga e chave do manifesto"
-  )
+  ## Monta o manifesto da entrega: chave da carga, tabela, modo de carga, ZIP e layout a
+  ## extrair e chave do manifesto
+  LoggerPipelineBlock(paste(
+    "Monta o manifesto da entrega: chave da carga, tabela, modo de carga, ZIP e layout a",
+    "extrair e chave do manifesto"
+  ))
   ingestManifest <- tibble(
     TABLE_CODE = workSchema$TABLE_CODE,
     DATA_REFERENCIA = workSchema$DATA_REFERENCIA,
     TABLE_NAME = workSchema$TABLE_NAME,
     LOAD_MODE = workSchema$LOAD_MODE,
+    SOURCE_ZIP = workSchema$SOURCE_ZIP,
+    LAYOUT_ENTRY = workSchema$LAYOUT_ENTRY,
     ID_DI_INGEST_RUN = ingestRunId,
     ID_DI_INGEST_MANIFEST = manifestId
   )

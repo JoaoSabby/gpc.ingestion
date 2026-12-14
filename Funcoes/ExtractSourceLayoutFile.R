@@ -1,7 +1,7 @@
 #' @title Extrair do ZIP o arquivo de layout da tabela
 #'
 #' @usage
-#' ExtractSourceLayoutFile(workSchema)
+#' ExtractSourceLayoutFile(ingestManifest)
 #'
 #' @description
 #' Extrai do ZIP de origem o arquivo de layout da tabela para a pasta
@@ -15,8 +15,8 @@
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(ExtractSourceLayoutFile, code = FALSE), "ExtractSourceLayoutFile")`
 #'
-#' @param workSchema \code{tibble} devolvido por \code{\link{CreateWorkSchema}}, com
-#'   \code{SOURCE_ZIP} e \code{LAYOUT_ENTRY}.
+#' @param ingestManifest \code{tibble} devolvido por \code{\link{CreateManifest}}, com
+#'   \code{SOURCE_ZIP} e \code{LAYOUT_ENTRY}. O layout só é extraído depois do manifesto.
 #'
 #' @return \code{tibble} de uma linha com \code{TABLE_CODE}, \code{DATA_REFERENCIA},
 #'   \code{FILE_PATH} e \code{SOURCE_FILE}.
@@ -31,11 +31,11 @@
 #'
 #' @examples
 #' \dontrun{
-#' sourceLayoutFile <- ExtractSourceLayoutFile(workSchema = workSchema)
+#' sourceLayoutFile <- ExtractSourceLayoutFile(ingestManifest = ingestManifest)
 #' }
 #'
 #' @export
-ExtractSourceLayoutFile <- function(workSchema){
+ExtractSourceLayoutFile <- function(ingestManifest){
 
   ## Prepara a pasta de extracao no store do pipeline
   LoggerPipelineBlock("Prepara a pasta de extracao no store do pipeline")
@@ -55,24 +55,24 @@ ExtractSourceLayoutFile <- function(workSchema){
 
   # Extrai o layout conferido na Verification; no reprocesso, sobrescreve o arquivo existente
   unzip(
-    zipfile = workSchema$SOURCE_ZIP,
-    files = workSchema$LAYOUT_ENTRY,
+    zipfile = ingestManifest$SOURCE_ZIP,
+    files = ingestManifest$LAYOUT_ENTRY,
     overwrite = TRUE,
     exdir = pathExtract
   )
 
   # Caminho do layout extraido
-  sourceLayoutPath <- file.path(pathExtract, workSchema$LAYOUT_ENTRY)
+  sourceLayoutPath <- file.path(pathExtract, ingestManifest$LAYOUT_ENTRY)
 
   ## Descreve o layout extraido
   LoggerPipelineBlock("Descreve o layout extraido")
 
   # Chave da carga e descricao do layout
   sourceLayoutFile <- tibble(
-    TABLE_CODE = workSchema$TABLE_CODE,
-    DATA_REFERENCIA = workSchema$DATA_REFERENCIA,
+    TABLE_CODE = ingestManifest$TABLE_CODE,
+    DATA_REFERENCIA = ingestManifest$DATA_REFERENCIA,
     FILE_PATH = sourceLayoutPath,
-    SOURCE_FILE = workSchema$LAYOUT_ENTRY
+    SOURCE_FILE = ingestManifest$LAYOUT_ENTRY
   )
 
   # Retorna a chave da carga e a descricao do layout
