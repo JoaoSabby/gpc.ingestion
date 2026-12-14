@@ -1,4 +1,4 @@
-ExtractSourceLayoutFile <- function(workSchema){
+ExtractSourceLayoutFile <- function(ingestManifest){
 
   ## Prepara a pasta de extracao no store do pipeline
 
@@ -16,23 +16,23 @@ ExtractSourceLayoutFile <- function(workSchema){
 
   # Extrai o layout conferido na Verification; no reprocesso, sobrescreve o arquivo existente
   unzip(
-    zipfile = workSchema$SOURCE_ZIP,
-    files = workSchema$LAYOUT_ENTRY,
+    zipfile = ingestManifest$SOURCE_ZIP,
+    files = ingestManifest$LAYOUT_ENTRY,
     overwrite = TRUE,
     exdir = pathExtract
   )
 
   # Caminho do layout extraido
-  sourceLayoutPath <- file.path(pathExtract, workSchema$LAYOUT_ENTRY)
+  sourceLayoutPath <- file.path(pathExtract, ingestManifest$LAYOUT_ENTRY)
 
   ## Descreve o layout extraido
 
   # Chave da carga e descricao do layout
   sourceLayoutFile <- tibble(
-    TABLE_CODE = workSchema$TABLE_CODE,
-    DATA_REFERENCIA = workSchema$DATA_REFERENCIA,
+    TABLE_CODE = ingestManifest$TABLE_CODE,
+    DATA_REFERENCIA = ingestManifest$DATA_REFERENCIA,
     FILE_PATH = sourceLayoutPath,
-    SOURCE_FILE = workSchema$LAYOUT_ENTRY
+    SOURCE_FILE = ingestManifest$LAYOUT_ENTRY
   )
 
   # Retorna a chave da carga e a descricao do layout

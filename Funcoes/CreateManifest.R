@@ -80,23 +80,32 @@ CreateManifest <- function(workSchema, sourceDataFile){
     FILE_SHA256 = sourceDataFile$FILE_SHA256
   )
 
-  ## Arquivo igual: apaga o TXT de dados extraido, que nao sera lido, e cancela o no; os nos
-  ## seguintes nao rodam, e ReadIngestionResult conclui a tabela pelo manifesto
+  ## Arquivo igual: apaga o que o processo criou ate aqui e cancela o no; os nos seguintes,
+  ## inclusive a DropWorkTables, nao rodam, e ReadIngestionResult conclui a tabela pelo
+  ## manifesto
 
-  # Apaga o TXT de dados extraido quando o arquivo e igual
+  # Apaga a pasta dos TXT extraidos e o schema de trabalho quando o arquivo e igual; o
+  # layout so e extraido depois do manifesto, entao a pasta tem apenas o TXT de dados
   if(isSameFile){
-    unlink(sourceDataFile$FILE_PATH)
+    unlink(
+      x = file.path(tar_path_store(), "extracted_txt"),
+      recursive = TRUE
+    )
+    DuckdbExecuteTemplate(fileTemplate = "duckdb_drop_SCHEMA_INGESTION.sql")
   }
 
   # Cancela o no quando o arquivo e igual
   tar_cancel(isSameFile)
 
-  ## Monta o manifesto da entrega: chave da carga, tabela, modo de carga e chave do manifesto
+  ## Monta o manifesto da entrega: chave da carga, tabela, modo de carga, ZIP e layout a
+  ## extrair e chave do manifesto
   ingestManifest <- tibble(
     TABLE_CODE = workSchema$TABLE_CODE,
     DATA_REFERENCIA = workSchema$DATA_REFERENCIA,
     TABLE_NAME = workSchema$TABLE_NAME,
     LOAD_MODE = workSchema$LOAD_MODE,
+    SOURCE_ZIP = workSchema$SOURCE_ZIP,
+    LAYOUT_ENTRY = workSchema$LAYOUT_ENTRY,
     ID_DI_INGEST_RUN = ingestRunId,
     ID_DI_INGEST_MANIFEST = manifestId
   )

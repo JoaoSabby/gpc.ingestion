@@ -23,7 +23,8 @@ tryCatch(
 
 message("\n#### 7. IngestCurrent: mes 2026-12, limite de 2% de rejeitadas e arquivo repetido")
 stopifnot(any(grepl("^max_rejected_pct: 2$", configLines)))
-# A unidade que falha deixa a _STAGE, recriada quando a unidade roda de novo
+# A unidade que falha deixa a _STAGE, recriada quando a unidade roda de novo; o arquivo
+# repetido nao deixa a pasta dos TXT extraidos
 contaLines12 <- c("1;A;12;20250115", "2;X;22;")
 bordaLines12 <- c(bordaLines, "12;7;;;;", "13;8;;;;")
 WriteTestZip(
@@ -63,6 +64,7 @@ stopifnot(
   checkDecember$N_AUDIT_12 == 1,
   checkDecember$N_SAME_FILE == 1,
   checkDecember$N_STAGE == 1,
+  !dir.exists(file.path(ConfigGet("path_store"), "tstv03", "20261201", "extracted_txt")),
   length(list.files("/soft/bdq/data/Entrada/extratoresantigos")) == 1L
 )
 message("\nTESTE CONCLUIDO: todas as verificacoes passaram.")
