@@ -1,0 +1,60 @@
+/*
+#' @title Histórico das entregas
+#'
+#' @description
+#' Lê as entregas com a execução e a tabela; `IS_CURRENT` marca a entrega vigente.
+#'
+#' @details
+#' Usado pela `ReadIngestionHistory()`, do painel. Vigente = última `CONCLUDED` sem entrega de origem da tabela no mês, pela ordem do UUIDv7; `CREATED_AT` vem dos 48 bits iniciais do UUIDv7 (UTC). Sem tags.
+#'
+#' @references
+#' RFC 9562. Universally Unique IDentifiers (UUIDs), seção 5.7. <https://www.rfc-editor.org/rfc/rfc9562>
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+-- Historico das entregas com a execucao e a tabela; o instante vem dos 48 bits iniciais do
+-- UUIDv7 do manifesto, em UTC; IS_CURRENT marca a ultima entrega concluida da tabela no mes
+SELECT
+  m.ID_DI_INGEST_RUN,
+  m.ID_DI_INGEST_MANIFEST,
+  m.TABLE_CODE,
+  g.TABLE_NAME,
+  g.LOAD_MODE,
+  TO_CHAR(m.DATA_REFERENCIA, 'YYYY-MM-DD') AS DATA_REFERENCIA,
+  m.INGEST_PHASE,
+  r.SOURCE_KIND,
+  r.RUN_REASON,
+  r.REASON_TEXT,
+  m.SOURCE_ZIP,
+  m.SOURCE_FILE,
+  m.FILE_SHA256,
+  m.FILE_SIZE_BYTES,
+  m.TOTAL_ROW_COUNT,
+  m.VALID_ROW_COUNT,
+  m.REJECTED_ROW_COUNT,
+  m.LOADED_ROW_COUNT,
+  m.ID_DI_INGEST_MANIFEST_ORIGINAL,
+  TO_CHAR(
+    DATE '1970-01-01' + TO_NUMBER(
+      SUBSTR(m.ID_DI_INGEST_MANIFEST, 1, 8) || SUBSTR(m.ID_DI_INGEST_MANIFEST, 10, 4),
+      'XXXXXXXXXXXX'
+    ) / 86400000,
+    'YYYY-MM-DD HH24:MI:SS'
+  ) AS CREATED_AT,
+  CASE WHEN m.INGEST_PHASE = 'CONCLUDED' AND m.ID_DI_INGEST_MANIFEST_ORIGINAL IS NULL
+    AND ROW_NUMBER() OVER (
+      PARTITION BY m.TABLE_CODE, m.DATA_REFERENCIA
+      ORDER BY
+        CASE WHEN m.INGEST_PHASE = 'CONCLUDED' AND m.ID_DI_INGEST_MANIFEST_ORIGINAL IS NULL
+          THEN 0 ELSE 1 END,
+        m.ID_DI_INGEST_MANIFEST DESC
+    ) = 1 THEN 1 ELSE 0 END AS IS_CURRENT
+FROM BDQ.DI_INGEST_MANIFEST m
+JOIN BDQ.DI_INGEST_RUN r
+  ON r.ID_DI_INGEST_RUN = m.ID_DI_INGEST_RUN
+JOIN BDQ.DI_INGEST_MAPPING g
+  ON g.TABLE_CODE = m.TABLE_CODE
+ORDER BY m.ID_DI_INGEST_MANIFEST

@@ -1,7 +1,7 @@
 #' @title Montar a aba de visão geral do painel
 #'
 #' @usage
-#' CreateDashboardOverview(ingestionResults, taskRunId, loadEvents)
+#' CreateDashboardOverview(ingestionResults, ingestRunId, ingestManifests)
 #'
 #' @description
 #' Monta a aba inicial do painel com os indicadores da execução e do histórico, o
@@ -15,8 +15,8 @@
 #' `r flow_embed(flow_view(CreateDashboardOverview, code = FALSE), "CreateDashboardOverview")`
 #'
 #' @param ingestionResults \code{tibble} com o resultado de cada tabela na execução.
-#' @param taskRunId Texto escalar com o identificador da execução.
-#' @param loadEvents \code{tibble} dos eventos de carga de todo o histórico.
+#' @param ingestRunId Texto escalar com o identificador da execução (\code{ID_DI_INGEST_RUN}).
+#' @param ingestManifests \code{tibble} das entregas de todo o histórico.
 #'
 #' @return Objeto \code{htmltools} com o conteúdo da aba.
 #'
@@ -39,18 +39,19 @@
 #' \dontrun{
 #' overviewTab <- CreateDashboardOverview(
 #'   ingestionResults = ingestionResults,
-#'   taskRunId = taskRunId,
-#'   loadEvents = loadEvents
+#'   ingestRunId = ingestRunId,
+#'   ingestManifests = ingestManifests
 #' )
 #' }
 #'
 #' @export
-CreateDashboardOverview <- function(ingestionResults, taskRunId, loadEvents){
+CreateDashboardOverview <- function(ingestionResults, ingestRunId, ingestManifests){
 
   ## Prepara o resultado da execucao
 
-  # Nome da tabela de cada resultado, lido dos eventos; sem evento, o codigo da tabela
-  tableNames <- tibble(TABLE_CODE = loadEvents$TABLE_CODE, TABLE_NAME = loadEvents$TABLE_NAME) |>
+  # Nome da tabela de cada resultado, lido das entregas; sem entrega, o codigo da tabela
+  tableNames <- ingestManifests |>
+    select(TABLE_CODE, TABLE_NAME) |>
     distinct(TABLE_CODE, .keep_all = TRUE)
 
   # Resultado por tabela, com as falhas primeiro
@@ -59,16 +60,17 @@ CreateDashboardOverview <- function(ingestionResults, taskRunId, loadEvents){
     mutate(
       TABLE_NAME = fcoalesce(TABLE_NAME, TABLE_CODE),
       MONTH = str_sub(DATA_REFERENCIA, 1L, 7L),
-      STATUS_ORDER = match(LOAD_STATUS, c("FAIL", "COMPLETE", "SKIPPED"))
+      STATUS_ORDER = match(LOAD_STATUS, c("FAIL", "COMPLETE", "SKIPPED")),
+      LOADED_ROW_COUNT = FormatDashboardNumber(LOADED_ROW_COUNT)
     ) |>
     arrange(STATUS_ORDER, TABLE_NAME) |>
     select(TABLE_NAME, MONTH, LOAD_STATUS, LOADED_ROW_COUNT, MESSAGE)
 
-  # Eventos desta execucao com manifesto
-  runEvents <- loadEvents |>
+  # Entregas desta execucao com as linhas contadas
+  runManifests <- ingestManifests |>
     filter(
-      ID_DI_LOAD_EVENT %in% ingestionResults$ID_DI_LOAD_EVENT,
-      !is.na(ID_DI_LOAD_MANIFEST)
+      ID_DI_INGEST_RUN == ingestRunId,
+      !is.na(TOTAL_ROW_COUNT)
     )
 
   # Rotulo e classe de cada situacao
@@ -88,11 +90,11 @@ CreateDashboardOverview <- function(ingestionResults, taskRunId, loadEvents){
   # Quantidade de tabelas com falha
   failCount <- sum(runResults$LOAD_STATUS == "FAIL")
 
-  # Linhas lidas e rejeitadas
-  totalRows <- sum(runEvents$TOTAL_ROW_COUNT)
+  # Linhas lidas
+  totalRows <- sum(runManifests$TOTAL_ROW_COUNT)
 
   # Linhas rejeitadas
-  rejectedRows <- sum(runEvents$REJECTED_ROW_COUNT)
+  rejectedRows <- sum(runManifests$REJECTED_ROW_COUNT)
 
   # Percentual rejeitado; sem linhas lidas fica ausente
   rejectedPct <- NA_real_
@@ -124,34 +126,34 @@ CreateDashboardOverview <- function(ingestionResults, taskRunId, loadEvents){
     CreateDashboardKpi(
       kpiLabel = "Tabelas",
       kpiValue = nrow(runResults),
-      kpiNote  = "nesta execução"
+      kpiNote = "nesta execução"
     ),
     CreateDashboardKpi(
-      kpiLabel  = "Carregadas",
-      kpiValue  = completeCount,
+      kpiLabel = "Carregadas",
+      kpiValue = completeCount,
       kpiStatus = "good"
     ),
     CreateDashboardKpi(
-      kpiLabel  = "Puladas",
-      kpiValue  = skippedCount,
-      kpiNote   = "mês já carregado",
+      kpiLabel = "Puladas",
+      kpiValue = skippedCount,
+      kpiNote = "mês já carregado",
       kpiStatus = "neutral"
     ),
     CreateDashboardKpi(
-      kpiLabel  = "Falhas",
-      kpiValue  = failCount,
+      kpiLabel = "Falhas",
+      kpiValue = failCount,
       kpiStatus = failStatus
     ),
     CreateDashboardKpi(
       kpiLabel = "Linhas carregadas",
-      kpiValue = FormatDashboardNumber(sum(runEvents$LOADED_ROW_COUNT))
+      kpiValue = FormatDashboardNumber(sum(runManifests$LOADED_ROW_COUNT, na.rm = TRUE))
     ),
     CreateDashboardKpi(
-      kpiLabel  = "Linhas rejeitadas",
-      kpiValue  = FormatDashboardNumber(rejectedRows),
-      kpiNote   = paste0(
+      kpiLabel = "Linhas rejeitadas",
+      kpiValue = FormatDashboardNumber(rejectedRows),
+      kpiNote = paste0(
         FormatDashboardNumber(
-          numberValue   = rejectedPct,
+          numberValue = rejectedPct,
           decimalDigits = 2L
         ),
         "% das lidas"
@@ -162,46 +164,46 @@ CreateDashboardOverview <- function(ingestionResults, taskRunId, loadEvents){
 
   ## Calcula os indicadores do historico acumulado
 
-  # Meses carregados: pares distintos de tabela e mes com manifesto
-  loadedMonths <- loadEvents |>
-    filter(!is.na(ID_DI_LOAD_MANIFEST)) |>
+  # Meses carregados: pares distintos de tabela e mes com entrega vigente
+  loadedMonths <- ingestManifests |>
+    filter(IS_CURRENT == 1) |>
     distinct(TABLE_NAME, DATA_REFERENCIA) |>
     nrow()
 
-  # Recargas: eventos com motivo fora da rotina
-  reloadCount <- sum(!loadEvents$EVENT_REASON %in% c("NEW_MONTH", "HISTORY_LOAD"))
+  # Recargas: entregas de execucao com motivo fora da rotina
+  reloadCount <- sum(!ingestManifests$RUN_REASON %in% c("NEW_MONTH", "HISTORY_LOAD"))
 
   # Linhas da versao vigente de cada mes
-  currentRows <- sum(loadEvents$LOADED_ROW_COUNT[loadEvents$IS_CURRENT == 1], na.rm = TRUE)
+  currentRows <- sum(ingestManifests$LOADED_ROW_COUNT[ingestManifests$IS_CURRENT == 1])
 
   # Indicadores do historico
   historyKpis <- div(
     class = "gi-kpis",
     CreateDashboardKpi(
-      kpiLabel  = "Tabelas no histórico",
-      kpiValue  = n_distinct(loadEvents$TABLE_NAME),
+      kpiLabel = "Tabelas no histórico",
+      kpiValue = n_distinct(ingestManifests$TABLE_NAME),
       kpiStatus = "neutral"
     ),
     CreateDashboardKpi(
-      kpiLabel  = "Meses carregados",
-      kpiValue  = loadedMonths,
-      kpiNote   = "tabela × mês",
+      kpiLabel = "Meses carregados",
+      kpiValue = loadedMonths,
+      kpiNote = "tabela × mês",
       kpiStatus = "neutral"
     ),
     CreateDashboardKpi(
-      kpiLabel  = "Eventos",
-      kpiValue  = nrow(loadEvents),
+      kpiLabel = "Entregas",
+      kpiValue = nrow(ingestManifests),
       kpiStatus = "neutral"
     ),
     CreateDashboardKpi(
-      kpiLabel  = "Recargas justificadas",
-      kpiValue  = reloadCount,
+      kpiLabel = "Recargas justificadas",
+      kpiValue = reloadCount,
       kpiStatus = "neutral"
     ),
     CreateDashboardKpi(
-      kpiLabel  = "Linhas carregadas",
-      kpiValue  = FormatDashboardNumber(currentRows),
-      kpiNote   = "versão vigente de cada mês",
+      kpiLabel = "Linhas carregadas",
+      kpiValue = FormatDashboardNumber(currentRows),
+      kpiNote = "versão vigente de cada mês",
       kpiStatus = "neutral"
     )
   )
@@ -212,8 +214,8 @@ CreateDashboardOverview <- function(ingestionResults, taskRunId, loadEvents){
   volumeChart <- div(class = "gi-empty", "Nenhuma tabela carregada nesta execução.")
 
   # Barras empilhadas por tabela e mes
-  if(nrow(runEvents) > 0L){
-    volumeChart <- runEvents |>
+  if(nrow(runManifests) > 0L){
+    volumeChart <- runManifests |>
       mutate(TABLE_LABEL = paste(TABLE_NAME, str_sub(DATA_REFERENCIA, 1L, 7L))) |>
       e_charts(TABLE_LABEL, height = "320px", width = "100%") |>
       e_bar(VALID_ROW_COUNT, name = "Válidas", stack = "linhas") |>
@@ -249,8 +251,7 @@ CreateDashboardOverview <- function(ingestionResults, taskRunId, loadEvents){
       LOADED_ROW_COUNT = colDef(
         name = "Linhas carregadas",
         width = 150,
-        align = "right",
-        cell = function(rowCount) FormatDashboardNumber(rowCount)
+        align = "right"
       ),
       MESSAGE = colDef(name = "Mensagem", minWidth = 220)
     ),
@@ -263,7 +264,7 @@ CreateDashboardOverview <- function(ingestionResults, taskRunId, loadEvents){
 
   # Linha de identificacao da execucao
   runMeta <- paste0(
-    "Execução ", taskRunId,
+    "Execução ", ingestRunId,
     " · ", str_flatten(unique(runResults$MONTH), collapse = ", "),
     " · gerado em ", FormatDashboardTime(Sys.time())
   )

@@ -5,14 +5,14 @@
 #'
 #' @description
 #' Exibe uma linha por tabela e mês com a situação, as linhas carregadas e a mensagem,
-#' marcada pelo alerta do \code{cli} correspondente à situação, e interrompe quando
-#' alguma tabela falhou.
+#' marcada pelo alerta do \code{cli} correspondente à situação, e informa o total de
+#' tabelas e de falhas.
 #'
 #' @details
 #' As linhas carregadas são escritas no formato brasileiro por
 #' \code{\link{FormatDashboardNumber}}. As situações \code{COMPLETE}, \code{SKIPPED} e
-#' \code{FAIL} usam alertas distintos. Havendo falha, a função termina com
-#' \code{cli_abort()}; sem falha, informa a conclusão.
+#' \code{FAIL} usam alertas distintos. A função não interrompe a execução: a
+#' \code{\link{IngestCurrent}} interrompe quando alguma tabela falhou.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(ShowIngestionReport, code = FALSE), "ShowIngestionReport")`
@@ -58,8 +58,8 @@ ShowIngestionReport <- function(ingestionResults){
   # Marcador de cada situacao
   statusAlerts <- list(
     COMPLETE = cli_alert_success,
-    SKIPPED  = cli_alert_info,
-    FAIL     = cli_alert_danger
+    SKIPPED = cli_alert_info,
+    FAIL = cli_alert_danger
   )
 
   # Uma mensagem por linha; o texto entra como valor e nao e interpretado pelo cli
@@ -77,16 +77,8 @@ ShowIngestionReport <- function(ingestionResults){
   # Quantidade de tabelas com falha
   failCount <- sum(ingestionResults$LOAD_STATUS == "FAIL")
 
-  # Falha em qualquer tabela encerra a task com erro
-  if(failCount > 0L){
-    cli_abort(
-      "Ingestão com {failCount} falha{?s} em {tableCount} tabela{?s}.",
-      call = caller_env()
-    )
-  }
-
-  ## Informa a conclusao
-  cli_inform("Ingestão concluída: {tableCount} tabela{?s}.")
+  ## Informa o total; a IngestCurrent interrompe a execucao quando ha falha
+  cli_inform("Ingestão: {tableCount} tabela{?s}, {failCount} falha{?s}.")
 
   # Retorna os resultados exibidos
   return(invisible(ingestionResults))

@@ -5,7 +5,7 @@
 #'
 #' @description
 #' Gera o painel HTML autocontido de acompanhamento da ingestão, com as abas de visão
-#' geral, eventos, auditoria, perfil, drift, reconciliação e execução.
+#' geral, entregas, auditoria, perfil, drift, reconciliação e execução.
 #'
 #' @details
 #' Lê o histórico com \code{\link{ReadIngestionHistory}}, a duração dos passos com
@@ -51,22 +51,22 @@ CreateIngestionDashboard <- function(ingestionResults){
 
       ## Le o historico
 
-      # Execucao da task
-      taskRunId <- first(ingestionResults$EVENT_RUN_ID)
+      # Execucao da IngestCurrent
+      ingestRunId <- first(ingestionResults$ID_DI_INGEST_RUN)
 
       # Historico do Oracle
       ingestionHistory <- ReadIngestionHistory()
 
-      # Eventos de todo o historico
-      loadEvents <- ingestionHistory$loadEvents
+      # Entregas de todo o historico
+      ingestManifests <- ingestionHistory$ingestManifests
 
-      # Interrompe quando nao ha evento registrado
-      if(nrow(loadEvents) == 0L){
-        cli_abort("Nenhum evento em {.val DI_LOAD_EVENT}.")
+      # Interrompe quando nao ha entrega registrada
+      if(nrow(ingestManifests) == 0L){
+        cli_abort("Nenhuma entrega em {.val DI_INGEST_MANIFEST}.")
       }
 
       # Duracao dos passos dos stores em disco
-      stepDurations <- ReadStepDurations(loadEvents)
+      stepDurations <- ReadStepDurations(ingestManifests)
 
       # Drift do perfil das colunas
       profileDrift <- DetectProfileDrift(ingestionHistory$profileHistory)
@@ -74,13 +74,13 @@ CreateIngestionDashboard <- function(ingestionResults){
       ## Define os textos das tabelas interativas em portugues, so durante a montagem do painel
       previousOptions <- options(
         reactable.language = reactableLang(
-          searchPlaceholder  = "Buscar",
-          noData             = "Sem registros",
-          pageNext           = "Próxima",
-          pagePrevious       = "Anterior",
-          pageInfo           = "{rowStart}–{rowEnd} de {rows} linhas",
-          pageSizeOptions    = "Mostrar {rows}",
-          filterPlaceholder  = "Filtrar",
+          searchPlaceholder = "Buscar",
+          noData = "Sem registros",
+          pageNext = "Próxima",
+          pagePrevious = "Anterior",
+          pageInfo = "{rowStart}–{rowEnd} de {rows} linhas",
+          pageSizeOptions = "Mostrar {rows}",
+          filterPlaceholder = "Filtrar",
           detailsExpandLabel = "Ver detalhes"
         )
       )
@@ -88,14 +88,14 @@ CreateIngestionDashboard <- function(ingestionResults){
 
       ## Monta o seletor de tabelas, com as da execucao primeiro
 
-      # Eventos desta execucao
-      runEventIds <- ingestionResults$ID_DI_LOAD_EVENT[!is.na(ingestionResults$ID_DI_LOAD_EVENT)]
-
-      # Tabelas desta execucao seguidas das demais, em ordem
-      runTables <- unique(loadEvents$TABLE_NAME[loadEvents$ID_DI_LOAD_EVENT %in% runEventIds])
+      # Tabelas desta execucao
+      runTables <- ingestManifests |>
+        filter(ID_DI_INGEST_RUN == ingestRunId) |>
+        pull(TABLE_NAME) |>
+        unique()
 
       # Acrescenta as demais tabelas, em ordem
-      tableNames <- unique(c(runTables, sort(unique(loadEvents$TABLE_NAME))))
+      tableNames <- unique(c(runTables, sort(unique(ingestManifests$TABLE_NAME))))
 
       # Seletor
       tableSelect <- tags$select(
@@ -113,8 +113,8 @@ CreateIngestionDashboard <- function(ingestionResults){
       # Rodape com as fontes do painel
       footerText <- paste0(
         "Gerado em ", FormatDashboardTime(Sys.time()),
-        " a partir de DI_LOAD_EVENT, DI_LOAD_MANIFEST, DI_LOAD_AUDIT, ",
-        "DI_LOAD_PROFILE e dos stores do targets"
+        " a partir de DI_INGEST_RUN, DI_INGEST_MANIFEST, DI_INGEST_AUDIT, ",
+        "DQ_PROFILE_COLUMN e dos stores do targets"
       )
 
       # Pagina
@@ -133,14 +133,14 @@ CreateIngestionDashboard <- function(ingestionResults){
           "Visão geral",
           CreateDashboardOverview(
             ingestionResults = ingestionResults,
-            taskRunId        = taskRunId,
-            loadEvents       = loadEvents
+            ingestRunId = ingestRunId,
+            ingestManifests = ingestManifests
           )
         ),
         nav_panel(
-          "Eventos",
-          CreateDashboardEvents(
-            loadEvents = loadEvents,
+          "Entregas",
+          CreateDashboardDeliveries(
+            ingestManifests = ingestManifests,
             tableNames = tableNames
           )
         ),
@@ -148,27 +148,27 @@ CreateIngestionDashboard <- function(ingestionResults){
           "Audit",
           CreateDashboardAudit(
             ingestionHistory = ingestionHistory,
-            tableNames       = tableNames
+            tableNames = tableNames
           )
         ),
         nav_panel(
           "Profile",
           CreateDashboardProfile(
             profileHistory = ingestionHistory$profileHistory,
-            tableNames     = tableNames
+            tableNames = tableNames
           )
         ),
         nav_panel(
           "Drift",
           CreateDashboardDrift(
             profileDrift = profileDrift,
-            tableNames   = tableNames
+            tableNames = tableNames
           )
         ),
         nav_panel(
           "Reconciliação",
           CreateDashboardReconciliation(
-            loadEvents = loadEvents,
+            ingestManifests = ingestManifests,
             tableNames = tableNames
           )
         ),
@@ -176,7 +176,7 @@ CreateIngestionDashboard <- function(ingestionResults){
           "Execução",
           CreateDashboardExecution(
             stepDurations = stepDurations,
-            runEventIds   = runEventIds
+            ingestRunId = ingestRunId
           )
         ),
         nav_spacer(),
@@ -191,20 +191,20 @@ CreateIngestionDashboard <- function(ingestionResults){
       # Arquivo da execucao
       runDashboardFile <- file.path(
         ConfigGet("path_report"),
-        paste0("painel_ingestao_", fileStamp, "_", taskRunId, ".html")
+        paste0("painel_ingestao_", fileStamp, "_", ingestRunId, ".html")
       )
 
       # Grava a pagina autocontida
       SaveHtmlStandalone(
-        htmlPage  = dashboardPage,
-        htmlFile  = runDashboardFile,
+        htmlPage = dashboardPage,
+        htmlFile = runDashboardFile,
         pageTitle = "Painel da ingestão"
       )
 
       # Copia como painel mais recente
       file.copy(
-        from      = runDashboardFile,
-        to        = file.path(ConfigGet("path_report"), "painel_ingestao.html"),
+        from = runDashboardFile,
+        to = file.path(ConfigGet("path_report"), "painel_ingestao.html"),
         overwrite = TRUE
       )
 
