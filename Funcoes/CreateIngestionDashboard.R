@@ -13,9 +13,9 @@
 #' monta o seletor de tabelas (as da execução primeiro) e grava o arquivo na pasta
 #' \code{path_report}.
 #'
-#' Uma falha na geração vira aviso e não interrompe a task, pois o painel é só de
-#' acompanhamento. O painel é de acompanhamento e, por ora, não é chamado pela
-#' IngestCurrent.
+#' Uma falha na geração vira aviso e não interrompe a ingestão, pois o painel é só de
+#' acompanhamento. A \code{\link{IngestCurrent}} chama esta função quando
+#' \code{resultPanel = TRUE}, depois dos pipelines e antes da interrupção por falha.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(CreateIngestionDashboard, code = FALSE), "CreateIngestionDashboard")`

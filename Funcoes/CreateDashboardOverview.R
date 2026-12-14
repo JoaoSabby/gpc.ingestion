@@ -9,13 +9,15 @@
 #' tabela.
 #'
 #' @details
-#' O painel é de acompanhamento e, por ora, não é chamado pela IngestCurrent.
+#' O painel é de acompanhamento e é gerado pela \code{\link{IngestCurrent}} quando
+#' \code{resultPanel = TRUE}.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(CreateDashboardOverview, code = FALSE), "CreateDashboardOverview")`
 #'
 #' @param ingestionResults \code{tibble} com o resultado de cada tabela na execução.
-#' @param ingestRunId Texto escalar com o identificador da execução (\code{ID_DI_INGEST_RUN}).
+#' @param ingestRunId Texto escalar com o identificador da execução
+#'   (\code{ID_DI_INGEST_RUN}).
 #' @param ingestManifests \code{tibble} das entregas de todo o histórico.
 #'
 #' @return Objeto \code{htmltools} com o conteúdo da aba.

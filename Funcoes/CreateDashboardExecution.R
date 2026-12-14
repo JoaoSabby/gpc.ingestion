@@ -12,13 +12,15 @@
 #' Sem store em disco não há duração, e a aba mostra um painel informativo. Os
 #' pipelines da execução atual aparecem primeiro.
 #'
-#' O painel é de acompanhamento e, por ora, não é chamado pela IngestCurrent.
+#' O painel é de acompanhamento e é gerado pela \code{\link{IngestCurrent}} quando
+#' \code{resultPanel = TRUE}.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(CreateDashboardExecution, code = FALSE), "CreateDashboardExecution")`
 #'
 #' @param stepDurations \code{tibble} devolvido por \code{\link{ReadStepDurations}}.
-#' @param ingestRunId Texto escalar com o identificador da execução (\code{ID_DI_INGEST_RUN}).
+#' @param ingestRunId Texto escalar com o identificador da execução
+#'   (\code{ID_DI_INGEST_RUN}).
 #'
 #' @return Objeto \code{htmltools} com o conteúdo da aba.
 #'

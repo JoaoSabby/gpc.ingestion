@@ -14,7 +14,8 @@
 #' tabela tem um bloco próprio, exibido pelo seletor de tabela do painel; tabela sem
 #' apontamento mostra um painel informativo.
 #'
-#' O painel é de acompanhamento e, por ora, não é chamado pela IngestCurrent.
+#' O painel é de acompanhamento e é gerado pela \code{\link{IngestCurrent}} quando
+#' \code{resultPanel = TRUE}.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(CreateDashboardAudit, code = FALSE), "CreateDashboardAudit")`

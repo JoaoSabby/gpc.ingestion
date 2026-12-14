@@ -1,12 +1,13 @@
 #' @title Ingerir as tabelas do mês corrente
 #'
 #' @usage
-#' IngestCurrent()
+#' IngestCurrent(monitorProcess = TRUE, resultReport = TRUE, resultPanel = TRUE)
 #'
 #' @description
 #' Executa a ingestão do mês corrente: trava a ingestão, carrega a configuração, monta
 #' a lista de ZIPs da entrada, registra a execução e roda um pipeline \code{targets}
-#' por tabela, em sequência, arquivando os ZIPs quando todas as tabelas concluem.
+#' por tabela, em sequência, arquivando os ZIPs quando todas as tabelas concluem. Pode
+#' abrir o monitor da execução e, ao fim, exibir o relatório e gerar o painel HTML.
 #'
 #' @details
 #' A trava de \code{\link{CreateIngestionLock}} é criada antes de qualquer alteração na
@@ -22,14 +23,32 @@
 #' na entrada e a função interrompe com \code{cli_abort()}; caso contrário,
 #' \code{\link{ArchiveCurrentSourceZips}} os arquiva.
 #'
+#' Com \code{monitorProcess}, \code{\link{StartPipelineMonitor}} abre, antes dos
+#' pipelines, o monitor ao vivo (uma unidade por tabela, no endereço \code{visual_host}
+#' e na porta \code{visual_port}), encerrado por \code{\link{StopPipelineMonitor}} no
+#' \code{on.exit()}. Com \code{resultReport}, \code{\link{ShowIngestionReport}} exibe o
+#' resultado de cada tabela no console. Com \code{resultPanel},
+#' \code{\link{CreateIngestionDashboard}} grava o painel HTML em \code{path_report}.
+#' O relatório e o painel rodam depois dos pipelines e antes da interrupção por falha,
+#' de modo que também aparecem quando alguma tabela falha. A falha do monitor ou do
+#' painel vira aviso e não interrompe a ingestão.
+#'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(IngestCurrent, code = FALSE), "IngestCurrent")`
+#'
+#' @param monitorProcess Lógico escalar: abre o monitor ao vivo da execução (padrão:
+#'   \code{TRUE}).
+#' @param resultReport Lógico escalar: exibe o resultado de cada tabela no console
+#'   (padrão: \code{TRUE}).
+#' @param resultPanel Lógico escalar: gera o painel HTML da ingestão (padrão:
+#'   \code{TRUE}).
 #'
 #' @return \code{tibble} com o resultado de cada tabela processada, ou \code{FALSE}
 #'   quando não há ZIP na entrada.
 #'
 #' @seealso \code{\link{RunPipeline}}, \code{\link{IngestBackup}},
-#'   \code{\link{BuildPipeline}}
+#'   \code{\link{BuildPipeline}}, \code{\link{CreateIngestionDashboard}},
+#'   \code{\link{ShowIngestionReport}}, \code{\link{StartPipelineMonitor}}
 #'
 #' @references
 #' Landau, W. M. (2021). The targets R package: a dynamic Make-like function-oriented
@@ -45,10 +64,13 @@
 #' @examples
 #' \dontrun{
 #' ingestionResults <- IngestCurrent()
+#'
+#' # Sem o monitor ao vivo
+#' ingestionResults <- IngestCurrent(monitorProcess = FALSE)
 #' }
 #'
 #' @export
-IngestCurrent <- function(){
+IngestCurrent <- function(monitorProcess = TRUE, resultReport = TRUE, resultPanel = TRUE){
 
   ## Trava a ingestao antes de alterar a configuracao, que outra execucao pode estar usando
 
@@ -113,6 +135,40 @@ IngestCurrent <- function(){
   # Informa o mes e a execucao
   cli_inform("IngestCurrent do mês {ConfigGet('data_referencia_edit')}; execução {ingestRunId}.")
 
+  ## Abre o monitor da execucao; a falha dele vira aviso e nao interrompe a ingestao
+  if(monitorProcess){
+
+    # Uma unidade por tabela, com o store do mes
+    monitorUnits <- ingestionTableList |>
+      mutate(
+        UNIT_LABEL = TABLE_CODE,
+        UNIT_DETAIL = ConfigGet("data_referencia_edit")
+      )
+
+    # Servidor do monitor em processo proprio; sem servidor, NULL
+    monitorServer <- tryCatch(
+      expr = StartPipelineMonitor(
+        monitorUnits = monitorUnits,
+        monitorTitle = "IngestCurrent",
+        unitTitle = "Tabelas",
+        visualHost = ConfigGet("visual_host"),
+        visualPort = ConfigGet("visual_port")
+      ),
+      error = function(monitorError){
+
+        # Mensagem do erro
+        errorMessage <- conditionMessage(monitorError)
+
+        # Avisa sem interromper a ingestao
+        cli_warn("O monitor da execução não foi aberto: {errorMessage}")
+
+        # Retorna sem servidor
+        return(NULL)
+      }
+    )
+    on.exit(StopPipelineMonitor(monitorServer), add = TRUE)
+  }
+
   ## Processamento do pipeline de cada ingestao de tabela
   ingestionResults <- map(
     .x = split(ingestionTableList, seq_row(ingestionTableList)),
@@ -122,6 +178,16 @@ IngestCurrent <- function(){
 
   # Adiciona o identificador da execucao
   ingestionResults$ID_DI_INGEST_RUN <- ingestRunId
+
+  ## Exibe o resultado de cada tabela no console
+  if(resultReport){
+    ShowIngestionReport(ingestionResults)
+  }
+
+  ## Gera o painel HTML; a falha do painel vira aviso e nao interrompe a ingestao
+  if(resultPanel){
+    CreateIngestionDashboard(ingestionResults)
+  }
 
   ## Mantem os ZIPs na entrada quando alguma tabela falhou
 

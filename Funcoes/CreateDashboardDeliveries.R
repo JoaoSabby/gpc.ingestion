@@ -11,7 +11,8 @@
 #' Cada tabela tem um bloco próprio, com uma tabela interativa das entregas e o detalhe
 #' de cada entrega. A ordem das entregas segue o UUIDv7 do manifesto.
 #'
-#' O painel é de acompanhamento e, por ora, não é chamado pela IngestCurrent.
+#' O painel é de acompanhamento e é gerado pela \code{\link{IngestCurrent}} quando
+#' \code{resultPanel = TRUE}.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(CreateDashboardDeliveries, code = FALSE), "CreateDashboardDeliveries")`

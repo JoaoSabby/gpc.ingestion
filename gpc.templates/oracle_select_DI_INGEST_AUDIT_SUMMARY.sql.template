@@ -5,10 +5,12 @@
 #' Conta os apontamentos de todo o histórico por entrega, regra, constraint e coluna.
 #'
 #' @details
-#' Usado pela `ReadIngestionHistory()`, do painel. Lê `AUDIT_CONTENT.FINDINGS` com `JSON_TABLE`. Sem tags.
+#' Usado pela `ReadIngestionHistory()`, do painel. Lê `AUDIT_CONTENT.FINDINGS` com
+#' `JSON_TABLE`. Sem tags.
 #'
 #' @references
-#' Oracle. JSON_TABLE. <https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/JSON_TABLE.html>
+#' Oracle. Oracle Database 19c SQL Language Reference: JSON_TABLE.
+#' <https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/>
 #'
 #' @md
 #'

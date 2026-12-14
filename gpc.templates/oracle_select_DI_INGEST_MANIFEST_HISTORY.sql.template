@@ -5,10 +5,13 @@
 #' Lê as entregas com a execução e a tabela; `IS_CURRENT` marca a entrega vigente.
 #'
 #' @details
-#' Usado pela `ReadIngestionHistory()`, do painel. Vigente = última `CONCLUDED` sem entrega de origem da tabela no mês, pela ordem do UUIDv7; `CREATED_AT` vem dos 48 bits iniciais do UUIDv7 (UTC). Sem tags.
+#' Usado pela `ReadIngestionHistory()`, do painel. Vigente é a última entrega
+#' `CONCLUDED` sem entrega de origem da tabela no mês, pela ordem do UUIDv7.
+#' `CREATED_AT` vem dos 48 bits iniciais do UUIDv7, em UTC. Sem tags.
 #'
 #' @references
-#' RFC 9562. Universally Unique IDentifiers (UUIDs), seção 5.7. <https://www.rfc-editor.org/rfc/rfc9562>
+#' RFC 9562. Universally Unique IDentifiers (UUIDs), seção 5.7.
+#' <https://www.rfc-editor.org/rfc/rfc9562>
 #'
 #' @md
 #'
