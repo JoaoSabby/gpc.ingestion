@@ -32,8 +32,12 @@ BuildPipelineExtraction <- function(){
       sourceDataFile = sourceDataFile
     ),
 
-    ## Loading: layout lido e TXT carregado na tabela tipada
+    ## Loading: layout e estrutura de destino lidos e TXT carregado na tabela tipada
 
+    # Le chave, colunas, data types e CHECKs da tabela de destino
+    tableStructure = ReadTableStructureOracle(
+      targetTable = targetTable
+    ),
     # Le o layout e devolve as colunas do arquivo de dados com tipo e formato
     sourceDataLayout = LoadSourceDataLayout(
       sourceLayoutFile = sourceLayoutFile
@@ -42,7 +46,8 @@ BuildPipelineExtraction <- function(){
     sourceTable = LoadSourceData(
       ingestManifest = ingestManifest,
       sourceDataFile = sourceDataFile,
-      sourceDataLayout = sourceDataLayout
+      sourceDataLayout = sourceDataLayout,
+      tableStructure = tableStructure
     )
   )
 

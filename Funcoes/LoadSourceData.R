@@ -1,4 +1,4 @@
-LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout){
+LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tableStructure){
 
   ## Preserva a ordem do arquivo na leitura, base da numeracao das linhas
 
@@ -28,14 +28,27 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout){
   # Colunas do layout entre aspas, na ordem do arquivo
   columnQuoted <- paste0('"', sourceDataLayout$COLUMN_NAME, '"')
 
-  # Tipo de cada coluna no DuckDB, pela tabela de tipos do layout
-  duckdbTypes <- sourceDataLayout$DUCKDB_TYPE
+  # Colunas de texto da tabela de destino (VARCHAR2 e CHAR), pelo dicionario do Oracle
+  textColumns <- tableStructure$COLUMNS[[1L]] |>
+    filter(TYPE_FAMILY == "TEXT") |>
+    pull(COLUMN_NAME)
 
-  ## Monta o texto de origem de cada campo: sem caracteres de controle, sem espacos nas
-  ## pontas e com o campo vazio como nulo
-  sourceExpressions <- paste0(
-    "nullif(trim(regexp_replace(FIELDS[", seq_along(columnQuoted),
-    "], '[[:cntrl:]]', '', 'g')), '') AS ", columnQuoted
+  # Coluna do layout que e texto no Oracle
+  isTextColumn <- sourceDataLayout$COLUMN_NAME %in% textColumns
+
+  # Tipo de cada coluna no DuckDB: texto do Oracle fica VARCHAR, as demais pelo layout
+  duckdbTypes <- fifelse(isTextColumn, "VARCHAR", sourceDataLayout$DUCKDB_TYPE)
+
+  ## Monta o texto de origem de cada campo: o texto do Oracle segue bruto para a validacao
+  ## de codificacao; os demais perdem os caracteres de controle e os espacos das pontas, e o
+  ## campo vazio vira nulo
+  sourceExpressions <- fifelse(
+    isTextColumn,
+    paste0("FIELDS[", seq_along(columnQuoted), "] AS ", columnQuoted),
+    paste0(
+      "nullif(trim(regexp_replace(FIELDS[", seq_along(columnQuoted),
+      "], '[[:cntrl:]]', '', 'g')), '') AS ", columnQuoted
+    )
   )
 
   ## Monta o valor tipado de cada coluna
@@ -48,11 +61,21 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout){
     "regexp_replace(", columnQuoted, ", '([.,][0-9]{6})[0-9]+', '\\1')"
   )
 
-  # Texto em maiusculas, sem acentos e com um unico espaco entre as palavras, nesta ordem;
-  # numero com virgula ou ponto decimal; data e data e hora pelo FORMATO do layout
+  # Texto do Oracle, nesta ordem: maiusculas; troca de acentuados, antes da limpeza para nao
+  # perder a letra; retirada do que esta fora do ASCII imprimivel (inclui controles e
+  # tabulacao); espacos repetidos reduzidos a um; pontas aparadas; vazio vira nulo
+  textExpressions <- paste0(
+    "nullif(trim(regexp_replace(regexp_replace(strip_accents(upper(", columnQuoted,
+    ")), '[^ -~]', '', 'g'), ' {2,}', ' ', 'g')), '')"
+  )
+
+  # Texto tratado so nas colunas de texto do Oracle; texto fora delas como lido; numero com
+  # virgula ou ponto decimal; data e data e hora pelo FORMATO do layout
   typedExpressions <- fcase(
+    isTextColumn,
+    textExpressions,
     duckdbTypes == "VARCHAR",
-    paste0("trim(regexp_replace(strip_accents(upper(", columnQuoted, ")), '\\s+', ' ', 'g'))"),
+    columnQuoted,
     duckdbTypes == "DATE",
     paste0("CAST(try_strptime(", columnQuoted, ", '", dateFormats, "') AS DATE)"),
     duckdbTypes == "TIMESTAMP",
@@ -67,13 +90,16 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout){
 
   # Falha de conversao: valor nao nulo sem valor tipado, casas decimais nao nulas alem da
   # escala e fracao de segundo nao nula alem do sexto digito; texto com caractere de
-  # substituicao (U+FFFD) ou ? entre letras, sinal de erro de codificacao
+  # substituicao (U+FFFD) ou ? entre letras no texto bruto, sinal de erro de codificacao;
+  # texto fora das colunas de texto do Oracle sem apontamento
   findingConditions <- fcase(
-    duckdbTypes == "VARCHAR",
+    isTextColumn,
     paste0(
       "contains(", columnQuoted, ", chr(65533)) OR regexp_matches(", columnQuoted,
       ", '[[:alpha:]][?][[:alpha:]]')"
     ),
+    duckdbTypes == "VARCHAR",
+    "FALSE",
     duckdbTypes == "DATE",
     paste0(columnQuoted, " IS NOT NULL AND try_strptime(", columnQuoted, ", '", dateFormats,
       "') IS NULL"),
@@ -90,7 +116,7 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout){
   )
 
   # Regra de cada apontamento: erro de codificacao no texto, conversao nos demais tipos
-  findingRules <- fifelse(duckdbTypes == "VARCHAR", "ENCODING", "CONVERSION")
+  findingRules <- fifelse(isTextColumn, "ENCODING", "CONVERSION")
 
   # Um apontamento por coluna, nulo quando a coluna esta conforme
   findingExpressions <- paste0(

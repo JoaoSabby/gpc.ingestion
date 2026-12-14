@@ -45,8 +45,8 @@ quebram a execucao; o `AGENTS.md` continua valendo por inteiro.
   | Extraction | `sourceLayoutFile` | `ExtractSourceLayoutFile` | `workSchema` |
   | Extraction | `ingestManifest` | `CreateManifest` | `workSchema`, `sourceDataFile` |
   | Extraction | `sourceDataLayout` | `LoadSourceDataLayout` | `sourceLayoutFile` |
-  | Extraction | `sourceTable` | `LoadSourceData` | `ingestManifest`, `sourceDataFile`, `sourceDataLayout` |
-  | Preparation | `tableStructure` | `ReadTableStructureOracle` | `targetTable` |
+  | Extraction | `tableStructure` | `ReadTableStructureOracle` | `targetTable` |
+  | Extraction | `sourceTable` | `LoadSourceData` | `ingestManifest`, `sourceDataFile`, `sourceDataLayout`, `tableStructure` |
   | Preparation | `validatedTable` | `ValidateTableBatch` | `sourceTable`, `tableStructure` |
   | Preparation | `enrichedTable` | `EnrichTable` | `validatedTable` |
   | Integration | `stageTable` | `CopyTableStageOracle` | `enrichedTable`, `tableStructure` |
@@ -68,8 +68,10 @@ quebram a execucao; o `AGENTS.md` continua valendo por inteiro.
   (`LoadSourceData`); `DUPLICATE_KEY` (`ValidateTableBatch`); `NOT_NULL`, `LENGTH`,
   `PRECISION`, `CHECK` (`ValidateTableStageOracle`, por `EXCEPTIONS INTO
   BDQ.DI_EXCEPTION_STAGE`, `ROWID` -> `LINE_NUMBER`).
-- Texto (requisito do responsavel): so colunas `VARCHAR`, nesta ordem: maiusculas,
-  `strip_accents`, espacos repetidos reduzidos a um e pontas aparadas; vazio vira `NULL`.
+- Texto (requisito do responsavel): so colunas `VARCHAR2` e `CHAR` do dicionario do Oracle,
+  nesta ordem: maiusculas, `strip_accents`, retirada do que esta fora do ASCII imprimivel,
+  espacos repetidos reduzidos a um e pontas aparadas; vazio vira `NULL`. A validacao de
+  codificacao olha o texto bruto.
   `DATE` do layout fica `DATE`.
 - Tipos do layout: `CARACTER` n -> `VARCHAR` -> `VARCHAR2(n)`; `NUMERICO` p,s -> `DECIMAL(p,s)`
   -> `NUMBER(p,s)`; `DATA` `YYYYMMDD` -> `DATE` -> `DATE`; `DATAHORA` -> `TIMESTAMP` ->
