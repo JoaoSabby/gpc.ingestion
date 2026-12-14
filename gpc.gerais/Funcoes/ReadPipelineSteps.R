@@ -72,8 +72,8 @@ ReadPipelineSteps <- function(dirFunctions = "Funcoes"){
         warn = FALSE
       )
 
-      # Etapa declarada no formato "## Etapa: descricao"
-      stageParts <- str_match(phaseLines, "^\\s*## ([A-Za-z]+): (.*)$")
+      # Etapa declarada no formato "## Etapa: descricao"; o nome da etapa pode ter espacos
+      stageParts <- str_match(phaseLines, "^\\s*## ([A-Za-z]+(?: [A-Za-z]+)*): (.*)$")
 
       # Nome valido de objeto ou funcao
       namePattern <- "([A-Za-z][A-Za-z0-9_.]*)"
@@ -114,8 +114,8 @@ ReadPipelineSteps <- function(dirFunctions = "Funcoes"){
       # Linhas que declaram uma etapa
       isStage <- !is.na(stageParts[, 2L])
 
-      # Linha da ultima etapa antes de cada no
-      stageLines <- which(isStage)[cumsum(isStage)[nodeLines]]
+      # Linha da ultima etapa antes de cada no; no sem etapa antes dele fica NA
+      stageLines <- c(NA_integer_, which(isStage))[cumsum(isStage)[nodeLines] + 1L]
 
       # Descricao do no; vazia quando a linha anterior nao e comentario
       stepDescription <- str_match(phaseLines[descriptionLines], "^\\s*# (.*)$")[, 2L]
