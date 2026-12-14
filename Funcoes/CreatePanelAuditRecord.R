@@ -81,16 +81,13 @@ CreatePanelAuditRecord <- function(lineFindings, layoutNames){
     }
   )
 
-  # Campos intercalados com o separador original
+  # Campos intercalados com o separador original; o separador depois do ultimo campo sai
   rawLine <- map(
-    .x = seq_along(rawFields),
-    .f = function(fieldIndex){
-      list(
-        if(fieldIndex > 1L) span(class = "gi-raw-sep", ";"),
-        rawFields[[fieldIndex]]
-      )
-    }
-  )
+    .x = rawFields,
+    .f = function(rawField) list(rawField, span(class = "gi-raw-sep", ";"))
+  ) |>
+    list_flatten() |>
+    head(-1L)
 
   ## Monta uma linha da tabela por apontamento, com a constraint ou o teste
   findingRows <- map(
