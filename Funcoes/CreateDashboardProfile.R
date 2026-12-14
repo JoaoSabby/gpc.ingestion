@@ -7,36 +7,36 @@ CreateDashboardProfile <- function(profileHistory, tableNames){
 
   # Rotulo de cada campo do detalhe da coluna, na ordem exibida
   detailLabels <- c(
-    COLUMN_TYPE       = "Tipo no banco",
-    ROW_COUNT         = "Linhas",
-    QTD_NULL          = "Nulos",
-    QTD_DISTINCT      = "Distintos",
-    QTD_ZEROS         = "Zeros",
-    QTD_EMPTY         = "Vazios",
-    MIN_VALUE         = "Mínimo",
-    Q01_VALUE         = "Q01",
-    Q05_VALUE         = "Q05",
-    Q25_VALUE         = "Q25",
-    Q50_VALUE         = "Mediana",
-    Q75_VALUE         = "Q75",
-    Q95_VALUE         = "Q95",
-    Q99_VALUE         = "Q99",
-    MAX_VALUE         = "Máximo",
-    AVG_VALUE         = "Média",
-    STD_VALUE         = "Desvio padrão",
-    SKEWNESS_VALUE    = "Assimetria",
-    KURTOSIS_VALUE    = "Curtose",
+    COLUMN_TYPE = "Tipo no banco",
+    ROW_COUNT = "Linhas",
+    QTD_NULL = "Nulos",
+    QTD_DISTINCT = "Distintos",
+    QTD_ZEROS = "Zeros",
+    QTD_EMPTY = "Vazios",
+    MIN_VALUE = "Mínimo",
+    Q01_VALUE = "Q01",
+    Q05_VALUE = "Q05",
+    Q25_VALUE = "Q25",
+    Q50_VALUE = "Mediana",
+    Q75_VALUE = "Q75",
+    Q95_VALUE = "Q95",
+    Q99_VALUE = "Q99",
+    MAX_VALUE = "Máximo",
+    AVG_VALUE = "Média",
+    STD_VALUE = "Desvio padrão",
+    SKEWNESS_VALUE = "Assimetria",
+    KURTOSIS_VALUE = "Curtose",
     TUKEY_LOWER_FENCE = "Cerca inferior (Tukey)",
     TUKEY_UPPER_FENCE = "Cerca superior (Tukey)",
-    QTD_TRUE          = "Verdadeiros",
-    QTD_FALSE         = "Falsos",
-    TRUE_PERCENTAGE   = "% verdadeiro",
-    MIN_LENGTH        = "Menor tamanho",
-    MAX_LENGTH        = "Maior tamanho",
-    AVG_LENGTH        = "Tamanho médio",
-    MODE_VALUE        = "Moda",
-    MODE_COUNT        = "Frequência da moda",
-    ENTROPY           = "Entropia (bits)"
+    QTD_TRUE = "Verdadeiros",
+    QTD_FALSE = "Falsos",
+    TRUE_PERCENTAGE = "% verdadeiro",
+    MIN_LENGTH = "Menor tamanho",
+    MAX_LENGTH = "Maior tamanho",
+    AVG_LENGTH = "Tamanho médio",
+    MODE_VALUE = "Moda",
+    MODE_COUNT = "Frequência da moda",
+    ENTROPY = "Entropia (bits)"
   )
 
   ## Formata os numeros guardados como texto no perfil com quatro casas decimais
@@ -56,7 +56,7 @@ CreateDashboardProfile <- function(profileHistory, tableNames){
 
         # Formata os textos numericos
         formattedValue[isNumberText] <- FormatDashboardNumber(
-          numberValue   = as.numeric(textValue[isNumberText]),
+          numberValue = as.numeric(textValue[isNumberText]),
           decimalDigits = 4L
         )
 
@@ -134,31 +134,31 @@ CreateDashboardProfile <- function(profileHistory, tableNames){
       tableKpis <- div(
         class = "gi-kpis",
         CreateDashboardKpi(
-          kpiLabel  = "Colunas",
-          kpiValue  = nrow(lastProfile),
-          kpiNote   = str_sub(lastMonth, 1L, 7L),
+          kpiLabel = "Colunas",
+          kpiValue = nrow(lastProfile),
+          kpiNote = str_sub(lastMonth, 1L, 7L),
           kpiStatus = "neutral"
         ),
         CreateDashboardKpi(
-          kpiLabel  = "Linhas",
-          kpiValue  = FormatDashboardNumber(max(lastProfile$ROW_COUNT)),
+          kpiLabel = "Linhas",
+          kpiValue = FormatDashboardNumber(max(lastProfile$ROW_COUNT)),
           kpiStatus = "neutral"
         ),
         CreateDashboardKpi(
-          kpiLabel  = "Colunas com nulos",
-          kpiValue  = nullColumnCount,
+          kpiLabel = "Colunas com nulos",
+          kpiValue = nullColumnCount,
           kpiStatus = nullStatus
         ),
         CreateDashboardKpi(
-          kpiLabel  = "Colunas vazias",
-          kpiValue  = emptyColumnCount,
-          kpiNote   = "100% nulas",
+          kpiLabel = "Colunas vazias",
+          kpiValue = emptyColumnCount,
+          kpiNote = "100% nulas",
           kpiStatus = emptyStatus
         ),
         CreateDashboardKpi(
-          kpiLabel  = "Categóricas",
-          kpiValue  = sum(lastProfile$IS_ENUM == "Y"),
-          kpiNote   = "enums",
+          kpiLabel = "Categóricas",
+          kpiValue = sum(lastProfile$IS_ENUM == "Y"),
+          kpiNote = "enums",
           kpiStatus = "neutral"
         )
       )
@@ -221,7 +221,7 @@ CreateDashboardProfile <- function(profileHistory, tableNames){
               if(!is.na(nullPercentage)){
                 nullLabel <- paste0(
                   FormatDashboardNumber(
-                    numberValue   = nullPercentage,
+                    numberValue = nullPercentage,
                     decimalDigits = 1L
                   ),
                   "%"
@@ -239,7 +239,7 @@ CreateDashboardProfile <- function(profileHistory, tableNames){
               # Monta a barra do percentual
               nullBar <- CreateDashboardBarCell(
                 cellValue = nullPercentage,
-                maxValue  = 100,
+                maxValue = 100,
                 cellLabel = nullLabel,
                 barStatus = nullStatus
               )
@@ -264,7 +264,7 @@ CreateDashboardProfile <- function(profileHistory, tableNames){
         defaultSorted = list(DATA_REFERENCIA = "desc"),
         details = function(rowIndex){
           CreateDashboardProfileDetail(
-            profileRow   = tableProfile[rowIndex, ],
+            profileRow = tableProfile[rowIndex, ],
             detailLabels = detailLabels
           )
         },
@@ -296,7 +296,7 @@ CreateDashboardProfile <- function(profileHistory, tableNames){
         div(
           class = "gi-page-head",
           h2(tableName),
-          div(class = "gi-meta", "DI_LOAD_PROFILE, uma linha por coluna e mês")
+          div(class = "gi-meta", "DQ_PROFILE_COLUMN, entrega vigente, uma linha por coluna e mês")
         ),
         tableKpis,
         layout_columns(
