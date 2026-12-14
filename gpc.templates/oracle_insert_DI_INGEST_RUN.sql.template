@@ -1,2 +1,23 @@
+/*
+#' @title Registro da execução da ingestão
+#'
+#' @description
+#' Grava em `BDQ.DI_INGEST_RUN` a linha da execução, com a origem dos arquivos e o
+#' motivo.
+#'
+#' @details
+#' Usado pela `Publish_DI_INGEST_RUN()`.
+#'
+#' Tags: `tag_ingest_run_id`, `tag_source_kind` e `tag_run_reason`.
+#'
+#' @references
+#' Davis, K.; Peabody, B.; Leach, P. (2024). RFC 9562: Universally Unique IDentifiers
+#' (UUIDs). https://www.rfc-editor.org/rfc/rfc9562
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
 INSERT INTO BDQ.DI_INGEST_RUN (ID_DI_INGEST_RUN, SOURCE_KIND, RUN_REASON, REASON_TEXT)
 VALUES ('{{tag_ingest_run_id}}', '{{tag_source_kind}}', '{{tag_run_reason}}', NULL)

@@ -1,6 +1,24 @@
 /*
-Tabela DI_EXCEPTION_STAGE no schema BDQ. Script de instalacao, executado uma vez fora do pipeline.
-Ordem: tabela, indices, constraints sobre os indices.
+#' @title Criação da tabela DI_EXCEPTION_STAGE
+#'
+#' @description
+#' Cria no schema `BDQ` a tabela de exceções das constraints da _STAGE, no formato da
+#' `utlexpt1.sql`, que recebe o `ROWID` das linhas que violam cada constraint habilitada
+#' com `EXCEPTIONS INTO`.
+#'
+#' @details
+#' Script de instalação, executado uma vez fora do pipeline. Ordem: tabela, índices e
+#' constraints sobre os índices. A tabela é exclusiva do processo e é esvaziada a cada
+#' validação pelo template `oracle_enable_TABLE_STAGE_CONSTRAINT.sql`.
+#'
+#' @references
+#' Oracle (2024). Database SQL Language Reference 19c: constraint (exceptions_clause).
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/constraint.html
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 */
 
 -- ============================================================================

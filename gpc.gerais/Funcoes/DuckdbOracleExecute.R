@@ -1,7 +1,7 @@
 #' @title Executar comando nativo no Oracle pela extensão oracle
 #'
 #' @usage
-#' DuckdbOracleExecute(querySQL)
+#' DuckdbOracleExecute(querySQL, logger = TRUE)
 #'
 #' @description
 #' `r lifecycle::badge("homologado")`
@@ -33,6 +33,9 @@
 #' @param querySQL Vetor de caracteres de comprimento 1 com um único comando Oracle sem
 #'   `;` final, ou um único bloco PL/SQL terminado em `END;`. Não pode ser `SELECT`.
 #'
+#' @param logger Lógico escalar. `TRUE` (padrão) registra o SQL e as linhas no log do
+#'   pipeline, somente dentro de um pipeline `targets` em execução; `FALSE` não registra.
+#'
 #' @returns `integer64` com as linhas afetadas; `0` para DDL e blocos PL/SQL.
 #'
 #' @family Funções Gerais
@@ -54,7 +57,7 @@
 #' @importFrom stringr str_match str_replace_all str_trim
 #'
 #' @export
-DuckdbOracleExecute <- function(querySQL){
+DuckdbOracleExecute <- function(querySQL, logger = TRUE){
 
   ## Valida o comando recebido
 
@@ -74,7 +77,8 @@ DuckdbOracleExecute <- function(querySQL){
   # Mensagem devolvida pela extensao
   resultMessage <- DuckdbGetQueryTemplate(
     fileTemplate = "duckdb_select_ORACLE_EXECUTE.sql",
-    tagsTemplate = list(tag_query_literal = queryLiteral)
+    tagsTemplate = list(tag_query_literal = queryLiteral),
+    logger = FALSE
   )$RESULT_MESSAGE
 
   ## Extrai as linhas afetadas da mensagem
@@ -88,6 +92,14 @@ DuckdbOracleExecute <- function(querySQL){
   # Com contagem informada, converte o texto
   if(!is.na(rowsText)){
     affectedRows <- as.integer64(rowsText)
+  }
+
+  ## Registra o comando no log do pipeline
+  if(logger){
+    LoggerPipelineQuery(
+      SQL = querySQL,
+      ROWS = affectedRows
+    )
   }
 
   # Retorna as linhas afetadas

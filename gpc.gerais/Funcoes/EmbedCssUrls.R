@@ -1,3 +1,45 @@
+#' @title Embutir em data URI os arquivos referenciados por uma folha de estilo
+#'
+#' @usage
+#' EmbedCssUrls(styleText, styleDir)
+#'
+#' @description
+#' Troca cada referência \code{url()} a arquivo local da folha de estilo pelo conteúdo
+#' do arquivo em data URI, para que o HTML fique autocontido.
+#'
+#' @details
+#' Referências a data URI, endereço externo ou âncora ficam como estão (as externas são
+#' barradas na gravação do HTML). Arquivo local ausente interrompe com
+#' \code{cli_abort()}. O tipo MIME vem da extensão (fontes WOFF, WOFF2, TTF, OTF, EOT e
+#' imagens SVG, PNG, GIF e JPEG); extensão desconhecida vira
+#' \code{application/octet-stream}.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(EmbedCssUrls, code = FALSE), "EmbedCssUrls")`
+#'
+#' @param styleText Texto com o conteúdo da folha de estilo.
+#' @param styleDir Texto com a pasta da folha de estilo, base dos caminhos relativos.
+#'
+#' @return Texto da folha de estilo com as referências locais embutidas.
+#'
+#' @seealso \code{\link{SaveHtmlStandalone}}
+#'
+#' @references
+#' Masinter, L. (1998). RFC 2397: The "data" URL scheme.
+#' \url{https://www.rfc-editor.org/rfc/rfc2397}
+#'
+#' W3C. CSS Values and Units Module Level 3: URLs.
+#' \url{https://www.w3.org/TR/css-values-3/#urls}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' embeddedText <- EmbedCssUrls(styleText = styleText, styleDir = "assets/css")
+#' }
+#'
+#' @export
 EmbedCssUrls <- function(styleText, styleDir){
 
   ## Localiza as referencias url() da folha de estilo

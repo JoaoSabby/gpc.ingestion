@@ -1,6 +1,22 @@
 /*
-Tabela DI_INGEST_MAPPING no schema BDQ. Script de instalacao, executado uma vez fora do pipeline.
-Ordem: tabela, indices, constraints sobre os indices.
+#' @title Criação da tabela DI_INGEST_MAPPING
+#'
+#' @description
+#' Cria no schema `BDQ` a tabela de mapeamento da ingestão: as tabelas ingeridas, o lote
+#' do ZIP (`BATCH_NUM`) e o modo de carga (`APPEND` ou `MERGE`).
+#'
+#' @details
+#' Script de instalação, executado uma vez fora do pipeline. Ordem: tabela, índices e
+#' constraints sobre os índices. `TABLE_CODE` e `TABLE_NAME` são únicos.
+#'
+#' @references
+#' ISO/IEC 11179-5:2015. Information technology: Metadata registries (MDR), Part 5:
+#' Naming principles.
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
 */
 
 -- ============================================================================

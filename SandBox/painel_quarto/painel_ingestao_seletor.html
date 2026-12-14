@@ -1,0 +1,14 @@
+<script>
+/* Leva o seletor de tabela para a direita da barra de navegacao do Quarto */
+document.addEventListener("DOMContentLoaded", function () {
+  var pickerSource = document.getElementById("gi-table-picker-source");
+  var navbar = document.querySelector(".navbar .navbar-collapse") || document.querySelector(".navbar");
+  if (pickerSource && navbar) {
+    var picker = pickerSource.firstElementChild;
+    picker.classList.add("ms-auto");
+    navbar.appendChild(picker);
+    pickerSource.remove();
+  }
+});
+</script>
+<script src="../../Sources/dashboard/dashboard.js"></script>

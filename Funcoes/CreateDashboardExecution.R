@@ -1,4 +1,54 @@
-CreateDashboardExecution <- function(stepDurations, runEventIds){
+#' @title Montar a aba de execução do painel
+#'
+#' @usage
+#' CreateDashboardExecution(stepDurations, ingestRunId)
+#'
+#' @description
+#' Monta a aba do painel com a duração dos passos do pipeline: indicadores da execução,
+#' gráfico do tempo de cada passo frente à mediana do histórico e tabelas por passo e
+#' por pipeline.
+#'
+#' @details
+#' Sem store em disco não há duração, e a aba mostra um painel informativo. Os
+#' pipelines da execução atual aparecem primeiro.
+#'
+#' O painel é de acompanhamento e é gerado pela \code{\link{IngestCurrent}} quando
+#' \code{resultPanel = TRUE}.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(CreateDashboardExecution, code = FALSE), "CreateDashboardExecution")`
+#'
+#' @param stepDurations \code{tibble} devolvido por \code{\link{ReadStepDurations}}.
+#' @param ingestRunId Texto escalar com o identificador da execução
+#'   (\code{ID_DI_INGEST_RUN}).
+#'
+#' @return Objeto \code{htmltools} com o conteúdo da aba.
+#'
+#' @seealso \code{\link{ReadStepDurations}}, \code{\link{CreateIngestionDashboard}}
+#'
+#' @references
+#' Coene, J. echarts4r: Create Interactive Graphs with Echarts JavaScript.
+#' \url{https://echarts4r.john-coene.com/}
+#'
+#' Posit. bslib: Custom Bootstrap Sass themes for shiny and rmarkdown.
+#' \url{https://rstudio.github.io/bslib/}
+#'
+#' Lin, G. reactable: Interactive Data Tables for R.
+#' \url{https://glin.github.io/reactable/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' executionTab <- CreateDashboardExecution(
+#'   stepDurations = stepDurations,
+#'   ingestRunId = ingestRunId
+#' )
+#' }
+#'
+#' @export
+CreateDashboardExecution <- function(stepDurations, ingestRunId){
 
   ## Sem store em disco nao ha duracao para mostrar
   if(nrow(stepDurations) == 0L){
@@ -13,56 +63,56 @@ CreateDashboardExecution <- function(stepDurations, runEventIds){
     return(emptyPanel)
   }
 
-  ## Resume a duracao por passo e por evento
+  ## Resume a duracao por passo e por entrega
 
   # Estatisticas de cada passo em todo o historico, na ordem do pipeline
   stepStats <- stepDurations |>
     group_by(STEP_NAME) |>
     summarise(
-      STEP_ORDER     = median(STEP_ORDER),
-      RUN_COUNT      = n(),
+      STEP_ORDER = median(STEP_ORDER),
+      RUN_COUNT = n(),
       MEDIAN_SECONDS = median(SECONDS),
-      P90_SECONDS    = quantile(SECONDS, probs = 0.9, names = FALSE),
-      MAX_SECONDS    = max(SECONDS),
-      ERROR_COUNT    = sum(HAS_ERROR),
+      P90_SECONDS = quantile(SECONDS, probs = 0.9, names = FALSE),
+      MAX_SECONDS = max(SECONDS),
+      ERROR_COUNT = sum(HAS_ERROR),
       .groups = "drop"
     ) |>
     arrange(STEP_ORDER)
 
   # Tempo somado de cada passo nesta execucao
   runStepSeconds <- stepDurations |>
-    filter(ID_DI_LOAD_EVENT %in% runEventIds) |>
+    filter(ID_DI_INGEST_RUN == ingestRunId) |>
     group_by(STEP_NAME) |>
     summarise(RUN_SECONDS = sum(SECONDS), .groups = "drop")
 
-  # Duracao total de cada evento, marcando os desta execucao
-  eventSeconds <- stepDurations |>
-    group_by(ID_DI_LOAD_EVENT, TABLE_NAME, DATA_REFERENCIA) |>
+  # Duracao total de cada entrega, marcando as desta execucao
+  manifestSeconds <- stepDurations |>
+    group_by(ID_DI_INGEST_MANIFEST, ID_DI_INGEST_RUN, TABLE_NAME, DATA_REFERENCIA) |>
     summarise(SECONDS = sum(SECONDS), .groups = "drop") |>
-    mutate(IS_RUN = ID_DI_LOAD_EVENT %in% runEventIds)
+    mutate(IS_RUN = ID_DI_INGEST_RUN == ingestRunId)
 
-  # Eventos desta execucao
-  runEvents <- eventSeconds |>
+  # Entregas desta execucao
+  runManifests <- manifestSeconds |>
     filter(IS_RUN)
 
   ## Calcula os indicadores da execucao
 
-  # Pipeline mais longo desta execucao; sem evento, valores ausentes
+  # Pipeline mais longo desta execucao; sem entrega, valores ausentes
   longestSeconds <- NA_real_
 
-  # Tabela do pipeline mais longo; sem evento, nenhuma
+  # Tabela do pipeline mais longo; sem entrega, nenhuma
   longestTable <- NULL
 
-  # Com evento, le a duracao e a tabela do mais longo
-  if(nrow(runEvents) > 0L){
-    longestSeconds <- max(runEvents$SECONDS)
-    longestTable <- runEvents$TABLE_NAME[[which.max(runEvents$SECONDS)]]
+  # Com entrega, le a duracao e a tabela do mais longo
+  if(nrow(runManifests) > 0L){
+    longestSeconds <- max(runManifests$SECONDS)
+    longestTable <- runManifests$TABLE_NAME[[which.max(runManifests$SECONDS)]]
   }
 
-  # Passo mais lento desta execucao; sem evento, valores ausentes
+  # Passo mais lento desta execucao; sem entrega, valores ausentes
   slowestSeconds <- NA_real_
 
-  # Nome do passo mais lento; sem evento, travessao
+  # Nome do passo mais lento; sem entrega, travessao
   slowestStep <- "—"
 
   # Com passo medido, le a duracao e o nome do mais lento
@@ -75,44 +125,44 @@ CreateDashboardExecution <- function(stepDurations, runEventIds){
   executionKpis <- div(
     class = "gi-kpis",
     CreateDashboardKpi(
-      kpiLabel  = "Pipelines nesta execução",
-      kpiValue  = nrow(runEvents),
+      kpiLabel = "Pipelines nesta execução",
+      kpiValue = nrow(runManifests),
       kpiStatus = "neutral"
     ),
     CreateDashboardKpi(
-      kpiLabel  = "Tempo somado",
-      kpiValue  = paste(FormatDashboardNumber(sum(runEvents$SECONDS), 1L), "s"),
-      kpiNote   = "soma dos passos",
+      kpiLabel = "Tempo somado",
+      kpiValue = paste(FormatDashboardNumber(sum(runManifests$SECONDS), 1L), "s"),
+      kpiNote = "soma dos passos",
       kpiStatus = "neutral"
     ),
     CreateDashboardKpi(
-      kpiLabel  = "Pipeline mais longo",
-      kpiValue  = paste(
+      kpiLabel = "Pipeline mais longo",
+      kpiValue = paste(
         FormatDashboardNumber(
-          numberValue   = longestSeconds,
+          numberValue = longestSeconds,
           decimalDigits = 1L
         ),
         "s"
       ),
-      kpiNote   = longestTable,
+      kpiNote = longestTable,
       kpiStatus = "neutral"
     ),
     CreateDashboardKpi(
-      kpiLabel  = "Passo mais lento",
-      kpiValue  = paste(
+      kpiLabel = "Passo mais lento",
+      kpiValue = paste(
         FormatDashboardNumber(
-          numberValue   = slowestSeconds,
+          numberValue = slowestSeconds,
           decimalDigits = 1L
         ),
         "s"
       ),
-      kpiNote   = slowestStep,
+      kpiNote = slowestStep,
       kpiStatus = "warning"
     ),
     CreateDashboardKpi(
-      kpiLabel  = "Pipelines no histórico",
-      kpiValue  = nrow(eventSeconds),
-      kpiNote   = "stores em disco",
+      kpiLabel = "Pipelines no histórico",
+      kpiValue = nrow(manifestSeconds),
+      kpiNote = "stores em disco",
       kpiStatus = "neutral"
     )
   )
@@ -123,7 +173,7 @@ CreateDashboardExecution <- function(stepDurations, runEventIds){
   stepChartData <- stepStats |>
     left_join(y = runStepSeconds, by = "STEP_NAME") |>
     mutate(
-      RUN_SECONDS    = round(fcoalesce(RUN_SECONDS, 0), 2L),
+      RUN_SECONDS = round(fcoalesce(RUN_SECONDS, 0), 2L),
       HISTORY_MEDIAN = round(MEDIAN_SECONDS, 2L)
     ) |>
     arrange(desc(STEP_ORDER))
@@ -175,7 +225,7 @@ CreateDashboardExecution <- function(stepDurations, runEventIds){
         cell = function(seconds){
           CreateDashboardBarCell(
             cellValue = seconds,
-            maxValue  = maxMedian,
+            maxValue = maxMedian,
             cellLabel = FormatDashboardNumber(numberValue = seconds, decimalDigits = 2L)
           )
         }
@@ -191,21 +241,21 @@ CreateDashboardExecution <- function(stepDurations, runEventIds){
 
   ## Monta a tabela da duracao de cada pipeline, os desta execucao primeiro
 
-  # Eventos com o mes e a marca desta execucao
-  eventRows <- eventSeconds |>
+  # Entregas com o mes e a marca desta execucao
+  manifestRows <- manifestSeconds |>
     arrange(desc(IS_RUN), desc(SECONDS)) |>
     mutate(
-      MONTH  = str_sub(DATA_REFERENCIA, 1L, 7L),
+      MONTH = str_sub(DATA_REFERENCIA, 1L, 7L),
       IN_RUN = fifelse(IS_RUN, "Sim", "")
     ) |>
     select(TABLE_NAME, MONTH, IN_RUN, SECONDS)
 
   # Maior duracao, base das barras
-  maxSeconds <- max(eventRows$SECONDS)
+  maxSeconds <- max(manifestRows$SECONDS)
 
   # Tabela dos pipelines
-  eventTable <- reactable(
-    data = eventRows,
+  pipelineTable <- reactable(
+    data = manifestRows,
     columns = list(
       TABLE_NAME = colDef(name = "Tabela", minWidth = 140),
       MONTH = colDef(name = "Mês", width = 85),
@@ -216,7 +266,7 @@ CreateDashboardExecution <- function(stepDurations, runEventIds){
         cell = function(seconds){
           CreateDashboardBarCell(
             cellValue = seconds,
-            maxValue  = maxSeconds,
+            maxValue = maxSeconds,
             cellLabel = FormatDashboardNumber(numberValue = seconds, decimalDigits = 1L)
           )
         }
@@ -241,7 +291,7 @@ CreateDashboardExecution <- function(stepDurations, runEventIds){
       card(card_header("Tempo por passo"), card_body(stepChart)),
       card(card_header("Passos em todo o histórico"), card_body(stepTable))
     ),
-    card(card_header("Duração de cada pipeline"), card_body(eventTable))
+    card(card_header("Duração de cada pipeline"), card_body(pipelineTable))
   )
 
   # Retorna a aba de execucao

@@ -6,8 +6,9 @@
 #' apontamento, com o JSON do registro bruto e dos apontamentos numerados.
 #'
 #' @details
-#' `AUDIT_CONTENT` é `BLOB` com `CHECK (IS JSON)`: o JSON é montado com `to_json()` e gravado
-#' com `encode()`, sem o qual o DuckDB recusa a conversão de texto para `BLOB`. O formato é
+#' `AUDIT_CONTENT` é `BLOB` com `CHECK (IS JSON)`: o JSON é montado com `to_json()` e
+#' gravado com `encode()`, sem o qual o DuckDB recusa a conversão de texto para `BLOB`. O
+#' formato é
 #' `{"RAW_RECORD": "<linha do TXT>", "FINDINGS": [{"FINDING_ID": 1, "RULE": "...",
 #' "COLUMN_NAME": "...", "OBSERVED_VALUE": "...", "CONSTRAINT_NAME": "..."}]}`.
 #'

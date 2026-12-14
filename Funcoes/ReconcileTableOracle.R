@@ -1,6 +1,50 @@
+#' @title Conferir a carga na tabela oficial (R3)
+#'
+#' @usage
+#' ReconcileTableOracle(insertedTable)
+#'
+#' @description
+#' Confere a carga gravada no Oracle: o manifesto deve estar na fase \code{LOADED}, as
+#' linhas carregadas não podem passar das válidas e, no \code{APPEND}, a partição do
+#' mês deve ter exatamente as linhas carregadas.
+#'
+#' @details
+#' As linhas carregadas \eqn{L} vêm do manifesto, gravadas na mesma transação da carga.
+#' No \code{APPEND} vale \eqn{L = V = P}, em que \eqn{V} são as linhas válidas e
+#' \eqn{P} as linhas da partição, contadas pelo template
+#' \code{oracle_select_TABLE_PARTITION_COUNT.sql}. No \code{MERGE}, a linha igual não é
+#' tocada, e vale \eqn{L \le V}. Qualquer divergência interrompe a carga com
+#' \code{cli_abort()}.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(ReconcileTableOracle, code = FALSE), "ReconcileTableOracle")`
+#'
+#' @param insertedTable \code{tibble} devolvido por \code{\link{InsertTableOracle}}.
+#'
+#' @return O \code{insertedTable} sem \code{PARTITION_QUERY} e acrescido de
+#'   \code{LOADED_ROW_COUNT}.
+#'
+#' @seealso \code{\link{InsertTableOracle}}, \code{\link{SealTableOracle}}
+#'
+#' @references
+#' DAMA International (2017). DAMA-DMBOK, 2nd ed., cap. 8 (Data Integration and
+#' Interoperability). Technics Publications.
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' reconciledTable <- ReconcileTableOracle(insertedTable = insertedTable)
+#' }
+#'
+#' @export
 ReconcileTableOracle <- function(insertedTable){
 
   ## Le as linhas carregadas registradas no manifesto pela mesma transacao da carga
+  LoggerPipelineBlock(
+    "Le as linhas carregadas registradas no manifesto pela mesma transacao da carga"
+  )
 
   # Fase e linhas carregadas do manifesto da entrega
   loadedManifest <- Db("DI_INGEST_MANIFEST", exibirTabela = FALSE) |>
@@ -9,7 +53,7 @@ ReconcileTableOracle <- function(insertedTable){
       ID_DI_INGEST_MANIFEST == !!insertedTable$ID_DI_INGEST_MANIFEST
     ) |>
     select(INGEST_PHASE, LOADED_ROW_COUNT) |>
-    collect()
+    DbCollect()
 
   # Manifesto na fase LOADED
   isLoaded <- identical(loadedManifest$INGEST_PHASE, "LOADED")
@@ -24,6 +68,10 @@ ReconcileTableOracle <- function(insertedTable){
 
   ## R3: no APPEND, carregadas = validas = linhas da particao do mes; no MERGE, a linha igual
   ## nao e tocada, e carregadas <= validas
+  LoggerPipelineBlock(paste(
+    "R3: no APPEND, carregadas = validas = linhas da particao do mes; no MERGE, a linha igual",
+    "nao e tocada, e carregadas <= validas"
+  ))
 
   # Carregadas diferentes das validas no APPEND ou acima delas no MERGE
   hasLoadedDifference <- fifelse(
@@ -58,6 +106,9 @@ ReconcileTableOracle <- function(insertedTable){
   }
 
   ## Monta a carga conferida: chave da carga, tabela, particao e linhas carregadas
+  LoggerPipelineBlock(
+    "Monta a carga conferida: chave da carga, tabela, particao e linhas carregadas"
+  )
   reconciledTable <- insertedTable |>
     mutate(LOADED_ROW_COUNT = loadedRowCount) |>
     select(-PARTITION_QUERY)

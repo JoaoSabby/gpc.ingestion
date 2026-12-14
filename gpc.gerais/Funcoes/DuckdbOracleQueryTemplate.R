@@ -1,4 +1,47 @@
-DuckdbOracleQueryTemplate <- function(fileTemplate, tagsTemplate = NULL){
+#' @title Executar uma consulta Oracle a partir de template
+#'
+#' @usage
+#' DuckdbOracleQueryTemplate(fileTemplate, tagsTemplate = NULL, logger = TRUE)
+#'
+#' @description
+#' Monta a consulta Oracle a partir do template, com as tags substituídas quando
+#' informadas, executa-a pelo DuckDB com \code{\link{DuckdbOracleQuery}} e, com
+#' \code{logger = TRUE}, registra template, SQL e linhas no log do pipeline.
+#'
+#' @details
+#' A consulta interna roda com \code{logger = FALSE}, para que a consulta seja
+#' registrada uma única vez, com o nome do template.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(DuckdbOracleQueryTemplate, code = FALSE), "DuckdbOracleQueryTemplate")`
+#'
+#' @param fileTemplate Texto com o nome do arquivo de template em \code{gpc.templates}.
+#' @param tagsTemplate Lista nomeada com os valores das tags do template, ou
+#'   \code{NULL} (padrão).
+#' @param logger Lógico. \code{TRUE} (padrão) registra a consulta no log do pipeline.
+#'
+#' @return \code{tibble} com o resultado da consulta.
+#'
+#' @seealso \code{\link{DuckdbOracleQuery}}, \code{\link{DuckdbOracleExecuteTemplate}},
+#'   \code{\link{LoggerPipelineQuery}}
+#'
+#' @references
+#' Oracle (2024). Database SQL Language Reference 19c.
+#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' oracleColumns <- DuckdbOracleQueryTemplate(
+#'   fileTemplate = "oracle_select_TABLE_COLUMNS.sql",
+#'   tagsTemplate = list(tag_table_name = "TSTV01")
+#' )
+#' }
+#'
+#' @export
+DuckdbOracleQueryTemplate <- function(fileTemplate, tagsTemplate = NULL, logger = TRUE){
 
   ## Monta a consulta Oracle a partir do template
 
@@ -14,7 +57,19 @@ DuckdbOracleQueryTemplate <- function(fileTemplate, tagsTemplate = NULL){
   }
 
   ## Executa a consulta no Oracle
-  queryResult <- DuckdbOracleQuery(querySQL)
+  queryResult <- DuckdbOracleQuery(
+    querySQL = querySQL,
+    logger = FALSE
+  )
+
+  ## Registra a consulta no log do pipeline
+  if(logger){
+    LoggerPipelineQuery(
+      TEMPLATE = fileTemplate,
+      SQL = querySQL,
+      ROWS = as.integer64(nrow(queryResult))
+    )
+  }
 
   # Retorna o resultado da consulta
   return(queryResult)

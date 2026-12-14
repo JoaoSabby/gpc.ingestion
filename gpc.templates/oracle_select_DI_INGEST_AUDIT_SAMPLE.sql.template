@@ -1,0 +1,44 @@
+/*
+#' @title Amostra das linhas com apontamento
+#'
+#' @description
+#' Lê as primeiras linhas com apontamento de cada entrega, um apontamento por linha do
+#' resultado.
+#'
+#' @details
+#' Usado pela `ReadIngestionHistory()`, do painel. Tag: `tag_sample_lines`
+#' (`report_audit_sample_lines`).
+#'
+#' @references
+#' Oracle. Oracle Database 19c SQL Language Reference: JSON_TABLE.
+#' <https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/>
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+-- Primeiras linhas com apontamento de cada entrega, um apontamento por linha do resultado
+SELECT
+  a.ID_DI_INGEST_MANIFEST,
+  a.LINE_NUMBER,
+  f.RULE,
+  f.CONSTRAINT_NAME,
+  f.COLUMN_NAME,
+  f.OBSERVED_VALUE
+FROM (
+  SELECT
+    ID_DI_INGEST_MANIFEST,
+    LINE_NUMBER,
+    AUDIT_CONTENT,
+    ROW_NUMBER() OVER (PARTITION BY ID_DI_INGEST_MANIFEST ORDER BY LINE_NUMBER) AS LINE_ORDER
+  FROM BDQ.DI_INGEST_AUDIT
+) a,
+  JSON_TABLE(a.AUDIT_CONTENT FORMAT JSON, '$.FINDINGS[*]' COLUMNS (
+    RULE            VARCHAR2(30 BYTE)   PATH '$.RULE',
+    CONSTRAINT_NAME VARCHAR2(128 BYTE)  PATH '$.CONSTRAINT_NAME',
+    COLUMN_NAME     VARCHAR2(128 BYTE)  PATH '$.COLUMN_NAME',
+    OBSERVED_VALUE  VARCHAR2(4000 BYTE) PATH '$.OBSERVED_VALUE'
+  )) f
+WHERE a.LINE_ORDER <= {{tag_sample_lines}}
+ORDER BY a.ID_DI_INGEST_MANIFEST, a.LINE_NUMBER

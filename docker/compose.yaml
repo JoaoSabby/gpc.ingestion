@@ -116,6 +116,7 @@ services:
     volumes:
       - ludu_data:/soft/bdq/data
       - ../valkey_server/valkey_server_startup.sh:/opt/hpc/scripts/valkey/valkey_server_startup.sh:ro
+      - ../valkey_server/valkey_server_shutdown.sh:/opt/hpc/scripts/valkey/valkey_server_shutdown.sh:ro
     healthcheck:
       test: ["CMD", "valkey-cli", "-s", "/soft/bdq/data/ufrgs/gpc.ingestion/Cache/valkey/run/valkey.sock", "ping"]
       interval: 5s

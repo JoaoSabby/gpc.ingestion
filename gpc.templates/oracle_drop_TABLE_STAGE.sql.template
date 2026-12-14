@@ -2,11 +2,12 @@
 #' @title Remoção da tabela _STAGE
 #'
 #' @description
-#' Remove a `BDQ.<TABELA>_STAGE`, se existir, depois que a tabela foi reconciliada.
+#' Remove a `BDQ.<TABELA>_STAGE`, se existir, ao fim da carga.
 #'
 #' @details
-#' Bloco PL/SQL único, executado por `DuckdbOracleExecute()` no passo de selo da tabela. A
-#' conferência em `ALL_TABLES` permite repetir o passo.
+#' Bloco PL/SQL único, executado por `DuckdbOracleExecuteTemplate()` na
+#' `DropWorkTables()`, na Conclusion. A conferência em `ALL_TABLES` permite repetir o
+#' passo.
 #'
 #' Tag: `tag_table_name`.
 #'

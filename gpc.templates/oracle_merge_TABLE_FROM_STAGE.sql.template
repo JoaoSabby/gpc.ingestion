@@ -1,3 +1,31 @@
+/*
+#' @title Carga MERGE da _STAGE na tabela oficial
+#'
+#' @description
+#' Bloco PL/SQL que atualiza pela chave única as linhas que mudaram e insere as novas na
+#' partição `P_ALL` da tabela oficial, em uma única transação, com limite de rejeição,
+#' DML Error Logging e registro no manifesto.
+#'
+#' @details
+#' Usado pela `InsertTableOracle()` no modo `MERGE`. Nunca remove linha. As etapas seguem
+#' as do APPEND: fase `VALIDATED` com as contagens, limite de rejeição, abertura da
+#' partição selada, `MERGE` em paralelo das linhas sem exceção com erro de linha na
+#' `ERR$`, desfazer quando há linha na `ERR$` e fase `LOADED` com as linhas inseridas e
+#' atualizadas. Em qualquer erro, desfaz o MERGE, devolve o selo anterior e repassa o
+#' erro.
+#'
+#' Tags: as do APPEND sem `tag_data_referencia`, mais `tag_merge_condition`,
+#' `tag_merge_update` e `tag_merge_values`.
+#'
+#' @references
+#' Oracle (2024). Database SQL Language Reference 19c: MERGE.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/MERGE.html
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
 DECLARE
   v_text_read_only ALL_TAB_PARTITIONS.READ_ONLY%TYPE := 'NO';
   v_n_loaded NUMBER;

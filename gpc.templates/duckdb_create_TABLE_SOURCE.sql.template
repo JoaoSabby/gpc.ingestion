@@ -19,9 +19,9 @@
 #' de controle e os espaços das pontas, e o campo vazio vira nulo. As expressões de tipo e
 #' de apontamento de cada coluna são montadas pela `LoadSourceData()` a partir do layout.
 #'
-#' `FINDINGS` é uma lista de `STRUCT(RULE, COLUMN_NAME, OBSERVED_VALUE, CONSTRAINT_NAME)`;
-#' `list_distinct()` retira os apontamentos nulos (colunas conformes). Linha válida é a que
-#' tem `FINDINGS` vazio.
+#' `FINDINGS` é uma lista de `STRUCT(RULE, COLUMN_NAME, OBSERVED_VALUE,
+#' CONSTRAINT_NAME)`; `list_distinct()` retira os apontamentos nulos (colunas conformes).
+#' Linha válida é a que tem `FINDINGS` vazio.
 #'
 #' Tags: `tag_table_name`, `tag_txt_file_path`, `tag_line_delimiter` (caractere 31),
 #' `tag_field_delimiter` (`;`), `tag_source_expressions`, `tag_typed_expressions` e

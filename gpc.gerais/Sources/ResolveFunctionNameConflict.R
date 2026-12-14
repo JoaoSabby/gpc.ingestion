@@ -1,3 +1,22 @@
+#' @title Resolução dos nomes repetidos entre pacotes
+#'
+#' @description
+#' Fixa, com `conflicts_prefer()` do `conflicted`, a função preferida de cada nome
+#' exportado por mais de um pacote carregado, para que as funções do projeto sejam
+#' chamadas sem prefixo de pacote.
+#'
+#' @details
+#' Executado pelo `_Setup.R` e pela `HookBeforeOperation()`, no processo de cada worker
+#' antes de cada nó do pipeline. A lista é silenciosa (`.quiet = TRUE`).
+#'
+#' @references
+#' conflicted: An Alternative Conflict Resolution Strategy. https://conflicted.r-lib.org/
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+
 # Resolve os nomes repetidos entre os pacotes carregados
 conflicts_prefer(
   zip::unzip,

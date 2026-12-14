@@ -1,3 +1,24 @@
+#' @title Montagem do layout de teste
+#'
+#' @description
+#' Define a função de teste `ComposeTestLayout(layoutColumns, txtLines, dataReferencia)`,
+#' que monta as linhas de um arquivo de layout no formato da extração (largura fixa com
+#' `POSICAO`, `CODIGO`, `CAMPO`, `TIPO`, `TAM`, `DEC` e `FORMATO`, e rodapé com o total
+#' de registros), em Latin-1.
+#'
+#' @details
+#' Usada pelo `preparar_teste.R` e pelo `simular_historico.R`. Devolve o vetor de linhas
+#' do layout.
+#'
+#' @references
+#' ISO/IEC 8859-1:1998. Information technology: 8-bit single-byte coded graphic character
+#' sets, Part 1: Latin alphabet No. 1.
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+
 ComposeTestLayout <- function(layoutColumns, txtLines, dataReferencia){
 
   ## Monta as linhas de coluna em largura fixa, como no layout da extracao

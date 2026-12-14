@@ -1,3 +1,21 @@
+#' @title Simulação de histórico para o painel
+#'
+#' @description
+#' Simula oito meses de histórico depois do teste integrado, com dados fictícios, para
+#' exercitar o painel de ingestão.
+#'
+#' @details
+#' Executado depois do `executar_teste.R`. Um mês por vez: grava os ZIPs e executa a
+#' carga do mês pela `IngestCurrent()`, como em produção.
+#'
+#' @references
+#' Nenhuma referência verificável identificada.
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+
 # Pacotes e funcoes do projeto
 source("_Setup.R")
 

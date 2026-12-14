@@ -1,6 +1,71 @@
+#' @title Carregar o TXT de dados na tabela tipada do schema de trabalho
+#'
+#' @usage
+#' LoadSourceData(ingestManifest, sourceDataFile, sourceDataLayout, tableStructure)
+#'
+#' @description
+#' Lê o TXT de largura fixa pelo layout, monta em uma única tabela do schema de
+#' trabalho do DuckDB o valor tipado de cada coluna e os apontamentos de cada linha, e
+#' confere a carga com a contagem independente do arquivo e com o total do layout (R1).
+#'
+#' @details
+#' A leitura preserva a ordem do arquivo (\code{preserve_insertion_order}), base da
+#' numeração \code{LINE_NUMBER}; a opção é restaurada por \code{on.exit()}. O
+#' tratamento de texto vale somente para as colunas \code{VARCHAR2} e \code{CHAR} do
+#' dicionário do Oracle, nesta ordem: maiúsculas, remoção de acentos, troca de
+#' caracteres fora do ASCII imprimível por espaço, compactação de espaços, remoção dos
+#' espaços das pontas e vazio como nulo. A codificação é validada no texto bruto. Os
+#' apontamentos por linha são \code{FIELD_COUNT}, \code{CONVERSION}, \code{ENCODING} e
+#' \code{DATA_REFERENCIA}. No \code{APPEND}, a coluna \code{DATA_REFERENCIA} é
+#' acrescentada quando o TXT não a traz. A contagem de linhas importadas é comparada
+#' com \code{\link{CountLinesTxt}} e com \code{RECORD_COUNT} do layout; divergência
+#' interrompe a carga.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(LoadSourceData, code = FALSE), "LoadSourceData")`
+#'
+#' @param ingestManifest \code{tibble} devolvido por \code{\link{CreateManifest}}, com
+#'   a chave da carga, \code{TABLE_NAME}, \code{LOAD_MODE} e o manifesto.
+#' @param sourceDataFile \code{tibble} devolvido por
+#'   \code{\link{ExtractSourceDataFile}}, com o caminho do TXT extraído.
+#' @param sourceDataLayout \code{tibble} devolvido por
+#'   \code{\link{LoadSourceDataLayout}}, uma linha por coluna do arquivo.
+#' @param tableStructure \code{tibble} devolvido por
+#'   \code{\link{ReadTableStructureOracle}}, com os tipos das colunas no Oracle.
+#'
+#' @return \code{tibble} de uma linha com \code{TABLE_CODE}, \code{DATA_REFERENCIA},
+#'   \code{TABLE_NAME}, \code{LOAD_MODE}, \code{ID_DI_INGEST_RUN},
+#'   \code{ID_DI_INGEST_MANIFEST}, \code{SOURCE_TABLE} e \code{TOTAL_ROW_COUNT}
+#'   (\code{integer64}).
+#'
+#' @seealso \code{\link{LoadSourceDataLayout}}, \code{\link{ValidateTableBatch}},
+#'   \code{\link{CountLinesTxt}}
+#'
+#' @references
+#' DuckDB Foundation. DuckDB Documentation: CSV Import e Text Functions.
+#' \url{https://duckdb.org/docs/}
+#'
+#' ISO/IEC 8859-1:1998. Information technology: 8-bit single-byte coded graphic
+#' character sets, Part 1: Latin alphabet No. 1.
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' sourceTable <- LoadSourceData(
+#'   ingestManifest = ingestManifest,
+#'   sourceDataFile = sourceDataFile,
+#'   sourceDataLayout = sourceDataLayout,
+#'   tableStructure = tableStructure
+#' )
+#' }
+#'
+#' @export
 LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tableStructure){
 
   ## Preserva a ordem do arquivo na leitura, base da numeracao das linhas
+  LoggerPipelineBlock("Preserva a ordem do arquivo na leitura, base da numeracao das linhas")
 
   # Liga a preservacao da ordem de insercao
   DuckdbExecuteTemplate(
@@ -18,6 +83,7 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   )
 
   ## Define os nomes da carga
+  LoggerPipelineBlock("Define os nomes da carga")
 
   # Nome do TXT para o log e as mensagens
   sourceFileName <- sourceDataFile$SOURCE_FILE
@@ -42,6 +108,11 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   ## Monta o texto de origem de cada campo: o texto do Oracle segue bruto para a validacao
   ## de codificacao; os demais perdem os caracteres de controle e os espacos das pontas, e o
   ## campo vazio vira nulo
+  LoggerPipelineBlock(paste(
+    "Monta o texto de origem de cada campo: o texto do Oracle segue bruto para a validacao de",
+    "codificacao; os demais perdem os caracteres de controle e os espacos das pontas, e o campo",
+    "vazio vira nulo"
+  ))
   sourceExpressions <- fifelse(
     isTextColumn,
     paste0("FIELDS[", seq_along(columnQuoted), "] AS ", columnQuoted),
@@ -52,6 +123,7 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   )
 
   ## Monta o valor tipado de cada coluna
+  LoggerPipelineBlock("Monta o valor tipado de cada coluna")
 
   # Formato da data no layout, no padrao do strptime
   dateFormats <- sourceDataLayout$DATE_FORMAT
@@ -85,6 +157,7 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   )
 
   ## Monta os apontamentos de cada coluna
+  LoggerPipelineBlock("Monta os apontamentos de cada coluna")
 
   # Escala declarada no layout para os numeros
   dataScales <- sourceDataLayout$DATA_SCALE
@@ -150,6 +223,7 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   )[length(monthPosition) > 0L]
 
   ## Acrescenta a data do mes no APPEND, quando o TXT nao a traz
+  LoggerPipelineBlock("Acrescenta a data do mes no APPEND, quando o TXT nao a traz")
 
   # Tabela por mes de referencia sem a coluna DATA_REFERENCIA no TXT
   isMonthColumn <- (ingestManifest$LOAD_MODE == "APPEND") &&
@@ -164,6 +238,7 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   }
 
   ## Carrega o TXT na tabela tipada do schema de trabalho
+  LoggerPipelineBlock("Carrega o TXT na tabela tipada do schema de trabalho")
 
   # Recria a tabela: uma linha por linha fisica do TXT, numerada, com o registro bruto, as
   # colunas tipadas e os apontamentos; byte fora de UTF-8 interrompe a leitura
@@ -195,6 +270,7 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   )
 
   ## Confere a carga com a contagem independente do TXT e com o layout (R1)
+  LoggerPipelineBlock("Confere a carga com a contagem independente do TXT e com o layout (R1)")
 
   # Linhas carregadas e numero da ultima linha na tabela
   sourceCount <- tbl(DuckdbConnection(), I(sourceTableName)) |>
@@ -202,7 +278,7 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
       N_ROWS = n(),
       N_LAST_LINE = coalesce(max(LINE_NUMBER, na.rm = TRUE), 0L)
     ) |>
-    collect()
+    DbCollect()
 
   # Linhas carregadas na tabela
   rowCount <- as.integer64(sourceCount$N_ROWS)
@@ -234,7 +310,8 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   }
 
   ## Registra a carga no log do pipeline
-  log_info(
+  LoggerPipelineBlock(
+    blockDescription = "Registra a carga no log do pipeline",
     SOURCE_FILE = sourceFileName,
     SOURCE_TABLE = sourceTableName,
     TOTAL_ROW_COUNT = rowCount,
@@ -243,6 +320,7 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   )
 
   ## Monta a tabela carregada: chave da carga, tabela tipada e linhas carregadas
+  LoggerPipelineBlock("Monta a tabela carregada: chave da carga, tabela tipada e linhas carregadas")
   sourceTable <- tibble(
     TABLE_CODE = ingestManifest$TABLE_CODE,
     DATA_REFERENCIA = ingestManifest$DATA_REFERENCIA,

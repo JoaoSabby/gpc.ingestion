@@ -1,22 +1,70 @@
-CreateDashboardReconciliation <- function(loadEvents, tableNames){
+#' @title Montar a aba de reconciliação do painel
+#'
+#' @usage
+#' CreateDashboardReconciliation(ingestManifests, tableNames)
+#'
+#' @description
+#' Monta a aba do painel com as checagens de reconciliação das contagens de cada
+#' entrega.
+#'
+#' @details
+#' A checagem R1 interrompe o pipeline, então vale sempre que o manifesto tem as linhas
+#' contadas; R2 e R3 são calculadas sobre as contagens gravadas, e R3 compara carregadas
+#' e válidas com igualdade no APPEND e com \code{<=} no MERGE. Tabela sem mês vigente
+#' mostra um painel informativo.
+#'
+#' O painel é de acompanhamento e é gerado pela \code{\link{IngestCurrent}} quando
+#' \code{resultPanel = TRUE}.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(CreateDashboardReconciliation, code = FALSE), "CreateDashboardReconciliation")`
+#'
+#' @param ingestManifests \code{tibble} das entregas de todo o histórico.
+#' @param tableNames Vetor de caracteres com os nomes das tabelas, na ordem do seletor.
+#'
+#' @return Objeto \code{htmltools} com o conteúdo da aba.
+#'
+#' @seealso \code{\link{ReconcileTableOracle}}, \code{\link{CreateIngestionDashboard}}
+#'
+#' @references
+#' Posit. bslib: Custom Bootstrap Sass themes for shiny and rmarkdown.
+#' \url{https://rstudio.github.io/bslib/}
+#'
+#' Lin, G. reactable: Interactive Data Tables for R.
+#' \url{https://glin.github.io/reactable/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' reconciliationTab <- CreateDashboardReconciliation(
+#'   ingestManifests = ingestManifests,
+#'   tableNames = tableNames
+#' )
+#' }
+#'
+#' @export
+CreateDashboardReconciliation <- function(ingestManifests, tableNames){
 
-  ## Calcula as checagens de cada evento; R1 e R4 interrompem o pipeline, entao valem com o
-  ## manifesto
-  loadEvents <- loadEvents |>
+  ## Calcula as checagens de cada entrega; R1 interrompe o pipeline, entao vale com as linhas
+  ## contadas no manifesto; a entrega de arquivo repetido nao tem contagem
+  ingestManifests <- ingestManifests |>
     mutate(
-      HAS_MANIFEST = !is.na(ID_DI_LOAD_MANIFEST),
-      CHECK_R1 = fifelse(HAS_MANIFEST, "OK", "PENDING"),
+      HAS_COUNT = !is.na(TOTAL_ROW_COUNT),
+      HAS_LOADED = !is.na(LOADED_ROW_COUNT),
+      CHECK_R1 = fifelse(HAS_COUNT, "OK", "PENDING"),
       CHECK_R2 = fcase(
-        !HAS_MANIFEST, "PENDING",
+        !HAS_COUNT, "PENDING",
         TOTAL_ROW_COUNT == VALID_ROW_COUNT + REJECTED_ROW_COUNT, "OK",
         default = "FAIL"
       ),
       CHECK_R3 = fcase(
-        !HAS_MANIFEST, "PENDING",
-        LOADED_ROW_COUNT == VALID_ROW_COUNT, "OK",
+        !HAS_LOADED, "PENDING",
+        LOAD_MODE == "APPEND" & LOADED_ROW_COUNT == VALID_ROW_COUNT, "OK",
+        LOAD_MODE == "MERGE" & LOADED_ROW_COUNT <= VALID_ROW_COUNT, "OK",
         default = "FAIL"
       ),
-      CHECK_R4 = CHECK_R1,
       MONTH = str_sub(DATA_REFERENCIA, 1L, 7L),
       REJECTED_PCT = 100 * REJECTED_ROW_COUNT / TOTAL_ROW_COUNT
     )
@@ -31,10 +79,9 @@ CreateDashboardReconciliation <- function(loadEvents, tableNames){
 
   # Titulo de cada checagem
   checkTitles <- c(
-    CHECK_R1 = "R1: linhas lidas consecutivas, de 1 à última",
+    CHECK_R1 = "R1: linhas lidas = linhas do TXT = total do layout",
     CHECK_R2 = "R2: lidas = válidas + rejeitadas",
-    CHECK_R3 = "R3: válidas = linhas na partição",
-    CHECK_R4 = "R4: o segmento do lote pertence à tabela final"
+    CHECK_R3 = "R3: carregadas = válidas no APPEND; carregadas <= válidas no MERGE"
   )
 
   # Colunas das checagens
@@ -65,18 +112,18 @@ CreateDashboardReconciliation <- function(loadEvents, tableNames){
     tableNames = tableNames,
     createTablePanel = function(tableName){
 
-      # Eventos da tabela, do mais recente ao mais antigo
-      tableEvents <- loadEvents |>
+      # Entregas da tabela, da mais recente a mais antiga
+      tableManifests <- ingestManifests |>
         filter(TABLE_NAME == tableName) |>
-        arrange(desc(CREATED_AT))
+        arrange(desc(ID_DI_INGEST_MANIFEST))
 
-      # Versao vigente de cada mes, em ordem de mes
-      currentEvents <- tableEvents |>
-        filter(IS_CURRENT == 1, HAS_MANIFEST) |>
+      # Entrega vigente de cada mes, em ordem de mes
+      currentManifests <- tableManifests |>
+        filter(IS_CURRENT == 1) |>
         arrange(MONTH)
 
-      # Checagens com falha em todos os eventos
-      failedChecks <- sum(unlist(select(tableEvents, all_of(checkColumns))) == "FAIL")
+      # Checagens com falha em todas as entregas
+      failedChecks <- sum(unlist(select(tableManifests, all_of(checkColumns))) == "FAIL")
 
       ## Calcula os indicadores da tabela
 
@@ -92,32 +139,32 @@ CreateDashboardReconciliation <- function(loadEvents, tableNames){
       tableKpis <- div(
         class = "gi-kpis",
         CreateDashboardKpi(
-          kpiLabel  = "Meses reconciliados",
-          kpiValue  = nrow(currentEvents),
+          kpiLabel = "Meses reconciliados",
+          kpiValue = nrow(currentManifests),
           kpiStatus = "good"
         ),
         CreateDashboardKpi(
-          kpiLabel  = "Checagens com falha",
-          kpiValue  = failedChecks,
-          kpiNote   = "R1 a R4",
+          kpiLabel = "Checagens com falha",
+          kpiValue = failedChecks,
+          kpiNote = "R1 a R3",
           kpiStatus = checkStatus
         ),
         CreateDashboardKpi(
-          kpiLabel  = "Linhas no último mês",
-          kpiValue  = FormatDashboardNumber(last(currentEvents$LOADED_ROW_COUNT)),
-          kpiNote   = last(currentEvents$MONTH),
+          kpiLabel = "Linhas no último mês",
+          kpiValue = FormatDashboardNumber(last(currentManifests$LOADED_ROW_COUNT)),
+          kpiNote = last(currentManifests$MONTH),
           kpiStatus = "neutral"
         ),
         CreateDashboardKpi(
-          kpiLabel  = "Média mensal",
-          kpiValue  = FormatDashboardNumber(mean(currentEvents$LOADED_ROW_COUNT)),
-          kpiNote   = "linhas carregadas",
+          kpiLabel = "Média mensal",
+          kpiValue = FormatDashboardNumber(mean(currentManifests$LOADED_ROW_COUNT)),
+          kpiNote = "linhas carregadas",
           kpiStatus = "neutral"
         )
       )
 
       # Sem mes vigente, so os indicadores
-      if(nrow(currentEvents) == 0L){
+      if(nrow(currentManifests) == 0L){
 
         # Monta cabecalho e indicadores da tabela sem mes vigente
         emptyPanel <- tagList(div(class = "gi-page-head", h2(tableName)), tableKpis)
@@ -129,7 +176,7 @@ CreateDashboardReconciliation <- function(loadEvents, tableNames){
       ## Monta os graficos por mes
 
       # Linhas validas e rejeitadas por mes
-      volumeChart <- currentEvents |>
+      volumeChart <- currentManifests |>
         e_charts(MONTH, height = "300px", width = "100%") |>
         e_bar(VALID_ROW_COUNT, name = "Válidas (carregadas)", stack = "linhas") |>
         e_bar(
@@ -144,7 +191,7 @@ CreateDashboardReconciliation <- function(loadEvents, tableNames){
         e_grid(left = 8, right = 16, top = 16, bottom = 40, containLabel = TRUE)
 
       # Percentual rejeitado por mes
-      rejectedChart <- currentEvents |>
+      rejectedChart <- currentManifests |>
         e_charts(MONTH, height = "300px", width = "100%") |>
         e_line(
           REJECTED_PCT,
@@ -158,14 +205,14 @@ CreateDashboardReconciliation <- function(loadEvents, tableNames){
         e_legend(show = FALSE) |>
         e_grid(left = 8, right = 16, top = 16, bottom = 24, containLabel = TRUE)
 
-      ## Monta a tabela das checagens de cada evento
+      ## Monta a tabela das checagens de cada entrega
 
       # Celula de contagem de linhas
       rowCountCell <- function(rowCount) FormatDashboardNumber(rowCount)
 
-      # Tabela dos eventos
+      # Tabela das entregas
       checkTable <- reactable(
-        data = tableEvents |>
+        data = tableManifests |>
           select(
             MONTH, CREATED_AT, TOTAL_ROW_COUNT, VALID_ROW_COUNT, REJECTED_ROW_COUNT,
             LOADED_ROW_COUNT, all_of(checkColumns)
@@ -173,11 +220,11 @@ CreateDashboardReconciliation <- function(loadEvents, tableNames){
         columns = c(
           list(
             MONTH = colDef(name = "Mês", width = 85),
-            CREATED_AT = colDef(name = "Evento", width = 160),
+            CREATED_AT = colDef(name = "Entrega (UTC)", width = 160),
             TOTAL_ROW_COUNT = colDef(name = "Lidas", align = "right", cell = rowCountCell),
             VALID_ROW_COUNT = colDef(name = "Válidas", align = "right", cell = rowCountCell),
             REJECTED_ROW_COUNT = colDef(name = "Rejeitadas", align = "right", cell = rowCountCell),
-            LOADED_ROW_COUNT = colDef(name = "Na partição", align = "right", cell = rowCountCell)
+            LOADED_ROW_COUNT = colDef(name = "Carregadas", align = "right", cell = rowCountCell)
           ),
           checkDefs
         ),
@@ -188,7 +235,7 @@ CreateDashboardReconciliation <- function(loadEvents, tableNames){
 
       # Nota das regras
       checkNote <- paste(
-        "R1 e R4 interrompem o pipeline; R2 e R3 também são CHECK do DI_LOAD_MANIFEST.",
+        "R1 interrompe o pipeline; R2 e R3 também são CHECK do DI_INGEST_MANIFEST.",
         "Passe o mouse sobre a coluna para ver a regra"
       )
 
@@ -197,7 +244,7 @@ CreateDashboardReconciliation <- function(loadEvents, tableNames){
         div(
           class = "gi-page-head",
           h2(tableName),
-          div(class = "gi-meta", "Versão vigente de cada mês; checagens de todos os eventos")
+          div(class = "gi-meta", "Entrega vigente de cada mês; checagens de todas as entregas")
         ),
         tableKpis,
         layout_columns(
@@ -207,7 +254,7 @@ CreateDashboardReconciliation <- function(loadEvents, tableNames){
           card(card_header("% de linhas rejeitadas por mês"), card_body(rejectedChart))
         ),
         card(
-          card_header("Reconciliação de cada evento", span(class = "gi-card-note", checkNote)),
+          card_header("Reconciliação de cada entrega", span(class = "gi-card-note", checkNote)),
           card_body(checkTable)
         )
       )

@@ -1,3 +1,25 @@
+/*
+#' @title Cópia das linhas sem apontamento para a _STAGE do Oracle
+#'
+#' @description
+#' Copia para `BDQ.<TABELA>_STAGE` as colunas da tabela de trabalho
+#' `dk.INGESTION.<TABELA>` nas linhas sem apontamento, em direct path pela conexão
+#' `ora_bulk` do formato `ORADUCK`.
+#'
+#' @details
+#' Usado pela `CopyTableStageOracle()`, depois da criação da _STAGE vazia.
+#'
+#' Tags: `tag_table_name` e `tag_column_names` (lista de colunas da cópia, com
+#' `LINE_NUMBER`).
+#'
+#' @references
+#' DuckDB Foundation. COPY Statement. https://duckdb.org/docs/sql/statements/copy
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
 COPY (
   SELECT {{tag_column_names}}
   FROM dk.INGESTION.{{tag_table_name}}

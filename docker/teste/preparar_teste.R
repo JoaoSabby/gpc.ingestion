@@ -39,7 +39,10 @@
 
 # Funcoes de conexao do ambiente de teste e de execucao no Oracle, com os pacotes que usam
 pacman::p_load(
-  char = c("cli", "rlang", "stringr", "purrr", "zip", "DBI", "duckdb", "tibble", "dplyr", "bit64"),
+  char = c(
+    "cli", "rlang", "stringr", "purrr", "zip", "DBI", "duckdb", "tibble", "dplyr", "bit64",
+    "targets"
+  ),
   install = FALSE
 )
 walk(
@@ -51,6 +54,7 @@ walk(
     "gpc.gerais/Funcoes/DuckdbGetQueryTemplate.R",
     "gpc.gerais/Funcoes/DuckdbOracleExecute.R",
     "gpc.gerais/Funcoes/DuckdbOracleQuery.R",
+    "gpc.gerais/Funcoes/LoggerPipelineQuery.R",
     "docker/teste/WriteTestZip.R",
     "docker/teste/ComposeTestLayout.R"
   ),

@@ -1,0 +1,28 @@
+/*
+#' @title Perfil das colunas no histórico
+#'
+#' @description
+#' Lê o perfil das colunas das entregas a partir do primeiro mês exibido.
+#'
+#' @details
+#' Usado pela `ReadIngestionHistory()`, do painel, que mantém só a entrega vigente.
+#' Tag: `tag_first_month` (AAAA-MM-DD).
+#'
+#' @references
+#' Nenhuma referência verificável identificada.
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+-- Perfil das colunas das entregas a partir do primeiro mes exibido
+SELECT
+  p.*,
+  TO_CHAR(m.DATA_REFERENCIA, 'YYYY-MM-DD') AS DATA_REFERENCIA
+FROM BDQ.DQ_PROFILE_COLUMN p
+JOIN BDQ.DI_INGEST_MANIFEST m
+  ON m.ID_DI_INGEST_RUN = p.ID_DI_INGEST_RUN
+  AND m.ID_DI_INGEST_MANIFEST = p.ID_DI_INGEST_MANIFEST
+WHERE m.DATA_REFERENCIA >= DATE '{{tag_first_month}}'
+ORDER BY p.ID_DI_INGEST_MANIFEST, p.COLUMN_NAME

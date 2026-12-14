@@ -1,3 +1,55 @@
+#' @title Criar a trava da ingestão
+#'
+#' @usage
+#' CreateIngestionLock(lockDescription, lockPath)
+#'
+#' @description
+#' Cria, de forma atômica, a trava que impede duas ingestões simultâneas e registra nela
+#' o processo dono.
+#'
+#' @details
+#' A trava é uma pasta: `dir.create()` só tem sucesso para um processo, o que a torna
+#' atômica no sistema de arquivos. Dentro dela, o arquivo `owner` guarda o PID, a
+#' descrição da task e o instante da criação.
+#'
+#' Antes de criar, a função lê o dono registrado. Quando o PID não existe mais em
+#' `/proc`, a trava é tratada como abandonada (ingestão encerrada sem liberação) e
+#' removida. Se outra ingestão ativa detém a trava, a função interrompe com erro e
+#' mostra o dono.
+#'
+#' ::: {.callout-note}
+#' A liberação é feita pela task com `on.exit(unlink(lockPath, recursive = TRUE))`,
+#' logo após a criação.
+#' :::
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(CreateIngestionLock, code = FALSE), "CreateIngestionLock")`
+#'
+#' @param lockDescription Texto escalar não vazio com a descrição da task dona
+#'   (por exemplo, `"IngestCurrent"`).
+#' @param lockPath Texto escalar não vazio com o caminho da pasta da trava.
+#'
+#' @return Texto com o caminho da trava criada.
+#'
+#' @seealso \code{\link{IngestCurrent}}
+#'
+#' @references
+#' The Open Group (2018). POSIX.1-2017: mkdir.
+#' \url{https://pubs.opengroup.org/onlinepubs/9699919799/functions/mkdir.html}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' lockPath <- CreateIngestionLock(
+#'   lockDescription = "IngestCurrent",
+#'   lockPath = "/soft/bdq/data/ufrgs/gpc.ingestion/pipeline.lock"
+#' )
+#' on.exit(unlink(lockPath, recursive = TRUE), add = TRUE)
+#' }
+#'
+#' @export
 CreateIngestionLock <- function(lockDescription, lockPath){
 
   ## Valida os argumentos

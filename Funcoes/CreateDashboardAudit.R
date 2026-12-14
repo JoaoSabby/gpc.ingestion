@@ -1,20 +1,80 @@
+#' @title Montar a aba de auditoria do painel
+#'
+#' @usage
+#' CreateDashboardAudit(ingestionHistory, tableNames)
+#'
+#' @description
+#' Monta a aba do painel de ingestão com os apontamentos de cada tabela: contagem por
+#' regra, combinações de apontamentos na mesma linha (UpSet) e amostra das linhas com
+#' apontamento.
+#'
+#' @details
+#' As regras dos apontamentos seguem uma ordem fixa, para que a cor de cada regra seja a
+#' mesma em todas as tabelas; a paleta se repete quando tem menos cores que regras. Cada
+#' tabela tem um bloco próprio, exibido pelo seletor de tabela do painel; tabela sem
+#' apontamento mostra um painel informativo.
+#'
+#' O painel é de acompanhamento e é gerado pela \code{\link{IngestCurrent}} quando
+#' \code{resultPanel = TRUE}.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(CreateDashboardAudit, code = FALSE), "CreateDashboardAudit")`
+#'
+#' @param ingestionHistory Lista devolvida por \code{\link{ReadIngestionHistory}}, com
+#'   as entregas, a contagem dos apontamentos, as combinações de apontamentos e a amostra
+#'   das linhas com apontamento.
+#' @param tableNames Vetor de caracteres com os nomes das tabelas, na ordem do seletor.
+#'
+#' @return Objeto \code{htmltools} com o conteúdo da aba.
+#'
+#' @seealso \code{\link{CreateIngestionDashboard}},
+#'   \code{\link{CreateDashboardTablePanels}}, \code{\link{PlotUpSet}}
+#'
+#' @references
+#' Lex, A., Gehlenborg, N., Strobelt, H., Vuillemot, R. e Pfister, H. (2014). UpSet:
+#' Visualization of Intersecting Sets. IEEE Transactions on Visualization and Computer
+#' Graphics, 20(12), 1983-1992. \url{https://doi.org/10.1109/TVCG.2014.2346248}
+#'
+#' Posit. bslib: Custom Bootstrap Sass themes for shiny and rmarkdown.
+#' \url{https://rstudio.github.io/bslib/}
+#'
+#' Lin, G. reactable: Interactive Data Tables for R.
+#' \url{https://glin.github.io/reactable/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' auditTab <- CreateDashboardAudit(
+#'   ingestionHistory = ingestionHistory,
+#'   tableNames = tableNames
+#' )
+#' }
+#'
+#' @export
 CreateDashboardAudit <- function(ingestionHistory, tableNames){
 
-  ## Define os tipos de restricao em ordem fixa, para a cor seguir o tipo em todas as tabelas
+  ## Define as regras dos apontamentos em ordem fixa, para a cor seguir a regra em todas as
+  ## tabelas
 
-  # Rotulo de cada tipo de restricao
-  constraintTypes <- c(
+  # Rotulo de cada regra, na ordem do pipeline
+  ruleLabels <- c(
     FIELD_COUNT = "Quantidade de campos",
-    NOT_NULL    = "Não nulo",
-    DATA_TYPE   = "Tipo de dado",
-    MAX_LENGTH  = "Tamanho máximo",
-    CHECK       = "Domínio (CHECK)"
+    ENCODING = "Codificação",
+    CONVERSION = "Conversão de tipo",
+    DATA_REFERENCIA = "Mês de referência",
+    DUPLICATE_KEY = "Chave repetida",
+    NOT_NULL = "Não nulo",
+    LENGTH = "Tamanho máximo",
+    PRECISION = "Precisão",
+    CHECK = "Domínio (CHECK)"
   )
 
-  # Cor de cada tipo de restricao
-  typeColors <- set_names(
-    ConfigGet("report_palette")[seq_along(constraintTypes)],
-    names(constraintTypes)
+  # Cor de cada regra; a paleta se repete quando tem menos cores que regras
+  ruleColors <- set_names(
+    rep_len(ConfigGet("report_palette"), length(ruleLabels)),
+    names(ruleLabels)
   )
 
   ## Monta um bloco por tabela
@@ -22,26 +82,22 @@ CreateDashboardAudit <- function(ingestionHistory, tableNames){
     tableNames = tableNames,
     createTablePanel = function(tableName){
 
-      ## Le as nao conformidades da versao vigente de cada mes
+      ## Le os apontamentos da entrega vigente de cada mes
 
-      # Nao conformidades da tabela; os avisos de layout ficam a parte
+      # Apontamentos da tabela, com o mes
       tableAudit <- ingestionHistory$auditSummary |>
-        filter(TABLE_NAME == tableName, IS_CURRENT == 1)
-
-      # Somente os erros, com o mes
-      errorAudit <- tableAudit |>
-        filter(SEVERITY == "ERROR") |>
+        filter(TABLE_NAME == tableName, IS_CURRENT == 1) |>
         mutate(MONTH = str_sub(DATA_REFERENCIA, 1L, 7L))
 
-      # Eventos vigentes da tabela
-      tableEvents <- ingestionHistory$loadEvents |>
+      # Entregas vigentes da tabela
+      tableManifests <- ingestionHistory$ingestManifests |>
         filter(TABLE_NAME == tableName, IS_CURRENT == 1)
 
       # Linhas rejeitadas e lidas na versao vigente
-      rejectedRows <- sum(tableEvents$REJECTED_ROW_COUNT, na.rm = TRUE)
+      rejectedRows <- sum(tableManifests$REJECTED_ROW_COUNT)
 
       # Linhas lidas na versao vigente
-      totalRows <- sum(tableEvents$TOTAL_ROW_COUNT, na.rm = TRUE)
+      totalRows <- sum(tableManifests$TOTAL_ROW_COUNT)
 
       ## Calcula os indicadores da tabela
 
@@ -65,11 +121,11 @@ CreateDashboardAudit <- function(ingestionHistory, tableNames){
       tableKpis <- div(
         class = "gi-kpis",
         CreateDashboardKpi(
-          kpiLabel  = "Linhas rejeitadas",
-          kpiValue  = FormatDashboardNumber(rejectedRows),
-          kpiNote   = paste0(
+          kpiLabel = "Linhas rejeitadas",
+          kpiValue = FormatDashboardNumber(rejectedRows),
+          kpiNote = paste0(
             FormatDashboardNumber(
-              numberValue   = rejectedPct,
+              numberValue = rejectedPct,
               decimalDigits = 2L
             ),
             "% das lidas"
@@ -77,99 +133,93 @@ CreateDashboardAudit <- function(ingestionHistory, tableNames){
           kpiStatus = rejectedStatus
         ),
         CreateDashboardKpi(
-          kpiLabel  = "Violações",
-          kpiValue  = FormatDashboardNumber(sum(errorAudit$QTD_LINES)),
-          kpiNote   = "linha × restrição",
+          kpiLabel = "Apontamentos",
+          kpiValue = FormatDashboardNumber(sum(tableAudit$QTD_LINES)),
+          kpiNote = "linha × regra",
           kpiStatus = "neutral"
         ),
         CreateDashboardKpi(
-          kpiLabel  = "Meses com rejeição",
-          kpiValue  = n_distinct(errorAudit$MONTH),
-          kpiNote   = paste("de", nrow(tableEvents), "meses"),
+          kpiLabel = "Meses com rejeição",
+          kpiValue = n_distinct(tableAudit$MONTH),
+          kpiNote = paste("de", nrow(tableManifests), "meses"),
           kpiStatus = "neutral"
         ),
         CreateDashboardKpi(
-          kpiLabel  = "Restrições violadas",
-          kpiValue  = n_distinct(errorAudit$CONSTRAINT_NAME),
-          kpiStatus = "neutral"
-        ),
-        CreateDashboardKpi(
-          kpiLabel  = "Colunas extras no layout",
-          kpiValue  = sum(tableAudit$SEVERITY == "WARNING"),
-          kpiNote   = "aviso, sem rejeição",
+          kpiLabel = "Regras violadas",
+          kpiValue = n_distinct(tableAudit$RULE),
           kpiStatus = "neutral"
         )
       )
 
       # Sem linha reprovada, so os indicadores e a mensagem
-      if(nrow(errorAudit) == 0L){
+      if(nrow(tableAudit) == 0L){
 
         # Monta indicadores e mensagem de tabela sem linha reprovada
         emptyPanel <- tagList(
           div(class = "gi-page-head", h2(tableName)),
           tableKpis,
-          card(card_body(div(class = "gi-empty", "Nenhuma linha reprovada no histórico.")))
+          card(card_body(div(class = "gi-empty", "Nenhuma linha com apontamento no histórico.")))
         )
 
         # Retorna o painel sem reprovacao
         return(emptyPanel)
       }
 
-      ## Monta o grafico de violacoes por mes e tipo de restricao
+      ## Monta o grafico de apontamentos por mes e regra
 
-      # Uma linha por mes e uma coluna por tipo de restricao
-      monthTypes <- errorAudit |>
-        group_by(MONTH, CONSTRAINT_TYPE) |>
+      # Uma linha por mes e uma coluna por regra
+      monthRules <- tableAudit |>
+        group_by(MONTH, RULE) |>
         summarise(QTD_LINES = sum(QTD_LINES), .groups = "drop") |>
         pivot_wider(
-          names_from  = CONSTRAINT_TYPE,
+          names_from = RULE,
           values_from = QTD_LINES,
           values_fill = 0
         ) |>
         arrange(MONTH)
 
-      # Tipos presentes, na ordem fixa
-      shownTypes <- intersect(names(constraintTypes), names(monthTypes))
+      # Regras presentes, na ordem fixa
+      shownRules <- intersect(names(ruleLabels), names(monthRules))
 
-      # Barras empilhadas, uma serie por tipo
+      # Barras empilhadas, uma serie por regra
       monthChart <- reduce(
-        .x = shownTypes,
-        .f = function(auditChart, constraintType){
+        .x = shownRules,
+        .f = function(auditChart, ruleName){
           e_bar_(
             auditChart,
-            constraintType,
-            name = constraintTypes[[constraintType]],
-            stack = "violacoes"
+            ruleName,
+            name = ruleLabels[[ruleName]],
+            stack = "apontamentos"
           )
         },
-        .init = e_charts(monthTypes, MONTH, height = "300px", width = "100%")
+        .init = e_charts(monthRules, MONTH, height = "300px", width = "100%")
       ) |>
-        e_color(unname(typeColors[shownTypes])) |>
+        e_color(unname(ruleColors[shownRules])) |>
         e_tooltip(trigger = "axis") |>
         e_legend(bottom = 0) |>
         e_grid(left = 8, right = 16, top = 16, bottom = 72, containLabel = TRUE)
 
-      ## Monta o grafico das restricoes violadas na mesma linha (UpSet)
+      ## Monta o grafico dos apontamentos na mesma linha (UpSet)
 
-      # Linhas por combinacao exata de restricoes
+      # Linhas por combinacao exata de apontamentos
       combinationCounts <- ingestionHistory$auditCombinations |>
         filter(TABLE_NAME == tableName, IS_CURRENT == 1) |>
-        group_by(CONSTRAINT_SET) |>
+        group_by(FINDING_SET) |>
         summarise(QTD_LINES = sum(QTD_LINES), .groups = "drop")
 
-      # Restricoes de cada combinacao
-      combinationSets <- str_split(combinationCounts$CONSTRAINT_SET, fixed("|"))
+      # Apontamentos de cada combinacao
+      combinationSets <- str_split(combinationCounts$FINDING_SET, fixed("|"))
 
-      # Todas as restricoes, em ordem
-      constraintNames <- sort(unique(unlist(combinationSets)))
+      # Todos os apontamentos, em ordem
+      findingNames <- sort(unique(unlist(combinationSets)))
 
-      # Uma coluna logica por restricao e o peso de cada combinacao
+      # Uma coluna logica por apontamento e o peso de cada combinacao
       dataMembership <- map(
-        .x = set_names(constraintNames),
-        .f = function(constraintName){
+        .x = set_names(findingNames),
+        .f = function(findingName){
           map_lgl(
             .x = combinationSets,
-            .f = function(lineSet) constraintName %in% lineSet
+            .f = function(lineSet) findingName %in% lineSet
           )
         }
       ) |>
@@ -178,22 +228,22 @@ CreateDashboardAudit <- function(ingestionHistory, tableNames){
 
       # Grafico UpSet
       upsetChart <- PlotUpSet(
-        dataMembership   = dataMembership,
-        countColumn      = "QTD_LINES",
-        countLabel       = "Linhas",
+        dataMembership = dataMembership,
+        countColumn = "QTD_LINES",
+        countLabel = "Linhas",
         maxIntersections = 30L,
-        dirAssets        = "gpc.gerais/Recursos/upset"
+        dirAssets = "gpc.gerais/Recursos/upset"
       )
 
-      ## Monta a tabela de violacoes por restricao em todo o historico vigente
+      ## Monta a tabela de apontamentos por regra em todo o historico vigente
 
-      # Linhas, meses e ultimo mes de cada restricao e coluna
-      constraintRows <- errorAudit |>
-        group_by(CONSTRAINT_NAME, CONSTRAINT_TYPE, COLUMN_NAME) |>
+      # Linhas, meses e ultimo mes de cada regra, constraint e coluna
+      constraintRows <- tableAudit |>
+        group_by(RULE, CONSTRAINT_NAME, COLUMN_NAME) |>
         summarise(
-          QTD_LINES   = sum(QTD_LINES),
+          QTD_LINES = sum(QTD_LINES),
           MONTH_COUNT = n_distinct(MONTH),
-          LAST_MONTH  = max(MONTH),
+          LAST_MONTH = max(MONTH),
           .groups = "drop"
         )
 
@@ -204,15 +254,17 @@ CreateDashboardAudit <- function(ingestionHistory, tableNames){
       constraintTable <- reactable(
         data = constraintRows,
         columns = list(
-          CONSTRAINT_NAME = colDef(
-            name = "Restrição",
-            minWidth = 240,
-            cell = function(constraintName) span(class = "gi-mono", constraintName)
-          ),
-          CONSTRAINT_TYPE = colDef(
-            name = "Tipo",
+          RULE = colDef(
+            name = "Regra",
             minWidth = 130,
-            cell = function(constraintType) constraintTypes[[constraintType]]
+            cell = function(ruleName) ruleLabels[[ruleName]]
+          ),
+          CONSTRAINT_NAME = colDef(
+            name = "Constraint",
+            minWidth = 240,
+            cell = function(constraintName){
+              span(class = "gi-mono", fcoalesce(as.character(constraintName), "—"))
+            }
           ),
           COLUMN_NAME = colDef(
             name = "Coluna",
@@ -226,7 +278,7 @@ CreateDashboardAudit <- function(ingestionHistory, tableNames){
             cell = function(lineCount){
               CreateDashboardBarCell(
                 cellValue = lineCount,
-                maxValue  = maxLines,
+                maxValue = maxLines,
                 cellLabel = FormatDashboardNumber(lineCount),
                 barStatus = "critical"
               )
@@ -241,16 +293,16 @@ CreateDashboardAudit <- function(ingestionHistory, tableNames){
         defaultPageSize = 10
       )
 
-      ## Monta a amostra das linhas reprovadas, com o valor observado
+      ## Monta a amostra das linhas com apontamento, com o valor observado
 
       # Linhas da tabela, com o mes e a versao
       tableSample <- ingestionHistory$auditSample |>
         filter(TABLE_NAME == tableName) |>
         mutate(
           MONTH = str_sub(DATA_REFERENCIA, 1L, 7L),
-          VERSION = fifelse(IS_CURRENT == 1, "Vigente", "Substituída")
+          VERSION = fifelse(IS_CURRENT == 1, "Vigente", "Não vigente")
         ) |>
-        select(MONTH, VERSION, LINE_NUMBER, CONSTRAINT_NAME, COLUMN_NAME, OBSERVED_VALUE)
+        select(MONTH, VERSION, LINE_NUMBER, RULE, COLUMN_NAME, OBSERVED_VALUE, CONSTRAINT_NAME)
 
       # Tabela da amostra
       sampleTable <- reactable(
@@ -259,17 +311,28 @@ CreateDashboardAudit <- function(ingestionHistory, tableNames){
           MONTH = colDef(name = "Mês", width = 85),
           VERSION = colDef(name = "Versão", width = 105),
           LINE_NUMBER = colDef(name = "Linha", width = 80, align = "right"),
-          CONSTRAINT_NAME = colDef(
-            name = "Restrição",
-            minWidth = 170,
-            cell = function(constraintName) span(class = "gi-mono", constraintName)
+          RULE = colDef(
+            name = "Regra",
+            minWidth = 130,
+            cell = function(ruleName) ruleLabels[[ruleName]]
           ),
-          COLUMN_NAME = colDef(name = "Coluna", minWidth = 120),
+          COLUMN_NAME = colDef(
+            name = "Coluna",
+            minWidth = 120,
+            cell = function(columnName) fcoalesce(as.character(columnName), "—")
+          ),
           OBSERVED_VALUE = colDef(
             name = "Valor observado",
             minWidth = 200,
             cell = function(observedValue){
               span(class = "gi-mono", fcoalesce(as.character(observedValue), "(nulo)"))
+            }
+          ),
+          CONSTRAINT_NAME = colDef(
+            name = "Constraint",
+            minWidth = 170,
+            cell = function(constraintName){
+              span(class = "gi-mono", fcoalesce(as.character(constraintName), "—"))
             }
           )
         ),
@@ -283,7 +346,7 @@ CreateDashboardAudit <- function(ingestionHistory, tableNames){
 
       # Nota da amostra
       sampleNote <- paste(
-        "até", ConfigGet("report_audit_sample_lines"), "linhas por evento, todo o histórico"
+        "até", ConfigGet("report_audit_sample_lines"), "linhas por entrega, todo o histórico"
       )
 
       # Monta cabecalho, indicadores, graficos e tabelas da tabela
@@ -291,18 +354,18 @@ CreateDashboardAudit <- function(ingestionHistory, tableNames){
         div(
           class = "gi-page-head",
           h2(tableName),
-          div(class = "gi-meta", "DI_LOAD_AUDIT, versão vigente de cada mês")
+          div(class = "gi-meta", "DI_INGEST_AUDIT, entrega vigente de cada mês")
         ),
         tableKpis,
         layout_columns(
           fill = FALSE,
           col_widths = c(5, 7),
-          card(card_header("Violações por mês e tipo de restrição"), card_body(monthChart)),
-          card(card_header("Restrições violadas"), card_body(constraintTable))
+          card(card_header("Apontamentos por mês e regra"), card_body(monthChart)),
+          card(card_header("Regras violadas"), card_body(constraintTable))
         ),
         card(
           card_header(
-            "Restrições violadas juntas na mesma linha",
+            "Apontamentos na mesma linha",
             span(
               class = "gi-card-note",
               "UpSet: cada coluna é uma combinação exata; passe o mouse para destacar"
@@ -311,7 +374,10 @@ CreateDashboardAudit <- function(ingestionHistory, tableNames){
           card_body(upsetChart)
         ),
         card(
-          card_header("Amostra das linhas reprovadas", span(class = "gi-card-note", sampleNote)),
+          card_header(
+            "Amostra das linhas com apontamento",
+            span(class = "gi-card-note", sampleNote)
+          ),
           card_body(sampleTable)
         )
       )

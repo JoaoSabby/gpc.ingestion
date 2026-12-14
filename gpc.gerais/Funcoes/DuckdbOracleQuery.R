@@ -1,7 +1,7 @@
 #' @title Executar consulta nativa no Oracle pela extensão oracle
 #'
 #' @usage
-#' DuckdbOracleQuery(querySQL)
+#' DuckdbOracleQuery(querySQL, logger = TRUE)
 #'
 #' @description
 #' `r lifecycle::badge("homologado")`
@@ -28,6 +28,9 @@
 #' @param querySQL Vetor de caracteres de comprimento 1 com uma consulta Oracle sem `;`
 #'   final.
 #'
+#' @param logger Lógico escalar. `TRUE` (padrão) registra o SQL e as linhas no log do
+#'   pipeline, somente dentro de um pipeline `targets` em execução; `FALSE` não registra.
+#'
 #' @returns Data frame com o resultado da consulta.
 #'
 #' @family Funções Gerais
@@ -49,7 +52,7 @@
 #' @importFrom stringr str_replace_all str_trim
 #'
 #' @export
-DuckdbOracleQuery <- function(querySQL){
+DuckdbOracleQuery <- function(querySQL, logger = TRUE){
 
   ## Valida a consulta recebida
 
@@ -69,8 +72,17 @@ DuckdbOracleQuery <- function(querySQL){
   # Resultado da consulta
   queryResult <- DuckdbGetQueryTemplate(
     fileTemplate = "duckdb_select_ORACLE_QUERY.sql",
-    tagsTemplate = list(tag_query_literal = queryLiteral)
+    tagsTemplate = list(tag_query_literal = queryLiteral),
+    logger = FALSE
   )
+
+  ## Registra a consulta no log do pipeline
+  if(logger){
+    LoggerPipelineQuery(
+      SQL = querySQL,
+      ROWS = as.integer64(nrow(queryResult))
+    )
+  }
 
   # Retorna o resultado como data frame
   return(queryResult)

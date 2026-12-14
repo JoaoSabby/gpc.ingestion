@@ -1,3 +1,49 @@
+#' @title Ler o resultado da ingestão de uma tabela no mês
+#'
+#' @usage
+#' ReadIngestionResult(ingestionTable, pipelineResult = NULL)
+#'
+#' @description
+#' Lê no Oracle o manifesto gravado pela execução corrente para a tabela e combina sua
+#' fase com o resultado do pipeline, devolvendo a situação da tabela (\code{COMPLETE}
+#' ou \code{FAIL}), as linhas carregadas e a mensagem.
+#'
+#' @details
+#' A tabela é concluída quando o pipeline não teve erro e o manifesto está em
+#' \code{CONCLUDED}, ou quando o arquivo é igual ao da última entrega (manifesto
+#' concluído com \code{ID_DI_INGEST_MANIFEST_ORIGINAL}): nesse caso o nó do manifesto é
+#' cancelado e os nós seguintes falham sem carregar a dependência. Nos demais casos
+#' prevalece o erro do pipeline, pois ele pode ter ocorrido depois da conclusão, na
+#' limpeza; sem erro registrado, a mensagem indica a falta de manifesto concluído.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(ReadIngestionResult, code = FALSE), "ReadIngestionResult")`
+#'
+#' @param ingestionTable \code{tibble} de uma linha da lista de tabelas, com
+#'   \code{TABLE_CODE} e \code{DATA_REFERENCIA}.
+#' @param pipelineResult Mensagem do erro do \code{tar_make()}, ou \code{NULL} (padrão)
+#'   quando o pipeline terminou sem erro.
+#'
+#' @return \code{tibble} de uma linha com \code{TABLE_CODE}, \code{DATA_REFERENCIA},
+#'   \code{LOAD_STATUS}, \code{LOADED_ROW_COUNT} (\code{integer64}) e \code{MESSAGE}.
+#'
+#' @seealso \code{\link{RunPipeline}}, \code{\link{ShowIngestionReport}}
+#'
+#' @references
+#' dbplyr: A dplyr back end for databases. \url{https://dbplyr.tidyverse.org/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' ingestionResult <- ReadIngestionResult(
+#'   ingestionTable = ingestionTable,
+#'   pipelineResult = NULL
+#' )
+#' }
+#'
+#' @export
 ReadIngestionResult <- function(ingestionTable, pipelineResult = NULL){
 
   ## Le o manifesto da tabela no mes gravado nesta execucao

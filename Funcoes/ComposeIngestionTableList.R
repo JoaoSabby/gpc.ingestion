@@ -1,3 +1,42 @@
+#' @title Compor a lista de tabelas da ingestão do mês
+#'
+#' @usage
+#' ComposeIngestionTableList(zipFilesTable)
+#'
+#' @description
+#' Lista as tabelas qualificadas no mapeamento que têm ZIP do mês corrente na entrada.
+#'
+#' @details
+#' Lê da `BDQ.DI_INGEST_MAPPING` as tabelas com `LIFECYCLE_STAGE = "QUALIFIED"`
+#' (`BATCH_NUM`, `TABLE_CODE`, `TABLE_NAME`, `LOAD_MODE`) e as junta, por `BATCH_NUM`,
+#' aos ZIPs de `zipFilesTable` do mês `ConfigGet("data_referencia")`. Interrompe com
+#' erro quando o mapeamento não tem tabela qualificada ou quando nenhuma delas tem ZIP
+#' do mês.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(ComposeIngestionTableList, code = FALSE), "ComposeIngestionTableList")`
+#'
+#' @param zipFilesTable `tibble` dos ZIPs da entrada, montado por
+#'   \code{\link{GenerateZipFilesTable}}, com `BATCH_NUM` e `DATA_REFERENCIA`.
+#'
+#' @return `tibble` com uma linha por tabela a processar: `DATA_REFERENCIA`, as colunas
+#'   do mapeamento e as colunas do ZIP.
+#'
+#' @seealso \code{\link{IngestCurrent}}, \code{\link{GenerateZipFilesTable}}
+#'
+#' @references
+#' Wickham, H. et al. dplyr: Two-table verbs.
+#' \url{https://dplyr.tidyverse.org/articles/two-table.html}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' ingestionTableList <- ComposeIngestionTableList(zipFilesTable)
+#' }
+#'
+#' @export
 ComposeIngestionTableList <- function(zipFilesTable){
 
   ## Tabelas qualificadas no mapeamento

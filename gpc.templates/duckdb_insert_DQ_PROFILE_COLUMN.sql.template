@@ -1,3 +1,26 @@
+/*
+#' @title Gravação do perfil das colunas no Oracle
+#'
+#' @description
+#' Grava em `BDQ.DQ_PROFILE_COLUMN`, pelo catálogo `ora` do DuckDB, uma linha por coluna
+#' da tabela com as estatísticas, a moda, os valores mais frequentes, a entropia e a
+#' distribuição das categorias, vinculada à execução e ao manifesto.
+#'
+#' @details
+#' Usado pela `PublishProfile()`. Lê as views temporárias `<view>_COLUMN` (estatísticas
+#' de todas as colunas) e `<view>_VALUE` (frequências, só nas colunas de texto).
+#'
+#' Tags: `tag_profile_view`, `tag_ingest_run_id` e `tag_manifest_id`.
+#'
+#' @references
+#' Abedjan, Z.; Golab, L.; Naumann, F. (2015). Profiling relational data: a survey. The
+#' VLDB Journal, 24(4), 557-581. https://doi.org/10.1007/s00778-015-0389-y
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
 INSERT INTO ora.BDQ.DQ_PROFILE_COLUMN (
   ID_DI_INGEST_RUN, ID_DI_INGEST_MANIFEST, COLUMN_NAME, COLUMN_TYPE, PROFILE_KIND, IS_ENUM,
   ROW_COUNT, QTD_NULL, NULL_PERCENTAGE, QTD_DISTINCT, MIN_VALUE, MAX_VALUE, QTD_ZEROS,

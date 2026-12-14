@@ -35,8 +35,8 @@
 #'   serializado. `NULL` apaga a chave.
 #'
 #' @return Retorna invisivelmente (`invisible`) um lógico escalar: `TRUE` quando o valor
-#'   foi gravado ou quando `configValue` é `NULL` (mesmo que a chave não existisse ou fosse
-#'   inválida), e `FALSE` quando a chave é inválida e nada foi gravado.
+#'   foi gravado ou quando `configValue` é `NULL` (mesmo que a chave não existisse ou
+#'   fosse inválida), e `FALSE` quando a chave é inválida e nada foi gravado.
 #'
 #' @seealso \code{\link{ConfigGet}}, \code{\link{ConfigDel}}, \code{\link{ConfigLoad}},
 #'   \code{\link{ConfigNormalizeName}}, \code{\link{ConfigStoreWrite}}

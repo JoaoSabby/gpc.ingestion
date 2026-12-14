@@ -1,3 +1,45 @@
+#' @title Ler os passos do pipeline nas funções Build*
+#'
+#' @usage
+#' ReadPipelineSteps(dirFunctions = "Funcoes")
+#'
+#' @description
+#' Lê as fases na ordem em que a \code{\link{BuildPipeline}} as junta e, em cada
+#' \code{BuildPipeline<Fase>}, os nós com a etapa e a descrição escritas antes de cada
+#' nó.
+#'
+#' @details
+#' Os nós são reconhecidos no formato do \code{tar_plan} (\code{nome = Funcao(}) e no
+#' do \code{tar_target} (\code{name = nome,} seguido de \code{command = Funcao(}). A
+#' etapa vem do último comentário \code{## Etapa: descrição} antes do nó, e a descrição
+#' do nó, da linha \code{#} imediatamente anterior. Sem fase encontrada ou com nó sem
+#' etapa declarada, a função interrompe com \code{cli_abort()}.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(ReadPipelineSteps, code = FALSE), "ReadPipelineSteps")`
+#'
+#' @param dirFunctions Texto com a pasta das funções do projeto (padrão
+#'   \code{"Funcoes"}).
+#'
+#' @return \code{tibble} com uma linha por nó: \code{PHASE}, \code{STAGE},
+#'   \code{STAGE_DESCRIPTION}, \code{STEP}, \code{STEP_FUNCTION} e
+#'   \code{STEP_DESCRIPTION}.
+#'
+#' @seealso \code{\link{StartPipelineMonitor}}, \code{\link{BuildPipeline}}
+#'
+#' @references
+#' targets: tar_plan (tarchetypes).
+#' \url{https://docs.ropensci.org/tarchetypes/reference/tar_plan.html}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' pipelineSteps <- ReadPipelineSteps(dirFunctions = "Funcoes")
+#' }
+#'
+#' @export
 ReadPipelineSteps <- function(dirFunctions = "Funcoes"){
 
   ## Le as fases na ordem em que a BuildPipeline as junta
@@ -30,8 +72,8 @@ ReadPipelineSteps <- function(dirFunctions = "Funcoes"){
         warn = FALSE
       )
 
-      # Etapa declarada no formato "## Etapa: descricao"
-      stageParts <- str_match(phaseLines, "^\\s*## ([A-Za-z]+): (.*)$")
+      # Etapa declarada no formato "## Etapa: descricao"; o nome da etapa pode ter espacos
+      stageParts <- str_match(phaseLines, "^\\s*## ([A-Za-z]+(?: [A-Za-z]+)*): (.*)$")
 
       # Nome valido de objeto ou funcao
       namePattern <- "([A-Za-z][A-Za-z0-9_.]*)"
@@ -72,8 +114,8 @@ ReadPipelineSteps <- function(dirFunctions = "Funcoes"){
       # Linhas que declaram uma etapa
       isStage <- !is.na(stageParts[, 2L])
 
-      # Linha da ultima etapa antes de cada no
-      stageLines <- which(isStage)[cumsum(isStage)[nodeLines]]
+      # Linha da ultima etapa antes de cada no; no sem etapa antes dele fica NA
+      stageLines <- c(NA_integer_, which(isStage))[cumsum(isStage)[nodeLines] + 1L]
 
       # Descricao do no; vazia quando a linha anterior nao e comentario
       stepDescription <- str_match(phaseLines[descriptionLines], "^\\s*# (.*)$")[, 2L]

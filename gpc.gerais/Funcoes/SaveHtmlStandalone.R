@@ -1,3 +1,49 @@
+#' @title Gravar uma página HTML autocontida
+#'
+#' @usage
+#' SaveHtmlStandalone(htmlPage, htmlFile, pageTitle)
+#'
+#' @description
+#' Renderiza a página, embute no próprio HTML os estilos e scripts de todas as
+#' dependências (com as referências \code{url()} locais em data URI) e grava o arquivo
+#' sem nenhuma referência externa.
+#'
+#' @details
+#' O destino deve ser um texto preenchido. As dependências são deduplicadas por versão;
+#' a que não tem arquivos locais interrompe a gravação. Os estilos passam por
+#' \code{\link{EmbedCssUrls}}, e os scripts têm o fechamento de tag escapado. Antes da
+#' gravação, a página é conferida: referência externa restante interrompe. A gravação é
+#' feita em \code{<htmlFile>.partial} e renomeada, para não deixar página incompleta.
+#'
+#' @section Flow Chart:
+#' `r flow_embed(flow_view(SaveHtmlStandalone, code = FALSE), "SaveHtmlStandalone")`
+#'
+#' @param htmlPage Página \code{htmltools} (\code{tagList} ou \code{tag}).
+#' @param htmlFile Texto com o caminho do arquivo HTML de destino.
+#' @param pageTitle Texto do título da página.
+#'
+#' @return \code{invisible(htmlFile)}.
+#'
+#' @seealso \code{\link{EmbedCssUrls}}, \code{\link{CreateIngestionDashboard}}
+#'
+#' @references
+#' htmltools: Tools for HTML. \url{https://rstudio.github.io/htmltools/}
+#'
+#' WHATWG. HTML Living Standard. \url{https://html.spec.whatwg.org/}
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+#'
+#' @examples
+#' \dontrun{
+#' SaveHtmlStandalone(
+#'   htmlPage = dashboardPage,
+#'   htmlFile = "painel.html",
+#'   pageTitle = "Ingestão"
+#' )
+#' }
+#'
+#' @export
 SaveHtmlStandalone <- function(htmlPage, htmlFile, pageTitle){
 
   ## Valida o destino
