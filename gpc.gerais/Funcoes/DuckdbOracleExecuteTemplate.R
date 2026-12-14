@@ -1,4 +1,4 @@
-DuckdbOracleExecuteTemplate <- function(fileTemplate, tagsTemplate = NULL){
+DuckdbOracleExecuteTemplate <- function(fileTemplate, tagsTemplate = NULL, logger = TRUE){
 
   ## Monta o comando Oracle a partir do template
 
@@ -14,7 +14,19 @@ DuckdbOracleExecuteTemplate <- function(fileTemplate, tagsTemplate = NULL){
   }
 
   ## Executa o comando no Oracle
-  affectedRows <- DuckdbOracleExecute(querySQL)
+  affectedRows <- DuckdbOracleExecute(
+    querySQL = querySQL,
+    logger = FALSE
+  )
+
+  ## Registra o comando no log do pipeline
+  if(logger){
+    LoggerPipelineQuery(
+      TEMPLATE = fileTemplate,
+      SQL = querySQL,
+      ROWS = affectedRows
+    )
+  }
 
   # Retorna o numero de linhas afetadas
   return(invisible(affectedRows))

@@ -1,7 +1,7 @@
 #' @title Gravar um tibble numa tabela existente do DuckDB
 #'
 #' @usage
-#' DuckdbWriteTable(tableCatalog, tableName, tableValue, truncate = FALSE)
+#' DuckdbWriteTable(tableCatalog, tableName, tableValue, truncate = FALSE, logger = TRUE)
 #'
 #' @description
 #' Acrescenta os registros de `tableValue` numa tabela que já existe no DuckDB e devolve
@@ -44,6 +44,9 @@
 #' @param truncate Lógico escalar. `TRUE` esvazia a tabela antes da gravação; `FALSE`
 #'   (padrão) acrescenta aos registros existentes.
 #'
+#' @param logger Lógico escalar. `TRUE` (padrão) registra o SQL e as linhas no log do pipeline,
+#'   somente dentro de um pipeline `targets` em execução; `FALSE` não registra.
+#'
 #' @return `integer64` com o número de registros gravados, igual a `nrow(tableValue)`.
 #'
 #' @seealso \code{\link{DuckdbConnection}}, \code{\link{DuckdbExecuteTemplate}},
@@ -74,7 +77,7 @@
 #' }
 #'
 #' @export
-DuckdbWriteTable <- function(tableCatalog, tableName, tableValue, truncate = FALSE){
+DuckdbWriteTable <- function(tableCatalog, tableName, tableValue, truncate = FALSE, logger = TRUE){
 
   ## Identifica a tabela de destino
   tableId <- Id(
@@ -110,6 +113,15 @@ DuckdbWriteTable <- function(tableCatalog, tableName, tableValue, truncate = FAL
 
   # Numero de registros gravados
   writtenRows <- as.integer64(nrow(tableValue))
+
+  ## Registra a gravacao no log do pipeline
+  if(logger){
+    LoggerPipelineQuery(
+      TABLE_NAME = paste(tableCatalog, "main", tableName, sep = "."),
+      TRUNCATE = truncate,
+      ROWS = writtenRows
+    )
+  }
 
   # Retorna o numero de registros gravados
   return(writtenRows)

@@ -1,7 +1,7 @@
 #' @title Executar no DuckDB o SQL de um template
 #'
 #' @usage
-#' DuckdbExecuteTemplate(fileTemplate, tagsTemplate = NULL)
+#' DuckdbExecuteTemplate(fileTemplate, tagsTemplate = NULL, logger = TRUE)
 #'
 #' @description
 #' Monta o comando SQL a partir de um arquivo de template, com ou sem tags, executa-o na
@@ -33,6 +33,9 @@
 #' @param tagsTemplate Lista nomeada com o valor de cada tag do template, ou `NULL` (padrão)
 #'   para template sem tags.
 #'
+#' @param logger Lógico escalar. `TRUE` (padrão) registra o SQL e as linhas no log do pipeline,
+#'   somente dentro de um pipeline `targets` em execução; `FALSE` não registra.
+#'
 #' @return Retorna invisivelmente (`invisible`) o número de linhas afetadas pelo comando,
 #'   devolvido por `dbExecute()`.
 #'
@@ -61,7 +64,7 @@
 #' }
 #'
 #' @export
-DuckdbExecuteTemplate <- function(fileTemplate, tagsTemplate = NULL){
+DuckdbExecuteTemplate <- function(fileTemplate, tagsTemplate = NULL, logger = TRUE){
 
   ## Monta o SQL a partir do template
 
@@ -78,6 +81,15 @@ DuckdbExecuteTemplate <- function(fileTemplate, tagsTemplate = NULL){
 
   ## Executa o SQL no DuckDB
   affectedRows <- DuckdbExecute(querySQL)
+
+  ## Registra o SQL no log do pipeline
+  if(logger){
+    LoggerPipelineQuery(
+      TEMPLATE = fileTemplate,
+      SQL = querySQL,
+      ROWS = affectedRows
+    )
+  }
 
   # Retorna o numero de linhas afetadas
   return(invisible(affectedRows))
