@@ -1,0 +1,31 @@
+/*-- scss:defaults --*/
+// Mesma paleta e fontes do tema do painel atual (CreateDashboardTheme)
+$primary: #257de0;
+$body-bg: #f4f6f9;
+$body-color: #191919;
+$navbar-bg: #0e3d7e;
+$navbar-fg: #ffffff;
+$font-family-sans-serif: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+$font-family-monospace: "IBM Plex Mono", SFMono-Regular, Consolas, monospace;
+$border-radius: .5rem;
+$font-size-root: 16px;
+$font-size-base: 1rem;
+
+/*-- scss:rules --*/
+// Pagina rolavel com margens do painel atual, sem o cartao que o Quarto poe em volta da saida
+.quarto-dashboard .dashboard-page-scrolling { padding: 1.5rem; }
+.quarto-dashboard .dashboard-page-scrolling > .bslib-grid > .cell-output-display,
+.quarto-dashboard .dashboard-page-scrolling > .card { background: transparent; border: 0; box-shadow: none; }
+.quarto-dashboard .navbar-title .navbar-subtitle,
+.quarto-dashboard .navbar-brand-container .subtitle { font-weight: 400; opacity: .75; }
+// Conteudo de cada aba em bloco unico, como no painel atual
+.quarto-dashboard .gi-page { display: block !important; }
+.quarto-dashboard .gi-page-head h2 { border-bottom: 0; padding-bottom: 0; margin-top: 0; }
+.quarto-dashboard .gi-page > * + * { margin-top: 1rem; }
+.quarto-dashboard .navbar .nav-link { color: rgba(255, 255, 255, .75); }
+.quarto-dashboard .navbar .nav-link.active { background: transparent; color: #fff; font-weight: 600;
+  box-shadow: inset 0 -3px 0 #fff; }
+// O Quarto marca toda a saida como html-fill-container (flex em coluna); volta a linha onde o painel usa linha
+.quarto-dashboard .gi-page :is(.gi-page-head, .gi-month-picker, .gi-bar-cell, .gi-table-picker) {
+  flex-direction: row !important; }
+.quarto-dashboard .gi-page .gi-page-head { flex-wrap: wrap; justify-content: space-between; align-items: baseline; }
