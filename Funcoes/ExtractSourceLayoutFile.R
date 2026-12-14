@@ -1,6 +1,7 @@
 ExtractSourceLayoutFile <- function(workSchema){
 
   ## Prepara a pasta de extracao no store do pipeline
+  LoggerPipelineBlock("Prepara a pasta de extracao no store do pipeline")
 
   # Pasta dos arquivos extraidos, removida pela DropWorkTables na Conclusion
   pathExtract <- file.path(tar_path_store(), "extracted_txt")
@@ -13,6 +14,7 @@ ExtractSourceLayoutFile <- function(workSchema){
   )
 
   ## Extrai do ZIP o layout da tabela
+  LoggerPipelineBlock("Extrai do ZIP o layout da tabela")
 
   # Extrai o layout conferido na Verification; no reprocesso, sobrescreve o arquivo existente
   unzip(
@@ -26,6 +28,7 @@ ExtractSourceLayoutFile <- function(workSchema){
   sourceLayoutPath <- file.path(pathExtract, workSchema$LAYOUT_ENTRY)
 
   ## Descreve o layout extraido
+  LoggerPipelineBlock("Descreve o layout extraido")
 
   # Chave da carga e descricao do layout
   sourceLayoutFile <- tibble(

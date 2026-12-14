@@ -1,6 +1,7 @@
 CheckSourceZip <- function(){
 
   ## Identifica a tabela e o mes da carga em andamento
+  LoggerPipelineBlock("Identifica a tabela e o mes da carga em andamento")
   ingestionTable <- ConfigGet("ingestion_table")
 
   # Codigo da tabela, que inicia o nome dos arquivos no ZIP
@@ -16,6 +17,7 @@ CheckSourceZip <- function(){
   zipName <- basename(zipPath)
 
   ## Confere a existencia do ZIP de origem
+  LoggerPipelineBlock("Confere a existencia do ZIP de origem")
 
   # ZIP presente no caminho registrado
   isSourceZip <- file.exists(zipPath)
@@ -26,6 +28,7 @@ CheckSourceZip <- function(){
   }
 
   ## Confere os arquivos de dados e de layout da tabela dentro do ZIP
+  LoggerPipelineBlock("Confere os arquivos de dados e de layout da tabela dentro do ZIP")
 
   # Mes de referencia no formato AAAAMMDD dos nomes de arquivo
   referenceText <- str_remove_all(as.character(dataReferencia), "-")
@@ -64,13 +67,17 @@ CheckSourceZip <- function(){
   }
 
   ## Registra as dependencias conferidas no log do pipeline
-  log_info(
+  LoggerPipelineBlock(
+    blockDescription = "Registra as dependencias conferidas no log do pipeline",
     SOURCE_ZIP = zipPath,
     DATA_ENTRY = dataEntry,
     LAYOUT_ENTRY = layoutEntry
   )
 
   ## Monta a descricao do ZIP da carga: tabela, mes, modo de carga, ZIP e arquivos do ZIP
+  LoggerPipelineBlock(
+    "Monta a descricao do ZIP da carga: tabela, mes, modo de carga, ZIP e arquivos do ZIP"
+  )
   sourceZip <- tibble(
     TABLE_CODE = tableCode,
     TABLE_NAME = ingestionTable$TABLE_NAME,

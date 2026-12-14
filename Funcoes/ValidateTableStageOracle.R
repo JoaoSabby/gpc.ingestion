@@ -1,6 +1,7 @@
 ValidateTableStageOracle <- function(stageTable){
 
   ## Valida as constraints da _STAGE e registra as linhas que as violam
+  LoggerPipelineBlock("Valida as constraints da _STAGE e registra as linhas que as violam")
 
   # Constraints criadas desabilitadas na _STAGE
   stageConstraints <- stageTable$STAGE_CONSTRAINTS[[1L]]
@@ -20,6 +21,10 @@ ValidateTableStageOracle <- function(stageTable){
 
   ## Acrescenta, nas linhas da tabela de trabalho, os apontamentos das excecoes da _STAGE,
   ## ligadas pelo ROWID ao LINE_NUMBER
+  LoggerPipelineBlock(paste(
+    "Acrescenta, nas linhas da tabela de trabalho, os apontamentos das excecoes da _STAGE,",
+    "ligadas pelo ROWID ao LINE_NUMBER"
+  ))
   if(hasConstraints){
     DuckdbExecuteTemplate(
       fileTemplate = "duckdb_update_TABLE_EXCEPTION.sql",
@@ -48,24 +53,29 @@ ValidateTableStageOracle <- function(stageTable){
   }
 
   ## Conta as linhas da _STAGE reprovadas pelas constraints
+  LoggerPipelineBlock("Conta as linhas da _STAGE reprovadas pelas constraints")
 
   # Linhas sem apontamento depois das excecoes
   validRowCount <- tbl(DuckdbConnection(), I(stageTable$SOURCE_TABLE)) |>
     filter(sql("len(FINDINGS) = 0")) |>
     count() |>
-    pull(n) |>
+    DbPull("n") |>
     as.integer64()
 
   # Linhas copiadas para a _STAGE e reprovadas pelas constraints
   exceptionRowCount <- stageTable$STAGE_ROW_COUNT - validRowCount
 
   ## Registra as excecoes no log do pipeline
-  log_info(
+  LoggerPipelineBlock(
+    blockDescription = "Registra as excecoes no log do pipeline",
     TABLE_NAME = stageTable$TABLE_NAME,
     EXCEPTION_ROW_COUNT = exceptionRowCount
   )
 
   ## Monta a _STAGE validada: _STAGE carregada e linhas reprovadas pelas constraints
+  LoggerPipelineBlock(
+    "Monta a _STAGE validada: _STAGE carregada e linhas reprovadas pelas constraints"
+  )
   stageExceptions <- stageTable |>
     select(-STAGE_CONSTRAINTS) |>
     mutate(EXCEPTION_ROW_COUNT = exceptionRowCount)

@@ -1,6 +1,9 @@
 EnrichTable <- function(validatedTable){
 
   ## Define a tabela enriquecida: a propria tabela validada, quando nao ha enriquecimento
+  LoggerPipelineBlock(
+    "Define a tabela enriquecida: a propria tabela validada, quando nao ha enriquecimento"
+  )
 
   # Nome da funcao de enriquecimento propria da tabela
   enrichFunction <- paste0("EnrichTable_", validatedTable$TABLE_NAME)
@@ -14,14 +17,18 @@ EnrichTable <- function(validatedTable){
   }
 
   ## Acrescenta ou melhora colunas: a funcao da tabela atualiza a propria tabela de trabalho
+  LoggerPipelineBlock(
+    "Acrescenta ou melhora colunas: a funcao da tabela atualiza a propria tabela de trabalho"
+  )
   exec(enrichFunction, validatedTable)
 
   ## Confere que o enriquecimento manteve as linhas
+  LoggerPipelineBlock("Confere que o enriquecimento manteve as linhas")
 
   # Linhas da tabela depois do enriquecimento
   enrichedRowCount <- tbl(DuckdbConnection(), I(validatedTable$SOURCE_TABLE)) |>
     count() |>
-    pull(n) |>
+    DbPull("n") |>
     as.integer64()
 
   # Interrompe quando o enriquecimento mudou a quantidade de linhas

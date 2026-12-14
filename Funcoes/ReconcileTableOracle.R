@@ -1,6 +1,9 @@
 ReconcileTableOracle <- function(insertedTable){
 
   ## Le as linhas carregadas registradas no manifesto pela mesma transacao da carga
+  LoggerPipelineBlock(
+    "Le as linhas carregadas registradas no manifesto pela mesma transacao da carga"
+  )
 
   # Fase e linhas carregadas do manifesto da entrega
   loadedManifest <- Db("DI_INGEST_MANIFEST", exibirTabela = FALSE) |>
@@ -9,7 +12,7 @@ ReconcileTableOracle <- function(insertedTable){
       ID_DI_INGEST_MANIFEST == !!insertedTable$ID_DI_INGEST_MANIFEST
     ) |>
     select(INGEST_PHASE, LOADED_ROW_COUNT) |>
-    collect()
+    DbCollect()
 
   # Manifesto na fase LOADED
   isLoaded <- identical(loadedManifest$INGEST_PHASE, "LOADED")
@@ -24,6 +27,10 @@ ReconcileTableOracle <- function(insertedTable){
 
   ## R3: no APPEND, carregadas = validas = linhas da particao do mes; no MERGE, a linha igual
   ## nao e tocada, e carregadas <= validas
+  LoggerPipelineBlock(paste(
+    "R3: no APPEND, carregadas = validas = linhas da particao do mes; no MERGE, a linha igual",
+    "nao e tocada, e carregadas <= validas"
+  ))
 
   # Carregadas diferentes das validas no APPEND ou acima delas no MERGE
   hasLoadedDifference <- fifelse(
@@ -58,6 +65,9 @@ ReconcileTableOracle <- function(insertedTable){
   }
 
   ## Monta a carga conferida: chave da carga, tabela, particao e linhas carregadas
+  LoggerPipelineBlock(
+    "Monta a carga conferida: chave da carga, tabela, particao e linhas carregadas"
+  )
   reconciledTable <- insertedTable |>
     mutate(LOADED_ROW_COUNT = loadedRowCount) |>
     select(-PARTITION_QUERY)

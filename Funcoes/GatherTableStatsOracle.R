@@ -1,6 +1,7 @@
 GatherTableStatsOracle <- function(sealedTable){
 
   ## Coleta as estatisticas do otimizador da particao selada
+  LoggerPipelineBlock("Coleta as estatisticas do otimizador da particao selada")
   DuckdbOracleExecuteTemplate(
     fileTemplate = "oracle_gather_TABLE_STATS.sql",
     tagsTemplate = list(

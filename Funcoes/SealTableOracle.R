@@ -1,6 +1,7 @@
 SealTableOracle <- function(reconciledTable){
 
   ## Nomeia a particao e a fecha para escrita
+  LoggerPipelineBlock("Nomeia a particao e a fecha para escrita")
   DuckdbOracleExecuteTemplate(
     fileTemplate = "oracle_alter_PARTITION_READ_ONLY.sql",
     tagsTemplate = list(
@@ -11,6 +12,7 @@ SealTableOracle <- function(reconciledTable){
   )
 
   ## Monta a particao selada: chave da carga, tabela e nome final da particao
+  LoggerPipelineBlock("Monta a particao selada: chave da carga, tabela e nome final da particao")
   sealedTable <- select(reconciledTable, TABLE_CODE, DATA_REFERENCIA, TABLE_NAME, PARTITION_NAME)
 
   # Retorna a particao selada

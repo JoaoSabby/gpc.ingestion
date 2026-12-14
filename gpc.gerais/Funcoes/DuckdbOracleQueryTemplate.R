@@ -1,4 +1,4 @@
-DuckdbOracleQueryTemplate <- function(fileTemplate, tagsTemplate = NULL){
+DuckdbOracleQueryTemplate <- function(fileTemplate, tagsTemplate = NULL, logger = TRUE){
 
   ## Monta a consulta Oracle a partir do template
 
@@ -14,7 +14,19 @@ DuckdbOracleQueryTemplate <- function(fileTemplate, tagsTemplate = NULL){
   }
 
   ## Executa a consulta no Oracle
-  queryResult <- DuckdbOracleQuery(querySQL)
+  queryResult <- DuckdbOracleQuery(
+    querySQL = querySQL,
+    logger = FALSE
+  )
+
+  ## Registra a consulta no log do pipeline
+  if(logger){
+    LoggerPipelineQuery(
+      TEMPLATE = fileTemplate,
+      SQL = querySQL,
+      ROWS = as.integer64(nrow(queryResult))
+    )
+  }
 
   # Retorna o resultado da consulta
   return(queryResult)

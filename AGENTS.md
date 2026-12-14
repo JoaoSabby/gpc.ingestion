@@ -256,6 +256,10 @@ reescrita.
   `#` e uma linha em branco antes. O cálculo e o `if` que o testa ficam em blocos separados.
 - `##` abre cada bloco de primeiro nível (vira caixa no fluxograma do `flow`) e descreve com
   precisão o que o bloco faz de fato; `#` explica passos internos.
+- Nas funções dos nós e dos hooks, cada bloco `##` começa com
+  `LoggerPipelineBlock("<texto do ##>")`, que grava o bloco no log do pipeline. As funções
+  `Duckdb*`, `DbCollect` e `DbPull` registram o SQL por dentro (`logger = TRUE`); chamadas
+  internas entre elas passam `logger = FALSE`.
 - Argumentos nomeados, um por linha, quando a chamada tem mais de um argumento. Chamada com um
   único argumento vai sem o nome, em uma linha (`ConfigGet("path_store")`).
 - `return()` explícito no fim, precedido de comentário `#` que diz o que volta.
@@ -312,8 +316,8 @@ dentro de função e `eval(parse(text = ...))`.
 - Nunca RDS. Configuração e objetos: `Config*`. Dados fora da base oficial: DuckDB, catálogo
   `dk`. Resultado corporativo: Oracle. `qs2` só sem alternativa.
 - Leitura em dbplyr: `Db("TABELA")` para Oracle e `tbl()` para DuckDB, encerrando com
-  `collect()` ou `pull()`. Template `<oracle|duckdb>_select_*` só quando o dbplyr não atende de
-  forma otimizada. `Db()` usa o driver da option; `driverOracle = "duckdb_oraduck"` só em casos
+  `DbCollect()` ou `DbPull()`, que registram a consulta no log do pipeline. Template
+  `<oracle|duckdb>_select_*` só quando o dbplyr não atende de forma otimizada. `Db()` usa o driver da option; `driverOracle = "duckdb_oraduck"` só em casos
   específicos (tabelas de sistema do Oracle, como `ALL_TABLES`).
 - SQL por template: `DuckdbExecuteTemplate(fileTemplate = , tagsTemplate = )` e
   `DuckdbGetQueryTemplate(...)` no DuckDB; `DuckdbOracleExecuteTemplate(fileTemplate = ,
