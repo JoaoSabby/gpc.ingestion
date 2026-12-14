@@ -85,11 +85,11 @@ remove_hidden_items() {
 # Lista as linhas que ainda citam termos proibidos e aborta se houver alguma; links de
 # referencia de pacotes (\url{...}) nao contam
 check_copy_traces() {
-  local v_list_file
-  v_list_file="$(grep -rniE "${v_regex_trace}" "${v_path_copy}" | grep -v "\\url{" || true)"
-  if [[ -n "${v_list_file}" ]]; then
+  local v_list_line
+  v_list_line="$(grep -rniE "${v_regex_trace}" "${v_path_copy}" | grep -v "\\url{" || true)"
+  if [[ -n "${v_list_line}" ]]; then
     echo "Linhas da cópia com termos proibidos:" >&2
-    echo "${v_list_file}" >&2
+    echo "${v_list_line}" >&2
     exit 1
   fi
 }
