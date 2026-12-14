@@ -1,0 +1,278 @@
+---
+title: "gpc.ingestion"
+subtitle: "Painel Global"
+lang: pt-BR
+format:
+  dashboard:
+    embed-resources: true
+    theme: painel_ingestao.scss
+    css:
+      - ../../Sources/dashboard/dashboard.css
+      - painel_quarto.css
+execute:
+  echo: false
+  warning: false
+knitr:
+  opts_knit:
+    root.dir: /soft/bdq/link/ufrgs/gpc.ingestion
+---
+
+```{r}
+#| label: setup
+#| include: false
+
+# Pacotes e funcoes do projeto
+source("_Setup.R")
+
+# Configuracao do projeto
+ConfigPipeline()
+
+# Paleta do painel
+reportPalette <- ConfigGet("report_palette")
+
+# Entregas de todo o historico (todas as fases), com tabela e modo de carga
+ingestManifests <- DuckdbOracleQueryTemplate(
+  fileTemplate = "oracle_select_DI_INGEST_MANIFEST_HISTORY.sql",
+  logger = FALSE
+) |>
+  as_tibble() |>
+  mutate(
+    MONTH = str_sub(DATA_REFERENCIA, 1L, 7L),
+    across(ends_with("_ROW_COUNT"), as.numeric)
+  )
+
+# Entrega vigente de cada tabela no mes (ultima concluida sem original)
+currentManifests <- ingestManifests |>
+  filter(IS_CURRENT == 1)
+
+# Ultimo manifesto de cada tabela no mes, em qualquer fase
+lastManifests <- ingestManifests |>
+  arrange(desc(ID_DI_INGEST_MANIFEST)) |>
+  distinct(TABLE_NAME, DATA_REFERENCIA, .keep_all = TRUE)
+
+# Meses do historico, em ordem
+monthLevels <- sort(unique(ingestManifests$MONTH))
+
+# Aparencia comum dos graficos: fonte do painel, grade discreta e dica por eixo
+StyleChart <- function(chart){
+  chart |>
+    e_grid(left = 56, right = 24, top = 48, bottom = 40) |>
+    e_tooltip(trigger = "axis", backgroundColor = "rgba(25, 25, 25, .88)",
+      borderWidth = 0, textStyle = list(color = "#fff")) |>
+    e_legend(top = 4, itemWidth = 14, itemHeight = 8) |>
+    e_x_axis(axisTick = list(show = FALSE), axisLine = list(lineStyle = list(color = "#c9ced6"))) |>
+    e_y_axis(splitLine = list(lineStyle = list(type = "dashed", color = "#e7e7e7")),
+      axisLabel = list(formatter = htmlwidgets::JS(
+        "function (v) { return v.toLocaleString('pt-BR'); }"))) |>
+    e_text_style(fontFamily = "IBM Plex Sans")
+}
+
+# Serie com area suave, usada nas linhas por mes
+PlotMonthLine <- function(monthTotals, valueColumn, seriesName, seriesColor){
+  monthTotals |>
+    e_charts_(x = "MONTH") |>
+    e_line_(valueColumn, name = seriesName, smooth = .3, smoothMonotone = "x", symbolSize = 9,
+      lineStyle = list(width = 3),
+      areaStyle = list(opacity = .12),
+      label = list(show = TRUE, position = "top", color = "#666",
+        formatter = htmlwidgets::JS(
+          "function (p) { return Number(p.value[1]).toLocaleString('pt-BR'); }"))) |>
+    e_color(seriesColor) |>
+    StyleChart() |>
+    e_legend(show = FALSE)
+}
+
+# Textos das tabelas interativas em portugues
+options(reactable.language = reactableLang(searchPlaceholder = "Buscar", noData = "Sem registros",
+  pageNext = "Próxima", pagePrevious = "Anterior", pageInfo = "{rowStart}–{rowEnd} de {rows} linhas",
+  filterPlaceholder = "Filtrar", groupExpandLabel = "Ver meses"))
+
+# Totais por mes da entrega vigente
+monthTotals <- currentManifests |>
+  group_by(MONTH) |>
+  summarise(
+    LOADED_ROW_COUNT = sum(LOADED_ROW_COUNT, na.rm = TRUE),
+    REJECTED_ROW_COUNT = sum(REJECTED_ROW_COUNT, na.rm = TRUE),
+    TOTAL_ROW_COUNT = sum(TOTAL_ROW_COUNT, na.rm = TRUE)
+  ) |>
+  right_join(tibble(MONTH = monthLevels), by = "MONTH") |>
+  mutate(across(-MONTH, function(x) fcoalesce(x, 0))) |>
+  arrange(MONTH)
+
+# Totais do historico
+historyLoaded <- sum(monthTotals$LOADED_ROW_COUNT)
+historyRejected <- sum(monthTotals$REJECTED_ROW_COUNT)
+historyRead <- sum(monthTotals$TOTAL_ROW_COUNT)
+```
+
+# Visão geral {scrolling="true"}
+
+```{r}
+#| label: visao-geral
+
+## Indicadores do historico
+overviewKpis <- div(
+  class = "gi-kpis",
+  CreateDashboardKpi("Meses", length(monthLevels), paste(first(monthLevels), "a", last(monthLevels))),
+  CreateDashboardKpi("Tabelas", n_distinct(ingestManifests$TABLE_NAME), "no histórico"),
+  CreateDashboardKpi("Entregas concluídas", nrow(currentManifests), "tabela × mês vigentes",
+    kpiStatus = "good"),
+  CreateDashboardKpi("Linhas carregadas", FormatDashboardNumber(historyLoaded), "entrega vigente"),
+  CreateDashboardKpi("Linhas rejeitadas", FormatDashboardNumber(historyRejected),
+    paste0(FormatDashboardNumber(100 * historyRejected / max(historyRead, 1), 2L), "% das lidas"),
+    kpiStatus = "warning")
+)
+
+## Linhas por mes
+loadedChart <- PlotMonthLine(monthTotals, "LOADED_ROW_COUNT", "Linhas carregadas", reportPalette[[1L]])
+rejectedChart <- PlotMonthLine(monthTotals, "REJECTED_ROW_COUNT", "Linhas rejeitadas", reportPalette[[8L]])
+
+## Tabelas por fase do ultimo manifesto do mes
+phaseLabels <- c(CONCLUDED = "Concluída", LOADED = "Carregada", VALIDATED = "Validada",
+  EXTRACTED = "Extraída")
+phaseColors <- c("#0aac23", "#257de0", "#fbb315", "#8a94a6")
+phaseTable <- lastManifests |>
+  count(MONTH, INGEST_PHASE) |>
+  mutate(INGEST_PHASE = phaseLabels[INGEST_PHASE]) |>
+  pivot_wider(names_from = INGEST_PHASE, values_from = n, values_fill = 0L) |>
+  right_join(tibble(MONTH = monthLevels), by = "MONTH") |>
+  arrange(MONTH)
+phaseSeries <- intersect(unname(phaseLabels), names(phaseTable))
+phaseChart <- reduce(
+  .x = phaseSeries,
+  .f = function(chart, phaseName){
+    chart |> e_bar_(phaseName, stack = "fase", barMaxWidth = 46,
+      itemStyle = list(borderRadius = 3))
+  },
+  .init = phaseTable |> e_charts_(x = "MONTH")
+) |>
+  e_color(phaseColors[match(phaseSeries, unname(phaseLabels))]) |>
+  StyleChart()
+
+## Tabelas por modo de carga (entrega vigente)
+modeTable <- currentManifests |>
+  count(MONTH, LOAD_MODE) |>
+  pivot_wider(names_from = LOAD_MODE, values_from = n, values_fill = 0L) |>
+  right_join(tibble(MONTH = monthLevels), by = "MONTH") |>
+  mutate(across(-MONTH, function(x) fcoalesce(x, 0L))) |>
+  arrange(MONTH)
+modeTable$Total <- rowSums(select(modeTable, any_of(c("APPEND", "MERGE"))))
+modeChart <- modeTable |>
+  e_charts_(x = "MONTH")
+modeSeries <- intersect(c("APPEND", "MERGE"), names(modeTable))
+modeChart <- reduce(
+  .x = modeSeries,
+  .f = function(chart, modeName){
+    chart |> e_bar_(modeName, barMaxWidth = 34, itemStyle = list(borderRadius = 4))
+  },
+  .init = modeChart
+) |>
+  e_line_("Total", smooth = FALSE, symbolSize = 9, lineStyle = list(width = 3, type = "dashed"),
+    label = list(show = TRUE, position = "top", color = "#191919", fontWeight = 600)) |>
+  e_color(c(reportPalette[[1L]], reportPalette[[3L]], "#0e3d7e")[seq_len(length(modeSeries) + 1L)]) |>
+  StyleChart()
+
+## Pagina
+div(
+  class = "gi-page",
+  div(class = "gi-page-head", h2("Evolução da ingestão"),
+    div(class = "gi-meta", "DI_INGEST_MANIFEST · entrega vigente de cada tabela no mês")),
+  overviewKpis,
+  layout_columns(
+    fill = FALSE,
+    col_widths = c(6, 6),
+    card(card_header("Linhas carregadas por mês"), card_body(loadedChart)),
+    card(card_header("Linhas rejeitadas por mês"), card_body(rejectedChart))
+  ),
+  layout_columns(
+    fill = FALSE,
+    col_widths = c(6, 6),
+    card(card_header("Tabelas por fase", span(class = "gi-card-note", "último manifesto do mês")),
+      card_body(phaseChart)),
+    card(card_header("Tabelas por modo de carga", span(class = "gi-card-note", "APPEND, MERGE e total")),
+      card_body(modeChart))
+  ),
+  div(class = "gi-footer", paste0("Gerado em ", FormatDashboardTime(Sys.time()),
+    " a partir de DI_INGEST_MANIFEST, DI_INGEST_RUN e DI_INGEST_MAPPING"))
+)
+```
+
+# Ingestões {scrolling="true"}
+
+```{r}
+#| label: ingestoes
+
+## Uma linha por tabela x mes: a entrega vigente ou, sem ela, o ultimo manifesto
+deliveryCounts <- ingestManifests |>
+  count(TABLE_NAME, DATA_REFERENCIA, name = "DELIVERY_COUNT")
+accessTable <- lastManifests |>
+  select(TABLE_NAME, DATA_REFERENCIA, LOAD_MODE, INGEST_PHASE, ID_DI_INGEST_MANIFEST_ORIGINAL,
+    LAST_TOTAL = TOTAL_ROW_COUNT, LAST_REJECTED = REJECTED_ROW_COUNT) |>
+  left_join(
+    y = currentManifests |>
+      select(TABLE_NAME, DATA_REFERENCIA, TOTAL_ROW_COUNT, LOADED_ROW_COUNT,
+        REJECTED_ROW_COUNT, CREATED_AT),
+    by = c("TABLE_NAME", "DATA_REFERENCIA")
+  ) |>
+  left_join(deliveryCounts, by = c("TABLE_NAME", "DATA_REFERENCIA")) |>
+  mutate(
+    MONTH = str_sub(DATA_REFERENCIA, 1L, 7L),
+    TOTAL_ROW_COUNT = fcoalesce(TOTAL_ROW_COUNT, LAST_TOTAL),
+    REJECTED_ROW_COUNT = fcoalesce(REJECTED_ROW_COUNT, LAST_REJECTED),
+    INGEST_PHASE = fifelse(is.na(ID_DI_INGEST_MANIFEST_ORIGINAL), INGEST_PHASE, "REPEATED"),
+    REJECTED_PCT = 100 * REJECTED_ROW_COUNT / pmax(TOTAL_ROW_COUNT, 1),
+    PANEL_LINK = paste0(TABLE_NAME, "/", str_remove_all(DATA_REFERENCIA, "-"), "/index.html")
+  ) |>
+  arrange(TABLE_NAME, desc(MONTH)) |>
+  select(TABLE_NAME, MONTH, LOAD_MODE, INGEST_PHASE, LOADED_ROW_COUNT, REJECTED_ROW_COUNT,
+    REJECTED_PCT, DELIVERY_COUNT, CREATED_AT, PANEL_LINK)
+
+## Fase em pilula colorida
+phaseClass <- c(CONCLUDED = "is-good", REPEATED = "is-neutral", LOADED = "is-neutral", VALIDATED = "is-warning",
+  EXTRACTED = "is-critical")
+
+accessGrid <- reactable(
+  accessTable,
+  groupBy = "TABLE_NAME",
+  searchable = TRUE,
+  filterable = TRUE,
+  highlight = TRUE,
+  defaultPageSize = 25,
+  theme = reactableTheme(headerStyle = list(fontWeight = 600)),
+  columns = list(
+    TABLE_NAME = colDef(name = "Tabela", minWidth = 180,
+      grouped = JS("function (cell) { return '<b>' + cell.value + '</b> <span class=\"gi-meta\">' + cell.subRows.length + ' meses</span>'; }"),
+      html = TRUE),
+    MONTH = colDef(name = "Mês", aggregate = "max", minWidth = 90),
+    LOAD_MODE = colDef(name = "Modo", aggregate = "unique", minWidth = 80),
+    INGEST_PHASE = colDef(name = "Fase", minWidth = 150,
+      cell = function(value){
+        span(class = paste("gi-pill", phaseClass[[value]]), c(phaseLabels, REPEATED = "Arquivo repetido")[[value]])
+      }),
+    LOADED_ROW_COUNT = colDef(name = "Linhas carregadas", aggregate = "sum", filterable = FALSE,
+      format = colFormat(separators = TRUE, locales = "pt-BR")),
+    REJECTED_ROW_COUNT = colDef(name = "Rejeitadas", aggregate = "sum", filterable = FALSE,
+      format = colFormat(separators = TRUE, locales = "pt-BR")),
+    REJECTED_PCT = colDef(name = "% rejeitadas", filterable = FALSE, minWidth = 130,
+      cell = function(value){
+        CreateDashboardBarCell(value, max(accessTable$REJECTED_PCT, 2, na.rm = TRUE),
+          paste0(FormatDashboardNumber(value, 2L), "%"),
+          if(isTRUE(value > 2)) "critical" else NULL)
+      }),
+    DELIVERY_COUNT = colDef(name = "Entregas", aggregate = "sum", filterable = FALSE, minWidth = 80),
+    CREATED_AT = colDef(name = "Registrada em (UTC)", aggregate = "max", minWidth = 150),
+    PANEL_LINK = colDef(name = "", filterable = FALSE, sortable = FALSE, minWidth = 110,
+      cell = function(value){
+        tags$a(class = "gi-open-link", href = value, "Abrir painel →")
+      })
+  )
+)
+
+div(
+  class = "gi-page",
+  div(class = "gi-page-head", h2("Ingestões por tabela e mês"),
+    div(class = "gi-meta", "Clique na tabela para ver os meses; cada mês abre o Painel Ingestion")),
+  card(card_body(accessGrid)),
+  div(class = "gi-footer", "Busca e filtros valem para todas as colunas")
+)
+```

@@ -29,3 +29,7 @@ $font-size-base: 1rem;
 .quarto-dashboard .gi-page :is(.gi-page-head, .gi-month-picker, .gi-bar-cell, .gi-table-picker) {
   flex-direction: row !important; }
 .quarto-dashboard .gi-page .gi-page-head { flex-wrap: wrap; justify-content: space-between; align-items: baseline; }
+// Quando o Quarto poe a saida num cartao (saida com <table>), o cartao some e a pagina rola inteira
+.quarto-dashboard .card.cell:has(.gi-page) { background: transparent; border: 0; box-shadow: none;
+  height: auto !important; max-height: none !important; flex: 0 0 auto !important; overflow: visible; }
+.quarto-dashboard .card.cell:has(.gi-page) > .card-body { padding: 0; overflow: visible; }
