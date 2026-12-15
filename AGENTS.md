@@ -165,7 +165,8 @@ arquivo.
   `oracle_append_TABLE_FROM_STAGE.sql` (APPEND) ou `oracle_merge_TABLE_FROM_STAGE.sql`
   (MERGE). O bloco grava o manifesto em `VALIDATED` com as contagens e faz `COMMIT`; para
   com erro quando as rejeitadas passam de `max_rejected_pct` (2% no `config.yaml`); no APPEND,
-  para quando o mês já tem linhas; reabre a partição; insere com `INSERT /*+ APPEND
+  quando o mês já tem linhas, retoma a carga anterior do mesmo arquivo (manifesto `LOADED`
+  com o mesmo `FILE_SHA256`) sem inserir, ou para se ela não existir; reabre a partição; insere com `INSERT /*+ APPEND
   ENABLE_PARALLEL_DML PARALLEL */` (APPEND) ou `MERGE` pela chave única (índice `UNIQUE` da
   tabela de destino), atualizando só a linha com campo diferente (MERGE); usa
   `LOG ERRORS INTO BDQ.ERR$_<TABELA>` como rede de segurança (linha na `ERR$` = `ROLLBACK` e
