@@ -173,7 +173,7 @@
   /* Log em tempo real */
   .log {
     background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-    box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 0; height: 300px;
+    box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 0;
   }
   .log.error-mode { border-color: #f1c4c4; }
   .log-head {
@@ -201,7 +201,7 @@
   .log-follow[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
 
   .log-body {
-    flex: 1; min-height: 0; overflow: auto; padding: 4px 0 6px;
+    height: 128px; overflow: auto; padding: 4px 0;
     font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px;
   }
   .row {
@@ -236,6 +236,8 @@
   .row.is-error .msg { color: var(--bad); font-weight: 600; white-space: normal; }
   .row.is-error .detail { background: #fff; border-color: #f1c4c4; color: var(--bad); white-space: pre-wrap; }
   .row.node-run .msg { color: var(--text-2); }
+  .log.hidden .log-body { display: none; }
+  .log.hidden .log-head { border-bottom: 0; }
   .log-empty { padding: 28px; text-align: center; color: var(--text-3); font-family: system-ui, sans-serif; font-size: 13px; }
 
   /* Ponto da cor do no no passo em execucao, ligando fluxo e log */
@@ -244,6 +246,22 @@
   .step[data-status="running"] .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-left: 6px; vertical-align: middle; }
 
   @keyframes fresh { from { background: #eaf2fd; } to { background: transparent; } }
+
+  /* Compacto: todas as operacoes visiveis */
+  .phase { gap: 6px; padding-bottom: 10px; }
+  .stage { gap: 4px; }
+  .stage-name { font-size: 11px; margin-top: 2px; }
+  .step { padding: 4px 10px; gap: 8px; border-radius: 8px; }
+  .step-name { font-size: 12.5px; line-height: 1.3; }
+  .step-fn { font-size: 10.5px; line-height: 1.25; }
+  .icon { width: 18px; height: 18px; }
+  .now { padding: 12px 22px; }
+  .now-title { font-size: 20px; }
+  .now-clock { font-size: 26px; }
+  .row { height: 28px; padding-top: 0; padding-bottom: 0; align-items: center; }
+  .row.open { height: auto; padding: 4px 16px 4px 0; }
+  .row .bar { height: 20px; align-self: center; }
+  .log-body { height: 120px; padding: 4px 0; }
 </style>
 </head>
 <body>
@@ -286,6 +304,7 @@
           <button type="button" data-filter="error" class="bad" aria-pressed="false">Erros<span class="n" id="n-error"></span></button>
         </div>
         <button type="button" class="log-follow" id="log-follow" aria-pressed="true">Seguir o fim</button>
+        <button type="button" class="log-follow" id="log-toggle" aria-expanded="true">Ocultar</button>
       </div>
       <div class="log-body" id="log-body" role="log" aria-live="off"></div>
     </div>
@@ -355,10 +374,10 @@
         p.stages.map((g) =>
           `<div class="stage"><div class="stage-name">${esc(g.name)}</div>` +
           g.steps.map((s) =>
-            `<div class="step" data-index="${s.index}" title="${esc(s.STEP_FUNCTION)}">` +
-              `<span class="icon"></span><span><div class="step-name">${esc(s.STEP)}` +
+            `<div class="step" data-index="${s.index}" title="${esc(s.STEP)}">` +
+              `<span class="icon"></span><span><div class="step-name">${esc(s.STEP_FUNCTION)}` +
               `<span class="dot" style="background:${colorOf(s.STEP_FUNCTION)}"></span></div>` +
-              `<div class="step-fn">${esc(s.STEP_FUNCTION)}()</div></span></div>`
+              `<div class="step-fn">${esc(s.STEP)}</div></span></div>`
           ).join("") + `</div>`
         ).join("") +
       `</div>`
@@ -459,9 +478,9 @@
     const s = summarize(unit);
     const runningText = s.running.length > 1
       ? `<b>${esc(s.running[0].PHASE)} · ${esc(s.running[0].STAGE)}</b> — ` +
-        s.running.map((r) => `<span style="color:${colorOf(r.STEP_FUNCTION)}">●</span> ${esc(r.STEP)}`).join("  ")
-      : s.current ? `<b>${esc(s.current.PHASE)} · ${esc(s.current.STAGE)} · ${esc(s.current.STEP)}</b>` +
-        ` — ${esc(s.current.STEP_FUNCTION)}()` : "Preparando a execução…";
+        s.running.map((r) => `<span style="color:${colorOf(r.STEP_FUNCTION)}">●</span> ${esc(r.STEP_FUNCTION)}`).join("  ")
+      : s.current ? `<b>${esc(s.current.PHASE)} · ${esc(s.current.STAGE)} · ${esc(s.current.STEP_FUNCTION)}</b>` +
+        "" : "Preparando a execução…";
     const stepText = unit.status === "done" ? "Todos os passos concluídos."
       : unit.status === "waiting" ? (view.online ? "Aguardando o início." : "Não executada nesta task.")
       : runningText;
@@ -505,6 +524,11 @@
     view.logFilter = b.dataset.filter;
     el("log-filter").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     render();
+  });
+  el("log-toggle").addEventListener("click", () => {
+    const hidden = el("log").classList.toggle("hidden");
+    el("log-toggle").textContent = hidden ? "Mostrar" : "Ocultar";
+    el("log-toggle").setAttribute("aria-expanded", String(!hidden));
   });
   el("log-follow").addEventListener("click", () => {
     view.logFollow = !view.logFollow; el("log-follow").setAttribute("aria-pressed", String(view.logFollow)); render();

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<!-- Prototipo B do monitor: um pipeline por vez, linha do tempo das operacoes e log. Dados simulados; sem requisicoes externas. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acompanhamento do pipeline</title>
+<style>
+  :root {
+    --bg: #f4f6f9; --surface: #fff; --line: #e2e6ec; --line-strong: #c9d0da;
+    --text-1: #172033; --text-2: #5d6778; --text-3: #8a93a3;
+    --accent: #257de0; --accent-soft: #e6f0fc; --accent-strong: #1757ac;
+    --good: #0f9b2c; --good-soft: #e5f5e9; --bad: #dc3c3d; --bad-soft: #fdecec;
+    --wait: #c3cad5; --radius: 12px; --mono: ui-monospace, Menlo, Consolas, monospace;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text-1); display: flex; flex-direction: column;
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .num { font-variant-numeric: tabular-nums; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .kicker { font-size: 12px; color: var(--text-3); letter-spacing: .06em; text-transform: uppercase; }
+  .pill { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 99px; white-space: nowrap; }
+  [data-status="waiting"].pill { background: #eef0f3; color: var(--text-2); }
+  [data-status="running"].pill { background: var(--accent-soft); color: var(--accent-strong); }
+  [data-status="done"].pill { background: var(--good-soft); color: var(--good); }
+  [data-status="error"].pill { background: var(--bad-soft); color: var(--bad); }
+
+  /* Cabecalho: pipeline escolhido, situacao, tempo e progresso */
+  header { display: flex; align-items: center; gap: 22px; padding: 14px 28px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; flex-direction: column; }
+  .brand b { font-size: 20px; font-weight: 650; }
+  .picker { position: relative; }
+  .picker-btn { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .picker-btn:hover { border-color: var(--line-strong); }
+  .picker-btn .name { font-size: 17px; font-weight: 650; }
+  .picker-btn .detail { color: var(--text-3); font-size: 15px; }
+  .picker-btn .caret { color: var(--text-3); font-size: 11px; margin-left: 2px; }
+  .menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 5; min-width: 360px; padding: 6px; display: none; }
+  .menu.open { display: block; }
+  .menu .group { font-size: 11px; color: var(--text-3); letter-spacing: .06em; text-transform: uppercase; padding: 8px 10px 4px; }
+  .menu button { width: 100%; display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 7px 10px; border-radius: 8px; text-align: left; }
+  .menu button:hover, .menu button.sel { background: #f2f5f9; }
+  .menu .when { color: var(--text-3); font-size: 12px; }
+  .live { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 99px; background: var(--good-soft); color: var(--good); font-weight: 600; font-size: 13px; }
+  .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: blink 1.4s infinite; }
+  .live.off { background: #eef0f3; color: var(--text-2); }
+  .live.off::before { animation: none; }
+  .head-right { margin-left: auto; display: flex; align-items: center; gap: 22px; }
+  .progress { width: 240px; }
+  .progress-text { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-2); margin-bottom: 5px; }
+  .progress-text b { color: var(--text-1); }
+  .bar { height: 7px; background: #edf0f4; border-radius: 99px; overflow: hidden; }
+  .bar > div { height: 100%; border-radius: 99px; background: var(--accent); }
+  [data-status="done"] .bar > div { background: var(--good); }
+  [data-status="error"] .bar > div { background: var(--bad); }
+  .clock { font-size: 28px; font-weight: 650; line-height: 1; text-align: right; }
+  .clock-box { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 16px 28px 18px; }
+
+  /* Linha do tempo: fase em faixa, etapa, operacao, duracao e barra no eixo do tempo */
+  .timeline { flex: 1; min-height: 0; overflow: auto; padding: 0 0 6px; }
+  .axis, .op { display: grid; grid-template-columns: 172px 122px 330px 64px minmax(0, 1fr); align-items: center; }
+  .axis { position: sticky; top: 0; z-index: 2; background: var(--surface); border-bottom: 1px solid var(--line); height: 34px; padding-right: 20px; border-radius: var(--radius) var(--radius) 0 0; }
+  .axis .lbl { padding-left: 16px; }
+  .ticks { position: relative; height: 100%; margin-left: 10px; }
+  .ticks span:first-child { transform: none; }
+  .ticks span { position: absolute; top: 9px; transform: translateX(-50%); font-size: 11px; color: var(--text-3); }
+  .phase { display: grid; grid-template-columns: 6px minmax(0, 1fr); border-bottom: 1px solid var(--line); }
+  .phase:last-child { border-bottom: 0; }
+  .band { background: var(--wait); }
+  .phase[data-status="done"] .band { background: var(--good); }
+  .phase[data-status="running"] .band { background: var(--accent); }
+  .phase[data-status="error"] .band { background: var(--bad); }
+  .op { height: 30px; padding-right: 20px; position: relative; }
+  .op:hover { background: #f8fafc; }
+  .op .ph { padding-left: 10px; font-weight: 650; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .op .ph { cursor: pointer; }
+  .op .ph .tw { display: inline-block; width: 12px; color: var(--text-3); font-size: 10px; }
+  .phase.closed .op { background: #fafbfc; }
+  .sg { cursor: pointer; }
+  .op.stage-closed { background: #fafbfc; }
+  .muted { color: var(--text-3); font-weight: 450; }
+  .gbar.phase-bar { background: var(--good); opacity: .55; }
+  .phase.closed[data-status="waiting"] .op .name { color: var(--text-3); }
+  .op .ph small { color: var(--text-3); font-weight: 500; margin-left: 6px; }
+  .op .st { position: absolute; left: 10px; top: 18px; font-size: 10.5px; color: var(--text-3); text-transform: uppercase; letter-spacing: .05em; }
+  .op .stage-col { padding-left: 10px; font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .op .name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; font-weight: 550; }
+  .op .name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .op .name small { color: var(--text-3); font: 11px var(--mono); }
+  .op[data-status="waiting"] .name { color: var(--text-3); font-weight: 450; }
+  .op .dur { font-size: 12px; color: var(--text-2); text-align: right; padding-right: 14px; }
+  .icon { flex: none; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; }
+  [data-status="waiting"] > .name .icon { border: 2px solid var(--wait); }
+  [data-status="done"] > .name .icon { background: var(--good); }
+  [data-status="done"] > .name .icon::after { content: ""; width: 4px; height: 7px; margin-top: -2px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  [data-status="running"] > .name .icon { border: 2px solid var(--accent-soft); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+  [data-status="error"] > .name .icon { background: var(--bad); }
+  [data-status="error"] > .name .icon::after { content: "!"; color: #fff; font-weight: 800; font-size: 10px; }
+  .op[data-status="error"] { background: var(--bad-soft); }
+  .op[data-status="running"] { background: #f3f8fe; }
+  .lane { position: relative; height: 100%; }
+  .lane .gbar { position: absolute; top: 9px; height: 11px; border-radius: 4px; min-width: 3px; }
+  .op[data-status="running"] .gbar { background-image: repeating-linear-gradient(-45deg, rgba(255,255,255,.35) 0 6px, transparent 6px 12px); background-size: 17px 17px; animation: slide 1s linear infinite; }
+  .op[data-status="error"] .gbar { background: var(--bad) !important; }
+  .grid-line { position: absolute; top: 0; bottom: 0; width: 1px; background: #eef1f5; }
+  .now-line { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); opacity: .5; }
+
+  /* Log: 4 linhas, com botao de ocultar */
+  .log { flex: none; display: flex; flex-direction: column; }
+  .log-head { display: flex; align-items: center; gap: 14px; padding: 9px 16px; border-bottom: 1px solid var(--line); }
+  .log-file { font: 11.5px var(--mono); color: var(--text-2); }
+  .log-count { font-size: 12px; color: var(--text-2); }
+  .log-count b { color: var(--text-1); }
+  .seg { margin-left: auto; display: inline-flex; background: #eef1f5; border-radius: 8px; padding: 2px; }
+  .seg button { font-size: 12px; color: var(--text-2); padding: 4px 11px; border-radius: 6px; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text-1); font-weight: 600; box-shadow: var(--shadow); }
+  .seg .n { color: var(--text-3); margin-left: 4px; }
+  .seg .bad .n, .seg .bad { color: var(--bad); }
+  .link { font-size: 12px; color: var(--text-2); }
+  .link[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
+  .log-body { height: 120px; overflow: auto; padding: 4px 0; font: 12px var(--mono); }
+  .log.hidden .log-body { display: none; }
+  .log.hidden .log-head { border-bottom: 0; }
+  .row { display: grid; grid-template-columns: 4px 92px 40px 196px minmax(0, 1fr) auto; gap: 0 12px; align-items: center; height: 28px; padding-right: 16px; }
+  .row .b { height: 20px; border-radius: 0 3px 3px 0; }
+  .row .t { color: var(--text-3); }
+  .row .lv { font: 700 10.5px system-ui, sans-serif; color: var(--text-3); }
+  .row .lv.sql { color: var(--accent-strong); }
+  .row .op2 { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .msg { font: 13px system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .msg code { font: 12px var(--mono); color: var(--text-2); }
+  .row .rows { font: 12px system-ui, sans-serif; color: var(--text-2); }
+  .row.err { background: var(--bad-soft); height: auto; padding-top: 4px; padding-bottom: 4px; }
+  .row.err .lv, .row.err .msg { color: var(--bad); font-weight: 600; }
+  .row.err .msg { white-space: pre-wrap; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes blink { 50% { opacity: .35; } }
+  @keyframes slide { to { background-position: 17px 0; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="kicker">Acompanhamento do pipeline</span><b id="title"></b></div>
+  <div class="picker">
+    <button type="button" class="picker-btn" id="picker" aria-haspopup="listbox"></button>
+    <div class="menu card" id="menu" role="listbox"></div>
+  </div>
+  <span class="live" id="live"></span>
+  <div class="head-right">
+    <div class="progress" id="progress"></div>
+    <div class="clock-box"><div class="clock num" id="clock"></div><span class="pill" id="status"></span></div>
+  </div>
+</header>
+<main>
+  <section class="timeline card" id="timeline"></section>
+  <section class="log card" id="log">
+    <div class="log-head">
+      <div><div class="kicker">Log do pipeline</div><div class="log-file" id="log-file"></div></div>
+      <span class="log-count" id="log-count"></span>
+      <div class="seg" id="filter"></div>
+      <button type="button" class="link" id="follow" aria-pressed="true">Seguir o fim</button>
+      <button type="button" class="link" id="toggle">Ocultar</button>
+    </div>
+    <div class="log-body" id="log-body"></div>
+  </section>
+</main>
+<script src="dados_simulados.js"></script>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const clock = (s) => { s = Math.max(0, Math.round(s)); const p = (n) => String(n).padStart(2, "0"); return `${p(Math.floor(s / 60))}:${p(s % 60)}`; };
+  const dur = (s) => s < 60 ? `${s.toFixed(1).replace(".", ",")} s` : clock(s);
+  const palette = ["#257de0", "#7a5af5", "#0f9b8e", "#d97706", "#c2418c", "#4f7a28", "#5b6ee1", "#b4532a"];
+  const colorOf = (op) => palette[[...op].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % palette.length];
+  const labels = {waiting: "Aguardando", running: "Em execução", done: "Concluído", error: "Erro"};
+  const stepState = {waiting: "waiting", dispatched: "running", completed: "done", skipped: "done", errored: "error", canceled: "done"};
+  const time = (r) => Date.parse(r.LOG_TIME.replace(" ", "T") + "Z");
+  const view = {key: null, filter: "all", follow: true, toggled: new Set(location.search.includes("abrir") ? ["*"] : [])};
+
+  // Pipelines com store: em execucao primeiro, depois os processados para consulta
+  const scenario = (location.hash || "#execucao").slice(1);
+  const data = scenario === "extremo" ? window.buildExtreme() : window.buildScenario(scenario);
+  const online = ["execucao", "extremo"].includes(scenario);
+  const pipelines = data.units.filter((u) => !["waiting", "skipped"].includes(u.status));
+  const keyOf = (u) => `${u.label}|${u.detail}`;
+  view.key = keyOf(pipelines.find((u) => u.status === "running") || pipelines.find((u) => u.status === "error") || pipelines.at(-1));
+
+  // Inicio e fim de cada operacao pelas linhas do log
+  function spans(unit){
+    const out = {};
+    unit.log.forEach((r) => { const t = time(r), s = out[r.OPERATION] ??= {start: t, end: t}; s.end = Math.max(s.end, t); });
+    return out;
+  }
+
+  function render(){
+    const unit = pipelines.find((u) => keyOf(u) === view.key);
+    const ops = data.steps.map((s) => ({...s, status: stepState[unit.steps[s.STEP]] || "waiting"}));
+    const done = ops.filter((o) => o.status === "done").length;
+    const span = spans(unit);
+    const t0 = unit.log.length ? time(unit.log[0]) : 0;
+    const tNow = unit.log.length ? time(unit.log.at(-1)) + (unit.status === "running" ? 4000 : 0) : 1;
+    const total = Math.max(60000, tNow - t0);
+
+    // Cabecalho
+    $("title").textContent = data.title;
+    $("picker").innerHTML = `<span class="name">${esc(unit.label)}</span><span class="detail">${esc(unit.detail)}</span>` +
+      (pipelines.length > 1 ? `<span class="caret">▼</span>` : "");
+    $("menu").innerHTML = [["running", "Em execução"], ["error,done", "Processados"]].map(([sts, title]) => {
+      const list = pipelines.filter((u) => sts.split(",").includes(u.status));
+      return list.length ? `<div class="group">${title}</div>` + list.map((u) =>
+        `<button type="button" data-key="${esc(keyOf(u))}" class="${keyOf(u) === view.key ? "sel" : ""}">` +
+        `<span><b>${esc(u.label)}</b> <span class="when">${esc(u.detail)}</span></span>` +
+        `<span class="when num">${clock(u.elapsed)}</span><span class="pill" data-status="${u.status}">${labels[u.status]}</span></button>`).join("") : "";
+    }).join("");
+    $("live").className = online ? "live" : "live off";
+    $("live").textContent = online ? "Ao vivo" : "Execução encerrada";
+    $("progress").dataset.status = unit.status;
+    $("progress").innerHTML = `<div class="progress-text"><span><b>${done}</b> de ${ops.length} operações</span>` +
+      `<span>${esc(ops.find((o) => o.status === "running" || o.status === "error")?.PHASE || (unit.status === "done" ? "Concluído" : ""))}</span></div>` +
+      `<div class="bar"><div style="width:${100 * done / ops.length}%"></div></div>`;
+    $("clock").textContent = clock(unit.elapsed);
+    $("status").dataset.status = unit.status;
+    $("status").textContent = unit.status === "done" ? "Concluído" : labels[unit.status];
+
+    // Linha do tempo agrupada por fase
+    const step = [15, 30, 60, 120, 300, 600].map((s) => s * 1000).find((s) => total / s <= 8) || 900000;
+    const ticks = Array.from({length: Math.floor(total / step) + 1}, (_, k) => k * step);
+    const pct = (t) => 100 * (t - t0) / total;
+    const grid = ticks.map((t) => `<i class="grid-line" style="left:${100 * t / total}%"></i>`).join("") +
+      (unit.status === "running" ? `<i class="now-line" style="left:${pct(tNow)}%"></i>` : "");
+    const phases = [...new Set(ops.map((o) => o.PHASE))];
+    $("timeline").innerHTML =
+      `<div class="axis"><span class="kicker lbl">Fase</span><span class="kicker" style="padding-left:10px">Etapa</span><span class="kicker">Operação</span><span class="kicker" style="text-align:right;padding-right:14px">Tempo</span>` +
+      `<div class="ticks">${ticks.map((t) => `<span style="left:${100 * t / total}%">${clock(t / 1000)}</span>`).join("")}</div></div>` +
+      phases.map((ph) => {
+        const list = ops.filter((o) => o.PHASE === ph);
+        const st = list.some((o) => o.status === "error") ? "error" : list.some((o) => o.status === "running") ? "running"
+          : list.every((o) => o.status === "done") ? "done" : "waiting";
+        const many = ops.length > 30 && (st === "done" || st === "waiting");
+        const closed = view.toggled.has("*") ? false : many !== view.toggled.has(ph);
+        const phSpans = list.map((o) => span[o.STEP_FUNCTION]).filter(Boolean);
+        const head = `<span class="ph" data-ph="${esc(ph)}"><span class="tw">${closed ? "▸" : "▾"}</span>${esc(ph)}<small>${list.filter((x) => x.status === "done").length}/${list.length}</small></span>`;
+        if(closed){
+          const a = phSpans.length ? Math.min(...phSpans.map((s) => s.start)) : 0, b = phSpans.length ? Math.max(...phSpans.map((s) => s.end)) : 0;
+          return `<div class="phase closed" data-status="${st}"><div class="band"></div><div><div class="op" data-status="${st}">${head}` +
+            `<span class="stage-col">${new Set(list.map((o) => o.STAGE)).size} ${new Set(list.map((o) => o.STAGE)).size === 1 ? "etapa" : "etapas"}</span><span class="name"><span class="muted">${list.length} operações</span></span>` +
+            `<span class="dur num">${phSpans.length ? dur((b - a) / 1000) : ""}</span>` +
+            `<div class="lane">${grid}${phSpans.length ? `<i class="gbar phase-bar" style="left:${pct(a)}%;width:${pct(b) - pct(a)}%"></i>` : ""}</div></div></div></div>`;
+        }
+        // Fase aberta; com muitas operacoes, as etapas concluidas ou por vir viram uma linha
+        const stages = [...new Set(list.map((o) => o.STAGE))];
+        return `<div class="phase" data-status="${st}"><div class="band"></div><div>` + stages.map((sg, g) => {
+          const sl = list.filter((o) => o.STAGE === sg);
+          const sst = sl.some((o) => o.status === "error") ? "error" : sl.some((o) => o.status === "running") ? "running"
+            : sl.every((o) => o.status === "done") ? "done" : "waiting";
+          const key = ph + "/" + sg;
+          const shut = view.toggled.has("*") ? false : (ops.length > 30 && sst !== "running" && sst !== "error") !== view.toggled.has(key);
+          const lead = (g === 0 ? head : "<span></span>");
+          if(shut){
+            const ss = sl.map((o) => span[o.STEP_FUNCTION]).filter(Boolean);
+            const a = ss.length ? Math.min(...ss.map((s) => s.start)) : 0, b = ss.length ? Math.max(...ss.map((s) => s.end)) : 0;
+            return `<div class="op stage-closed" data-status="${sst}">${lead}<span class="stage-col sg" data-sg="${esc(key)}">▸ ${esc(sg)}</span>` +
+              `<span class="name"><span class="muted">${sl.filter((o) => o.status === "done").length}/${sl.length} operações</span></span>` +
+              `<span class="dur num">${ss.length ? dur((b - a) / 1000) : ""}</span>` +
+              `<div class="lane">${grid}${ss.length ? `<i class="gbar phase-bar" style="left:${pct(a)}%;width:${pct(b) - pct(a)}%"></i>` : ""}</div></div>`;
+          }
+          return sl.map((o, k) => {
+            const s = span[o.STEP_FUNCTION];
+            const end = o.status === "running" ? tNow : s?.end;
+            const left = (k === 0 ? lead : "<span></span>") + `<span class="stage-col${k === 0 && ops.length > 30 ? " sg" : ""}" data-sg="${esc(key)}">${k === 0 ? (ops.length > 30 ? "▾ " : "") + esc(sg) : ""}</span>`;
+            return `<div class="op" data-status="${o.status}" title="${esc(o.STAGE + " · " + o.STEP)}">${left}` +
+              `<span class="name"><i class="icon"></i><span>${esc(o.STEP_FUNCTION)}</span><small>${esc(o.STEP)}</small></span>` +
+              `<span class="dur num">${s ? dur((end - s.start) / 1000) : ""}</span>` +
+              `<div class="lane">${grid}${s ? `<i class="gbar" style="left:${pct(s.start)}%;width:${pct(end) - pct(s.start)}%;background:${colorOf(o.STEP_FUNCTION)}"></i>` : ""}</div></div>`;
+          }).join("");
+        }).join("") + `</div></div>`;
+      }).join("");
+
+    // Log da operacao: blocos, SQL e erros
+    const kind = (r) => r.LOG_LEVEL === "ERROR" ? "error" : r.SQL ? "sql" : "block";
+    const count = {all: unit.log.length, block: 0, sql: 0, error: 0};
+    unit.log.forEach((r) => count[kind(r)]++);
+    $("log-file").textContent = unit.logFile;
+    $("log-count").innerHTML = `<b>${count.all}</b> linhas`;
+    $("filter").innerHTML = [["all", "Tudo"], ["block", "Blocos"], ["sql", "SQL"], ["error", "Erros"]].map(([f, t]) =>
+      `<button type="button" data-f="${f}" aria-pressed="${view.filter === f}" class="${f === "error" && count.error ? "bad" : ""}">${t}<span class="n">${count[f]}</span></button>`).join("");
+    $("log-body").innerHTML = unit.log.filter((r) => view.filter === "all" || kind(r) === view.filter).map((r) => {
+      const k = kind(r);
+      const msg = k === "error" ? esc(r.ERROR_MESSAGE) : k === "sql" ? `<code>${esc(r.SQL.replace(/\s+/g, " "))}</code>` : esc(r.BLOCK);
+      return `<div class="row ${k === "error" ? "err" : ""}" title="${esc(r.PHASE + " · " + r.STAGE)}"><i class="b" style="background:${colorOf(r.OPERATION)}"></i>` +
+        `<span class="t">${r.LOG_TIME.slice(11, 23)}</span><span class="lv ${k}">${k === "error" ? "ERRO" : k === "sql" ? "SQL" : "INFO"}</span>` +
+        `<span class="op2">${esc(r.OPERATION)}</span><span class="msg">${msg}</span>` +
+        `<span class="rows">${r.ROWS != null ? `<b>${Number(r.ROWS).toLocaleString("pt-BR")}</b> ${r.ROWS == 1 ? "linha" : "linhas"}` : ""}</span></div>`;
+    }).join("");
+    if(view.follow) $("log-body").scrollTop = $("log-body").scrollHeight;
+    const active = $("timeline").querySelector(".op[data-status=\"error\"], .op[data-status=\"running\"]:not(.phase.closed .op)");
+    if(active && !view.scrolled){ active.scrollIntoView({block: "center"}); view.scrolled = true; }
+  }
+
+  $("timeline").addEventListener("click", (e) => { const h = e.target.closest(".ph, .sg"); if(!h) return; const p = h.dataset.ph || h.dataset.sg; view.toggled.delete("*"); view.toggled.has(p) ? view.toggled.delete(p) : view.toggled.add(p); render(); });
+  $("picker").addEventListener("click", () => pipelines.length > 1 && $("menu").classList.toggle("open"));
+  $("menu").addEventListener("click", (e) => { const b = e.target.closest("button"); if(!b) return; view.key = b.dataset.key; $("menu").classList.remove("open"); render(); });
+  $("filter").addEventListener("click", (e) => { const b = e.target.closest("button"); if(b){ view.filter = b.dataset.f; render(); } });
+  $("follow").addEventListener("click", () => { view.follow = !view.follow; $("follow").setAttribute("aria-pressed", view.follow); render(); });
+  $("toggle").addEventListener("click", () => { $("toggle").textContent = $("log").classList.toggle("hidden") ? "Mostrar" : "Ocultar"; });
+  render();
+  if(location.search.includes("menu")) $("menu").classList.add("open");
+})();
+</script>
+</body>
+</html>
