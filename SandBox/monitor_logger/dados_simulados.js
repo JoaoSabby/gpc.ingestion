@@ -222,3 +222,48 @@
     return {title: "IngestCurrent", unitTitle: "Pipelines", steps, units};
   };
 })();
+
+// Cenario extremo: muitas fases e uma fase com muitas operacoes
+(function(){
+  "use strict";
+  const verbs = ["Read", "Check", "Build", "Compute", "Write", "Merge", "Score", "Publish", "Validate", "Transform"];
+  const objects = ["Customer", "Account", "Contract", "Payment", "Collateral", "Rating", "Exposure", "Segment", "Feature", "Model", "Limit", "Default"];
+  const plan = [
+    ["Acquisition", ["Fetching", "Registering"], 4], ["Verification", ["Checking"], 3],
+    ["Extraction", ["Extracting", "Loading"], 6], ["Parsing", ["Parsing"], 3],
+    ["Typing", ["Casting"], 2], ["Validation", ["Validating", "Deduplicating"], 5],
+    ["FeatureEngineering", ["Joining", "Aggregating", "Windowing", "Encoding", "Imputing", "Scaling", "Selecting"], 34],
+    ["Training", ["Splitting", "Fitting", "Tuning"], 7], ["Scoring", ["Scoring"], 4],
+    ["Integration", ["Staging", "Inserting", "Sealing"], 6], ["Reporting", ["Publishing"], 3],
+    ["Conclusion", ["Publishing", "Cleaning"], 3]
+  ];
+  const steps = [];
+  plan.forEach(([phase, stages, n], p) => {
+    for(let k = 0; k < n; k += 1){
+      const stage = stages[Math.floor(k * stages.length / n)];
+      const fn = verbs[(p + k) % verbs.length] + objects[(p * 7 + k * 5) % objects.length] + (k > 11 ? "Window" + (k % 6) : "");
+      const name = fn + (steps.some((s) => s.STEP_FUNCTION === fn) ? "Step" + k : "");
+      steps.push({PHASE: phase, STAGE: stage, STEP: name.charAt(0).toLowerCase() + name.slice(1) + "Table", STEP_FUNCTION: name});
+    }
+  });
+  const runAt = steps.findIndex((s) => s.PHASE === "FeatureEngineering") + 21;
+  const start = Date.parse("2026-12-15T00:30:00Z");
+  let clock = start;
+  const log = [];
+  const states = {};
+  steps.forEach((s, k) => {
+    const running = k >= runAt && k < runAt + 4;
+    states[s.STEP] = k < runAt ? "completed" : running ? "dispatched" : "waiting";
+    if(k >= runAt + 4) return;
+    const blocks = ["Le as entradas da operacao", "Calcula o resultado da operacao", "Grava o resultado no store"];
+    blocks.slice(0, running ? 2 : 3).forEach((b, j) => {
+      clock += 400 + ((k * 13 + j * 7) % 9) * 450;
+      const base = {LOG_TIME: new Date(clock).toISOString().replace("T", " ").replace("Z", ""), LOG_LEVEL: "INFO", PROCESS: "TrainModel", PHASE: s.PHASE, STAGE: s.STAGE, OPERATION: s.STEP_FUNCTION};
+      log.push(j === 1 ? {...base, BLOCK: null, SQL: `SELECT * FROM dk.FEATURES.${s.STEP_FUNCTION.toUpperCase()}`, ROWS: 1000 + k * 377} : {...base, BLOCK: b});
+    });
+    if(running) clock -= 2600;
+  });
+  window.buildExtreme = () => ({title: "TrainModel", unitTitle: "Pipelines", steps, units: [{
+    label: "credit_risk", detail: "2026-12-15", status: "running", steps: states, elapsed: (clock - start) / 1000 + 4,
+    log, logFile: "/soft/bdq/store/credit_risk/20261215/logger/pipeline.log"}]});
+})();

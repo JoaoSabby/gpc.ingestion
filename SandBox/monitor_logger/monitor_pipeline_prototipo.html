@@ -63,7 +63,7 @@
 
   /* Linha do tempo: fase em faixa, etapa, operacao, duracao e barra no eixo do tempo */
   .timeline { flex: 1; min-height: 0; overflow: auto; padding: 0 0 6px; }
-  .axis, .op { display: grid; grid-template-columns: 124px 112px 330px 64px minmax(0, 1fr); align-items: center; }
+  .axis, .op { display: grid; grid-template-columns: 172px 122px 330px 64px minmax(0, 1fr); align-items: center; }
   .axis { position: sticky; top: 0; z-index: 2; background: var(--surface); border-bottom: 1px solid var(--line); height: 34px; padding-right: 20px; border-radius: var(--radius) var(--radius) 0 0; }
   .axis .lbl { padding-left: 16px; }
   .ticks { position: relative; height: 100%; margin-left: 10px; }
@@ -77,7 +77,15 @@
   .phase[data-status="error"] .band { background: var(--bad); }
   .op { height: 30px; padding-right: 20px; position: relative; }
   .op:hover { background: #f8fafc; }
-  .op .ph { padding-left: 10px; font-weight: 650; font-size: 13px; white-space: nowrap; }
+  .op .ph { padding-left: 10px; font-weight: 650; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .op .ph { cursor: pointer; }
+  .op .ph .tw { display: inline-block; width: 12px; color: var(--text-3); font-size: 10px; }
+  .phase.closed .op { background: #fafbfc; }
+  .sg { cursor: pointer; }
+  .op.stage-closed { background: #fafbfc; }
+  .muted { color: var(--text-3); font-weight: 450; }
+  .gbar.phase-bar { background: var(--good); opacity: .55; }
+  .phase.closed[data-status="waiting"] .op .name { color: var(--text-3); }
   .op .ph small { color: var(--text-3); font-weight: 500; margin-left: 6px; }
   .op .st { position: absolute; left: 10px; top: 18px; font-size: 10.5px; color: var(--text-3); text-transform: uppercase; letter-spacing: .05em; }
   .op .stage-col { padding-left: 10px; font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -176,12 +184,12 @@
   const labels = {waiting: "Aguardando", running: "Em execução", done: "Concluído", error: "Erro"};
   const stepState = {waiting: "waiting", dispatched: "running", completed: "done", skipped: "done", errored: "error", canceled: "done"};
   const time = (r) => Date.parse(r.LOG_TIME.replace(" ", "T") + "Z");
-  const view = {key: null, filter: "all", follow: true};
+  const view = {key: null, filter: "all", follow: true, toggled: new Set(location.search.includes("abrir") ? ["*"] : [])};
 
   // Pipelines com store: em execucao primeiro, depois os processados para consulta
   const scenario = (location.hash || "#execucao").slice(1);
-  const data = window.buildScenario(scenario);
-  const online = scenario === "execucao";
+  const data = scenario === "extremo" ? window.buildExtreme() : window.buildScenario(scenario);
+  const online = ["execucao", "extremo"].includes(scenario);
   const pipelines = data.units.filter((u) => !["waiting", "skipped"].includes(u.status));
   const keyOf = (u) => `${u.label}|${u.detail}`;
   view.key = keyOf(pipelines.find((u) => u.status === "running") || pipelines.find((u) => u.status === "error") || pipelines.at(-1));
@@ -224,7 +232,7 @@
     $("status").textContent = unit.status === "done" ? "Concluído" : labels[unit.status];
 
     // Linha do tempo agrupada por fase
-    const step = total > 240000 ? 60000 : total > 90000 ? 30000 : 15000;
+    const step = [15, 30, 60, 120, 300, 600].map((s) => s * 1000).find((s) => total / s <= 8) || 900000;
     const ticks = Array.from({length: Math.floor(total / step) + 1}, (_, k) => k * step);
     const pct = (t) => 100 * (t - t0) / total;
     const grid = ticks.map((t) => `<i class="grid-line" style="left:${100 * t / total}%"></i>`).join("") +
@@ -237,17 +245,43 @@
         const list = ops.filter((o) => o.PHASE === ph);
         const st = list.some((o) => o.status === "error") ? "error" : list.some((o) => o.status === "running") ? "running"
           : list.every((o) => o.status === "done") ? "done" : "waiting";
-        return `<div class="phase" data-status="${st}"><div class="band"></div><div>` + list.map((o, k) => {
-          const s = span[o.STEP_FUNCTION];
-          const end = o.status === "running" ? tNow : s?.end;
-          const first = k === 0;
-          const newStage = first || list[k - 1].STAGE !== o.STAGE;
-          const left = (first ? `<span class="ph">${esc(ph)}<small>${list.filter((x) => x.status === "done").length}/${list.length}</small></span>` : "<span></span>") +
-            `<span class="stage-col">${newStage ? esc(o.STAGE) : ""}</span>`;
-          return `<div class="op" data-status="${o.status}" title="${esc(o.STAGE + " · " + o.STEP)}">${left}` +
-            `<span class="name"><i class="icon"></i><span>${esc(o.STEP_FUNCTION)}</span><small>${esc(o.STEP)}</small></span>` +
-            `<span class="dur num">${s ? dur((end - s.start) / 1000) : ""}</span>` +
-            `<div class="lane">${grid}${s ? `<i class="gbar" style="left:${pct(s.start)}%;width:${pct(end) - pct(s.start)}%;background:${colorOf(o.STEP_FUNCTION)}"></i>` : ""}</div></div>`;
+        const many = ops.length > 30 && (st === "done" || st === "waiting");
+        const closed = view.toggled.has("*") ? false : many !== view.toggled.has(ph);
+        const phSpans = list.map((o) => span[o.STEP_FUNCTION]).filter(Boolean);
+        const head = `<span class="ph" data-ph="${esc(ph)}"><span class="tw">${closed ? "▸" : "▾"}</span>${esc(ph)}<small>${list.filter((x) => x.status === "done").length}/${list.length}</small></span>`;
+        if(closed){
+          const a = phSpans.length ? Math.min(...phSpans.map((s) => s.start)) : 0, b = phSpans.length ? Math.max(...phSpans.map((s) => s.end)) : 0;
+          return `<div class="phase closed" data-status="${st}"><div class="band"></div><div><div class="op" data-status="${st}">${head}` +
+            `<span class="stage-col">${new Set(list.map((o) => o.STAGE)).size} ${new Set(list.map((o) => o.STAGE)).size === 1 ? "etapa" : "etapas"}</span><span class="name"><span class="muted">${list.length} operações</span></span>` +
+            `<span class="dur num">${phSpans.length ? dur((b - a) / 1000) : ""}</span>` +
+            `<div class="lane">${grid}${phSpans.length ? `<i class="gbar phase-bar" style="left:${pct(a)}%;width:${pct(b) - pct(a)}%"></i>` : ""}</div></div></div></div>`;
+        }
+        // Fase aberta; com muitas operacoes, as etapas concluidas ou por vir viram uma linha
+        const stages = [...new Set(list.map((o) => o.STAGE))];
+        return `<div class="phase" data-status="${st}"><div class="band"></div><div>` + stages.map((sg, g) => {
+          const sl = list.filter((o) => o.STAGE === sg);
+          const sst = sl.some((o) => o.status === "error") ? "error" : sl.some((o) => o.status === "running") ? "running"
+            : sl.every((o) => o.status === "done") ? "done" : "waiting";
+          const key = ph + "/" + sg;
+          const shut = view.toggled.has("*") ? false : (ops.length > 30 && sst !== "running" && sst !== "error") !== view.toggled.has(key);
+          const lead = (g === 0 ? head : "<span></span>");
+          if(shut){
+            const ss = sl.map((o) => span[o.STEP_FUNCTION]).filter(Boolean);
+            const a = ss.length ? Math.min(...ss.map((s) => s.start)) : 0, b = ss.length ? Math.max(...ss.map((s) => s.end)) : 0;
+            return `<div class="op stage-closed" data-status="${sst}">${lead}<span class="stage-col sg" data-sg="${esc(key)}">▸ ${esc(sg)}</span>` +
+              `<span class="name"><span class="muted">${sl.filter((o) => o.status === "done").length}/${sl.length} operações</span></span>` +
+              `<span class="dur num">${ss.length ? dur((b - a) / 1000) : ""}</span>` +
+              `<div class="lane">${grid}${ss.length ? `<i class="gbar phase-bar" style="left:${pct(a)}%;width:${pct(b) - pct(a)}%"></i>` : ""}</div></div>`;
+          }
+          return sl.map((o, k) => {
+            const s = span[o.STEP_FUNCTION];
+            const end = o.status === "running" ? tNow : s?.end;
+            const left = (k === 0 ? lead : "<span></span>") + `<span class="stage-col${k === 0 && ops.length > 30 ? " sg" : ""}" data-sg="${esc(key)}">${k === 0 ? (ops.length > 30 ? "▾ " : "") + esc(sg) : ""}</span>`;
+            return `<div class="op" data-status="${o.status}" title="${esc(o.STAGE + " · " + o.STEP)}">${left}` +
+              `<span class="name"><i class="icon"></i><span>${esc(o.STEP_FUNCTION)}</span><small>${esc(o.STEP)}</small></span>` +
+              `<span class="dur num">${s ? dur((end - s.start) / 1000) : ""}</span>` +
+              `<div class="lane">${grid}${s ? `<i class="gbar" style="left:${pct(s.start)}%;width:${pct(end) - pct(s.start)}%;background:${colorOf(o.STEP_FUNCTION)}"></i>` : ""}</div></div>`;
+          }).join("");
         }).join("") + `</div></div>`;
       }).join("");
 
@@ -268,8 +302,11 @@
         `<span class="rows">${r.ROWS != null ? `<b>${Number(r.ROWS).toLocaleString("pt-BR")}</b> ${r.ROWS == 1 ? "linha" : "linhas"}` : ""}</span></div>`;
     }).join("");
     if(view.follow) $("log-body").scrollTop = $("log-body").scrollHeight;
+    const active = $("timeline").querySelector(".op[data-status=\"error\"], .op[data-status=\"running\"]:not(.phase.closed .op)");
+    if(active && !view.scrolled){ active.scrollIntoView({block: "center"}); view.scrolled = true; }
   }
 
+  $("timeline").addEventListener("click", (e) => { const h = e.target.closest(".ph, .sg"); if(!h) return; const p = h.dataset.ph || h.dataset.sg; view.toggled.delete("*"); view.toggled.has(p) ? view.toggled.delete(p) : view.toggled.add(p); render(); });
   $("picker").addEventListener("click", () => pipelines.length > 1 && $("menu").classList.toggle("open"));
   $("menu").addEventListener("click", (e) => { const b = e.target.closest("button"); if(!b) return; view.key = b.dataset.key; $("menu").classList.remove("open"); render(); });
   $("filter").addEventListener("click", (e) => { const b = e.target.closest("button"); if(b){ view.filter = b.dataset.f; render(); } });
