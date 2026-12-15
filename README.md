@@ -14,8 +14,7 @@ gpc.ingestion/
 ├── gpc.gerais/Funcoes/     # funcoes gerais novas (destino: gpc.gerais)
 ├── gpc.templates/          # templates SQL (destino: R_DIR_TEMPLATE)
 ├── Sources/                # DDL das tabelas DI_*
-├── docker/                 # ambiente de teste integrado (Oracle, R, DuckDB e quack)
-└── SandBox/                # scripts de verificacao do ambiente
+└── docker/                 # ambiente de teste integrado (Oracle, R, DuckDB e quack)
 ```
 
 ## Antes da primeira execução

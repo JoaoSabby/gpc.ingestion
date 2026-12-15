@@ -16,8 +16,10 @@
 #' Os cenários 1 a 6, em `executar_cenarios.R`, rejeitam linhas de propósito e rodam com
 #' `max_rejected_pct` 100; a configuração original volta mesmo quando um cenário falha. O
 #' cenário do limite de 2\% e o de arquivo repetido no MERGE rodam com a configuração
-#' original. Em cada cenário, `CheckVoilaProgress()` confere no Voilà o estado final do
-#' pipeline de cada tabela processada. Ao fim, imprime `TESTE CONCLUIDO` quando todas as verificações passam.
+#' original. O cenário 8 trava as estatísticas da `TST_CONTA` para a carga falhar depois da
+#' fase `LOADED` e confere que a reexecução retoma sem duplicar linhas. Em cada cenário,
+#' `CheckVoilaProgress()` confere no Voilà o estado final do pipeline de cada tabela
+#' processada. Ao fim, imprime `TESTE CONCLUIDO` quando todas as verificações passam.
 #'
 #' @references
 #' Nenhuma referência verificável identificada.
@@ -97,6 +99,53 @@ stopifnot(
   checkDecember$N_STAGE == 1,
   !dir.exists(file.path(ConfigGet("path_store"), "20261201", "tstv03.TST_BORDA", "extracted_txt")),
   length(list.files("/soft/bdq/data/Entrada/extratoresantigos")) == 1L
+)
+
+message("\n#### 8. IngestCurrent: mes 2026-12, falha depois da carga e reexecucao que retoma")
+# Linhas da TST_CONTA sem rejeicao
+contaLines12Valid <- c("1;A;12;20250115", "2;E;22;", "3;A;6;20250101", "4;E;7,25;")
+# Arquivo da TST_CONTA sem linhas rejeitadas; a TST_BORDA do mes ja esta concluida
+WriteTestZip(
+  zipPath = "/soft/bdq/data/Entrada/extratoresantigos/bdqv01_20261201.zip",
+  zipFiles = list(
+    tstv01_20261201.txt = contaLines12Valid,
+    tstv01_20261201_layout.txt = ComposeTestLayout(layoutConta, contaLines12Valid, "20261201"),
+    tstv03_20261201.txt = bordaLines12,
+    tstv03_20261201_layout.txt = ComposeTestLayout(layoutBorda, bordaLines12, "20261201")
+  )
+)
+# Estatisticas travadas: a coleta falha depois da insercao, com o manifesto em LOADED
+DuckdbOracleExecute("BEGIN DBMS_STATS.LOCK_TABLE_STATS('BDQ', 'TST_CONTA'); END;")
+statsError <- RunExpectedError("IngestCurrent com estatisticas travadas", IngestCurrent())
+stopifnot(grepl("tstv01: .*ORA-20005", conditionMessage(statsError)))
+CheckVoilaProgress(c(tstv01 = "error"))
+# Estatisticas liberadas: a reexecucao retoma a carga do mesmo arquivo sem inserir de novo
+DuckdbOracleExecute("BEGIN DBMS_STATS.UNLOCK_TABLE_STATS('BDQ', 'TST_CONTA'); END;")
+resultResume <- IngestCurrent()
+print(resultResume)
+stopifnot(
+  resultResume$LOAD_STATUS[resultResume$TABLE_CODE == "tstv01"] == "COMPLETE",
+  resultResume$LOAD_STATUS[resultResume$TABLE_CODE == "tstv03"] == "SKIPPED"
+)
+CheckVoilaProgress(c(tstv01 = "done"))
+checkResume <- DuckdbOracleQuery(paste(
+  "SELECT",
+  "(SELECT COUNT(*) FROM BDQ.TST_CONTA WHERE DATA_REFERENCIA = DATE '2026-12-01') AS N_CONTA_12,",
+  "(SELECT COUNT(*) FROM BDQ.DI_INGEST_MANIFEST WHERE TABLE_CODE = 'tstv01'",
+  "  AND DATA_REFERENCIA = DATE '2026-12-01' AND INGEST_PHASE = 'LOADED') AS N_LOADED,",
+  "(SELECT COUNT(*) FROM BDQ.DI_INGEST_MANIFEST WHERE TABLE_CODE = 'tstv01'",
+  "  AND DATA_REFERENCIA = DATE '2026-12-01' AND INGEST_PHASE = 'CONCLUDED') AS N_CONCLUDED,",
+  "(SELECT COUNT(*) FROM USER_TABLES WHERE TABLE_NAME LIKE '%\\_STAGE' ESCAPE '\\'",
+  "  AND TABLE_NAME <> 'DI_EXCEPTION_STAGE') AS N_STAGE",
+  "FROM DUAL"
+))
+print(checkResume, row.names = FALSE)
+stopifnot(
+  checkResume$N_CONTA_12 == 4,
+  checkResume$N_LOADED == 1,
+  checkResume$N_CONCLUDED == 1,
+  checkResume$N_STAGE == 0,
+  length(list.files("/soft/bdq/data/Entrada/extratoresantigos")) == 0L
 )
 message("\nTESTE CONCLUIDO: todas as verificacoes passaram.")
 

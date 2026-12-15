@@ -58,16 +58,12 @@ ConfigPipeline <- function(configFile = "config.yaml"){
     "path_backup",
     "path_store",
     "path_report",
-    "zip_name_format",
     "zip_name_regex",
     "data_file_name",
     "layout_file_name",
     "ingestion_workers",
     "enum_max_distinct",
     "top_values_n",
-    "report_profile_months",
-    "report_audit_sample_lines",
-    "report_drift_min_months",
     "report_palette"
   )
 
@@ -88,10 +84,7 @@ ConfigPipeline <- function(configFile = "config.yaml"){
   positiveIntegerKeys <- c(
     "ingestion_workers",
     "enum_max_distinct",
-    "top_values_n",
-    "report_profile_months",
-    "report_audit_sample_lines",
-    "report_drift_min_months"
+    "top_values_n"
   )
 
   # Chaves com um unico valor no formato de inteiro positivo

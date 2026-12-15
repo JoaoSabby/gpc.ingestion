@@ -165,7 +165,8 @@ arquivo.
   `oracle_append_TABLE_FROM_STAGE.sql` (APPEND) ou `oracle_merge_TABLE_FROM_STAGE.sql`
   (MERGE). O bloco grava o manifesto em `VALIDATED` com as contagens e faz `COMMIT`; para
   com erro quando as rejeitadas passam de `max_rejected_pct` (2% no `config.yaml`); no APPEND,
-  para quando o mês já tem linhas; reabre a partição; insere com `INSERT /*+ APPEND
+  quando o mês já tem linhas, retoma a carga anterior do mesmo arquivo (manifesto `LOADED`
+  com o mesmo `FILE_SHA256`) sem inserir, ou para se ela não existir; reabre a partição; insere com `INSERT /*+ APPEND
   ENABLE_PARALLEL_DML PARALLEL */` (APPEND) ou `MERGE` pela chave única (índice `UNIQUE` da
   tabela de destino), atualizando só a linha com campo diferente (MERGE); usa
   `LOG ERRORS INTO BDQ.ERR$_<TABELA>` como rede de segurança (linha na `ERR$` = `ROLLBACK` e
@@ -181,7 +182,8 @@ arquivo.
   (`IsIngestionTableLoaded`) e para a regra do MERGE. No MERGE, TXT com o mesmo
   `FILE_SHA256` da última entrega concluída gera manifesto `CONCLUDED` com
   `ID_DI_INGEST_MANIFEST_ORIGINAL`, apaga a pasta dos TXT extraídos e o schema `dk.INGESTION`
-  e cancela o nó (`tar_cancel()`); o layout só é extraído depois do manifesto.
+  e grava `pipeline_concluded = TRUE` no Config: a `HookOuterOperation` dispensa os nós
+  seguintes, que terminam concluídos sem executar; o layout só é extraído depois do manifesto.
   `ReadIngestionResult` conclui a tabela pelo manifesto.
 - Tabelas de registro: `DI_INGEST_RUN` (uma linha por execução de task), `DI_INGEST_MANIFEST`
   (uma linha por entrega de tabela x mês), `DI_INGEST_AUDIT`, `DI_INGEST_MAPPING`,
@@ -588,8 +590,8 @@ Reexecução, monitoramento e teste
 - [ ] Tabela `MERGE`: colunas da chave única `NOT NULL` na oficial, ou linha com chave nula
       apontada antes da `_STAGE`
 - [ ] Nó de painel ou relatório não muda o resultado de uma entrega já concluída
-- [ ] Cancelamento por `tar_cancel()` não termina o `tar_make()` em erro nem aparece como
-      falha no Voilà
+- [ ] Nenhum nó usa `tar_cancel()`: o nó seguinte a um nó cancelado falha ao carregar a
+      dependência (targets 1.12) e o Voilà mostra erro; dispensa por `pipeline_concluded`
 - [ ] Plano do Voilà (`voila_pipeline_plan_file`) com todos os passos do `tar_plan` e `DEPENDS` iguais às dependências
       reais; o teste confere no Voilà o estado final de cada pipeline (`CheckVoilaProgress`)
 - [ ] Teste não altera arquivo versionado (`config.yaml`) ou o restaura mesmo se interrompido

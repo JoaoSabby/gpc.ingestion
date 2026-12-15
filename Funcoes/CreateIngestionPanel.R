@@ -17,7 +17,7 @@
 #' O painel vai para \code{path_report/<TABLE_NAME>/<AAAAMMDD>/index.html}, fora do
 #' store, porque o \code{tar_destroy()} da próxima execução da unidade apaga o store. O
 #' Painel Global liga cada mês a esse arquivo. Uma nova entrega do mês substitui o
-#' painel.
+#' painel. A falha da renderização vira aviso e não reprova a entrega, já \code{CONCLUDED}.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(CreateIngestionPanel, code = FALSE), "CreateIngestionPanel")`
@@ -27,7 +27,7 @@
 #'   \code{ID_DI_INGEST_MANIFEST}.
 #'
 #' @return \code{tibble} de \code{workTables} com a coluna \code{PANEL_FILE}, o caminho
-#'   do Painel Ingestion.
+#'   do Painel Ingestion, ou \code{NA} quando o painel não foi gerado.
 #'
 #' @seealso \code{\link{RenderQuartoPanel}}, \code{\link{CreateGlobalPanel}}
 #'
@@ -60,20 +60,43 @@ CreateIngestionPanel <- function(workTables){
     "index.html"
   )
 
-  ## Gera o Painel Ingestion com o manifesto da entrega e o store da unidade
-  LoggerPipelineBlock("Gera o Painel Ingestion com o manifesto da entrega e o store da unidade")
-  RenderQuartoPanel(
-    qmdFile = "/soft/bdq/link/ufrgs/gpc.ingestion/Sources/painel_results/painel_results.qmd",
-    panelFile = panelFile,
-    panelParams = list(
-      manifest_id = workTables$ID_DI_INGEST_MANIFEST,
-      store_path = tar_path_store()
-    ),
-    panelTitle = paste0(workTables$TABLE_NAME, " · ", str_sub(monthText, 1L, 7L))
+  ## Gera o Painel Ingestion com o manifesto da entrega e o store da unidade; a falha do
+  ## painel vira aviso e nao reprova a entrega, ja concluida
+  LoggerPipelineBlock(paste(
+    "Gera o Painel Ingestion com o manifesto da entrega e o store da unidade; a falha do",
+    "painel vira aviso e nao reprova a entrega, ja concluida"
+  ))
+  panelFile <- tryCatch(
+    expr = {
+      # Renderiza o documento do Painel Ingestion
+      RenderQuartoPanel(
+        qmdFile = "/soft/bdq/link/ufrgs/gpc.ingestion/Sources/painel_results/painel_results.qmd",
+        panelFile = panelFile,
+        panelParams = list(
+          manifest_id = workTables$ID_DI_INGEST_MANIFEST,
+          store_path = tar_path_store()
+        ),
+        panelTitle = paste0(workTables$TABLE_NAME, " · ", str_sub(monthText, 1L, 7L))
+      )
+
+      # Caminho do painel gerado
+      panelFile
+    },
+    error = function(panelError){
+
+      # Mensagem do erro
+      errorMessage <- conditionMessage(panelError)
+
+      # Avisa sem reprovar a entrega
+      cli_warn("O Painel Ingestion não foi gerado: {errorMessage}")
+
+      # Retorna ausente
+      return(NA_character_)
+    }
   )
 
-  ## Acrescenta o caminho do painel a entrega
-  LoggerPipelineBlock("Acrescenta o caminho do painel a entrega")
+  ## Acrescenta o caminho do painel a entrega, ausente sem painel
+  LoggerPipelineBlock("Acrescenta o caminho do painel a entrega, ausente sem painel")
   ingestionPanel <- workTables |>
     mutate(PANEL_FILE = panelFile)
 

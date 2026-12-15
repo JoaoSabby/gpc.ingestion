@@ -7,7 +7,7 @@
 #' @details
 #' Opções definidas em `tar_option_set()`:
 #'
-#' 1. pacotes do processamento nos workers, sem os do painel;
+#' 1. todos os pacotes carregados, nos workers;
 #' 1. resultados em parquet com `zstd` nível 3 (`qs` com preset `high` quando
 #'     necessário);
 #' 1. parada no primeiro erro: a tabela falha e é reprocessada na próxima execução;
@@ -34,15 +34,12 @@
 library(targets)
 tar_source("/soft/bdq/link/ufrgs/gpc.ingestion/_Setup.R")
 
-# Opcoes do targets: pacotes do processamento nos workers, sem os do painel; resultados em
+# Opcoes do targets: todos os pacotes carregados nos workers; resultados em
 # parquet com zstd; parada no primeiro erro (a tabela falha e e reprocessada na proxima
 # execucao); dados lidos e gravados pelos proprios workers; paralelismo pelo crew entre os nos
 # independentes ate o limite do config.yaml, com um worker de reserva
 tar_option_set(
-  packages = setdiff(
-    p_loaded(),
-    c("htmltools", "bslib", "reactable", "echarts4r")
-  ),
+  packages = p_loaded(),
   library = "/opt/hpc/R/library/latest/library",
   format = "parquet",
   error = "stop",

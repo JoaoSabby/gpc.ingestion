@@ -27,17 +27,17 @@
 # Carrega os pacotes sem instalar nem atualizar
 p_load(
   conflicted,
-  rlang, cli, glue, crayon, magrittr,
-  digest, zip, yaml, jsonlite, bit64,
+  rlang, cli, glue, magrittr,
+  digest, zip, jsonlite, bit64,
   stringi, stringr,
   htmltools, bslib, reactable, echarts4r, processx,
   data.table, collapse,
   tibble, purrr, tidyr, dplyr, lubridate,
-  DBI, ROracle, dbplyr, blob,
-  duckdb, duckplyr, arrow,
+  DBI, ROracle, dbplyr,
+  duckdb,
   snakecase, redux,
   logger, autometric,
-  mirai, crew, targets, tarchetypes,
+  crew, targets, tarchetypes,
   install = FALSE,
   update = FALSE
 )

@@ -12,12 +12,16 @@
 #' 1. Grava a fase `VALIDATED` e as contagens no manifesto, que fica gravada mesmo se a
 #'     carga parar.
 #' 1. Para a carga quando as linhas rejeitadas passam do limite `max_rejected_pct`.
-#' 1. Para a carga quando o mês já tem linhas na tabela, pois nunca há remoção de linhas.
-#' 1. Abre para escrita a partição selada em carga anterior.
-#' 1. Insere em direct path e em paralelo as linhas da _STAGE sem exceção, com os índices
-#'     ativos; erro de linha vai para a tabela `ERR$` marcado com o manifesto.
+#' 1. Quando o mês já tem linhas na tabela, retoma a carga anterior do mesmo arquivo que
+#'     parou depois da fase `LOADED` (manifesto da tabela e do mês em `LOADED` com o mesmo
+#'     `FILE_SHA256`): não insere e usa as linhas carregadas registradas nela. Sem essa
+#'     carga, para, pois nunca há remoção de linhas.
+#' 1. Sem linhas no mês, abre para escrita a partição selada em carga anterior e insere em
+#'     direct path e em paralelo as linhas da _STAGE sem exceção, com os índices ativos;
+#'     erro de linha vai para a tabela `ERR$` marcado com o manifesto.
 #' 1. Desfaz a carga quando alguma linha caiu na `ERR$`.
-#' 1. Grava a fase `LOADED` com as linhas inseridas, na mesma transação da inserção.
+#' 1. Grava a fase `LOADED` com as linhas inseridas ou retomadas, na mesma transação da
+#'     inserção.
 #'
 #' Em qualquer erro, desfaz a inserção, devolve o selo anterior e repassa o erro.
 #'
@@ -63,48 +67,63 @@ BEGIN
       || '{{tag_total_row_count}} linhas rejeitadas ({{tag_rejected_pct}}%), acima do limite de '
       || '{{tag_max_rejected_pct}}%; detalhes na DI_INGEST_AUDIT.');
   END IF;
-  -- Para a carga quando o mes ja tem linhas na tabela, pois nunca ha remocao de linhas
+  -- Linhas do mes ja presentes na tabela
   SELECT COUNT(*) INTO v_n_month_row
   FROM BDQ.{{tag_table_name}}
   WHERE DATA_REFERENCIA = DATE '{{tag_data_referencia}}'
     AND ROWNUM = 1;
+  -- Mes com linhas: retoma a carga anterior do mesmo arquivo que parou depois do LOADED; sem
+  -- ela, para, pois nunca ha remocao de linhas
   IF v_n_month_row > 0 THEN
-    RAISE_APPLICATION_ERROR(-20003, 'Tabela {{tag_table_name}} já tem linhas do mês '
-      || '{{tag_data_referencia}} sem entrega concluída; nada foi inserido.');
+    SELECT MAX(p.LOADED_ROW_COUNT) INTO v_n_loaded
+    FROM BDQ.DI_INGEST_MANIFEST p
+    JOIN BDQ.DI_INGEST_MANIFEST c
+      ON c.ID_DI_INGEST_RUN = '{{tag_ingest_run_id}}'
+      AND c.ID_DI_INGEST_MANIFEST = '{{tag_manifest_id}}'
+    WHERE p.TABLE_CODE = c.TABLE_CODE
+      AND p.DATA_REFERENCIA = c.DATA_REFERENCIA
+      AND p.FILE_SHA256 = c.FILE_SHA256
+      AND p.INGEST_PHASE = 'LOADED'
+      AND p.ID_DI_INGEST_MANIFEST <> c.ID_DI_INGEST_MANIFEST;
+    IF v_n_loaded IS NULL THEN
+      RAISE_APPLICATION_ERROR(-20003, 'Tabela {{tag_table_name}} já tem linhas do mês '
+        || '{{tag_data_referencia}} sem carga anterior do mesmo arquivo; nada foi inserido.');
+    END IF;
+  ELSE
+    -- Estado da particao com o nome dado pela selagem; particao ainda nao selada fica NO
+    SELECT NVL(MAX(READ_ONLY), 'NO') INTO v_text_read_only
+    FROM ALL_TAB_PARTITIONS
+    WHERE TABLE_OWNER = 'BDQ'
+      AND TABLE_NAME = '{{tag_table_name}}'
+      AND PARTITION_NAME = '{{tag_partition_name}}';
+    -- Abre para escrita a particao selada em carga anterior
+    IF v_text_read_only = 'YES' THEN
+      EXECUTE IMMEDIATE
+        q'[ALTER TABLE BDQ.{{tag_table_name}} MODIFY PARTITION {{tag_partition_name}} READ WRITE]';
+    END IF;
+    -- Insere em direct path e em paralelo as linhas da _STAGE sem excecao, com os indices
+    -- ativos; erro de linha vai para a ERR$ marcado com o manifesto
+    INSERT /*+ APPEND ENABLE_PARALLEL_DML PARALLEL({{tag_table_name}}) */
+    INTO BDQ.{{tag_table_name}} ({{tag_column_names}})
+    SELECT {{tag_column_names}}
+    FROM BDQ.{{tag_table_name}}_STAGE s
+    WHERE NOT EXISTS (
+      SELECT 1 FROM BDQ.DI_EXCEPTION_STAGE x
+      WHERE x.OWNER = 'BDQ' AND x.TABLE_NAME = '{{tag_table_name}}_STAGE'
+        AND x.ROW_ID = s.ROWID
+    )
+    LOG ERRORS INTO BDQ.{{tag_error_table}} ('{{tag_manifest_id}}') REJECT LIMIT UNLIMITED;
+    v_n_loaded := SQL%ROWCOUNT;
+    -- Desfaz a carga quando alguma linha caiu na ERR$, defeito que as validacoes deveriam pegar
+    SELECT COUNT(*) INTO v_n_error
+    FROM BDQ.{{tag_error_table}}
+    WHERE ORA_ERR_TAG$ = '{{tag_manifest_id}}';
+    IF v_n_error > 0 THEN
+      RAISE_APPLICATION_ERROR(-20004, 'Tabela {{tag_table_name}} com ' || v_n_error
+        || ' linhas na {{tag_error_table}} (tag {{tag_manifest_id}}); carga desfeita.');
+    END IF;
   END IF;
-  -- Estado da particao com o nome dado pela selagem; particao ainda nao selada fica NO
-  SELECT NVL(MAX(READ_ONLY), 'NO') INTO v_text_read_only
-  FROM ALL_TAB_PARTITIONS
-  WHERE TABLE_OWNER = 'BDQ'
-    AND TABLE_NAME = '{{tag_table_name}}'
-    AND PARTITION_NAME = '{{tag_partition_name}}';
-  -- Abre para escrita a particao selada em carga anterior
-  IF v_text_read_only = 'YES' THEN
-    EXECUTE IMMEDIATE
-      q'[ALTER TABLE BDQ.{{tag_table_name}} MODIFY PARTITION {{tag_partition_name}} READ WRITE]';
-  END IF;
-  -- Insere em direct path e em paralelo as linhas da _STAGE sem excecao, com os indices
-  -- ativos; erro de linha vai para a ERR$ marcado com o manifesto
-  INSERT /*+ APPEND ENABLE_PARALLEL_DML PARALLEL({{tag_table_name}}) */
-  INTO BDQ.{{tag_table_name}} ({{tag_column_names}})
-  SELECT {{tag_column_names}}
-  FROM BDQ.{{tag_table_name}}_STAGE s
-  WHERE NOT EXISTS (
-    SELECT 1 FROM BDQ.DI_EXCEPTION_STAGE x
-    WHERE x.OWNER = 'BDQ' AND x.TABLE_NAME = '{{tag_table_name}}_STAGE'
-      AND x.ROW_ID = s.ROWID
-  )
-  LOG ERRORS INTO BDQ.{{tag_error_table}} ('{{tag_manifest_id}}') REJECT LIMIT UNLIMITED;
-  v_n_loaded := SQL%ROWCOUNT;
-  -- Desfaz a carga quando alguma linha caiu na ERR$, defeito que as validacoes deveriam pegar
-  SELECT COUNT(*) INTO v_n_error
-  FROM BDQ.{{tag_error_table}}
-  WHERE ORA_ERR_TAG$ = '{{tag_manifest_id}}';
-  IF v_n_error > 0 THEN
-    RAISE_APPLICATION_ERROR(-20004, 'Tabela {{tag_table_name}} com ' || v_n_error
-      || ' linhas na {{tag_error_table}} (tag {{tag_manifest_id}}); carga desfeita.');
-  END IF;
-  -- Registra a carga com as linhas inseridas, na mesma transacao da insercao
+  -- Registra a carga com as linhas inseridas ou retomadas, na mesma transacao da insercao
   UPDATE BDQ.DI_INGEST_MANIFEST
   SET INGEST_PHASE = 'LOADED',
     LOADED_ROW_COUNT = v_n_loaded

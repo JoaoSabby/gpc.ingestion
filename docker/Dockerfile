@@ -2,8 +2,8 @@
 #'
 #' @description
 #' Constrói uma imagem semelhante ao servidor de processamento do gpc.ingestion: R 4.6.1,
-#' pacote R `duckdb` 2.0.1 com as extensões `quack`, `oracle`, `oraduck` e `encodings`
-#' (e `zipfs`, `json` e `excel`, usadas pelos scripts de `SandBox/`), Oracle Instant
+#' pacote R `duckdb` 2.0.1 com as extensões `quack`, `oracle`, `oraduck`, `encodings`, `json`
+#' e `yaml`, Oracle Instant
 #' Client 19.32 (Basic e SDK), os pacotes R usados pelo pipeline, inclusive o `ROracle`
 #' compilado com o SDK, e o executável `duckdb` 2.0.1 dos servidores Quack, com as extensões
 #' carregadas por `quack_server/duckdb_server_startup.sql`.
@@ -81,7 +81,7 @@ RUN --mount=type=secret,id=ca_extra,required=false \
 # Pacotes R do pipeline, com o duckdb na versao do servidor
 RUN --mount=type=secret,id=ca_extra,required=false \
     if [ -s /run/secrets/ca_extra ]; then export CURL_CA_BUNDLE=/run/secrets/ca_extra SSL_CERT_FILE=/run/secrets/ca_extra; fi \
-    && Rscript -e 'install.packages(c("remotes", "DBI", "cli", "rlang", "glue", "targets", "tarchetypes", "autometric", "logger", "yaml", "zip", "digest", "mirai", "crew", "snakecase", "tibble", "dplyr", "dbplyr", "tidyr", "lubridate", "pacman", "data.table", "collapse", "magrittr", "blob", "purrr", "stringr", "conflicted", "jsonlite", "htmltools", "bslib", "reactable", "echarts4r", "redux"))' \
+    && Rscript -e 'install.packages(c("remotes", "DBI", "cli", "rlang", "glue", "targets", "tarchetypes", "autometric", "logger", "zip", "digest", "crew", "snakecase", "tibble", "dplyr", "dbplyr", "tidyr", "lubridate", "pacman", "data.table", "collapse", "magrittr", "purrr", "stringr", "conflicted", "jsonlite", "htmltools", "bslib", "reactable", "echarts4r", "redux"))' \
     && Rscript -e 'remotes::install_version("duckdb", version = Sys.getenv("DUCKDB_R_VERSION"), repos = "https://p3m.dev/cran/__linux__/noble/latest", upgrade = "never")' \
     && Rscript -e 'stopifnot(as.character(packageVersion("duckdb")) == Sys.getenv("DUCKDB_R_VERSION"))' \
     && Rscript -e 'invisible(lapply(c("targets", "tarchetypes", "igraph", "fs", "autometric", "duckdb", "bslib", "reactable", "echarts4r", "redux"), loadNamespace))' \
@@ -91,7 +91,7 @@ RUN --mount=type=secret,id=ca_extra,required=false \
 RUN --mount=type=secret,id=ca_extra,required=false \
     if [ -s /run/secrets/ca_extra ]; then export CURL_CA_BUNDLE=/run/secrets/ca_extra SSL_CERT_FILE=/run/secrets/ca_extra; fi \
     && mkdir -p "${DUCKDB_EXTENSION_DIRECTORY}" \
-    && Rscript -e 'con <- DBI::dbConnect(duckdb::duckdb(config = list(extension_directory = Sys.getenv("DUCKDB_EXTENSION_DIRECTORY")))); invisible(lapply(c("INSTALL quack", "INSTALL encodings", "INSTALL json", "INSTALL excel", "INSTALL oracle FROM community", "INSTALL oraduck FROM community", "INSTALL zipfs FROM community", "INSTALL yaml FROM community"), function(sqlInstall) DBI::dbExecute(con, sqlInstall))); DBI::dbDisconnect(con, shutdown = TRUE)' \
+    && Rscript -e 'con <- DBI::dbConnect(duckdb::duckdb(config = list(extension_directory = Sys.getenv("DUCKDB_EXTENSION_DIRECTORY")))); invisible(lapply(c("INSTALL quack", "INSTALL encodings", "INSTALL json", "INSTALL oracle FROM community", "INSTALL oraduck FROM community", "INSTALL yaml FROM community"), function(sqlInstall) DBI::dbExecute(con, sqlInstall))); DBI::dbDisconnect(con, shutdown = TRUE)' \
     && rm -rf /tmp/Rtmp*
 
 # Executavel duckdb dos servidores Quack (pacote duckdb-cli do PyPI), na pasta da versao com o link latest, como no servidor
@@ -116,11 +116,12 @@ RUN --mount=type=secret,id=ca_extra,required=false \
          /opt/hpc/duckdb/latest/bin/duckdb -c "SET extension_directory = '/opt/hpc/duckdb/latest/extensions'; INSTALL ${v_name_extension} FROM community;" || exit 1; \
        done
 
-# Pacotes R do pipeline acrescentados depois (bit64, crayon, arrow e duckplyr), sem trocar o duckdb
+# Pacotes R do pipeline acrescentados depois (bit64 e arrow, este lido pelo formato parquet do
+# targets), sem trocar o duckdb
 RUN --mount=type=secret,id=ca_extra,required=false \
     if [ -s /run/secrets/ca_extra ]; then export CURL_CA_BUNDLE=/run/secrets/ca_extra SSL_CERT_FILE=/run/secrets/ca_extra; fi \
-    && Rscript -e 'options(repos = c(CRAN = "https://p3m.dev/cran/__linux__/noble/latest")); install.packages(c("bit64", "crayon", "arrow", "duckplyr"), dependencies = NA)' \
-    && Rscript -e 'invisible(lapply(c("bit64", "crayon", "arrow", "duckplyr"), loadNamespace)); stopifnot(as.character(packageVersion("duckdb")) == Sys.getenv("DUCKDB_R_VERSION"))' \
+    && Rscript -e 'options(repos = c(CRAN = "https://p3m.dev/cran/__linux__/noble/latest")); install.packages(c("bit64", "arrow"), dependencies = NA)' \
+    && Rscript -e 'invisible(lapply(c("bit64", "arrow"), loadNamespace)); stopifnot(as.character(packageVersion("duckdb")) == Sys.getenv("DUCKDB_R_VERSION"))' \
     && rm -rf /tmp/downloaded_packages /tmp/Rtmp*
 
 # ROracle compilado com o SDK do Instant Client 19.32, como no servidor

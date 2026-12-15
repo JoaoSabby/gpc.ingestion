@@ -37,8 +37,6 @@ path_backup: /soft/bdq/backup/csv
 path_store: /soft/bdq/data/ufrgs/gpc.ingestion
 
 ## Arquivos de origem
-# Nome do ZIP: lote (1 ou 2) e data de referencia AAAAMMDD
-zip_name_format: bdqv%02d_%s.zip
 # Padrao do nome do ZIP: grupo 1 = lote, grupo 2 = data de referencia AAAAMM01, com mes 01 a 12
 zip_name_regex: ^bdqv0([12])_([0-9]{4}(0[1-9]|1[0-2])01)\.zip$
 # Nome do TXT de dados no ZIP: codigo da tabela em minusculas e data de referencia AAAAMMDD
@@ -61,12 +59,6 @@ top_values_n: 10
 ## Painel de acompanhamento, ligado pelo parametro resultPanel da IngestCurrent
 # Pasta do HTML do painel
 path_report: /soft/bdq/data/ufrgs/gpc.ingestion/painel
-# Meses de perfil exibidos, contados a partir do mes atual
-report_profile_months: 36
-# Linhas com apontamento de cada entrega na amostra do audit
-report_audit_sample_lines: 50
-# Meses de historico exigidos para destacar o drift pela faixa de Tukey
-report_drift_min_months: 4
 # Cores das series dos graficos, em ordem fixa
 report_palette: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647", "#9c6b30"]
 

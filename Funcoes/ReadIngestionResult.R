@@ -11,8 +11,8 @@
 #' @details
 #' A tabela é concluída quando o pipeline não teve erro e o manifesto está em
 #' \code{CONCLUDED}, ou quando o arquivo é igual ao da última entrega (manifesto
-#' concluído com \code{ID_DI_INGEST_MANIFEST_ORIGINAL}): nesse caso o nó do manifesto é
-#' cancelado e os nós seguintes falham sem carregar a dependência. Nos demais casos
+#' concluído com \code{ID_DI_INGEST_MANIFEST_ORIGINAL}): nesse caso os nós seguintes ao
+#' manifesto são dispensados pela \code{\link{HookOuterOperation}}. Nos demais casos
 #' prevalece o erro do pipeline, pois ele pode ter ocorrido depois da conclusão, na
 #' limpeza; sem erro registrado, a mensagem indica a falta de manifesto concluído.
 #'
@@ -62,7 +62,7 @@ ReadIngestionResult <- function(ingestionTable, pipelineResult = NULL){
   isPipelineOk <- is.null(pipelineResult)
 
   # Arquivo igual ao da ultima entrega: manifesto concluido sem carga, com a entrega de origem;
-  # o no do manifesto e cancelado e os nos seguintes falham sem carregar a dependencia
+  # os nos seguintes ao manifesto sao dispensados pela HookOuterOperation
   isSameFile <- isConcluded && !is.na(runManifest$ID_DI_INGEST_MANIFEST_ORIGINAL)
 
   # Tabela concluida: pipeline sem erro e manifesto concluido, ou arquivo igual; nos demais
