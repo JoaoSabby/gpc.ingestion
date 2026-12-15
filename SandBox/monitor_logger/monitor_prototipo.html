@@ -19,7 +19,52 @@
     --mono: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
     --shadow: 0 1px 2px rgba(21, 27, 38, .06), 0 0 0 1px rgba(21, 27, 38, .05);
     --t: 200ms cubic-bezier(.2, .7, .2, 1);
+    --runcard: #151b26;
   }
+
+  /* Variacao escura: sala de controle e tela grande */
+  body.v-escuro {
+    --bg: #0d1219; --card: #151c26; --line: #263142; --soft: #1d2531;
+    --ink: #e8edf4; --ink-2: #a9b4c6; --ink-3: #6d7a8f;
+    --done: #3ccf7f; --done-bg: rgba(60, 207, 127, .14); --run: #6ea0ff; --run-bg: rgba(110, 160, 255, .16);
+    --next: #f2b856; --next-bg: rgba(242, 184, 86, .15); --wait: #6d7a8f; --wait-bg: rgba(109, 122, 143, .18);
+    --fail: #ff6b6b; --fail-bg: rgba(255, 107, 107, .14); --cpu: #2dd4bf; --cpu-bg: rgba(45, 212, 191, .14);
+    --mem: #b18cff; --mem-bg: rgba(177, 140, 255, .16); --runcard: #1d3a78;
+    --shadow: 0 0 0 1px rgba(255, 255, 255, .06);
+  }
+  body.v-escuro .op:hover, body.v-escuro .ln:hover { background: #1b2330; }
+  body.v-escuro .segs i.pass { background: #2f7a52; } body.v-escuro .segs i.next { background: #b98a3a; }
+  body.v-escuro .item pre { background: #111720; } body.v-escuro .ln.hl { background: #18233a; }
+  body.v-escuro .hljs-keyword, body.v-escuro .hljs-built_in { color: #8fb3ff; } body.v-escuro .hljs-string { color: #7ee2a8; }
+  body.v-escuro .hljs-number { color: #f8c779; } body.v-escuro .phase::before { background: #344055; }
+  body.v-escuro .phase::after { border-left-color: #344055; }
+  body.v-escuro .op[data-s="run"] .sub { color: #c8d6f5; }
+
+  /* Variacao compacta: uma linha por operacao, colunas estreitas */
+  body.v-compacto .grid { grid-template-columns: repeat(auto-fill, 250px); gap: 14px 34px; }
+  body.v-compacto .phase::before { left: -30px; width: 18px; } body.v-compacto .phase::after { left: -13px; }
+  body.v-compacto .ph-sub, body.v-compacto .op .mb { display: none; }
+  body.v-compacto .op { padding: 3px 8px 3px 10px; }
+  body.v-compacto .op[data-s="done"] .sub, body.v-compacto .op[data-s="pass"] .sub, body.v-compacto .op[data-s="wait"] .sub, body.v-compacto .op[data-s="skip"] .sub { display: none; }
+  body.v-compacto .op .nm { font-size: 12.5px; }
+  body.v-compacto .stg { padding: 4px 12px 1px 36px; }
+  body.v-compacto .ph-head { padding: 9px 12px 4px; }
+
+  /* Variacao trilha: todas as fases numa trilha no topo; clique leva a fase */
+  .trail { display: none; }
+  body.v-trilha .trail { flex: none; display: flex; align-items: flex-start; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 12px 18px 10px; }
+  .tr { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; cursor: pointer; }
+  .tr::before { content: ""; position: absolute; top: 11px; right: 50%; width: 100%; height: 3px; background: var(--line); z-index: 0; }
+  .tr:first-child::before { display: none; }
+  .tr.done::before, .tr.run::before, .tr.fail::before { background: var(--done); }
+  .tr .dot { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--card); border: 2px solid var(--line); color: var(--wait); z-index: 1; }
+  .tr .dot svg.i { width: 14px; height: 14px; stroke-width: 2.6; }
+  .tr.done .dot { background: var(--done); border-color: var(--done); color: #fff; }
+  .tr.run .dot { background: var(--run); border-color: var(--run); color: #fff; box-shadow: 0 0 0 5px var(--run-bg); }
+  .tr.fail .dot { background: var(--fail); border-color: var(--fail); color: #fff; }
+  .tr b { font-size: 11.5px; font-weight: 700; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+  .tr.run b { color: var(--run); } .tr.fail b { color: var(--fail); }
+  .tr span { font: 10.5px var(--mono); color: var(--ink-3); }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
   body { margin: 0; background: var(--bg); color: var(--ink); display: flex; flex-direction: column;
@@ -56,7 +101,7 @@
   .now h3 .aside { margin-left: auto; font-weight: 600; color: var(--ink-3); text-transform: none; letter-spacing: 0; }
   .slots { display: grid; gap: 10px; }
   .slot { min-width: 0; border-radius: 11px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; position: relative; overflow: hidden; }
-  .slot.busy { background: var(--ink); color: #fff; cursor: pointer; }
+  .slot.busy { background: var(--runcard); color: #fff; cursor: pointer; }
   .slot.busy::after, .op[data-s="run"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, transparent, #6ea0ff, transparent); background-size: 40% 100%; background-repeat: no-repeat; animation: sweep 1.8s linear infinite; }
   .slot.free { border: 1.5px dashed var(--line); color: var(--ink-3); justify-content: center; }
   .slot-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -117,7 +162,7 @@
   .phase.arrow-fail::before { background: var(--fail); } .phase.arrow-fail::after { border-left-color: var(--fail); }
   .ph-head { display: flex; align-items: center; gap: 8px; padding: 11px 14px 4px; }
   .ph-head > svg.i { width: 18px; height: 18px; }
-  .ph-name { font-size: 14.5px; font-weight: 700; }
+  .ph-name { font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .ph-head .cnt { margin-left: auto; font-size: 12px; color: var(--ink-2); font-weight: 600; }
   .ph-sub { display: flex; justify-content: space-between; padding: 0 14px 6px 40px; font-size: 11.5px; color: var(--ink-3); }
   .phase[data-s="done"] .ph-head > svg.i { color: var(--done); } .phase[data-s="fail"] .ph-head > svg.i { color: var(--fail); }
@@ -148,7 +193,7 @@
   .op[data-s="fail"] { background: var(--fail-bg); } .op[data-s="fail"] > svg.i, .op[data-s="fail"] .nm { color: var(--fail); }
   .op[data-s="fail"] .sub { color: var(--fail); font-weight: 600; white-space: normal; }
   /* Operacao em execucao: cartao escuro, unico na tela */
-  .op[data-s="run"] { background: var(--ink); color: #fff; }
+  .op[data-s="run"] { background: var(--runcard); color: #fff; }
   .op[data-s="run"] > svg.i { color: #9ec0ff; } .op[data-s="run"] .tm { color: #9ec0ff; font-weight: 700; }
   .op[data-s="run"] .sub { color: #b7c2d8; } .op[data-s="run"] .sub b { color: #fff; }
   .op .wk { font-size: 9.5px; padding: 1px 5px; }
@@ -238,6 +283,7 @@
 </header>
 <main>
   <section class="now" id="now"></section>
+  <section class="trail" id="trail"></section>
   <section class="flow" id="flow"><div class="grid" id="grid"></div></section>
   <section class="log">
     <div class="log-head"><span class="t">Log</span><code id="log-file"></code><div class="tabs" id="tabs"></div></div>
@@ -290,6 +336,8 @@
   const unit = pipelines.find((u) => u.status === "running") || pipelines.find((u) => u.status === "error") || pipelines.at(-1);
   const plan = unit.plan;
   const query = new URLSearchParams(location.search);
+  // Variacoes: ?var=escuro, ?var=compacto, ?var=trilha (podem combinar: escuro,trilha)
+  (query.get("var") || "").split(",").filter(Boolean).forEach((v) => document.body.classList.add("v-" + v));
 
   // Estado de cada operacao: progresso do targets + log + dependencias
   // skipped (resultado em dia, nao rodou) e canceled (tar_cancel) aparecem como PULADA
@@ -407,6 +455,13 @@
       `<div class="segs">${l.map((o) => `<i class="${o.s}"></i>`).join("")}</div>` +
       stages.map((sg) => `<div class="stg">${esc(sg)}</div>${l.filter((o) => o.STAGE === sg).map(row).join("")}`).join("") + `</div>`;
   }).join("");
+  // Trilha de fases: uma bolinha por fase, clique leva a fase
+  $("trail").innerHTML = phases.map((ph) => {
+    const l = ops.filter((o) => o.PHASE === ph), st = state(l);
+    const mark = st === "done" ? ic("done").replace('<circle cx="12" cy="12" r="10"/>', "") : st === "run" ? ic("run", "spin") : st === "fail" ? ic("fail").replace('<circle cx="12" cy="12" r="10"/>', "") : "";
+    return `<div class="tr ${st}" data-ph="${esc(ph)}"><i class="dot">${mark}</i><b>${esc(ph)}</b><span>${l.filter(ended).length}/${l.length}</span></div>`;
+  }).join("");
+  $("trail").addEventListener("click", (e) => { const t = e.target.closest(".tr"); if(t){ const c = [...document.querySelectorAll(".phase")][phases.indexOf(t.dataset.ph)]; $("flow").scrollTop = c.offsetTop - 20; } });
   // Fase que abre uma nova linha nao tem seta a esquerda
   const cards = [...document.querySelectorAll(".phase")];
   cards.forEach((c, k) => { if(k > 0 && c.offsetTop > cards[k - 1].offsetTop) c.classList.add("row-start"); });
