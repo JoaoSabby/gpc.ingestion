@@ -8,7 +8,8 @@
 #' mês.
 #'
 #' @details
-#' Confere as dependências da carga antes de qualquer processamento: o ZIP e os
+#' Grava no store o plano lido pelo monitor do pipeline (`pipelinePlan`) e confere as
+#' dependências da carga antes de qualquer processamento: o ZIP e os
 #' arquivos de dados e de layout dentro dele (`sourceZip`), o ZIP repetido em outro mês
 #' pelo SHA-256 (`sourceZipHash`) e a tabela de destino no Oracle (`targetTable`).
 #'
@@ -41,6 +42,11 @@ BuildPipelineVerification <- function(){
 
   ## Monta os targets da fase Verification
   pipelineVerification <- tar_plan(
+
+    ## Planning: plano lido pelo monitor do pipeline, gravado antes dos demais passos
+
+    # Grava no store o plano do monitor: carga, servicos, fontes e passos com dependencias
+    pipelinePlan = PublishMonitorPlan(),
 
     ## Checking: dependencias da carga conferidas antes de qualquer processamento
 

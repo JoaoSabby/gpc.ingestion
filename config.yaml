@@ -74,3 +74,10 @@ report_palette: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17
 # Endereco e porta do monitor, sem senha: 127.0.0.1 so aceita acesso local ou por tunel SSH
 visual_host: 127.0.0.1
 visual_port: 8765
+
+## Servicos exibidos no cabecalho do monitor do pipeline (Voila)
+# NAME e VERSION sao exibidos; KIND escolhe o icone: db, engine ou kv
+monitor_services:
+  - {NAME: Oracle, VERSION: 19.32 EE, KIND: db, STATE: ativo}
+  - {NAME: DuckDB, VERSION: 2.0.1, KIND: engine, STATE: ativo}
+  - {NAME: Valkey, VERSION: 9.2.2, KIND: kv, STATE: ativo}
