@@ -50,6 +50,40 @@
   [data-s="error"] .bar > div { background: var(--bad); }
   .clock { font-size: 26px; font-weight: 650; }
 
+  /* Telemetria: maquina no cabecalho e operacao no card */
+  .tele { display: flex; gap: 18px; padding-left: 22px; border-left: 1px solid var(--line); }
+  .meter { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 10px; align-items: end; font-size: 12px; color: var(--text-2); }
+  .meter b { font-size: 15px; color: var(--text-1); font-weight: 650; }
+  .meter small { grid-column: 1; font-size: 11.5px; color: var(--text-3); }
+  .meter svg { grid-row: 1 / 3; grid-column: 2; }
+  .spark path.l { fill: none; stroke: var(--accent); stroke-width: 1.4; stroke-linejoin: round; }
+  .spark path.a { fill: var(--accent); opacity: .12; }
+  [data-s="done"] .spark path.l { stroke: var(--good); } [data-s="done"] .spark path.a { fill: var(--good); }
+  [data-s="error"] .spark path.l { stroke: var(--bad); } [data-s="error"] .spark path.a { fill: var(--bad); }
+  .op-tele { display: flex; align-items: center; gap: 8px; padding-left: 24px; font-size: 11.5px; color: var(--text-2); }
+  .op-tele b { color: var(--text-1); font-weight: 600; }
+  .chip.tel { background: #f4f1fb; color: #5b4a86; }
+  .fontes { font-size: 12px; color: var(--text-2); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; }
+  .fontes:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* Fontes do monitor: o plano gravado pelo primeiro no */
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 560px; background: var(--surface); box-shadow: -12px 0 32px rgba(23, 32, 51, .14);
+    z-index: 20; display: flex; flex-direction: column; transform: translateX(105%); transition: transform 300ms cubic-bezier(.2, .7, .2, 1); }
+  .drawer.open { transform: none; }
+  .drawer-head { padding: 20px 24px 14px; border-bottom: 1px solid var(--line); }
+  .drawer-head b { display: block; font-size: 17px; font-weight: 650; margin-top: 2px; }
+  .drawer-head p { margin: 6px 0 0; font-size: 12.5px; color: var(--text-2); }
+  .drawer-head code, .src code { font: 11.5px var(--mono); background: #f1f3f6; border-radius: 4px; padding: 1px 5px; }
+  .drawer-body { overflow: auto; padding: 14px 24px 24px; display: flex; flex-direction: column; gap: 10px; }
+  .src { border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .src-top { display: flex; align-items: baseline; gap: 10px; }
+  .src-top b { font-size: 13px; letter-spacing: .04em; }
+  .src-top span { margin-left: auto; font-size: 12px; color: var(--text-2); }
+  .src-fields { display: flex; flex-wrap: wrap; gap: 5px; }
+  .src-fields .chip { font-family: var(--mono); font-size: 11px; }
+  .src-fields .chip i { font-style: normal; color: var(--text-3); }
+  .src-host { font-size: 12.5px; color: var(--text-2); }
+
   main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 16px 28px 18px; }
 
   /* Quadro: uma lista por fase */
@@ -167,8 +201,10 @@
   <span class="state" id="state"></span>
   <div class="head-right">
     <div class="summary" id="summary"></div>
+    <div class="tele" id="tele"></div>
     <div class="progress" id="progress"></div>
     <div class="clock num" id="clock"></div>
+    <button class="fontes" id="fontes-btn">Fontes</button>
   </div>
 </header>
 <main>
@@ -185,6 +221,7 @@
     <div class="log-body" id="log-body"></div>
   </section>
 </main>
+<aside class="drawer" id="drawer"></aside>
 <script src="dados_simulados.js"></script>
 <script>
 (() => {
@@ -214,7 +251,8 @@
     o.end = time(r); o.last = r;
     if(r.SQL) o.rows += Number(r.ROWS || 0);
   });
-  const ops = data.steps.map((s) => ({...s, s: stepState[unit.steps[s.STEP]] || "waiting", i: info[s.STEP_FUNCTION]}));
+  const plan = unit.plan;
+  const ops = plan.STEPS.map((s) => ({...s, STEP_FUNCTION: s.OPERATION, s: stepState[unit.steps[s.STEP]] || "waiting", i: info[s.OPERATION]}));
   const byStep = Object.fromEntries(ops.map((o) => [o.STEP, o]));
   ops.forEach((o) => { o.down = ops.filter((x) => x.DEPENDS.includes(o.STEP)).map((x) => x.STEP); });
   ops.forEach((o) => {
@@ -223,6 +261,18 @@
     if(o.pending.length === 0 && unit.status === "running") o.s = "ready";
   });
   const errorLine = unit.log.findLast((r) => r.LOG_LEVEL === "ERROR");
+  ops.forEach((o) => {
+    if(!o.i || o.s === "waiting" || o.s === "ready") return;
+    const t = window.simTelemetry(o.STEP_FUNCTION, ((o.s === "running" ? tEnd : o.i.end) - o.i.start) / 1000);
+    o.tel = {t, last: t.at(-1), peak: Math.max(...t.map((x) => x.rss)), core: t.reduce((a, x) => a + x.core, 0) / t.length};
+  });
+  const cores = (v) => (v / 100).toLocaleString("pt-BR", {maximumFractionDigits: 1, minimumFractionDigits: 1});
+  const gb = (mb) => (mb / 1024).toLocaleString("pt-BR", {maximumFractionDigits: 1, minimumFractionDigits: 1}) + " GB";
+  function spark(vals, w, h){
+    const top = Math.max(...vals, 1), dx = w / Math.max(1, vals.length - 1);
+    const pts = vals.map((v, k) => `${(k * dx).toFixed(1)},${(h - 1 - (h - 2) * v / top).toFixed(1)}`);
+    return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path class="a" d="M0,${h} L${pts.join(" L")} L${w},${h}Z"/><path class="l" d="M${pts.join(" L")}"/></svg>`;
+  }
 
   // Motivo de cada estado: o que falta, o que esta fazendo, o que fez, por que falhou
   function why(o){
@@ -239,7 +289,9 @@
     return `<div class="op" data-s="${o.s}" data-step="${esc(o.STEP)}" title="${esc(o.PHASE + " · " + o.STAGE + " · " + o.STEP)}">` +
       `<div class="op-top"><i class="ic"></i><span class="op-name">${esc(o.STEP_FUNCTION)}</span><span class="op-time num">${opTime(o)}</span></div>` +
       `<div class="op-target">${esc(o.STEP)}</div><div class="op-why">${why(o)}</div>` +
-      `<div class="op-foot">${o.DEPENDS.length ? `<span class="chip dep">⇠ ${o.DEPENDS.length}</span>` : ""}${o.down.length ? `<span class="chip dep">⇢ ${o.down.length}</span>` : ""}</div></div>`;
+      (o.s === "running" && o.tel ? `<div class="op-tele">${spark(o.tel.t.slice(-30).map((x) => x.rss), 64, 16)}<span>CPU <b>${cores(o.tel.last.core)}</b> núcleos · <b>${gb(o.tel.last.rss)}</b></span></div>` : "") +
+      `<div class="op-foot">${o.DEPENDS.length ? `<span class="chip dep">⇠ ${o.DEPENDS.length}</span>` : ""}${o.down.length ? `<span class="chip dep">⇢ ${o.down.length}</span>` : ""}` +
+      `${o.tel && o.s !== "running" ? `<span class="chip tel">pico ${gb(o.tel.peak)}</span><span class="chip tel">CPU média ${cores(o.tel.core)} núcleos</span>` : ""}</div></div>`;
   }
 
   // Cabecalho
@@ -252,6 +304,22 @@
   $("summary").innerHTML = `<span><b class="num">${ops.filter((o) => o.s === "running").length}</b>em execução</span>` +
     `<span><b class="num">${ops.filter((o) => o.s === "waiting" || o.s === "ready").length}</b>a fazer</span>` +
     `<span><b class="num">${int(rowsTotal)}</b>linhas no SQL</span>`;
+  const series = (field) => Array.from({length: 60}, (_, k) => {
+    const at = tEnd - (59 - k) * 1000;
+    return ops.reduce((a, o) => {
+      if(!o.tel) return a;
+      const k = Math.floor((at - o.i.start) / 1000), x = k < 0 ? null : o.s === "running" ? o.tel.t[Math.min(k, o.tel.t.length - 1)] : o.tel.t[k];
+      return a + (x ? x[field] : 0);
+    }, field === "rss" ? 900 : 15);
+  });
+  const cpu = series("core"), mem = series("rss");
+  const peakAll = Math.max(...ops.filter((o) => o.tel).map((o) => o.tel.peak));
+  $("tele").dataset.s = unit.status;
+  $("tele").innerHTML = unit.status === "running"
+    ? `<div class="meter"><span>CPU <b class="num">${cores(cpu.at(-1))}</b></span><small>de ${plan.HOST.CORES} núcleos</small>${spark(cpu, 74, 30)}</div>` +
+      `<div class="meter"><span>Memória <b class="num">${gb(mem.at(-1))}</b></span><small>de ${int(plan.HOST.MEMORY_GB)} GB</small>${spark(mem, 74, 30)}</div>`
+    : `<div class="meter"><span>Pico de memória <b class="num">${gb(peakAll)}</b></span><small>numa operação</small></div>` +
+      `<div class="meter"><span>CPU média <b class="num">${cores(ops.filter((o) => o.tel).reduce((a, o) => a + o.tel.core, 0) / ops.filter((o) => o.tel).length)}</b></span><small>núcleos por operação</small></div>`;
   $("progress").dataset.s = unit.status;
   $("progress").innerHTML = `<div class="progress-text"><span><b>${done}</b> de ${ops.length} operações</span><span>${Math.round(100 * done / ops.length)}%</span></div><div class="bar"><div style="width:${100 * done / ops.length}%"></div></div>`;
   $("clock").textContent = clock(unit.elapsed);
@@ -320,6 +388,17 @@
       `<span class="r">${r.ROWS != null ? `<b>${int(r.ROWS)}</b> ${r.ROWS == 1 ? "linha" : "linhas"}` : ""}</span></div>`;
   }).join("");
   $("log-body").scrollTop = $("log-body").scrollHeight;
+
+  // Fontes: o que o plano do primeiro no diz sobre onde ler cada informacao
+  const where = (x) => x.PATH ? `<code>${esc(x.PATH)}</code>${x.READER ? ` lido por <code>${esc(x.READER)}</code>` : ` (${esc(x.FORMAT)})`}` : `<code>${esc(x.READER)}</code>`;
+  $("drawer").innerHTML = `<div class="drawer-head"><span class="kicker">Fontes do monitor</span><b>Plano gravado pelo primeiro nó</b>` +
+    `<p><code>${esc(plan.STORE)}/logger/monitor_plan.json</code></p><p>O monitor recebe só o store, lê este plano e segue o que ele descreve. Não conhece o pipeline.</p></div>` +
+    `<div class="drawer-body"><div class="src"><div class="src-top"><b>PLANO</b><span>${esc(plan.PROCESS)} · ${esc(plan.PIPELINE)} · ${esc(plan.DETAIL)}</span></div>` +
+    `<div class="src-host">${plan.STEPS.length} operações em ${new Set(plan.STEPS.map((x) => x.PHASE)).size} fases, cada uma com <code>STEP</code> <code>OPERATION</code> <code>PHASE</code> <code>STAGE</code> <code>DEPENDS</code>. Máquina ${esc(plan.HOST.NAME)}: ${plan.HOST.CORES} núcleos, ${int(plan.HOST.MEMORY_GB)} GB.</div></div>` +
+    Object.entries(plan.SOURCES).map(([k, x]) => `<div class="src"><div class="src-top"><b>${k}</b><span>${esc(x.USE)}</span></div><div class="src-host">${where(x)}${x.INTERVAL_SECONDS ? `, uma amostra a cada ${x.INTERVAL_SECONDS} s` : ""}</div>` +
+      `<div class="src-fields">${Object.entries(x.FIELDS).map(([a, b]) => `<span class="chip"><i>${esc(a)} ←</i> ${esc(b)}</span>`).join("")}</div></div>`).join("") + `</div>`;
+  $("fontes-btn").addEventListener("click", () => $("drawer").classList.toggle("open"));
+  if(new URLSearchParams(location.search).has("fontes")) $("drawer").classList.add("open");
 
   // Leva o quadro ate a operacao ativa e aplica o foco pedido
   const active = document.querySelector('.op[data-s="error"], .op[data-s="running"]');

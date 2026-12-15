@@ -300,3 +300,47 @@
     return d;
   };
 })();
+
+// Plano do monitor: JSON gravado pelo primeiro no em <store>/logger/monitor_plan.json.
+// Descreve onde e como ler cada fonte; o monitor so segue o plano, sem conhecer o pipeline.
+(function(){
+  "use strict";
+  function plan(d, u){
+    return {
+      PLAN_VERSION: 1,
+      PROCESS: d.title,
+      PIPELINE: u.label,
+      DETAIL: u.detail,
+      STORE: u.logFile.replace("/logger/pipeline.log", ""),
+      HOST: {NAME: "ludu", CORES: 96, MEMORY_GB: 1400},
+      SOURCES: {
+        PROGRESS: {READER: "targets::tar_progress", FIELDS: {STEP: "name", STATE: "progress"}, USE: "estado de cada card"},
+        NETWORK: {READER: "targets::tar_network", FIELDS: {FROM: "from", TO: "to"}, USE: "dependências ao focar um card"},
+        META: {READER: "targets::tar_meta", FIELDS: {STEP: "name", SECONDS: "seconds", ERROR: "error"}, USE: "tempo e erro de quem já terminou"},
+        LOGGER: {PATH: "logger/pipeline.log", FORMAT: "jsonl", FIELDS: {TIME: "LOG_TIME", LEVEL: "LOG_LEVEL", OPERATION: "OPERATION", BLOCK: "BLOCK", SQL: "SQL", ROWS: "ROWS", ERROR: "ERROR_MESSAGE"}, USE: "motivo do card, linhas no SQL e caixa de log"},
+        TELEMETRY: {PATH: "telemetry/<STEP>.log", READER: "autometric::log_read", INTERVAL_SECONDS: 1, FIELDS: {TIME: "time", CPU: "core", MEMORY_MB: "rss"}, USE: "CPU e memória por card e da máquina"}
+      },
+      STEPS: d.steps.map((s) => ({STEP: s.STEP, OPERATION: s.STEP_FUNCTION, PHASE: s.PHASE, STAGE: s.STAGE, DEPENDS: s.DEPENDS}))
+    };
+  }
+
+  // Telemetria simulada de uma operacao, uma amostra por segundo (core em % de um nucleo, rss em MB)
+  window.simTelemetry = function(operation, seconds){
+    let h = 0;
+    for(const c of operation) h = (h * 31 + c.charCodeAt(0)) % 9973;
+    const heavy = /^(Load|Validate|Publish|Compute|Transform|Build|Score)/.test(operation) && !/Oracle$/.test(operation);
+    const coreTop = heavy ? 900 + (h % 1400) : 40 + (h % 90);
+    const rssTop = heavy ? 2200 + (h % 4200) : 380 + (h % 520);
+    const n = Math.max(1, Math.round(seconds));
+    return Array.from({length: n}, (_, k) => {
+      const ramp = Math.min(1, (k + 1) / Math.max(2, n * 0.35));
+      const wave = 0.78 + 0.22 * Math.sin((k + h) * 0.9);
+      return {time: k, core: Math.round(coreTop * ramp * wave), rss: Math.round(380 + (rssTop - 380) * ramp * (0.94 + 0.06 * Math.cos(k + h)))};
+    });
+  };
+
+  const scenario = window.buildScenario, extreme = window.buildExtreme;
+  const withPlan = (d) => { d.units.forEach((u) => { u.plan = plan(d, u); }); return d; };
+  window.buildScenario = (name) => withPlan(scenario(name));
+  window.buildExtreme = () => withPlan(extreme());
+})();
