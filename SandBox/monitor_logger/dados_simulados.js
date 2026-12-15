@@ -267,3 +267,36 @@
     label: "credit_risk", detail: "2026-12-15", status: "running", steps: states, elapsed: (clock - start) / 1000 + 4,
     log, logFile: "/soft/bdq/store/credit_risk/20261215/logger/pipeline.log"}]});
 })();
+
+// Dependencias entre operacoes (arestas do tar_network), pelo nome do target
+(function(){
+  "use strict";
+  const deps = {
+    sourceZipHash: ["sourceZip"], targetTable: ["sourceZip"],
+    workSchema: ["sourceZip", "sourceZipHash", "targetTable"],
+    sourceDataFile: ["workSchema"], ingestManifest: ["workSchema", "sourceDataFile"],
+    sourceLayoutFile: ["ingestManifest"], sourceDataLayout: ["sourceLayoutFile"], tableStructure: ["targetTable"],
+    sourceTable: ["ingestManifest", "sourceDataFile", "sourceDataLayout", "tableStructure"],
+    validatedTable: ["sourceTable", "tableStructure"], enrichedTable: ["validatedTable"],
+    stageTable: ["enrichedTable", "tableStructure"], stageExceptions: ["stageTable"],
+    auditTable: ["stageExceptions"], profileColumn: ["stageExceptions", "tableStructure"],
+    insertedTable: ["auditTable", "tableStructure"], reconciledTable: ["insertedTable"],
+    sealedTable: ["reconciledTable"], tableStats: ["sealedTable"],
+    concludedManifest: ["tableStats", "profileColumn"], workTables: ["concludedManifest"]
+  };
+  const base = window.buildScenario;
+  window.buildScenario = (name) => {
+    const d = base(name);
+    d.steps.forEach((s) => { s.DEPENDS = deps[s.STEP] || []; });
+    return d;
+  };
+  const extreme = window.buildExtreme;
+  window.buildExtreme = () => {
+    const d = extreme();
+    d.steps.forEach((s, k) => {
+      const prev = d.steps[k - 1];
+      s.DEPENDS = !prev ? [] : prev.STAGE === s.STAGE && prev.PHASE === s.PHASE && k % 3 ? [d.steps.find((x) => x.PHASE === s.PHASE && x.STAGE === s.STAGE).STEP] : [prev.STEP];
+    });
+    return d;
+  };
+})();
