@@ -25,7 +25,7 @@
 #'   \code{STAGE_DESCRIPTION}, \code{STEP}, \code{STEP_FUNCTION} e
 #'   \code{STEP_DESCRIPTION}.
 #'
-#' @seealso \code{\link{StartPipelineMonitor}}, \code{\link{BuildPipeline}}
+#' @seealso \code{\link{PublishMonitorPlan}}, \code{\link{BuildPipeline}}
 #'
 #' @references
 #' targets: tar_plan (tarchetypes).
