@@ -59,6 +59,12 @@ CreateWorkSchema <- function(sourceZip, sourceZipHash, targetTable){
     WORK_SCHEMA = "dk.INGESTION"
   )
 
+  ## Registra o ambiente de execucao no log do pipeline
+  LoggerPipelineBlock("Registra o ambiente de execucao no log do pipeline")
+
+  # Lancamento do R, sessao e versao dos bancos, uma vez por carga
+  LoggerPipelineEnvironment()
+
   ## Monta a descricao da carga conferida na Verification: ZIP, hash e schema de trabalho
   LoggerPipelineBlock(
     "Monta a descricao da carga conferida na Verification: ZIP, hash e schema de trabalho"

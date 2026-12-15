@@ -63,11 +63,26 @@ LoggerPipelineQuery <- function(...){
   # Funcao mais interna entre elas
   operationName <- last(callNames[isOperation], default = "")
 
+  ## Limita o SQL para que uma linha do log nao fique enorme
+
+  # Campos do registro
+  queryFields <- list(...)
+
+  # SQL cortado em 4000 caracteres, com a marca do corte no fim
+  queryFields <- modify_at(
+    .x = queryFields,
+    .at = "SQL",
+    .f = str_trunc,
+    width = 4000L,
+    ellipsis = " [cortado]"
+  )
+
   ## Grava o registro do SQL; uma falha na gravacao avisa e o processo segue
   tryCatch(
-    expr = log_info(
+    expr = exec(
+      log_info,
       OPERATION = operationName,
-      ...
+      !!!queryFields
     ),
     error = function(loggerError){
       cli_warn("Falha ao gravar o registro do SQL no log: {conditionMessage(loggerError)}")
