@@ -87,7 +87,7 @@ environmentChecks <- tibble(
     "Oracle pelo ROracle",
     "Valkey",
     "wc",
-    "Voila 0.1.2"
+    "Voila 0.1.3"
   ),
   IS_OK = c(
     as.character(packageVersion("duckdb")) == "2.0.1",
@@ -97,7 +97,7 @@ environmentChecks <- tibble(
     roracleRows == 1,
     ValkeyConnection()$PING() == "PONG",
     CountLinesTxt(txtFile) == 3L,
-    fromJSON("http://127.0.0.1:8765/api/state")$voila == "0.1.2"
+    fromJSON("http://127.0.0.1:8765/api/state")$voila == "0.1.3"
   )
 )
 print(environmentChecks)
