@@ -52,7 +52,7 @@ arquivo.
 - A task começa com `ConfigReset()` e `ConfigPipeline()` (que termina com `ConfigLoad()`),
   monta a lista de tabelas e chama `RunPipeline()` para cada tabela, em sequência.
 - Unidade do pipeline: 1 tabela x 1 mês. Um `tar_make()` por unidade, com store próprio em
-  `path_store/<TABLE_CODE>/<AAAAMMDD>`. O `crew` paraleliza só os nós de um mesmo pipeline;
+  `path_store/<AAAAMMDD>/<TABLE_CODE>.<TABLE_NAME>`. O `crew` paraleliza só os nós de um mesmo pipeline;
   `ingestion_workers` do `config.yaml` define os workers.
 - O único teste de pular uma tabela é a existência do manifesto `CONCLUDED` da tabela no mês
   (`IsIngestionTableLoaded`). `RunPipeline` destrói o store anterior com `tar_destroy()`:
@@ -590,7 +590,7 @@ Reexecução, monitoramento e teste
 - [ ] Nó de painel ou relatório não muda o resultado de uma entrega já concluída
 - [ ] Cancelamento por `tar_cancel()` não termina o `tar_make()` em erro nem aparece como
       falha no Voilà
-- [ ] `monitor_plan.json` com todos os passos do `tar_plan` e `DEPENDS` iguais às dependências
+- [ ] Plano do Voilà (`voila_pipeline_plan_file`) com todos os passos do `tar_plan` e `DEPENDS` iguais às dependências
       reais; o teste confere no Voilà o estado final de cada pipeline (`CheckVoilaProgress`)
 - [ ] Teste não altera arquivo versionado (`config.yaml`) ou o restaura mesmo se interrompido
 - [ ] Nenhuma função, template, recurso ou chave do `config.yaml` sem uso; chave obrigatória

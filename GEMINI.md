@@ -28,7 +28,7 @@ quebram a execucao; o `AGENTS.md` continua valendo por inteiro.
 ## 3. Arquitetura que o codigo deve cumprir
 
 - `_Main.R` -> `IngestCurrent()` -> `RunPipeline()` (um `tar_make()` por tabela x mes, store
-  `path_store/<TABLE_CODE>/<AAAAMMDD>`, destruido antes de cada execucao) -> `_targets.R` ->
+  `path_store/<AAAAMMDD>/<TABLE_CODE>.<TABLE_NAME>`, destruido antes de cada execucao) -> `_targets.R` ->
   `BuildPipeline()` -> fases `Verification`, `Extraction`, `Preparation`, `Integration`,
   `Conclusion`, nesta ordem, com `tar_hook_outer` aplicado antes de `tar_hook_before`.
 - Funcoes congeladas (so erro de programacao vira issue): `IngestCurrent` e o que ela chama
@@ -163,7 +163,7 @@ Tambem cacar:
 
 ### 4.5 Monitoramento (Voila) e ambiente de teste
 
-- `PublishMonitorPlan` grava `<store>/logger/monitor_plan.json` com todos os passos e
+- `PublishMonitorPlan` grava o plano em `voila_pipeline_plan_file` (config.yaml) com todos os passos e
   dependencias; passo novo no `tar_plan` sem fase ou etapa quebra o plano.
 - O teste integrado confere no Voila (`CheckVoilaProgress`) o estado final de cada pipeline
   processado; tabela pulada pelo manifesto nao roda pipeline nem aparece no historico.

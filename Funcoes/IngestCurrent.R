@@ -91,8 +91,8 @@ IngestCurrent <- function(resultPanel = TRUE){
     mutate(
       STORE_PIPELINE = file.path(
         ConfigGet("path_store"),
-        TABLE_CODE,
-        str_remove_all(ConfigGet("data_referencia_edit"), "-")
+        str_remove_all(ConfigGet("data_referencia_edit"), "-"),
+        paste0(TABLE_CODE, ".", TABLE_NAME)
       )
     )
 

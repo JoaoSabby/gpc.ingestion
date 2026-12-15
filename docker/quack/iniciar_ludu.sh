@@ -44,7 +44,7 @@ mkdir -p "$(dirname "${DUCKDB_QK_DATABASE}")" "${DUCKDB_SPILL}"
 bash "${v_path_scripts}/duckdb_server_startup.sh"
 
 # Inicia o Voila, monitor do pipeline, como servico em segundo plano
-mkdir -p /soft/bdq/data/ufrgs/gpc.ingestion /soft/bdq/data/ufrgs/voila
+mkdir -p /soft/bdq/data/ufrgs/gpc.ingestion/Dada/voila
 /opt/hpc/voila/latest/bin/voila start -config /opt/hpc/scripts/voila/voila.yaml
 
 # Espera ate 60 s que as duas portas aceitem conexao; sem resposta, mostra os logs e encerra com erro

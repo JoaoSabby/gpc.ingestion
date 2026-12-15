@@ -95,7 +95,7 @@ stopifnot(
   checkDecember$N_AUDIT_12 == 1,
   checkDecember$N_SAME_FILE == 1,
   checkDecember$N_STAGE == 1,
-  !dir.exists(file.path(ConfigGet("path_store"), "tstv03", "20261201", "extracted_txt")),
+  !dir.exists(file.path(ConfigGet("path_store"), "20261201", "tstv03.TST_BORDA", "extracted_txt")),
   length(list.files("/soft/bdq/data/Entrada/extratoresantigos")) == 1L
 )
 message("\nTESTE CONCLUIDO: todas as verificacoes passaram.")
