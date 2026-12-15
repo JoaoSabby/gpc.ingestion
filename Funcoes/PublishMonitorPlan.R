@@ -88,8 +88,15 @@ PublishMonitorPlan <- function(){
     "Grava o plano com nome temporario e renomeia, para o monitor nao ler o arquivo incompleto"
   )
 
-  # Arquivo do plano na pasta do log, criada pela RunPipeline
-  planFile <- file.path(tar_path_store(), "logger", "monitor_plan.json")
+  # Arquivo do plano lido pelo Voila, do config.yaml
+  planFile <- ConfigGet("voila_pipeline_plan_file")
+
+  # Pasta do plano, criada quando ausente
+  dir.create(
+    path = dirname(planFile),
+    showWarnings = FALSE,
+    recursive = TRUE
+  )
 
   # Arquivo temporario na mesma pasta
   planTemp <- paste0(planFile, ".tmp")
