@@ -51,7 +51,8 @@ BuildPipeline <- function(){
 
   ## Junta as fases na ordem do processo
   pipeline <- list(
-    # Confere as dependencias: ZIP, TXT e layout no ZIP, arquivo repetido e tabela no Oracle
+    # Grava o plano do monitor e confere as dependencias: ZIP, TXT e layout no ZIP, arquivo
+    # repetido e tabela no Oracle
     BuildPipelineVerification(),
     # Cria o schema de trabalho, extrai do ZIP o TXT e o layout, registra a entrega e carrega a
     # tabela tipada
