@@ -7,7 +7,7 @@
 #' de registros), em Latin-1.
 #'
 #' @details
-#' Usada pelo `preparar_teste.R` e pelo `simular_historico.R`. Devolve o vetor de linhas
+#' Usada pelo `preparar_teste.R` e pelos testes. Devolve o vetor de linhas
 #' do layout.
 #'
 #' @references
