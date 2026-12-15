@@ -102,12 +102,14 @@ stopifnot(
 )
 
 message("\n#### 8. IngestCurrent: mes 2026-12, falha depois da carga e reexecucao que retoma")
+# Linhas da TST_CONTA sem rejeicao
+contaLines12Valid <- c("1;A;12;20250115", "2;E;22;", "3;A;6;20250101", "4;E;7,25;")
 # Arquivo da TST_CONTA sem linhas rejeitadas; a TST_BORDA do mes ja esta concluida
 WriteTestZip(
   zipPath = "/soft/bdq/data/Entrada/extratoresantigos/bdqv01_20261201.zip",
   zipFiles = list(
-    tstv01_20261201.txt = contaLines11,
-    tstv01_20261201_layout.txt = ComposeTestLayout(layoutConta, contaLines11, "20261201"),
+    tstv01_20261201.txt = contaLines12Valid,
+    tstv01_20261201_layout.txt = ComposeTestLayout(layoutConta, contaLines12Valid, "20261201"),
     tstv03_20261201.txt = bordaLines12,
     tstv03_20261201_layout.txt = ComposeTestLayout(layoutBorda, bordaLines12, "20261201")
   )
