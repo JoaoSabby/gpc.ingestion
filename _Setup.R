@@ -28,7 +28,7 @@
 p_load(
   conflicted,
   rlang, cli, glue, crayon, magrittr,
-  digest, zip, yaml, jsonlite, bit64,
+  digest, zip, jsonlite, bit64,
   stringi, stringr,
   htmltools, bslib, reactable, echarts4r, processx,
   data.table, collapse,
