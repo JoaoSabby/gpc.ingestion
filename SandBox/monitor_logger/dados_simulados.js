@@ -314,6 +314,11 @@
       STORE: u.logFile.replace("/logger/pipeline.log", ""),
       HOST: {NAME: "ludu", PHYSICAL_CORES: 48, THREADS: 96, NUMA_NODES: 2, MEMORY_GB: 1400},
       WORKERS: 4,
+      SERVICES: [
+        {NAME: "Oracle", VERSION: "19.32 EE", KIND: "db", STATE: "ativo"},
+        {NAME: "DuckDB", VERSION: "2.0.1", KIND: "engine", STATE: "ativo"},
+        {NAME: "Valkey", VERSION: "9.2.2", KIND: "kv", STATE: "ativo"}
+      ],
       SOURCES: {
         PROGRESS: {READER: "targets::tar_progress", FIELDS: {STEP: "name", STATE: "progress"}, USE: "estado de cada card"},
         NETWORK: {READER: "targets::tar_network", FIELDS: {FROM: "from", TO: "to"}, USE: "dependências ao focar um card"},
