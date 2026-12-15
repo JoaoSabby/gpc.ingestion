@@ -91,6 +91,13 @@ PublishMonitorPlan <- function(){
   # Arquivo do plano lido pelo Voila, do config.yaml
   planFile <- ConfigGet("voila_pipeline_plan_file")
 
+  # Pasta do plano, criada quando ausente
+  dir.create(
+    path = dirname(planFile),
+    showWarnings = FALSE,
+    recursive = TRUE
+  )
+
   # Arquivo temporario na mesma pasta
   planTemp <- paste0(planFile, ".tmp")
 
