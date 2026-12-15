@@ -9,7 +9,8 @@
 #'
 #' @details
 #' Registra a entrega como concluída no manifesto (`concludedManifest`) e apaga o TXT
-#' extraído, o schema de trabalho e a `_STAGE` (`workTables`).
+#' extraído, o schema de trabalho e a `_STAGE` (`workTables`). Por último, gera o Painel
+#' Ingestion da entrega (`ingestionPanel`).
 #'
 #' A função não tem lógica: cada nó é escrito como `nome = Funcao(argumento = target)`,
 #' e os comentários `## <Etapa>:` do plano dão a etapa gravada no log do pipeline por
@@ -54,6 +55,13 @@ BuildPipelineConclusion <- function(){
     # Remove os TXT extraidos, o schema dk.INGESTION e a _STAGE no Oracle
     workTables = DropWorkTables(
       concludedManifest = concludedManifest
+    ),
+
+    ## Reporting: Painel Ingestion da entrega gerado
+
+    # Gera o Painel Ingestion com o manifesto e a auditoria da entrega, depois da limpeza
+    ingestionPanel = CreateIngestionPanel(
+      workTables = workTables
     )
   )
 

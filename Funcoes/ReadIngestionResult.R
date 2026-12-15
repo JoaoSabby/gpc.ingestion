@@ -27,7 +27,7 @@
 #' @return \code{tibble} de uma linha com \code{TABLE_CODE}, \code{DATA_REFERENCIA},
 #'   \code{LOAD_STATUS}, \code{LOADED_ROW_COUNT} (\code{integer64}) e \code{MESSAGE}.
 #'
-#' @seealso \code{\link{RunPipeline}}, \code{\link{ShowIngestionReport}}
+#' @seealso \code{\link{RunPipeline}}, \code{\link{IngestCurrent}}
 #'
 #' @references
 #' dbplyr: A dplyr back end for databases. \url{https://dbplyr.tidyverse.org/}

@@ -24,7 +24,7 @@
 #'
 #' @return Objeto \code{htmltools} com a célula.
 #'
-#' @seealso \code{\link{CreateDashboardProfile}}, \code{\link{CreateDashboardOverview}}
+#' @seealso \code{\link{CreatePanelAccess}}
 #'
 #' @references
 #' Cheng, J. et al. htmltools: Tools for HTML.

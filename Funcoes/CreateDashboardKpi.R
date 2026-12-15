@@ -21,8 +21,7 @@
 #'
 #' @return Objeto \code{htmltools} com o indicador.
 #'
-#' @seealso \code{\link{CreateDashboardOverview}},
-#'   \code{\link{CreateDashboardExecution}}
+#' @seealso \code{\link{CreatePanelOverview}}, \code{\link{CreatePanelAudit}}
 #'
 #' @references
 #' Cheng, J. et al. htmltools: Tools for HTML.

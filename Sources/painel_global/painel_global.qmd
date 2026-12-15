@@ -1,0 +1,67 @@
+---
+#' @title Painel Global da ingestão
+#'
+#' @description
+#' Documento Quarto do Painel Global: síntese da ingestão ao longo dos meses e acesso
+#' ao Painel Ingestion de cada tabela no mês, em HTML autocontido.
+#'
+#' @details
+#' Renderizado pela `CreateGlobalPanel()`, no fim da `IngestCurrent()`, em
+#' `path_report/painel_ingestao.html`. Lê a `DI_INGEST_MANIFEST` com
+#' `ReadIngestManifests()`; a aba Visão geral vem da `CreatePanelOverview()` e a aba
+#' Ingestões, da `CreatePanelAccess()`. O HTML abre sem servidor, sem R e sem internet:
+#' busca, filtros e árvore funcionam no navegador. Tema em `painel.scss`; estilo e
+#' fontes em `painel.css`.
+#'
+#' @references
+#' Quarto: Dashboards.
+#' <https://quarto.org/docs/dashboards/>
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+title: "gpc.ingestion"
+subtitle: "Painel Global"
+lang: pt-BR
+format:
+  dashboard:
+    embed-resources: true
+    theme: painel.scss
+    css: painel.css
+execute:
+  echo: false
+  warning: false
+knitr:
+  opts_knit:
+    root.dir: /soft/bdq/link/ufrgs/gpc.ingestion
+---
+
+```{r}
+#| label: setup
+#| include: false
+
+# Pacotes e funcoes do projeto
+source("/soft/bdq/link/ufrgs/gpc.ingestion/_Setup.R")
+
+# Entregas de todo o historico
+ingestManifests <- ReadIngestManifests()
+```
+
+# Visão geral {scrolling="true"}
+
+```{r}
+#| label: overview
+
+# Indicadores e graficos mensais
+CreatePanelOverview(ingestManifests)
+```
+
+# Ingestões {scrolling="true"}
+
+```{r}
+#| label: access
+
+# Arvore tabela -> meses, com a ligacao para o Painel Ingestion
+CreatePanelAccess(ingestManifests)
+```

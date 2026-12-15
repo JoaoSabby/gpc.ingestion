@@ -1,0 +1,47 @@
+/*
+#' @title Apontamentos de uma entrega com o registro bruto
+#'
+#' @description
+#' Lê da `DI_INGEST_AUDIT` as linhas rejeitadas de um manifesto, com o registro bruto e
+#' um apontamento por linha do resultado.
+#'
+#' @details
+#' Consulta nativa, executada por `DuckdbOracleQueryTemplate()` na `ReadAuditFindings()`,
+#' do Painel Ingestion. `RAW_RECORD` e `FINDINGS` vêm do JSON em `AUDIT_CONTENT`.
+#'
+#' Tag: `tag_manifest_id`.
+#'
+#' @references
+#' Oracle Database SQL Language Reference 19c: JSON_TABLE.
+#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/JSON_TABLE.html}
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+-- Linhas rejeitadas da entrega, um apontamento por linha do resultado
+SELECT
+  a.LINE_NUMBER,
+  a.RAW_RECORD,
+  f.FINDING_ID,
+  f.RULE,
+  f.COLUMN_NAME,
+  f.OBSERVED_VALUE,
+  f.CONSTRAINT_NAME
+FROM (
+  SELECT
+    LINE_NUMBER,
+    AUDIT_CONTENT,
+    JSON_VALUE(AUDIT_CONTENT, '$.RAW_RECORD' RETURNING VARCHAR2(4000 BYTE)) AS RAW_RECORD
+  FROM BDQ.DI_INGEST_AUDIT
+  WHERE ID_DI_INGEST_MANIFEST = '{{tag_manifest_id}}'
+) a,
+  JSON_TABLE(a.AUDIT_CONTENT FORMAT JSON, '$.FINDINGS[*]' COLUMNS (
+    FINDING_ID      NUMBER(10,0)        PATH '$.FINDING_ID',
+    RULE            VARCHAR2(30 BYTE)   PATH '$.RULE',
+    COLUMN_NAME     VARCHAR2(128 BYTE)  PATH '$.COLUMN_NAME',
+    OBSERVED_VALUE  VARCHAR2(4000 BYTE) PATH '$.OBSERVED_VALUE',
+    CONSTRAINT_NAME VARCHAR2(128 BYTE)  PATH '$.CONSTRAINT_NAME'
+  )) f
+ORDER BY a.LINE_NUMBER, f.FINDING_ID
