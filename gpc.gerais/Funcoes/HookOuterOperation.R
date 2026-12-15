@@ -14,13 +14,20 @@
 #' ambiente do nó. É aplicada a todos os nós por
 #' \code{tar_hook_outer(HookOuterOperation(.x))} na \code{\link{BuildPipeline}}.
 #'
+#' Quando um nó anterior grava \code{ConfigSet("pipeline_concluded")} como \code{TRUE},
+#' a chamada não é avaliada: o nó termina concluído e devolve
+#' \code{tibble(PIPELINE_CONCLUDED = TRUE)}. Assim os nós seguintes carregam um valor e o
+#' \code{tar_make()} termina sem erro, o que não ocorre com \code{tar_cancel()}, cujo
+#' nó seguinte falha ao carregar a dependência.
+#'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(HookOuterOperation, code = FALSE), "HookOuterOperation")`
 #'
 #' @param nodeCommand Chamada da função do nó, recebida sem avaliação (\code{.x} do
 #'   \code{tar_hook_outer()}).
 #'
-#' @return O valor devolvido pela função do nó.
+#' @return O valor devolvido pela função do nó ou, com o pipeline concluído,
+#'   \code{tibble(PIPELINE_CONCLUDED = TRUE)}.
 #'
 #' @seealso \code{\link{HookBeforeOperation}}, \code{\link{LoggerPipelineError}},
 #'   \code{\link{LoggerPipelineTelemetry}}
@@ -42,6 +49,22 @@
 #'
 #' @export
 HookOuterOperation <- function(nodeCommand){
+
+  ## Dispensa o no quando um no anterior marcou o pipeline como concluido: o no termina
+  ## concluido sem executar e devolve so a marca, para os nos seguintes carregarem o valor
+  LoggerPipelineBlock(paste(
+    "Dispensa o no quando um no anterior marcou o pipeline como concluido: o no termina",
+    "concluido sem executar e devolve so a marca, para os nos seguintes carregarem o valor"
+  ))
+
+  # Pipeline concluido por um no anterior
+  isPipelineConcluded <- isTRUE(ConfigGet("pipeline_concluded"))
+
+  # Valor do no dispensado
+  if(isPipelineConcluded){
+    nodeResult <- tibble(PIPELINE_CONCLUDED = TRUE)
+    return(nodeResult)
+  }
 
   ## Identifica a chamada da funcao do no
   LoggerPipelineBlock("Identifica a chamada da funcao do no")

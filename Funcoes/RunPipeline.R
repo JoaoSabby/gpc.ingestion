@@ -11,7 +11,8 @@
 #' @details
 #' A tabela já carregada, segundo \code{\link{IsIngestionTableLoaded}}, devolve
 #' \code{SKIPPED} sem processar. Caso contrário, a tabela é gravada em
-#' \code{ConfigSet("ingestion_table")}, lida pelos nós em outros processos; o store
+#' \code{ConfigSet("ingestion_table")}, lida pelos nós em outros processos;
+#' \code{pipeline_concluded} recebe \code{FALSE}; o store
 #' anterior é apagado por \code{tar_destroy()}, pois toda execução começa do zero; a
 #' pasta \code{logger} do store é criada; e o \code{tar_make()} roda com \code{use_crew
 #' = TRUE} e o script de caminho completo. O erro de um nó vira falha da tabela, com a
@@ -68,6 +69,13 @@ RunPipeline <- function(ingestionTable){
   ConfigSet(
     configKey   = "ingestion_table",
     configValue = ingestionTable
+  )
+
+  ## Marca o pipeline como nao concluido; o no do manifesto marca a conclusao quando o arquivo
+  ## e igual ao da ultima entrega
+  ConfigSet(
+    configKey = "pipeline_concluded",
+    configValue = FALSE
   )
 
   ## Apaga o store anterior da tabela no mes, pois toda execucao comeca do zero

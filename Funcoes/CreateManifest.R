@@ -14,8 +14,9 @@
 #' No modo MERGE, a função lê a última entrega `CONCLUDED` da tabela. Quando o TXT tem
 #' o mesmo `FILE_SHA256` dessa entrega, o manifesto já nasce `CONCLUDED`, ligado à
 #' entrega original por `ID_DI_INGEST_MANIFEST_ORIGINAL`; a pasta dos TXT extraídos e o
-#' schema `dk.INGESTION` são apagados e o nó é cancelado com `tar_cancel()`. Os nós
-#' seguintes não rodam, e a \code{\link{ReadIngestionResult}} conclui a tabela pelo manifesto.
+#' schema `dk.INGESTION` são apagados e `ConfigSet("pipeline_concluded")` recebe `TRUE`.
+#' Os nós seguintes são dispensados pela \code{\link{HookOuterOperation}}, e a
+#' \code{\link{ReadIngestionResult}} conclui a tabela pelo manifesto.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(CreateManifest, code = FALSE), "CreateManifest")`
@@ -29,7 +30,7 @@
 #'   `ID_DI_INGEST_MANIFEST`.
 #'
 #' @seealso \code{\link{PublishManifest}}, \code{\link{ReadIngestionResult}},
-#'   \code{\link[targets]{tar_cancel}}
+#'   \code{\link{HookOuterOperation}}
 #'
 #' @references
 #' Davis, K., Peabody, B. e Leach, P. (2024). RFC 9562: Universally Unique IDentifiers
@@ -137,13 +138,13 @@ CreateManifest <- function(workSchema, sourceDataFile){
     FILE_SHA256 = sourceDataFile$FILE_SHA256
   )
 
-  ## Arquivo igual: apaga o que o processo criou ate aqui e cancela o no; os nos seguintes,
-  ## inclusive a DropWorkTables, nao rodam, e ReadIngestionResult conclui a tabela pelo
-  ## manifesto
+  ## Arquivo igual: apaga o que o processo criou ate aqui e marca o pipeline como concluido;
+  ## os nos seguintes, inclusive a DropWorkTables, sao dispensados pela HookOuterOperation, e
+  ## ReadIngestionResult conclui a tabela pelo manifesto
   LoggerPipelineBlock(paste(
-    "Arquivo igual: apaga o que o processo criou ate aqui e cancela o no; os nos seguintes,",
-    "inclusive a DropWorkTables, nao rodam, e ReadIngestionResult conclui a tabela pelo",
-    "manifesto"
+    "Arquivo igual: apaga o que o processo criou ate aqui e marca o pipeline como concluido;",
+    "os nos seguintes, inclusive a DropWorkTables, sao dispensados pela HookOuterOperation, e",
+    "ReadIngestionResult conclui a tabela pelo manifesto"
   ))
 
   # Apaga a pasta dos TXT extraidos e o schema de trabalho quando o arquivo e igual; o
@@ -156,8 +157,11 @@ CreateManifest <- function(workSchema, sourceDataFile){
     DuckdbExecuteTemplate(fileTemplate = "duckdb_drop_SCHEMA_INGESTION.sql")
   }
 
-  # Cancela o no quando o arquivo e igual
-  tar_cancel(isSameFile)
+  # Marca o pipeline como concluido quando o arquivo e igual
+  ConfigSet(
+    configKey = "pipeline_concluded",
+    configValue = isSameFile
+  )
 
   ## Monta o manifesto da entrega: chave da carga, tabela, modo de carga, ZIP e layout a
   ## extrair e chave do manifesto
