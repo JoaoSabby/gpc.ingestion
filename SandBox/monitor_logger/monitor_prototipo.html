@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Prototipo F do monitor: agora fixo no topo (workers em paralelo e nucleos fisicos), fases lado a lado com setas, detalhe de CPU e RAM por operacao, log com realce de sintaxe. Dados simulados; sem requisicoes externas. -->
+<!-- Prototipo F do monitor (aprovado; tema escuro ergonomico e IBM Plex Sans): agora fixo no topo (workers em paralelo e nucleos fisicos), fases lado a lado com setas, detalhe de CPU e RAM por operacao, log com realce de sintaxe. Dados simulados; sem requisicoes externas. -->
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -16,29 +16,35 @@
     --fail: #d03535; --fail-bg: #fde8e8;
     --cpu: #0d9488; --cpu-bg: #dcf3f0;
     --mem: #7c4dce; --mem-bg: #eee7fa;
-    --mono: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
     --shadow: 0 1px 2px rgba(21, 27, 38, .06), 0 0 0 1px rgba(21, 27, 38, .05);
     --t: 200ms cubic-bezier(.2, .7, .2, 1);
     --runcard: #151b26;
   }
 
-  /* Variacao escura: sala de controle e tela grande */
+  /* Tema escuro ergonomico (padrao): cinza-azulado escuro, nunca preto puro; texto claro, nunca branco puro;
+     cores de estado menos saturadas para nao vibrar no fundo escuro. ?var=claro volta ao tema claro. */
   body.v-escuro {
-    --bg: #0d1219; --card: #151c26; --line: #263142; --soft: #1d2531;
-    --ink: #e8edf4; --ink-2: #a9b4c6; --ink-3: #6d7a8f;
-    --done: #3ccf7f; --done-bg: rgba(60, 207, 127, .14); --run: #6ea0ff; --run-bg: rgba(110, 160, 255, .16);
-    --next: #f2b856; --next-bg: rgba(242, 184, 86, .15); --wait: #6d7a8f; --wait-bg: rgba(109, 122, 143, .18);
-    --fail: #ff6b6b; --fail-bg: rgba(255, 107, 107, .14); --cpu: #2dd4bf; --cpu-bg: rgba(45, 212, 191, .14);
-    --mem: #b18cff; --mem-bg: rgba(177, 140, 255, .16); --runcard: #1d3a78;
-    --shadow: 0 0 0 1px rgba(255, 255, 255, .06);
+    --bg: #1b1f26; --card: #232934; --line: #333b49; --soft: #2a313d;
+    --ink: #dfe3ea; --ink-2: #a7b0be; --ink-3: #7a8598;
+    --done: #5cc48a; --done-bg: rgba(92, 196, 138, .14); --run: #7aa7f5; --run-bg: rgba(122, 167, 245, .15);
+    --next: #e2b25e; --next-bg: rgba(226, 178, 94, .14); --wait: #7a8598; --wait-bg: rgba(122, 133, 152, .16);
+    --fail: #ef7b7b; --fail-bg: rgba(239, 123, 123, .13); --cpu: #4fc9b8; --cpu-bg: rgba(79, 201, 184, .13);
+    --mem: #b496f0; --mem-bg: rgba(180, 150, 240, .15); --runcard: #2b4677;
+    --shadow: 0 0 0 1px rgba(223, 227, 234, .05), 0 2px 6px rgba(0, 0, 0, .18);
   }
-  body.v-escuro .op:hover, body.v-escuro .ln:hover { background: #1b2330; }
-  body.v-escuro .segs i.pass { background: #2f7a52; } body.v-escuro .segs i.next { background: #b98a3a; }
-  body.v-escuro .item pre { background: #111720; } body.v-escuro .ln.hl { background: #18233a; }
-  body.v-escuro .hljs-keyword, body.v-escuro .hljs-built_in { color: #8fb3ff; } body.v-escuro .hljs-string { color: #7ee2a8; }
-  body.v-escuro .hljs-number { color: #f8c779; } body.v-escuro .phase::before { background: #344055; }
-  body.v-escuro .phase::after { border-left-color: #344055; }
-  body.v-escuro .op[data-s="run"] .sub { color: #c8d6f5; }
+  body.v-escuro .op:hover, body.v-escuro .ln:hover { background: #2a313d; }
+  body.v-escuro .segs i.pass { background: #3f7a5a; } body.v-escuro .segs i.next { background: #a98545; }
+  body.v-escuro .item pre { background: #1f242d; } body.v-escuro .ln.hl { background: #26324a; }
+  body.v-escuro .hljs-keyword, body.v-escuro .hljs-built_in { color: #94b4f2; } body.v-escuro .hljs-string { color: #8fd4a8; }
+  body.v-escuro .hljs-number, body.v-escuro .hljs-literal { color: #e8c07f; } body.v-escuro .hljs-title, body.v-escuro .hljs-title.function_ { color: #c4a8f5; }
+  body.v-escuro .hljs-comment { color: #7a8598; } body.v-escuro .hljs-type { color: #c4a8f5; }
+  body.v-escuro .phase::before { background: #414a5a; } body.v-escuro .phase::after { border-left-color: #414a5a; }
+  body.v-escuro .slot.busy, body.v-escuro .op[data-s="run"] { color: #eef2f8; }
+  body.v-escuro .op[data-s="run"] .sub { color: #c6d3ec; } body.v-escuro .op[data-s="run"] .sub b { color: #eef2f8; }
+  body.v-escuro .tr.done .dot, body.v-escuro .tr.run .dot, body.v-escuro .tr.fail .dot { color: #1b1f26; }
+  body.v-escuro .badge { font-weight: 600; }
+  body.v-escuro .bars i b.hot { background: #d9a24e; } body.v-escuro .bars i b.max { background: #e07070; }
 
   /* Variacao compacta: uma linha por operacao, colunas estreitas */
   body.v-compacto .grid { grid-template-columns: repeat(auto-fill, 250px); gap: 14px 34px; }
@@ -65,10 +71,18 @@
   .tr b { font-size: 11.5px; font-weight: 700; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
   .tr.run b { color: var(--run); } .tr.fail b { color: var(--fail); }
   .tr span { font: 10.5px var(--mono); color: var(--ink-3); }
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 400; src: url(vendor/fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 500; src: url(vendor/fonts/ibm-plex-sans-latin-500-normal.woff2) format("woff2"); }
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 600; src: url(vendor/fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 700; src: url(vendor/fonts/ibm-plex-sans-latin-700-normal.woff2) format("woff2"); }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 400; src: url(vendor/fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-style: italic; src: url(vendor/fonts/ibm-plex-mono-latin-400-italic.woff2) format("woff2"); }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 600; src: url(vendor/fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 700; src: url(vendor/fonts/ibm-plex-mono-latin-700-normal.woff2) format("woff2"); }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
   body { margin: 0; background: var(--bg); color: var(--ink); display: flex; flex-direction: column;
-    font: 13.5px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    font: 13.5px/1.4 "IBM Plex Sans", system-ui, sans-serif; }
   .num { font-variant-numeric: tabular-nums; }
   svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .spin { animation: spin 1s linear infinite; }
@@ -116,7 +130,7 @@
   .slot .doing svg.i { width: 13px; height: 13px; color: #8e9ab4; }
   .meters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .meter { display: grid; grid-template-columns: auto minmax(20px, 1fr); align-items: center; gap: 2px 8px; border-radius: 7px; padding: 5px 8px; background: rgba(255, 255, 255, .07); }
-  .meter b { font: 700 15px var(--mono); } .meter b small { font: 600 10px system-ui, sans-serif; margin-left: 2px; opacity: .8; }
+  .meter b { font: 700 15px var(--mono); } .meter b small { font: 600 10px "IBM Plex Sans", system-ui, sans-serif; margin-left: 2px; opacity: .8; }
   .meter.cpu { color: #5eead4; } .meter.mem { color: #c4a5ff; }
   .meter svg.sp { width: 100%; }
   .sp path.l { fill: none; stroke: currentColor; stroke-width: 1.6; } .sp path.a { fill: currentColor; opacity: .2; }
@@ -337,7 +351,9 @@
   const plan = unit.plan;
   const query = new URLSearchParams(location.search);
   // Variacoes: ?var=escuro, ?var=compacto, ?var=trilha (podem combinar: escuro,trilha)
-  (query.get("var") || "").split(",").filter(Boolean).forEach((v) => document.body.classList.add("v-" + v));
+  const vars = (query.get("var") || "").split(",").filter(Boolean);
+  if(!vars.includes("claro")) vars.push("escuro");
+  vars.forEach((v) => document.body.classList.add("v-" + v));
 
   // Estado de cada operacao: progresso do targets + log + dependencias
   // skipped (resultado em dia, nao rodou) e canceled (tar_cancel) aparecem como PULADA
