@@ -15,7 +15,9 @@
 #' 1. Cria as pastas da base nativa (`qk`) e dos temporários, que no servidor já existem.
 #' 1. Executa `duckdb_server_startup.sh` e espera até 60 s que as portas 9494 e 9696
 #'    aceitem conexão; sem resposta, mostra os logs e encerra com erro.
-#' 1. Mantém o processo ativo; ao parar o contêiner, finaliza os `keepalive`, como o
+#' 1. Inicia o Voilà (`voila start`), monitor do pipeline, na porta 8765, com o
+#'    `voila.yaml` de `docker/voila/`.
+#' 1. Mantém o processo ativo; ao parar o contêiner, encerra o Voilà, finaliza os `keepalive`, como o
 #'    startup faz antes de reiniciar, e o `duckdb` fecha a base nativa de forma limpa.
 #'
 #' @references
@@ -41,6 +43,10 @@ mkdir -p "$(dirname "${DUCKDB_QK_DATABASE}")" "${DUCKDB_SPILL}"
 # Inicia os servidores qk e im
 bash "${v_path_scripts}/duckdb_server_startup.sh"
 
+# Inicia o Voila, monitor do pipeline, como servico em segundo plano
+mkdir -p /soft/bdq/data/ufrgs/gpc.ingestion /soft/bdq/data/ufrgs/voila
+/opt/hpc/voila/latest/bin/voila start -config /opt/hpc/scripts/voila/voila.yaml
+
 # Espera ate 60 s que as duas portas aceitem conexao; sem resposta, mostra os logs e encerra com erro
 if ! timeout 60 bash -c "until [ \"\$(ss -ltnH | grep -cE ':(${DUCKDB_QK_PORT}|${DUCKDB_IM_PORT})\\b')\" -eq 2 ]; do sleep 1; done"; then
   cat "${DUCKDB_LOG}/qk.log" "${DUCKDB_LOG}/im.log"
@@ -48,8 +54,8 @@ if ! timeout 60 bash -c "until [ \"\$(ss -ltnH | grep -cE ':(${DUCKDB_QK_PORT}|$
 fi
 echo "Servidores Quack ativos: qk na porta ${DUCKDB_QK_PORT} e im na porta ${DUCKDB_IM_PORT}"
 
-# Ao parar o conteiner, finaliza os keepalive e espera o duckdb fechar a base de forma limpa
-trap 'pkill -f duckdb_qk_keepalive; pkill -f duckdb_im_keepalive; timeout 120 bash -c "while pgrep -f \"[u]nsigned -init\" > /dev/null; do sleep 1; done"; exit 0' TERM INT
+# Ao parar o conteiner, encerra o Voila, finaliza os keepalive e espera o duckdb fechar a base de forma limpa
+trap '/opt/hpc/voila/latest/bin/voila stop -config /opt/hpc/scripts/voila/voila.yaml; pkill -f duckdb_qk_keepalive; pkill -f duckdb_im_keepalive; timeout 120 bash -c "while pgrep -f \"[u]nsigned -init\" > /dev/null; do sleep 1; done"; exit 0' TERM INT
 
 # Mantem o conteiner ativo enquanto os servidores atendem
 sleep infinity & wait

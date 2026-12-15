@@ -18,6 +18,9 @@
 #' | `/opt/hpc/R/library/latest/library` | biblioteca R (vínculo para a `site-library`) |
 #' | `/opt/hpc/devtools/duckdb/extensions` | extensões do DuckDB (clientes R) |
 #' | `/opt/hpc/duckdb/latest` | executável `duckdb` e extensões dos servidores Quack |
+#' | `/opt/hpc/quarto/latest` | Quarto dos painéis, da release do GitHub |
+#' | `/opt/hpc/voila/latest` | executável `voila`, monitor do pipeline, da release do GitHub |
+#' | `/opt/hpc/scripts/voila` | `voila.yaml` de teste |
 #' | `/opt/hpc/scripts/duckdb` | `duckdb_config.sh` de teste e scripts de `quack_server/` (montados pelo compose) |
 #' | `/soft/bdq/link/ufrgs` | projeto e funções corporativas (montados pelo compose) |
 #' | `/soft/bdq/data`, `/soft/bdq/backup` | entrada, store e backup (volumes) |
@@ -44,6 +47,8 @@ FROM rocker/r-ver:4.6.1
 ARG INSTANT_CLIENT_DIR=1932000
 ARG INSTANT_CLIENT_VERSION=19.32.0.0.0dbru
 ARG DUCKDB_R_VERSION=2.0.1
+ARG VOILA_VERSION=0.1.0
+ARG QUARTO_VERSION=1.11.9
 
 # Variaveis de ambiente equivalentes as do servidor
 ENV ORACLE_HOME_CLIENT=/opt/oracle/instantclient_19_32 \
@@ -129,6 +134,37 @@ RUN --mount=type=secret,id=ca_extra,required=false \
        Rscript -e 'install.packages("ROracle", repos = "https://cloud.r-project.org", type = "source"); loadNamespace("ROracle")' \
     && rm -rf /tmp/downloaded_packages /tmp/Rtmp*
 
+# Voila, monitor do pipeline, da release do GitHub conferida pelo SHA-256, na pasta da versao com o link latest
+RUN --mount=type=secret,id=ca_extra,required=false \
+    if [ -s /run/secrets/ca_extra ]; then export CURL_CA_BUNDLE=/run/secrets/ca_extra SSL_CERT_FILE=/run/secrets/ca_extra; fi \
+    && v_name_tar="voila-${VOILA_VERSION}-linux-amd64.tar.gz" \
+    && v_url_release="https://github.com/JoaoSabby/voila/releases/download/v${VOILA_VERSION}" \
+    && mkdir -p "/opt/hpc/voila/v${VOILA_VERSION}/bin" \
+    && cd /tmp \
+    && curl -fsSLO "${v_url_release}/${v_name_tar}" \
+    && curl -fsSLO "${v_url_release}/${v_name_tar}.sha256" \
+    && sha256sum -c "${v_name_tar}.sha256" \
+    && tar -xzf "${v_name_tar}" -C "/opt/hpc/voila/v${VOILA_VERSION}/bin" voila \
+    && rm -f "${v_name_tar}" "${v_name_tar}.sha256" \
+    && ln -sfn "/opt/hpc/voila/v${VOILA_VERSION}" /opt/hpc/voila/latest \
+    && /opt/hpc/voila/latest/bin/voila version
+
+# Quarto dos paineis, da release do GitHub conferida pelo SHA-256, na pasta da versao com o link latest
+RUN --mount=type=secret,id=ca_extra,required=false \
+    if [ -s /run/secrets/ca_extra ]; then export CURL_CA_BUNDLE=/run/secrets/ca_extra SSL_CERT_FILE=/run/secrets/ca_extra; fi \
+    && v_name_tar="quarto-${QUARTO_VERSION}-linux-amd64.tar.gz" \
+    && v_url_release="https://github.com/quarto-dev/quarto-cli/releases/download/v${QUARTO_VERSION}" \
+    && mkdir -p "/opt/hpc/quarto/${QUARTO_VERSION}" \
+    && cd /tmp \
+    && curl -fsSLO "${v_url_release}/${v_name_tar}" \
+    && curl -fsSL -o quarto_checksums.txt "${v_url_release}/quarto-${QUARTO_VERSION}-checksums.txt" \
+    && grep " ${v_name_tar}\$" quarto_checksums.txt | sha256sum -c - \
+    && tar -xzf "${v_name_tar}" -C "/opt/hpc/quarto/${QUARTO_VERSION}" --strip-components=1 \
+    && rm -f "${v_name_tar}" quarto_checksums.txt \
+    && ln -sfn "/opt/hpc/quarto/${QUARTO_VERSION}" /opt/hpc/quarto/latest \
+    && ln -sfn /opt/hpc/quarto/latest/bin/quarto /usr/local/bin/quarto \
+    && quarto --version
+
 # Biblioteca R no caminho do servidor, usada pelo _targets.R
 RUN mkdir -p /opt/hpc/R/library/latest \
     && ln -sfn /usr/local/lib/R/site-library /opt/hpc/R/library/latest/library
@@ -136,11 +172,12 @@ RUN mkdir -p /opt/hpc/R/library/latest \
 # Pastas do servidor usadas pelo pipeline e pelos servidores Quack
 RUN mkdir -p /soft/bdq/link/ufrgs /soft/bdq/data/Entrada/extratoresantigos \
       /soft/bdq/data/ufrgs/gpc.ingestion /soft/bdq/data/ufrgs/gpc.duckdb /soft/bdq/backup/csv \
-      /opt/hpc/scripts/duckdb /opt/hpc/oracle
+      /opt/hpc/scripts/duckdb /opt/hpc/scripts/voila /opt/hpc/oracle
 
 # Inicializacao dos servidores Quack, que mantem o conteiner ativo
 COPY quack/iniciar_ludu.sh /opt/gi/
 COPY quack/duckdb_config.sh /opt/hpc/scripts/duckdb/
+COPY voila/voila.yaml /opt/hpc/scripts/voila/
 
 WORKDIR /soft/bdq/link/ufrgs/gpc.ingestion
 ENTRYPOINT ["bash", "/opt/gi/iniciar_ludu.sh"]

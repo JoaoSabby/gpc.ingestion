@@ -149,6 +149,29 @@ esvaziada antes do uso; manifesto nao `CONCLUDED` nao bloqueia a reexecucao; APP
 duplica o mes; TXT extraido, schema `dk.INGESTION` e `_STAGE` apagados no fim; nenhum
 arquivo fora de `<store>`, `<store>/logger`, `<store>/extracted_txt`, backup e trava.
 
+Tambem cacar:
+
+- Falha depois do `COMMIT` da carga (selagem, estatisticas, perfil, manifesto, painel): no
+  APPEND, a reexecucao para em "ja tem linhas do mes"; a unidade tem de voltar a rodar sem
+  intervencao manual.
+- MERGE com coluna da chave unica anulavel: `ON t.k = s.k` nao casa nulo e a linha e
+  inserida de novo a cada entrega.
+- No de painel ou relatorio que reprova entrega ja concluida.
+- `tar_cancel()` que faz os nos seguintes falharem: o `tar_make()` termina em erro e o
+  Voila mostra falha numa entrega correta.
+- Teste que reescreve `config.yaml` e nao o restaura quando interrompido.
+
+### 4.5 Monitoramento (Voila) e ambiente de teste
+
+- `PublishMonitorPlan` grava `<store>/logger/monitor_plan.json` com todos os passos e
+  dependencias; passo novo no `tar_plan` sem fase ou etapa quebra o plano.
+- O teste integrado confere no Voila (`CheckVoilaProgress`) o estado final de cada pipeline
+  processado; tabela pulada pelo manifesto nao roda pipeline nem aparece no historico.
+- Imagem Docker com tudo que o pipeline chama (Quarto, Voila), versoes fixadas e downloads
+  conferidos por SHA-256.
+- Funcao, template, recurso ou chave do `config.yaml` sem uso; documentacao (README,
+  `todo_list.md`, `plano_producao.md`) citando o que nao existe mais.
+
 ## 5. Padroes de codigo R (skill dev-r, obrigatorios)
 
 Cada violacao e Obrigatorio, salvo quando o `AGENTS.md` diz Bloqueante.

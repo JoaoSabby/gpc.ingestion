@@ -503,7 +503,9 @@ Regras do registro:
    relação entre funções, os parâmetros de entrada, os retornos e se o objetivo de cada passo
    é atingido. Conferir que cada coluna lida por um nó é produzida pelo nó anterior.
 2. **Reexecução.** Para cada passo que grava fora do store, responder: o que acontece se ele
-   falhar no meio e a unidade rodar de novo? Duplica, perde, ou deixa resto?
+   falhar no meio e a unidade rodar de novo? Duplica, perde, ou deixa resto? Vale também para
+   falha depois do `COMMIT` da carga (selagem, estatísticas, perfil, manifesto, painel): a
+   unidade precisa voltar a rodar sem intervenção manual no banco.
 3. **Micro depois.** Linha a linha: erros de programação, casos-limite (NA, `NULL`, vetor
    vazio, tabela sem linhas, chave duplicada, data inválida, arquivo ausente, contagem acima
    de 2^31), tipos e classes, avisos possíveis, regras deste arquivo.
@@ -578,3 +580,22 @@ Arquivos, texto e segurança
 - [ ] Nenhum nome de banco, servidor, usuário, senha ou dado real em código ou teste
 - [ ] Sem Python, sem instalação ou download em tempo de execução
 - [ ] Funções congeladas só com correção de bug
+
+Reexecução, monitoramento e teste
+
+- [ ] Falha de qualquer nó depois da fase `LOADED` não trava o mês: a reexecução conclui sem
+      `DELETE` manual e sem duplicar linhas
+- [ ] Tabela `MERGE`: colunas da chave única `NOT NULL` na oficial, ou linha com chave nula
+      apontada antes da `_STAGE`
+- [ ] Nó de painel ou relatório não muda o resultado de uma entrega já concluída
+- [ ] Cancelamento por `tar_cancel()` não termina o `tar_make()` em erro nem aparece como
+      falha no Voilà
+- [ ] `monitor_plan.json` com todos os passos do `tar_plan` e `DEPENDS` iguais às dependências
+      reais; o teste confere no Voilà o estado final de cada pipeline (`CheckVoilaProgress`)
+- [ ] Teste não altera arquivo versionado (`config.yaml`) ou o restaura mesmo se interrompido
+- [ ] Nenhuma função, template, recurso ou chave do `config.yaml` sem uso; chave obrigatória
+      do `config.yaml` lida por algum passo
+- [ ] Imagem Docker com tudo que o pipeline chama (Quarto, Voilà), em versões fixadas e
+      downloads conferidos por SHA-256
+- [ ] README, `todo_list.md` e `plano_producao.md` sem referência a tabela, função ou fluxo
+      que não existe mais
