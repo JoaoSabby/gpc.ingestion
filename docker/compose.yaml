@@ -19,7 +19,7 @@
 #' | Serviço | Imagem | Papel |
 #' | --- | --- | --- |
 #' | `oracle` | `gvenzl/oracle-free:23-slim` | Oracle de teste, schema `BDQ` no banco plugável `FREEPDB1` |
-#' | `ludu` | `docker/Dockerfile` | R, DuckDB, extensões e servidores Quack |
+#' | `ludu` | `docker/Dockerfile` | R, DuckDB, extensões e servidores Quack, Voilà na porta 8765 |
 #' | `valkey` | `valkey/valkey:9.2.2` | Servidor Valkey, só por Unix Domain Socket |
 #'
 #' O `valkey` grava o socket em
@@ -73,6 +73,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    # Pagina do Voila, so na interface local da maquina hospedeira
+    ports:
+      - "127.0.0.1:8765:8765"
     # Processo inicial que recolhe processos encerrados, como no servidor
     init: true
     depends_on:

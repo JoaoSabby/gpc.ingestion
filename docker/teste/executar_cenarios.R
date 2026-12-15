@@ -13,6 +13,9 @@
 #' 1. Mês 2026-11 com quatro tabelas, todas concluídas.
 #' 1. Execução sem ZIP na entrada, que devolve `FALSE`.
 #'
+#' Nos cenários 1 a 4, `CheckVoilaProgress()` confere que o Voilà acompanhou o pipeline de
+#' cada tabela processada até o estado final esperado.
+#'
 #' Ao fim, as verificações conferem no Oracle execuções, manifestos, fases, _STAGE
 #' removidas, partições seladas e linhas carregadas de cada tabela; falha em uma
 #' verificação interrompe o roteiro.
@@ -31,11 +34,13 @@ message("\n#### 1. IngestCurrent: mes 2026-09, quatro tabelas")
 resultSeptember <- IngestCurrent()
 print(resultSeptember)
 stopifnot(all(resultSeptember$LOAD_STATUS == "COMPLETE"), nrow(resultSeptember) == 4L)
+CheckVoilaProgress(c(tstv01 = "done", tstv02 = "done", tstv03 = "done", tstv04 = "done"))
 
 message("\n#### 2. IngestCurrent: mes 2026-10, TST_CONTA com coluna nova reprova a carga")
 columnError <- RunExpectedError("IngestCurrent com coluna nova", IngestCurrent())
 stopifnot(grepl("tstv01: .*EXTRA_COLUMN", conditionMessage(columnError)))
 stopifnot(length(list.files("/soft/bdq/data/Entrada/extratoresantigos")) == 4L)
+CheckVoilaProgress(c(tstv01 = "error", tstv02 = "done", tstv03 = "done", tstv04 = "done"))
 
 message("\n#### 3. ZIP corrigido sem a coluna nova; so a TST_CONTA e processada")
 contaLines10 <- c("abc;A;11;20250115", "2;Z;21;", "3;A;5;20250101")
@@ -55,11 +60,13 @@ stopifnot(
   resultOctober$LOAD_STATUS[resultOctober$TABLE_CODE == "tstv01"] == "COMPLETE",
   all(resultOctober$LOAD_STATUS[resultOctober$TABLE_CODE != "tstv01"] == "SKIPPED")
 )
+CheckVoilaProgress(c(tstv01 = "done"))
 
 message("\n#### 4. IngestCurrent: mes 2026-11, quatro tabelas")
 resultNovember <- IngestCurrent()
 print(resultNovember)
 stopifnot(all(resultNovember$LOAD_STATUS == "COMPLETE"), nrow(resultNovember) == 4L)
+CheckVoilaProgress(c(tstv01 = "done", tstv02 = "done", tstv03 = "done", tstv04 = "done"))
 
 message("\n#### 5. IngestCurrent sem ZIP na entrada")
 stopifnot(isFALSE(IngestCurrent()))

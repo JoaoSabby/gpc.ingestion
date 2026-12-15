@@ -1,0 +1,11 @@
+# Configuracao do Voila no conteiner de teste: acompanha os stores do gpc.ingestion
+# (<path_store>/<tabela>/<AAAAMMDD>) e guarda o historico fora deles
+root: /soft/bdq/data/ufrgs/gpc.ingestion
+plan: "*/*/logger/monitor_plan.json"
+history: /soft/bdq/data/ufrgs/voila/history
+host: 0.0.0.0
+port: 8765
+scan_seconds: 2
+inactive_minutes: 30
+pid_file: /soft/bdq/data/ufrgs/voila/voila.pid
+log_file: /soft/bdq/data/ufrgs/voila/voila.log

@@ -16,7 +16,8 @@
 #' Os cenários 1 a 6, em `executar_cenarios.R`, rejeitam linhas de propósito e rodam com
 #' `max_rejected_pct` 100; a configuração original volta mesmo quando um cenário falha. O
 #' cenário do limite de 2\% e o de arquivo repetido no MERGE rodam com a configuração
-#' original. Ao fim, imprime `TESTE CONCLUIDO` quando todas as verificações passam.
+#' original. Em cada cenário, `CheckVoilaProgress()` confere no Voilà o estado final do
+#' pipeline de cada tabela processada. Ao fim, imprime `TESTE CONCLUIDO` quando todas as verificações passam.
 #'
 #' @references
 #' Nenhuma referência verificável identificada.
@@ -35,6 +36,7 @@ source("docker/teste/ShowOracle.R")
 source("docker/teste/WriteTestZip.R")
 source("docker/teste/ComposeTestLayout.R")
 source("docker/teste/dados_teste.R")
+source("docker/teste/CheckVoilaProgress.R")
 
 # Configuracao original; os cenarios 1 a 6 rejeitam linhas de proposito e rodam sem limite
 configLines <- readLines("config.yaml")
@@ -69,6 +71,7 @@ stopifnot(
   grepl("tstv01: .*acima do limite", conditionMessage(limitError)),
   !grepl("tstv03", conditionMessage(limitError))
 )
+CheckVoilaProgress(c(tstv01 = "error", tstv03 = "done"))
 checkDecember <- DuckdbOracleQuery(paste(
   "SELECT",
   "(SELECT COUNT(*) FROM BDQ.TST_CONTA WHERE DATA_REFERENCIA = DATE '2026-12-01') AS N_CONTA_12,",
