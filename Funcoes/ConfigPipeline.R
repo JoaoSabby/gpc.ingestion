@@ -68,9 +68,7 @@ ConfigPipeline <- function(configFile = "config.yaml"){
     "report_profile_months",
     "report_audit_sample_lines",
     "report_drift_min_months",
-    "report_palette",
-    "visual_host",
-    "visual_port"
+    "report_palette"
   )
 
   # Chaves obrigatorias ausentes no arquivo
@@ -93,8 +91,7 @@ ConfigPipeline <- function(configFile = "config.yaml"){
     "top_values_n",
     "report_profile_months",
     "report_audit_sample_lines",
-    "report_drift_min_months",
-    "visual_port"
+    "report_drift_min_months"
   )
 
   # Chaves com um unico valor no formato de inteiro positivo

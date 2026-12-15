@@ -70,11 +70,6 @@ report_drift_min_months: 4
 # Cores das series dos graficos, em ordem fixa
 report_palette: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647", "#9c6b30"]
 
-## Monitor da execucao, ligado pelo parametro monitorProcess da IngestCurrent
-# Endereco e porta do monitor, sem senha: 127.0.0.1 so aceita acesso local ou por tunel SSH
-visual_host: 127.0.0.1
-visual_port: 8765
-
 ## Servicos exibidos no cabecalho do monitor do pipeline (Voila)
 # NAME e VERSION sao exibidos; KIND escolhe o icone: db, engine ou kv
 monitor_services:

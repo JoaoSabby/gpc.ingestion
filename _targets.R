@@ -41,7 +41,7 @@ tar_source("/soft/bdq/link/ufrgs/gpc.ingestion/_Setup.R")
 tar_option_set(
   packages = setdiff(
     p_loaded(),
-    c("htmltools", "bslib", "reactable", "echarts4r", "httpuv", "callr")
+    c("htmltools", "bslib", "reactable", "echarts4r")
   ),
   library = "/opt/hpc/R/library/latest/library",
   format = "parquet",
