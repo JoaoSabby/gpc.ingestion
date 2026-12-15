@@ -219,6 +219,6 @@
     } else {
       units = [unit("tstv01", "done"), unit("tstv02", "done"), unit("tstv03", "skipped"), unit("tstv04", "done")];
     }
-    return {title: "IngestCurrent", unitTitle: "Processos", steps, units};
+    return {title: "IngestCurrent", unitTitle: "Pipelines", steps, units};
   };
 })();
