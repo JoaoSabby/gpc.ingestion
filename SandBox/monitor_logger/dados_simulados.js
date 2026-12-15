@@ -74,7 +74,7 @@
         "Define os nomes da carga",
         "Monta o valor tipado de cada coluna",
         "Monta os apontamentos de cada coluna",
-        {SQL: `CREATE OR REPLACE TABLE dk.INGESTION.${T} AS\nSELECT LINE_NUMBER, LINE_TEXT,\n       TRY_CAST(NUM_CONTA AS DECIMAL(12,0)) AS NUM_CONTA,\n       upper(strip_accents(trim(NOME_TITULAR))) AS NOME_TITULAR,\n       TRY_STRPTIME(DT_ABERTURA, '%Y%m%d')::DATE AS DT_ABERTURA,\n       …\n  FROM dk.INGESTION.${T}_TXT`, ROWS: rows}],
+        {SQL: `CREATE OR REPLACE TABLE dk.INGESTION.${T} AS\nSELECT LINE_NUMBER, LINE_TEXT,\n       TRY_CAST(NUM_CONTA AS DECIMAL(12,0)) AS NUM_CONTA,\n       upper(strip_accents(trim(NOME_TITULAR))) AS NOME_TITULAR,\n       TRY_STRPTIME(DT_ABERTURA, '%Y%m%d')::DATE AS DT_ABERTURA,\n       TRY_CAST(replace(VL_LIMITE, ',', '.') AS DECIMAL(15,2)) AS VL_LIMITE,\n       DATE '${ym}-01' AS DATA_REFERENCIA,\n       list_concat(\n         CASE WHEN len(string_split(LINE_TEXT, ';')) <> ${t.cols} THEN [{'RULE': 'FIELD_COUNT', 'COLUMN_NAME': NULL, 'OBSERVED_VALUE': NULL, 'CONSTRAINT_NAME': NULL}] ELSE [] END,\n         CASE WHEN NUM_CONTA IS NOT NULL AND TRY_CAST(NUM_CONTA AS DECIMAL(12,0)) IS NULL THEN [{'RULE': 'CONVERSION', 'COLUMN_NAME': 'NUM_CONTA', 'OBSERVED_VALUE': NUM_CONTA, 'CONSTRAINT_NAME': NULL}] ELSE [] END,\n         CASE WHEN contains(LINE_TEXT, '\uFFFD') THEN [{'RULE': 'ENCODING', 'COLUMN_NAME': NULL, 'OBSERVED_VALUE': NULL, 'CONSTRAINT_NAME': NULL}] ELSE [] END\n       ) AS FINDINGS\n  FROM dk.INGESTION.${T}_TXT -- leitura do TXT com LINE_NUMBER\n ORDER BY LINE_NUMBER`, ROWS: rows}],
       ValidateTableBatch: [
         "Confere que o arquivo nao traz coluna ausente na tabela de destino",
         "Aponta as linhas sem outro apontamento que repetem a chave unica da tabela",

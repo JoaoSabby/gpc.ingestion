@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<!-- Prototipo E do monitor: agora em destaque, com telemetria; operacoes por fase com badges de estado e dependencias; log com realce de sintaxe. Dados simulados; sem requisicoes externas. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor do pipeline</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #fff; --line: #e3e6eb; --soft: #f0f2f5;
+    --ink: #151b26; --ink-2: #566070; --ink-3: #8b94a3;
+    --done: #16834a; --done-bg: #e3f4ea;
+    --run: #2563eb; --run-bg: #e5edfd;
+    --next: #b7791f; --next-bg: #fdf1dc;
+    --wait: #7b8494; --wait-bg: #eceef2;
+    --fail: #d03535; --fail-bg: #fde8e8;
+    --cpu: #0d9488; --cpu-bg: #dcf3f0;
+    --mem: #7c4dce; --mem-bg: #eee7fa;
+    --mono: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+    --shadow: 0 1px 2px rgba(21, 27, 38, .06), 0 0 0 1px rgba(21, 27, 38, .05);
+    --t: 200ms cubic-bezier(.2, .7, .2, 1);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); display: flex; flex-direction: column;
+    font: 13.5px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .num { font-variant-numeric: tabular-nums; }
+  svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .spin { animation: spin 1s linear infinite; }
+
+  /* Badge: fundo arredondado com a cor do estado */
+  .badge { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 99px; font-size: 11px; font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
+  .badge svg.i { width: 13px; height: 13px; stroke-width: 2.6; }
+  .b-done { background: var(--done-bg); color: var(--done); }
+  .b-run { background: var(--run-bg); color: var(--run); }
+  .b-next { background: var(--next-bg); color: var(--next); }
+  .b-wait { background: var(--wait-bg); color: var(--wait); }
+  .b-fail { background: var(--fail-bg); color: var(--fail); }
+  .b-skip { background: var(--wait-bg); color: var(--wait); text-decoration: line-through; }
+  /* Pill de operacao (dependencia), na cor do estado dela */
+  .pill { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px 0 6px; border-radius: 6px; font-size: 11.5px; font-weight: 600; white-space: nowrap; max-width: 190px; }
+  .pill span { overflow: hidden; text-overflow: ellipsis; }
+  .pill svg.i { width: 12px; height: 12px; }
+  .pill.more { padding: 0 7px; }
+
+  /* Cabecalho */
+  header { display: flex; align-items: center; gap: 22px; padding: 12px 28px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .who { display: flex; flex-direction: column; }
+  .who small { font-size: 11px; color: var(--ink-3); letter-spacing: .07em; text-transform: uppercase; }
+  .who b { font-size: 18px; font-weight: 700; }
+  .who b span { color: var(--ink-3); font-weight: 500; }
+  .overall { flex: 1; display: flex; flex-direction: column; gap: 7px; max-width: 820px; margin-left: auto; }
+  .segs { display: flex; gap: 2px; height: 10px; }
+  .segs i { flex: 1; border-radius: 2px; background: var(--wait-bg); }
+  .segs i.done { background: var(--done); } .segs i.run { background: var(--run); animation: blink 1.4s ease-in-out infinite; }
+  .segs i.next { background: #e7b45f; } .segs i.fail { background: var(--fail); }
+  .segs i.skip { background: repeating-linear-gradient(135deg, #d5d9e0 0 3px, #eceef2 3px 6px); }
+  .tally { display: flex; gap: 8px; }
+  .clock { font: 700 28px var(--mono); letter-spacing: -.02em; }
+
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 14px 28px 16px; }
+
+  /* Agora: o que esta executando, com telemetria, e o que vem em seguida */
+  .now { display: flex; gap: 12px; flex: none; }
+  .live { flex: 1 1 0; min-width: 0; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 9px; border-top: 4px solid var(--run); }
+  .live-top { display: flex; align-items: center; gap: 10px; }
+  .live-top svg.i { width: 22px; height: 22px; color: var(--run); }
+  .live-name { font-size: 18px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .live-time { margin-left: auto; font: 700 20px var(--mono); color: var(--run); }
+  .crumb { font-size: 11.5px; color: var(--ink-3); letter-spacing: .05em; text-transform: uppercase; }
+  .doing { display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 10px; background: var(--soft); border-radius: 7px; font-size: 12.5px; min-width: 0; }
+  .doing svg.i { color: var(--ink-3); width: 14px; height: 14px; }
+  .doing span, .doing code { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .doing code { font: 12px var(--mono); }
+  .gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .gauge { min-width: 0; display: grid; grid-template-columns: auto auto minmax(30px, 1fr); grid-template-rows: auto auto; column-gap: 10px; align-items: center; border-radius: 9px; padding: 7px 10px; }
+  .gauge.cpu { background: var(--cpu-bg); color: var(--cpu); } .gauge.mem { background: var(--mem-bg); color: var(--mem); }
+  .gauge svg.i { grid-row: 1 / 3; width: 22px; height: 22px; }
+  .gauge b { font: 700 19px var(--mono); line-height: 1.1; }
+  .gauge b small { font: 600 11px system-ui, sans-serif; margin-left: 3px; }
+  .gauge .sp { grid-row: 1 / 3; grid-column: 3; width: 100%; }
+  .gauge em { font-style: normal; font-size: 10.5px; font-weight: 600; opacity: .75; letter-spacing: .04em; text-transform: uppercase; }
+  .gauge path.l { fill: none; stroke: currentColor; stroke-width: 1.6; } .gauge path.a { fill: currentColor; opacity: .16; }
+  .frees { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11px; font-weight: 700; color: var(--ink-3); letter-spacing: .04em; }
+  .side { flex: 0 0 340px; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; border-top: 4px solid #e7b45f; }
+  .side h3 { margin: 0 0 2px; display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: .07em; text-transform: uppercase; color: var(--next); }
+  .nx { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+  .nx svg.i { color: var(--next); width: 15px; height: 15px; }
+  .nx .pill { margin-left: auto; }
+  .nx-none { color: var(--ink-3); font-size: 12.5px; }
+  /* Agora quando acabou: conclusao ou falha */
+  .end { flex: 1; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 16px 20px; display: grid; grid-template-columns: auto 1fr auto; gap: 6px 16px; align-items: center; }
+  .end.fail { border-top: 4px solid var(--fail); } .end.done { border-top: 4px solid var(--done); }
+  .end > svg.i { width: 40px; height: 40px; grid-row: 1 / 3; stroke-width: 2; }
+  .end.fail > svg.i { color: var(--fail); } .end.done > svg.i { color: var(--done); }
+  .end h2 { margin: 0; font-size: 20px; display: flex; align-items: center; gap: 10px; }
+  .end p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+  .end.fail p { color: var(--fail); font-weight: 600; }
+  .end .facts { grid-row: 1 / 3; grid-column: 3; display: flex; gap: 10px; }
+  .fact { border-radius: 10px; padding: 8px 14px; min-width: 120px; background: var(--soft); }
+  .fact b { display: block; font: 700 20px var(--mono); }
+  .fact em { font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); }
+  .fact.cpu { background: var(--cpu-bg); color: var(--cpu); } .fact.mem { background: var(--mem-bg); color: var(--mem); }
+  .fact.cpu em, .fact.mem em { color: inherit; opacity: .8; }
+
+  /* Operacoes por fase */
+  .ops { flex: 1; min-height: 0; overflow: auto; display: flex; gap: 14px; align-items: flex-start; }
+  .col { flex: 1 1 0; min-width: 0; }
+  .phase { background: var(--card); border-radius: 12px; box-shadow: var(--shadow); margin-bottom: 12px; padding: 4px 0 6px; }
+  .ph-head { display: flex; align-items: center; gap: 9px; padding: 8px 14px 6px; }
+  .ph-head b { font-size: 14px; font-weight: 700; }
+  .ph-head .dur { font-size: 12px; color: var(--ink-3); }
+  .ph-head .cnt { margin-left: auto; font-size: 12px; color: var(--ink-2); font-weight: 600; }
+  .ph-head svg.i { width: 18px; height: 18px; }
+  .phase[data-s="done"] .ph-head > svg.i { color: var(--done); } .phase[data-s="run"] .ph-head > svg.i { color: var(--run); }
+  .phase[data-s="fail"] .ph-head > svg.i { color: var(--fail); } .phase[data-s="wait"] .ph-head > svg.i, .phase[data-s="skip"] .ph-head > svg.i { color: var(--wait); }
+  .phase .segs { height: 4px; padding: 0 14px 6px; box-sizing: content-box; }
+  .stg { padding: 6px 14px 2px 40px; font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+  .op { display: grid; grid-template-columns: 18px minmax(120px, auto) 1fr 96px 50px; align-items: center; gap: 0 10px; min-height: 30px; padding: 3px 14px; transition: background var(--t), opacity var(--t), box-shadow var(--t); cursor: default; }
+  .op:hover { background: #f7f8fa; }
+  .op > svg.i { width: 17px; height: 17px; }
+  .op .nm { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .op .rel { display: flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; }
+  .op .rel > svg.i { width: 13px; height: 13px; color: var(--ink-3); }
+  .op .tm { font: 12px var(--mono); color: var(--ink-2); text-align: right; }
+  .op .mb { display: grid; grid-template-columns: 1fr 42px; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; text-align: right; color: var(--mem); }
+  .op .mb s { height: 6px; border-radius: 99px; background: var(--mem-bg); overflow: hidden; }
+  .op .mb i { display: block; height: 100%; border-radius: 99px; background: var(--mem); }
+  .op[data-s="done"] > svg.i { color: var(--done); }
+  .op[data-s="run"] { background: var(--run-bg); } .op[data-s="run"] > svg.i { color: var(--run); } .op[data-s="run"] .tm { color: var(--run); font-weight: 700; }
+  .op[data-s="next"] > svg.i { color: var(--next); }
+  .op[data-s="wait"] > svg.i, .op[data-s="skip"] > svg.i { color: var(--wait); }
+  .op[data-s="wait"] .nm, .op[data-s="skip"] .nm { color: var(--ink-2); font-weight: 500; }
+  .op[data-s="skip"] .nm { text-decoration: line-through; text-decoration-color: #c3c8d0; }
+  .op[data-s="fail"] { background: var(--fail-bg); } .op[data-s="fail"] > svg.i { color: var(--fail); } .op[data-s="fail"] .nm { color: var(--fail); }
+  .op .msg { grid-column: 2 / 6; font-size: 12px; color: var(--fail); font-weight: 600; padding: 1px 0 4px; }
+  .fold { display: flex; align-items: center; gap: 9px; padding: 5px 14px; font-size: 12.5px; color: var(--ink-2); }
+  .fold svg.i { color: var(--done); width: 17px; height: 17px; }
+  .fold .badge { margin-left: auto; }
+  /* Foco: de quem depende e quem libera */
+  .ops.focusing .op { opacity: .35; }
+  .ops.focusing .op.f, .ops.focusing .op.u, .ops.focusing .op.d { opacity: 1; }
+  .op.f { box-shadow: inset 3px 0 0 var(--ink); }
+  .op.u { box-shadow: inset 3px 0 0 var(--run); } .op.d { box-shadow: inset 3px 0 0 var(--mem); }
+
+  /* Log */
+  .log { flex: none; background: var(--card); border-radius: 12px; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+  .log-head { display: flex; align-items: center; gap: 14px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+  .log-head .t { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+  .log-head code { font: 11.5px var(--mono); color: var(--ink-2); }
+  .tabs { margin-left: auto; display: inline-flex; gap: 2px; background: var(--soft); border-radius: 8px; padding: 2px; }
+  .tabs button { font: inherit; font-size: 12px; color: var(--ink-2); border: 0; background: none; padding: 4px 11px; border-radius: 6px; cursor: pointer; }
+  .tabs button.on { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: var(--shadow); }
+  .tabs button.err { color: var(--fail); }
+  .log-body { height: 120px; overflow: auto; padding: 3px 0; }
+  .log-body.has-open { height: auto; max-height: 340px; }
+  .ln { display: grid; grid-template-columns: 4px 96px 54px 200px minmax(0, 1fr) auto 16px; gap: 0 12px; align-items: center; height: 28px; padding-right: 14px; cursor: pointer; font-size: 13px; }
+  .ln:hover { background: #f7f8fa; }
+  .ln .bar { height: 18px; border-radius: 0 3px 3px 0; background: var(--line); }
+  .ln .tt { font: 12px var(--mono); color: var(--ink-3); }
+  .ln .op-n { font: 600 12px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ln .tx { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ln .tx code { font: 12px var(--mono); }
+  .ln .rw { font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+  .ln .ch { color: var(--ink-3); transition: transform var(--t); }
+  .ln .badge { height: 19px; padding: 0 7px; font-size: 10px; justify-self: start; }
+  .ln.sql .bar { background: var(--run); } .ln.err .bar { background: var(--fail); }
+  .ln.err { background: var(--fail-bg); } .ln.err .tx { color: var(--fail); font-weight: 600; }
+  .ln.open .ch { transform: rotate(90deg); }
+  .ln.hl { background: #f2f6fe; }
+  .item { margin: 2px 14px 8px 16px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .item-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 7px 12px; background: var(--soft); font-size: 12px; color: var(--ink-2); }
+  .item-meta b { color: var(--ink); }
+  .item pre { margin: 0; padding: 10px 14px; font: 12.5px/1.55 var(--mono); background: #fbfcfd; white-space: pre-wrap; }
+  /* Cores do realce de sintaxe (highlight.js) */
+  .hljs-keyword, .hljs-built_in { color: #1d4ed8; font-weight: 600; }
+  .hljs-string { color: #0f7b45; } .hljs-number { color: #b45309; } .hljs-comment { color: #8b94a3; font-style: italic; }
+  .hljs-operator, .hljs-punctuation { color: #64748b; } .hljs-type { color: #7c3aed; } .hljs-literal { color: #b45309; }
+  .hljs-attr { color: #1d4ed8; } .hljs-title, .hljs-title.function_ { color: #9333ea; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes blink { 50% { opacity: .45; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="who"><small id="process"></small><b id="pipeline"></b></div>
+  <span id="state"></span>
+  <div class="overall"><div class="segs" id="segs"></div><div class="tally" id="tally"></div></div>
+  <div class="clock num" id="clock"></div>
+</header>
+<main>
+  <section class="now" id="now"></section>
+  <section class="ops" id="ops"></section>
+  <section class="log">
+    <div class="log-head"><span class="t">Log</span><code id="log-file"></code><div class="tabs" id="tabs"></div></div>
+    <div class="log-body" id="log-body"></div>
+  </section>
+</main>
+<script src="vendor/highlight.min.js"></script>
+<script src="dados_simulados.js"></script>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const pad = (n) => String(n).padStart(2, "0");
+  const clock = (s) => { s = Math.max(0, Math.round(s)); return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; };
+  const dur = (s) => s < 60 ? `${s.toFixed(1).replace(".", ",")} s` : clock(s);
+  const int = (n) => Number(n).toLocaleString("pt-BR");
+  const dec = (v) => v.toLocaleString("pt-BR", {minimumFractionDigits: 1, maximumFractionDigits: 1});
+  const time = (r) => Date.parse(r.LOG_TIME.replace(" ", "T") + "Z");
+
+  // Icones (tracos no estilo Lucide), embutidos
+  const P = {
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    done: '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>',
+    run: '<path d="M21 12a9 9 0 1 1-6.2-8.6"/>',
+    fail: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>',
+    next: '<path d="M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2"/>',
+    wait: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    unlock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.8-1.2"/>',
+    skip: '<circle cx="12" cy="12" r="10"/><path d="m5 5 14 14"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    block: '<path d="M4 6h16M4 12h10M4 18h13"/>',
+    sql: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+    cpu: '<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+    mem: '<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 11v2M10 11v2M14 11v2M18 11v2M6 17v3M18 17v3"/>',
+    alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+    flag: '<path d="M4 22V4M4 4h13l-2 4 2 4H4"/>',
+    chev: '<path d="m9 6 6 6-6 6"/>'
+  };
+  const ic = (n, cls = "") => `<svg class="i ${cls}" viewBox="0 0 24 24">${P[n]}</svg>`;
+  const LABEL = {done: "CONCLUÍDA", run: "EXECUTANDO", next: "PRÓXIMA", wait: "BLOQUEADA", fail: "FALHOU", skip: "NÃO EXECUTADA"};
+  const badge = (s, text) => `<span class="badge b-${s}">${ic(s === "run" ? "run" : s, s === "run" ? "spin" : "")}${text || LABEL[s]}</span>`;
+
+  // Cenario simulado (#execucao, #erro, #concluido, #extremo)
+  const scenario = (location.hash || "#execucao").slice(1);
+  const data = scenario === "extremo" ? window.buildExtreme() : window.buildScenario(scenario);
+  const pipelines = data.units.filter((u) => !["waiting", "skipped"].includes(u.status));
+  const unit = pipelines.find((u) => u.status === "running") || pipelines.find((u) => u.status === "error") || pipelines.at(-1);
+  const plan = unit.plan;
+  const query = new URLSearchParams(location.search);
+
+  // Estado de cada operacao: progresso do targets + log + dependencias
+  const tEnd = time(unit.log.at(-1)) + (unit.status === "running" ? 4000 : 0);
+  const info = {};
+  unit.log.forEach((r) => {
+    const o = info[r.OPERATION] ??= {start: time(r), end: time(r), rows: 0};
+    o.end = time(r); o.last = r;
+    if(r.SQL) o.rows += Number(r.ROWS || 0);
+    if(r.BLOCK) o.block = r.BLOCK;
+  });
+  const base = {completed: "done", skipped: "done", canceled: "done", dispatched: "run", errored: "fail", waiting: "wait"};
+  const ops = plan.STEPS.map((s) => ({...s, s: base[unit.steps[s.STEP]] || "wait", i: info[s.OPERATION]}));
+  const by = Object.fromEntries(ops.map((o) => [o.STEP, o]));
+  ops.forEach((o) => { o.down = ops.filter((x) => x.DEPENDS.includes(o.STEP)); o.up = o.DEPENDS.map((d) => by[d]); });
+  ops.forEach((o) => {
+    if(o.s !== "wait") return;
+    o.pending = o.up.filter((u) => u.s !== "done");
+    if(unit.status === "error") o.s = "skip";
+    else if(o.pending.every((u) => u.s === "run")) o.s = "next";
+  });
+  // O que cada operacao em execucao libera ao concluir
+  ops.filter((o) => o.s === "run").forEach((o) => { o.frees = o.down.filter((d) => d.s === "next"); });
+  // Telemetria (amostra por segundo, lida do store conforme o plano)
+  ops.forEach((o) => {
+    if(!o.i || !["done", "run", "fail"].includes(o.s)) return;
+    const t = window.simTelemetry(o.OPERATION, ((o.s === "run" ? tEnd : o.i.end) - o.i.start) / 1000);
+    o.tel = {t, last: t.at(-1), peak: Math.max(...t.map((x) => x.rss)), core: t.reduce((a, x) => a + x.core, 0) / t.length};
+  });
+  const peakMax = Math.max(1, ...ops.filter((o) => o.tel).map((o) => o.tel.peak));
+  const secs = (o) => o.i ? ((o.s === "run" ? tEnd : o.i.end) - o.i.start) / 1000 : 0;
+  const pill = (o, iconName) => `<span class="pill b-${o.s}" title="${esc(o.OPERATION)}">${ic(iconName || (o.s === "run" ? "run" : o.s), o.s === "run" && !iconName ? "spin" : "")}<span>${esc(o.OPERATION)}</span></span>`;
+  const pills = (list, max, iconName) => list.slice(0, max).map((o) => pill(o, iconName)).join("") + (list.length > max ? `<span class="pill more b-wait">+${list.length - max}</span>` : "");
+  function spark(vals, w, h){
+    const top = Math.max(...vals, 1), dx = w / Math.max(1, vals.length - 1);
+    const pts = vals.map((v, k) => `${(k * dx).toFixed(1)},${(h - 1 - (h - 3) * v / top).toFixed(1)}`);
+    return `<svg class="sp" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" height="${h}"><path class="a" d="M0,${h} L${pts.join(" L")} L${w},${h}Z"/><path class="l" d="M${pts.join(" L")}"/></svg>`;
+  }
+
+  // Cabecalho: uma barra por operacao, na ordem do plano, e a contagem por estado
+  const count = (s) => ops.filter((o) => o.s === s).length;
+  $("process").textContent = plan.PROCESS;
+  $("pipeline").innerHTML = `${esc(plan.PIPELINE)} <span>${esc(plan.DETAIL)}</span>`;
+  $("state").innerHTML = badge({running: "run", error: "fail", done: "done"}[unit.status], {running: "EM EXECUÇÃO", error: "PAROU COM ERRO", done: "CONCLUÍDO"}[unit.status]);
+  $("segs").innerHTML = ops.map((o) => `<i class="${o.s}" title="${esc(o.OPERATION)}"></i>`).join("");
+  $("tally").innerHTML = ["done", "run", "fail", "next", "wait", "skip"].filter((s) => count(s)).map((s) => badge(s, `${count(s)} ${LABEL[s]}`)).join("");
+  $("clock").textContent = clock(unit.elapsed);
+
+  // Agora
+  const running = ops.filter((o) => o.s === "run");
+  if(running.length){
+    const live = running.slice(0, 4).map((o) => {
+      const last = o.i.last, cpu = o.tel.t.slice(-40).map((x) => x.core), mem = o.tel.t.slice(-40).map((x) => x.rss);
+      const doing = last.SQL ? `${ic("sql")}<code>${hljs.highlight(last.SQL.replace(/\s+/g, " "), {language: "sql"}).value}</code>` : `${ic("block")}<span>${esc(o.i.block || "")}</span>`;
+      return `<div class="live"><div class="live-top">${ic("run", "spin")}<span class="live-name">${esc(o.OPERATION)}</span><span class="live-time num">${clock(secs(o))}</span></div>` +
+        `<div class="crumb">${esc(o.PHASE)} › ${esc(o.STAGE)}</div><div class="doing">${doing}</div>` +
+        `<div class="gauges"><div class="gauge cpu">${ic("cpu")}<b class="num">${dec(o.tel.last.core / 100)}<small>núcleos</small></b><em>CPU</em>${spark(cpu, 92, 34)}</div>` +
+        `<div class="gauge mem">${ic("mem")}<b class="num">${dec(o.tel.last.rss / 1024)}<small>GB</small></b><em>Memória</em>${spark(mem, 92, 34)}</div></div>` +
+        (o.down.length ? `<div class="frees">AO CONCLUIR ${ic("arrow")} ${pills([...o.frees, ...o.down.filter((d) => !o.frees.includes(d))], 3)}</div>` : "") + `</div>`;
+    }).join("");
+    const nexts = ops.filter((o) => o.s === "next");
+    const side = `<div class="side"><h3>${ic("next")}Em seguida</h3>` +
+      (nexts.length ? nexts.slice(0, 5).map((o) => `<div class="nx">${ic("next")}${esc(o.OPERATION)}${pill(o.pending[0])}</div>`).join("") : `<div class="nx-none">Nada liberado ainda</div>`) +
+      `</div>`;
+    $("now").innerHTML = live + side;
+  } else {
+    const withTel = ops.filter((o) => o.tel);
+    const facts = `<div class="facts"><div class="fact"><b class="num">${count("done")}/${ops.length}</b><em>operações</em></div>` +
+      `<div class="fact"><b class="num">${int(Object.values(info).reduce((a, o) => a + o.rows, 0))}</b><em>linhas no SQL</em></div>` +
+      `<div class="fact cpu"><b class="num">${dec(withTel.reduce((a, o) => a + o.tel.core, 0) / withTel.length / 100)}</b><em>CPU média, núcleos</em></div>` +
+      `<div class="fact mem"><b class="num">${dec(peakMax / 1024)} GB</b><em>pico de memória</em></div></div>`;
+    if(unit.status === "error"){
+      const f = ops.find((o) => o.s === "fail"), err = unit.log.findLast((r) => r.LOG_LEVEL === "ERROR");
+      $("now").innerHTML = `<div class="end fail">${ic("alert")}<h2>${esc(f.OPERATION)} ${badge("fail")}</h2>` +
+        `<p>${esc(err.ERROR_MESSAGE.split("\n")[0])}</p>${facts}</div>`;
+    } else {
+      $("now").innerHTML = `<div class="end done">${ic("flag")}<h2>Pipeline concluído ${badge("done", "CONCLUÍDO")}</h2>` +
+        `<p>${ops.length} operações em ${clock(unit.elapsed)}, sem erros.</p>${facts}</div>`;
+    }
+  }
+
+  // Operacoes por fase; com muitas operacoes, fases e etapas concluidas viram uma linha
+  const many = ops.length > 30;
+  const phases = [...new Set(ops.map((o) => o.PHASE))];
+  const state = (l) => l.some((o) => o.s === "fail") ? "fail" : l.some((o) => o.s === "run") ? "run" : l.every((o) => o.s === "done") ? "done" : l.every((o) => o.s === "skip") ? "skip" : "wait";
+  function row(o){
+    let rel = "";
+    if(o.s === "done") rel = o.down.length ? `${ic("arrow")}${pills(o.down, 2)}` : "";
+    if(o.s === "run") rel = badge("run");
+    if(o.s === "next" || o.s === "wait") rel = `${o.s === "next" ? badge("next") : ""}${pills(o.pending, o.s === "next" ? 1 : 2)}`;
+    if(o.s === "skip") rel = badge("skip");
+    if(o.s === "fail") rel = badge("fail");
+    const bar = o.tel ? `<span class="mb" title="pico de memória"><s><i style="width:${Math.max(4, 100 * o.tel.peak / peakMax)}%"></i></s>${dec(o.tel.peak / 1024)} GB</span>` : "<span></span>";
+    const msg = o.s === "fail" ? `<div class="msg">${esc(unit.log.findLast((r) => r.LOG_LEVEL === "ERROR").ERROR_MESSAGE.split("\n")[0])}</div>` : "";
+    return `<div class="op" data-s="${o.s}" data-step="${esc(o.STEP)}">${ic(o.s === "run" ? "run" : o.s, o.s === "run" ? "spin" : "")}` +
+      `<span class="nm">${esc(o.OPERATION)}</span><span class="rel">${rel}</span>${bar}<span class="tm num">${o.i && o.s !== "wait" && o.s !== "next" && o.s !== "skip" ? dur(secs(o)) : ""}</span>${msg}</div>`;
+  }
+  const blocks = phases.map((ph) => {
+    const l = ops.filter((o) => o.PHASE === ph), st = state(l), d = l.filter((o) => o.s === "done").length;
+    const t0 = Math.min(...l.filter((o) => o.i).map((o) => o.i.start)), t1 = Math.max(...l.filter((o) => o.i).map((o) => o.s === "run" ? tEnd : o.i.end));
+    const head = `<div class="ph-head">${ic(st === "run" ? "run" : st, st === "run" ? "spin" : "")}<b>${esc(ph)}</b><span class="dur num">${isFinite(t0) ? dur((t1 - t0) / 1000) : ""}</span><span class="cnt num">${d}/${l.length}</span></div>` +
+      `<div class="segs">${l.map((o) => `<i class="${o.s}"></i>`).join("")}</div>`;
+    if(many && st === "done") return `<div class="phase" data-s="done">${head}</div>`;
+    const stages = [...new Set(l.map((o) => o.STAGE))];
+    return `<div class="phase" data-s="${st}">${head}` + stages.map((sg) => {
+      const sl = l.filter((o) => o.STAGE === sg);
+      if(many && sl.every((o) => o.s === "done")) return `<div class="fold">${ic("done")}<b>${esc(sg)}</b><span class="badge b-done">${sl.length} CONCLUÍDAS</span></div>`;
+      return `<div class="stg">${esc(sg)}</div>${sl.map(row).join("")}`;
+    }).join("") + `</div>`;
+  });
+  const weight = phases.map((ph) => { const l = ops.filter((o) => o.PHASE === ph); return many && state(l) === "done" ? 2 : l.length + new Set(l.map((o) => o.STAGE)).size * 0.7 + 2; });
+  const total = weight.reduce((a, w) => a + w, 0), cols = [[], [], []];
+  let acc = 0;
+  blocks.forEach((b, k) => { cols[Math.min(2, Math.floor((acc + weight[k] / 2) / (total / 3)))].push(b); acc += weight[k]; });
+  $("ops").innerHTML = cols.map((c) => `<div class="col">${c.join("")}</div>`).join("");
+
+  // Foco: de quem depende (azul) e quem libera (roxo)
+  function focus(step){
+    const box = $("ops");
+    box.classList.toggle("focusing", Boolean(step));
+    box.querySelectorAll(".op").forEach((n) => n.classList.remove("f", "u", "d"));
+    document.querySelectorAll(".ln").forEach((n) => n.classList.remove("hl"));
+    if(!step) return;
+    const o = by[step], el = (s) => box.querySelector(`.op[data-step="${s}"]`);
+    el(step)?.classList.add("f");
+    o.up.forEach((u) => el(u.STEP)?.classList.add("u"));
+    o.down.forEach((d) => el(d.STEP)?.classList.add("d"));
+    document.querySelectorAll(`.ln[data-op="${o.OPERATION}"]`).forEach((n) => n.classList.add("hl"));
+  }
+  $("ops").addEventListener("mouseover", (e) => { const r = e.target.closest(".op"); if(r) focus(r.dataset.step); });
+  $("ops").addEventListener("mouseleave", () => focus(null));
+
+  // Log: abas filtram; clique abre o item completo, com realce de sintaxe
+  const kind = (r) => r.LOG_LEVEL === "ERROR" ? "err" : r.SQL ? "sql" : "blk";
+  const pretty = (sql) => sql.includes("\n") ? sql : sql.replace(/\s+(FROM|WHERE|AND|GROUP BY|ORDER BY|LEFT JOIN|JOIN|VALUES|SET|UNION ALL|HAVING)\s/g, "\n$1 ");
+  const tabs = [["all", "Tudo"], ["blk", "Blocos"], ["sql", "SQL"], ["err", "Erros"]];
+  const n = {all: unit.log.length, blk: 0, sql: 0, err: 0};
+  unit.log.forEach((r) => n[kind(r)]++);
+  let tab = "all";
+  $("log-file").textContent = `${plan.STORE}/logger/pipeline.log`;
+  function drawLog(open){
+    $("tabs").innerHTML = tabs.map(([k, t]) => `<button data-k="${k}" class="${k === tab ? "on" : ""} ${k === "err" && n.err ? "err" : ""}">${t} ${n[k]}</button>`).join("");
+    const lines = unit.log.map((r, k) => ({r, k})).filter(({r}) => tab === "all" || kind(r) === tab);
+    $("log-body").classList.toggle("has-open", open != null);
+    $("log-body").innerHTML = lines.map(({r, k}) => {
+      const t = kind(r);
+      const tx = t === "err" ? esc(r.ERROR_MESSAGE.split("\n")[0]) : t === "sql" ? `<code>${hljs.highlight(r.SQL.replace(/\s+/g, " "), {language: "sql"}).value}</code>` : esc(r.BLOCK);
+      const lv = t === "err" ? badge("fail", "ERRO") : t === "sql" ? `<span class="badge b-run">${ic("sql")}SQL</span>` : `<span class="badge b-wait">${ic("block")}BLOCO</span>`;
+      const body = t === "err" ? `<pre>${esc(r.ERROR_MESSAGE)}</pre>` : t === "sql" ? `<pre>${hljs.highlight(pretty(r.SQL), {language: "sql"}).value}</pre>` : `<pre>${hljs.highlight(JSON.stringify(r, null, 2), {language: "json"}).value}</pre>`;
+      const item = k === open ? `<div class="item"><div class="item-meta"><b>${esc(r.OPERATION)}</b> ${esc(r.PHASE)} › ${esc(r.STAGE)} · ${esc(r.LOG_TIME)}${r.ROWS != null ? ` · <b>${int(r.ROWS)}</b> linhas` : ""}</div>${body}</div>` : "";
+      return `<div class="ln ${t} ${k === open ? "open" : ""}" data-k="${k}" data-op="${esc(r.OPERATION)}"><i class="bar"></i><span class="tt">${r.LOG_TIME.slice(11, 23)}</span>${lv}` +
+        `<span class="op-n">${esc(r.OPERATION)}</span><span class="tx">${tx}</span><span class="rw">${r.ROWS != null ? `${int(r.ROWS)} linhas` : ""}</span>${ic("chev", "ch")}</div>${item}`;
+    }).join("");
+    const target = open != null ? $("log-body").querySelector(".item") : null;
+    if(target) target.scrollIntoView({block: "end"}); else $("log-body").scrollTop = $("log-body").scrollHeight;
+  }
+  let opened = null;
+  $("tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if(b){ tab = b.dataset.k; drawLog(opened); } });
+  $("log-body").addEventListener("click", (e) => { const l = e.target.closest(".ln"); if(l){ const k = Number(l.dataset.k); opened = opened === k ? null : k; drawLog(opened); } });
+  // ?aba=sql e ?abrir=ultimo abrem a aba e o ultimo item dela (para as capturas)
+  if(query.get("aba")) tab = query.get("aba");
+  if(query.get("abrir")) opened = unit.log.map((r, k) => ({r, k})).filter(({r}) => (tab === "all" || kind(r) === tab) && (query.get("abrir") === "1" || r.OPERATION === query.get("abrir"))).at(-1).k;
+  drawLog(opened);
+  if(query.get("foco")){ const o = ops.find((x) => x.OPERATION === query.get("foco")); if(o) focus(o.STEP); }
+  document.querySelector('.op[data-s="fail"], .op[data-s="run"]')?.scrollIntoView({block: "nearest"});
+})();
+</script>
+</body>
+</html>
