@@ -28,7 +28,7 @@ quebram a execucao; o `AGENTS.md` continua valendo por inteiro.
 ## 3. Arquitetura que o codigo deve cumprir
 
 - `_Main.R` -> `IngestCurrent()` -> `RunPipeline()` (um `tar_make()` por tabela x mes, store
-  `path_store/<TABLE_CODE>/<AAAAMMDD>`, destruido antes de cada execucao) -> `_targets.R` ->
+  `path_store/<AAAAMMDD>/<TABLE_CODE>.<TABLE_NAME>`, destruido antes de cada execucao) -> `_targets.R` ->
   `BuildPipeline()` -> fases `Verification`, `Extraction`, `Preparation`, `Integration`,
   `Conclusion`, nesta ordem, com `tar_hook_outer` aplicado antes de `tar_hook_before`.
 - Funcoes congeladas (so erro de programacao vira issue): `IngestCurrent` e o que ela chama

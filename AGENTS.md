@@ -52,7 +52,7 @@ arquivo.
 - A task começa com `ConfigReset()` e `ConfigPipeline()` (que termina com `ConfigLoad()`),
   monta a lista de tabelas e chama `RunPipeline()` para cada tabela, em sequência.
 - Unidade do pipeline: 1 tabela x 1 mês. Um `tar_make()` por unidade, com store próprio em
-  `path_store/<TABLE_CODE>/<AAAAMMDD>`. O `crew` paraleliza só os nós de um mesmo pipeline;
+  `path_store/<AAAAMMDD>/<TABLE_CODE>.<TABLE_NAME>`. O `crew` paraleliza só os nós de um mesmo pipeline;
   `ingestion_workers` do `config.yaml` define os workers.
 - O único teste de pular uma tabela é a existência do manifesto `CONCLUDED` da tabela no mês
   (`IsIngestionTableLoaded`). `RunPipeline` destrói o store anterior com `tar_destroy()`:
