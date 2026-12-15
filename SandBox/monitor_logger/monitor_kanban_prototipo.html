@@ -224,7 +224,7 @@
         `<div class="meter"><span>RAM</span><div class="bar"><div style="width:${100 * m / 4096}%"></div></div><span class="num">${int(m)} MB</span></div></div>`;
     },
     done: (o) => `<div class="k card" data-status="done" style="--c:${colorOf(o.STEP_FUNCTION)}">${ctx(o)}<div class="k-op">${esc(o.STEP_FUNCTION)}</div>` +
-      `<div class="k-row"><span>${o.i.rows ? `<b>${int(o.i.rows)}</b> linhas` : `${o.i.blocks} ${o.i.blocks === 1 ? "bloco" : "blocos"}`}</span><span>pico <b>${int(mem(o.STEP_FUNCTION))} MB</b></span><span class="k-time num">${dur((o.i.end - o.i.start) / 1000)}</span></div></div>`,
+      `<div class="k-row"><span>${o.i.rows ? `<b>${int(o.i.rows)}</b> ${o.i.rows === 1 ? "linha" : "linhas"}` : `${o.i.blocks} ${o.i.blocks === 1 ? "bloco" : "blocos"}`}</span><span>pico <b>${int(mem(o.STEP_FUNCTION))} MB</b></span><span class="k-time num">${dur((o.i.end - o.i.start) / 1000)}</span></div></div>`,
     error: (o) => {
       const e = unit.log.findLast((r) => r.LOG_LEVEL === "ERROR");
       return `<div class="k card" data-status="error">${ctx(o)}<div class="k-op">${esc(o.STEP_FUNCTION)}</div><div class="k-target">${esc(o.STEP)}</div>` +
