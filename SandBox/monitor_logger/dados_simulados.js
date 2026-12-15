@@ -351,3 +351,31 @@
   window.buildScenario = (name) => withPlan(scenario(name));
   window.buildExtreme = () => withPlan(extreme());
 })();
+
+// Cenario #repetido: MERGE com o mesmo FILE_SHA256 da ultima entrega concluida.
+// CreateManifest conclui o manifesto e cancela o no (tar_cancel); os seguintes ficam cancelados.
+(function(){
+  "use strict";
+  const base = window.buildScenario;
+  window.buildScenario = (name) => {
+    if(name !== "repetido") return base(name);
+    const d = base("concluido");
+    const u = d.units.find((x) => x.label === "tstv04");
+    const cut = d.steps.findIndex((s) => s.STEP === "ingestManifest");
+    d.steps.forEach((s, k) => { u.steps[s.STEP] = k < cut ? "completed" : "canceled"; });
+    const keep = new Set(d.steps.slice(0, cut).map((s) => s.STEP_FUNCTION));
+    const lines = u.log.filter((r) => keep.has(r.OPERATION));
+    const last = Date.parse(lines.at(-1).LOG_TIME.replace(" ", "T") + "Z");
+    const stamp = (ms) => new Date(ms).toISOString().replace("T", " ").replace("Z", "");
+    const ctx = {LOG_LEVEL: "INFO", PROCESS: "IngestCurrent", PHASE: "Extraction", STAGE: "Registering", OPERATION: "CreateManifest"};
+    lines.push({...ctx, LOG_TIME: stamp(last + 400), BLOCK: "Monta a chave da entrega"});
+    lines.push({...ctx, LOG_TIME: stamp(last + 900), BLOCK: "Arquivo igual ao da ultima entrega concluida: conclui sem carga"});
+    lines.push({...ctx, LOG_TIME: stamp(last + 2300), BLOCK: null, SQL: "BEGIN\n  INSERT INTO BDQ.DI_INGEST_MANIFEST (ID_DI_INGEST_MANIFEST, TABLE_CODE, DATA_REFERENCIA, LOAD_MODE, PHASE, FILE_SHA256, ID_DI_INGEST_MANIFEST_ORIGINAL)\n  VALUES ('01a2…', 'tstv04', DATE '2026-12-01', 'MERGE', 'CONCLUDED', '3de5dfcb…', '0193…');\n  COMMIT;\nEND;", ROWS: 1});
+    lines.push({...ctx, LOG_TIME: stamp(last + 2700), BLOCK: "Apaga os TXT extraidos e o schema de trabalho e cancela o no"});
+    u.log = lines;
+    u.elapsed = (last + 2700 - Date.parse(lines[0].LOG_TIME.replace(" ", "T") + "Z")) / 1000 + 1;
+    u.cancelReason = "arquivo repetido: mesmo FILE_SHA256 da última entrega concluída";
+    d.units = [u];
+    return d;
+  };
+})();

@@ -378,7 +378,7 @@
     if(r.BLOCK) o.block = r.BLOCK;
   });
   const base = {completed: "done", skipped: "pass", canceled: "pass", dispatched: "run", errored: "fail", waiting: "wait"};
-  const ops = plan.STEPS.map((s) => ({...s, s: base[unit.steps[s.STEP]] || "wait", i: info[s.OPERATION]}));
+  const ops = plan.STEPS.map((s) => ({...s, raw: unit.steps[s.STEP], s: base[unit.steps[s.STEP]] || "wait", i: info[s.OPERATION]}));
   ops.forEach((o) => { if(o.s === "pass") o.i = null; });
   const by = Object.fromEntries(ops.map((o) => [o.STEP, o]));
   const ended = (o) => o.s === "done" || o.s === "pass";
@@ -407,6 +407,7 @@
 
   // Cabecalho
   const count = (s) => ops.filter((o) => o.s === s).length;
+  const firstCancel = ops.find((o) => o.raw === "canceled");
   $("process").textContent = plan.PROCESS;
   $("pipeline").innerHTML = `${esc(plan.PIPELINE)} <span>${esc(plan.DETAIL)}</span>`;
   $("state").innerHTML = badge({running: "run", error: "fail", done: "done"}[unit.status], {running: "EM EXECUÇÃO", error: "PAROU COM ERRO", done: "CONCLUÍDO"}[unit.status]);
@@ -455,6 +456,7 @@
     const f = ops.find((o) => o.s === "fail");
     $("now").innerHTML = f
       ? `<div class="end fail">${ic("alert")}<h2>${esc(f.OPERATION)} falhou</h2><p>${esc(unit.log.findLast((r) => r.LOG_LEVEL === "ERROR").ERROR_MESSAGE.split("\n")[0])}</p>${facts}</div>`
+      : ops.some((o) => o.raw === "canceled") ? `<div class="end done">${ic("flag")}<h2>Pipeline concluído sem carga</h2><p>${esc(unit.cancelReason || "")}. ${count("done")} operações executadas e ${count("pass")} puladas em ${clock(unit.elapsed)}.</p>${facts}</div>`
       : `<div class="end done">${ic("flag")}<h2>Pipeline concluído</h2><p>${ops.length} operações em ${clock(unit.elapsed)}, sem erros.</p>${facts}</div>`;
   }
 
@@ -467,7 +469,7 @@
     if(o.s === "next") sub = `<div class="sub">entra quando <b>${esc(o.pending[0].OPERATION)}</b> concluir</div>`;
     if(o.s === "wait") sub = `<div class="sub">aguarda <b>${esc(o.pending[0].OPERATION)}</b>${o.pending.length > 1 ? ` e mais ${o.pending.length - 1}` : ""}</div>`;
     if(o.s === "fail") sub = `<div class="sub">${esc(unit.log.findLast((r) => r.LOG_LEVEL === "ERROR").ERROR_MESSAGE.split("\n")[0])}</div>`;
-    if(o.s === "pass") sub = `<div class="sub">pulada: resultado já estava em dia</div>`;
+    if(o.s === "pass") sub = o.raw === "canceled" ? (o === firstCancel ? `<div class="sub">cancelou: <b>${esc(unit.cancelReason || "")}</b></div>` : `<div class="sub">cancelada após <b>${esc(firstCancel.OPERATION)}</b></div>`) : `<div class="sub">pulada: resultado já estava em dia</div>`;
     const mb = o.tel && o.s !== "run" ? `<div class="mb"><s><i style="width:${Math.max(3, 100 * o.tel.peak / peakMax)}%"></i></s>${dec(o.tel.peak / 1024)} GB</div>` : "";
     const tm = o.i && ["done", "run", "fail"].includes(o.s) ? dur(secs(o)) : "";
     return `<div class="op" data-s="${o.s}" data-step="${esc(o.STEP)}">${icon(o.s)}<span class="nm">${esc(o.OPERATION)}</span>` +
