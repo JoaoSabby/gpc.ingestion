@@ -253,7 +253,7 @@
   const states = {};
   steps.forEach((s, k) => {
     const running = k >= runAt && k < runAt + 4;
-    states[s.STEP] = k < runAt ? "completed" : running ? "dispatched" : "waiting";
+    states[s.STEP] = k === 1 || k === 2 ? "skipped" : k < runAt ? "completed" : running ? "dispatched" : "waiting";
     if(k >= runAt + 4) return;
     const blocks = ["Le as entradas da operacao", "Calcula o resultado da operacao", "Grava o resultado no store"];
     blocks.slice(0, running ? 2 : 3).forEach((b, j) => {
@@ -312,12 +312,14 @@
       PIPELINE: u.label,
       DETAIL: u.detail,
       STORE: u.logFile.replace("/logger/pipeline.log", ""),
-      HOST: {NAME: "ludu", CORES: 96, MEMORY_GB: 1400},
+      HOST: {NAME: "ludu", PHYSICAL_CORES: 48, THREADS: 96, NUMA_NODES: 2, MEMORY_GB: 1400},
+      WORKERS: 4,
       SOURCES: {
         PROGRESS: {READER: "targets::tar_progress", FIELDS: {STEP: "name", STATE: "progress"}, USE: "estado de cada card"},
         NETWORK: {READER: "targets::tar_network", FIELDS: {FROM: "from", TO: "to"}, USE: "dependências ao focar um card"},
         META: {READER: "targets::tar_meta", FIELDS: {STEP: "name", SECONDS: "seconds", ERROR: "error"}, USE: "tempo e erro de quem já terminou"},
         LOGGER: {PATH: "logger/pipeline.log", FORMAT: "jsonl", FIELDS: {TIME: "LOG_TIME", LEVEL: "LOG_LEVEL", OPERATION: "OPERATION", BLOCK: "BLOCK", SQL: "SQL", ROWS: "ROWS", ERROR: "ERROR_MESSAGE"}, USE: "motivo do card, linhas no SQL e caixa de log"},
+        CPU_CORES: {PATH: "/proc/stat", READER: "servidor do monitor (R)", INTERVAL_SECONDS: 1, FIELDS: {CPU: "cpuN", CORE: "core id (/proc/cpuinfo)", NODE: "physical id"}, USE: "barras por núcleo físico, como no htop"},
         TELEMETRY: {PATH: "telemetry/<STEP>.log", READER: "autometric::log_read", INTERVAL_SECONDS: 1, FIELDS: {TIME: "time", CPU: "core", MEMORY_MB: "rss"}, USE: "CPU e memória por card e da máquina"}
       },
       STEPS: d.steps.map((s) => ({STEP: s.STEP, OPERATION: s.STEP_FUNCTION, PHASE: s.PHASE, STAGE: s.STAGE, DEPENDS: s.DEPENDS}))
