@@ -12,6 +12,7 @@
     --done: #16834a; --done-bg: #e3f4ea;
     --run: #2563eb; --run-bg: #e5edfd;
     --next: #b7791f; --next-bg: #fdf1dc;
+    --pass: #b0477f; --pass-bg: #f8e6ef;
     --wait: #8a93a3; --wait-bg: #eceef2;
     --fail: #d03535; --fail-bg: #fde8e8;
     --cpu: #0d9488; --cpu-bg: #dcf3f0;
@@ -28,13 +29,13 @@
     --bg: #1b1f26; --card: #232934; --line: #333b49; --soft: #2a313d;
     --ink: #dfe3ea; --ink-2: #a7b0be; --ink-3: #7a8598;
     --done: #5cc48a; --done-bg: rgba(92, 196, 138, .14); --run: #7aa7f5; --run-bg: rgba(122, 167, 245, .15);
-    --next: #e2b25e; --next-bg: rgba(226, 178, 94, .14); --wait: #7a8598; --wait-bg: rgba(122, 133, 152, .16);
+    --next: #e2b25e; --next-bg: rgba(226, 178, 94, .14); --pass: #d98cb3; --pass-bg: rgba(217, 140, 179, .14); --wait: #7a8598; --wait-bg: rgba(122, 133, 152, .16);
     --fail: #ef7b7b; --fail-bg: rgba(239, 123, 123, .13); --cpu: #4fc9b8; --cpu-bg: rgba(79, 201, 184, .13);
     --mem: #b496f0; --mem-bg: rgba(180, 150, 240, .15); --runcard: #2b4677;
     --shadow: 0 0 0 1px rgba(223, 227, 234, .05), 0 2px 6px rgba(0, 0, 0, .18);
   }
   body.v-escuro .op:hover, body.v-escuro .ln:hover { background: #2a313d; }
-  body.v-escuro .segs i.pass { background: #3f7a5a; } body.v-escuro .segs i.next { background: #a98545; }
+  body.v-escuro .segs i.pass { background: repeating-linear-gradient(135deg, var(--pass) 0 3px, transparent 3px 6px); } body.v-escuro .segs i.next { background: #a98545; }
   body.v-escuro .item pre { background: #1f242d; } body.v-escuro .ln.hl { background: #26324a; }
   body.v-escuro .hljs-keyword, body.v-escuro .hljs-built_in { color: #94b4f2; } body.v-escuro .hljs-string { color: #8fd4a8; }
   body.v-escuro .hljs-number, body.v-escuro .hljs-literal { color: #e8c07f; } body.v-escuro .hljs-title, body.v-escuro .hljs-title.function_ { color: #c4a8f5; }
@@ -42,7 +43,7 @@
   body.v-escuro .phase::before { background: #414a5a; } body.v-escuro .phase::after { border-left-color: #414a5a; }
   body.v-escuro .slot.busy, body.v-escuro .op[data-s="run"] { color: #eef2f8; }
   body.v-escuro .op[data-s="run"] .sub { color: #c6d3ec; } body.v-escuro .op[data-s="run"] .sub b { color: #eef2f8; }
-  body.v-escuro .tr.done .dot, body.v-escuro .tr.run .dot, body.v-escuro .tr.fail .dot { color: #1b1f26; }
+  body.v-escuro .tr.done .dot, body.v-escuro .tr.pass .dot, body.v-escuro .tr.run .dot, body.v-escuro .tr.fail .dot { color: #1b1f26; }
   body.v-escuro .badge { font-weight: 600; }
   body.v-escuro .bars i b.hot { background: #d9a24e; } body.v-escuro .bars i b.max { background: #e07070; }
 
@@ -68,6 +69,7 @@
   .tr.done .dot { background: var(--done); border-color: var(--done); color: #fff; }
   .tr.run .dot { background: var(--run); border-color: var(--run); color: #fff; box-shadow: 0 0 0 5px var(--run-bg); }
   .tr.fail .dot { background: var(--fail); border-color: var(--fail); color: #fff; }
+  .tr.pass::before { background: repeating-linear-gradient(90deg, var(--pass) 0 6px, transparent 6px 10px); } .tr.pass .dot { background: var(--pass); border-color: var(--pass); color: #fff; } .tr.pass b { color: var(--pass); }
   .tr b { font-size: 11.5px; font-weight: 700; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
   .tr.run b { color: var(--run); } .tr.fail b { color: var(--fail); }
   .tr span { font: 10.5px var(--mono); color: var(--ink-3); }
@@ -90,7 +92,7 @@
   .badge svg.i { width: 13px; height: 13px; stroke-width: 2.6; }
   .b-done { background: var(--done-bg); color: var(--done); } .b-run { background: var(--run-bg); color: var(--run); }
   .b-next { background: var(--next-bg); color: var(--next); } .b-wait { background: var(--wait-bg); color: var(--wait); }
-  .b-fail { background: var(--fail-bg); color: var(--fail); } .b-skip, .b-pass { background: var(--wait-bg); color: var(--ink-2); }
+  .b-fail { background: var(--fail-bg); color: var(--fail); } .b-skip { background: var(--wait-bg); color: var(--ink-2); } .b-pass { background: var(--pass-bg); color: var(--pass); }
 
   /* Cabecalho */
   header { display: flex; align-items: center; gap: 22px; padding: 12px 28px; background: var(--card); border-bottom: 1px solid var(--line); flex: none; }
@@ -100,7 +102,7 @@
   .segs { display: flex; gap: 2px; height: 10px; }
   .segs i { flex: 1; border-radius: 2px; background: var(--wait-bg); }
   .segs i.done { background: var(--done); } .segs i.run { background: var(--run); animation: blink 1.4s ease-in-out infinite; }
-  .segs i.next { background: #e7b45f; } .segs i.fail { background: var(--fail); } .segs i.pass { background: #9fd3b4; }
+  .segs i.next { background: #e7b45f; } .segs i.fail { background: var(--fail); } .segs i.pass { background: repeating-linear-gradient(135deg, var(--pass) 0 3px, transparent 3px 6px); }
   .segs i.skip { background: repeating-linear-gradient(135deg, #d5d9e0 0 3px, #eceef2 3px 6px); }
   .tally { display: flex; gap: 8px; }
   .clock { font: 700 28px var(--mono); }
@@ -161,7 +163,7 @@
   .end { flex: 1; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 20px; display: grid; grid-template-columns: auto 1fr auto; gap: 4px 16px; align-items: center; }
   .end.fail { border-left: 5px solid var(--fail); } .end.done { border-left: 5px solid var(--done); }
   .end > svg.i { width: 38px; height: 38px; grid-row: 1 / 3; stroke-width: 2; }
-  .end.fail > svg.i { color: var(--fail); } .end.done > svg.i { color: var(--done); }
+  .end.fail > svg.i { color: var(--fail); } .end.done > svg.i { color: var(--done); } .end.pass { border-left: 5px solid var(--pass); } .end.pass > svg.i { color: var(--pass); }
   .end h2 { margin: 0; font-size: 19px; }
   .end p { margin: 0; font-size: 13.5px; color: var(--ink-2); } .end.fail p { color: var(--fail); font-weight: 600; }
   .facts { grid-row: 1 / 3; grid-column: 3; display: flex; gap: 10px; }
@@ -187,7 +189,8 @@
   .ph-name { font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .ph-head .cnt { margin-left: auto; font-size: 12px; color: var(--ink-2); font-weight: 600; }
   .ph-sub { display: flex; justify-content: space-between; padding: 0 14px 6px 40px; font-size: 11.5px; color: var(--ink-3); }
-  .phase[data-s="done"] .ph-head > svg.i { color: var(--done); } .phase[data-s="fail"] .ph-head > svg.i { color: var(--fail); }
+  .phase[data-s="done"] .ph-head > svg.i { color: var(--done); } .phase[data-s="fail"] .ph-head > svg.i { color: var(--fail); } .phase[data-s="pass"] .ph-head > svg.i, .phase[data-s="pass"] .ph-name { color: var(--pass); }
+  .phase.arrow-pass::before { background: var(--pass); } .phase.arrow-pass::after { border-left-color: var(--pass); }
   .phase[data-s="wait"] .ph-head > svg.i, .phase[data-s="skip"] .ph-head > svg.i { color: var(--wait); }
   .phase[data-s="fail"] { box-shadow: 0 0 0 2px var(--fail); }
   /* Fase em execucao: moldura azul e nome com marcador em movimento, unico na tela */
@@ -206,7 +209,8 @@
   .op .mb { grid-column: 2 / 4; display: grid; grid-template-columns: 1fr 48px; gap: 6px; align-items: center; font-size: 10.5px; font-weight: 600; color: var(--mem); text-align: right; }
   .op .mb s { height: 4px; border-radius: 99px; background: var(--mem-bg); overflow: hidden; }
   .op .mb i { display: block; height: 100%; background: var(--mem); border-radius: 99px; }
-  .op[data-s="done"] > svg.i, .op[data-s="pass"] > svg.i { color: var(--done); }
+  .op[data-s="done"] > svg.i { color: var(--done); } .op[data-s="pass"] > svg.i, .op[data-s="pass"] .sub b { color: var(--pass); }
+  .op[data-s="pass"] { box-shadow: inset 3px 0 0 var(--pass); }
   .op[data-s="pass"] .nm { color: var(--ink-2); font-weight: 500; }
   .op[data-s="next"] > svg.i, .op[data-s="next"] .sub { color: var(--next); }
   .op[data-s="wait"] > svg.i, .op[data-s="skip"] > svg.i { color: var(--wait); }
@@ -250,7 +254,7 @@
   .deps { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .dep { display: flex; align-items: center; gap: 7px; font-size: 12.5px; padding: 3px 0; }
   .dep svg.i { width: 15px; height: 15px; }
-  .dep[data-s="done"] svg.i, .dep[data-s="pass"] svg.i { color: var(--done); } .dep[data-s="run"] svg.i { color: var(--run); }
+  .dep[data-s="done"] svg.i { color: var(--done); } .dep[data-s="pass"] svg.i { color: var(--pass); } .dep[data-s="run"] svg.i { color: var(--run); }
   .dep[data-s="next"] svg.i { color: var(--next); } .dep[data-s="fail"] svg.i { color: var(--fail); } .dep[data-s="wait"] svg.i, .dep[data-s="skip"] svg.i { color: var(--wait); }
   .ret { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .ret table { width: 100%; border-collapse: collapse; font: 11.5px var(--mono); }
@@ -456,13 +460,13 @@
     const f = ops.find((o) => o.s === "fail");
     $("now").innerHTML = f
       ? `<div class="end fail">${ic("alert")}<h2>${esc(f.OPERATION)} falhou</h2><p>${esc(unit.log.findLast((r) => r.LOG_LEVEL === "ERROR").ERROR_MESSAGE.split("\n")[0])}</p>${facts}</div>`
-      : ops.some((o) => o.raw === "canceled") ? `<div class="end done">${ic("flag")}<h2>Pipeline concluído sem carga</h2><p>${esc(unit.cancelReason || "")}. ${count("done")} operações executadas e ${count("pass")} puladas em ${clock(unit.elapsed)}.</p>${facts}</div>`
+      : ops.some((o) => o.raw === "canceled") ? `<div class="end pass">${ic("flag")}<h2>Pipeline concluído sem carga</h2><p>${esc(unit.cancelReason || "")}. ${count("done")} operações executadas e ${count("pass")} puladas em ${clock(unit.elapsed)}.</p>${facts}</div>`
       : `<div class="end done">${ic("flag")}<h2>Pipeline concluído</h2><p>${ops.length} operações em ${clock(unit.elapsed)}, sem erros.</p>${facts}</div>`;
   }
 
   // Fases lado a lado, na ordem do plano, ligadas por setas
   const phases = [...new Set(ops.map((o) => o.PHASE))];
-  const state = (l) => l.some((o) => o.s === "fail") ? "fail" : l.some((o) => o.s === "run") ? "run" : l.every(ended) ? "done" : l.every((o) => o.s === "skip") ? "skip" : "wait";
+  const state = (l) => l.some((o) => o.s === "fail") ? "fail" : l.some((o) => o.s === "run") ? "run" : l.every((o) => o.s === "pass") ? "pass" : l.every(ended) ? "done" : l.every((o) => o.s === "skip") ? "skip" : "wait";
   function row(o){
     let sub = "";
     if(o.s === "run") sub = `<div class="sub">${o.i.last.SQL ? "SQL " : ""}<b>${esc(o.i.last.SQL ? o.i.last.SQL.replace(/\s+/g, " ") : o.i.block || "")}</b></div>`;
@@ -479,7 +483,7 @@
     const l = ops.filter((o) => o.PHASE === ph), st = state(l), d = l.filter(ended).length;
     const timed = l.filter((o) => o.i);
     const pd = timed.length ? (Math.max(...timed.map((o) => o.s === "run" ? tEnd : o.i.end)) - Math.min(...timed.map((o) => o.i.start))) / 1000 : 0;
-    const arrow = {done: "arrow-done", run: "arrow-run", fail: "arrow-fail"}[st] || "";
+    const arrow = {done: "arrow-done", pass: "arrow-pass", run: "arrow-run", fail: "arrow-fail"}[st] || "";
     const stages = [...new Set(l.map((o) => o.STAGE))];
     return `<div class="phase ${k === 0 ? "first" : ""} ${arrow}" data-s="${st}"><div class="ph-head">${icon(st)}<span class="ph-name">${esc(ph)}</span><span class="cnt num">${d}/${l.length}</span></div>` +
       `<div class="ph-sub"><span>${stages.length} ${stages.length === 1 ? "estágio" : "estágios"}</span><span class="num">${pd ? dur(pd) : ""}</span></div>` +
@@ -489,7 +493,7 @@
   // Trilha de fases: uma bolinha por fase, clique leva a fase
   $("trail").innerHTML = phases.map((ph) => {
     const l = ops.filter((o) => o.PHASE === ph), st = state(l);
-    const mark = st === "done" ? ic("done").replace('<circle cx="12" cy="12" r="10"/>', "") : st === "run" ? ic("run", "spin") : st === "fail" ? ic("fail").replace('<circle cx="12" cy="12" r="10"/>', "") : "";
+    const mark = st === "done" ? ic("done").replace('<circle cx="12" cy="12" r="10"/>', "") : st === "run" ? ic("run", "spin") : st === "pass" ? ic("pass").replace("<circle cx=\"12\" cy=\"12\" r=\"10\"/>", "") : st === "fail" ? ic("fail").replace('<circle cx="12" cy="12" r="10"/>', "") : "";
     return `<div class="tr ${st}" data-ph="${esc(ph)}"><i class="dot">${mark}</i><b>${esc(ph)}</b><span>${l.filter(ended).length}/${l.length}</span></div>`;
   }).join("");
   $("trail").addEventListener("click", (e) => { const t = e.target.closest(".tr"); if(t){ const c = [...document.querySelectorAll(".phase")][phases.indexOf(t.dataset.ph)]; $("flow").scrollTop = c.offsetTop - 20; } });
