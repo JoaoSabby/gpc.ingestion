@@ -163,7 +163,7 @@ Tambem cacar:
 
 ### 4.5 Monitoramento (Voila) e ambiente de teste
 
-- `PublishMonitorPlan` grava `<store>/logger/monitor_plan.json` com todos os passos e
+- `PublishMonitorPlan` grava o plano em `voila_pipeline_plan_file` (config.yaml) com todos os passos e
   dependencias; passo novo no `tar_plan` sem fase ou etapa quebra o plano.
 - O teste integrado confere no Voila (`CheckVoilaProgress`) o estado final de cada pipeline
   processado; tabela pulada pelo manifesto nao roda pipeline nem aparece no historico.

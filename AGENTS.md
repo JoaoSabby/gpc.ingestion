@@ -590,7 +590,7 @@ Reexecução, monitoramento e teste
 - [ ] Nó de painel ou relatório não muda o resultado de uma entrega já concluída
 - [ ] Cancelamento por `tar_cancel()` não termina o `tar_make()` em erro nem aparece como
       falha no Voilà
-- [ ] `monitor_plan.json` com todos os passos do `tar_plan` e `DEPENDS` iguais às dependências
+- [ ] Plano do Voilà (`voila_pipeline_plan_file`) com todos os passos do `tar_plan` e `DEPENDS` iguais às dependências
       reais; o teste confere no Voilà o estado final de cada pipeline (`CheckVoilaProgress`)
 - [ ] Teste não altera arquivo versionado (`config.yaml`) ou o restaura mesmo se interrompido
 - [ ] Nenhuma função, template, recurso ou chave do `config.yaml` sem uso; chave obrigatória
