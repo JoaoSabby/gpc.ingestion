@@ -10,12 +10,13 @@
 #' @details
 #' Os ZIPs do mês são os de `zipFilesTable` com `DATA_REFERENCIA` igual a
 #' `ConfigGet("data_referencia")`. A pasta de destino é
-#' `<path_backup>/<AAAAMMDD>`, criada quando ausente. A cópia preserva a data dos
+#' `<path_backup>/<AAAAMMDD>`, criada quando ausente por \code{\link{DirCreate}}. A cópia preserva a data dos
 #' arquivos e sobrescreve uma cópia anterior.
 #'
 #' Cada cópia é conferida por existência e tamanho em bytes. Se alguma falhar, a
 #' função interrompe com erro e não remove nenhum original, de modo que a entrada
-#' continua íntegra para uma nova execução.
+#' continua íntegra para uma nova execução. Os originais são removidos por
+#' `file_delete()` do pacote `fs`, que interrompe quando não consegue apagar.
 #'
 #' ::: {.callout-important}
 #' A `IngestCurrent` só chama esta função quando nenhuma tabela terminou em falha.
@@ -33,8 +34,10 @@
 #' @seealso \code{\link{IngestCurrent}}, \code{\link{GenerateZipFilesTable}}
 #'
 #' @references
-#' R Core Team. Funções `file.copy` e `unlink` do pacote base.
+#' R Core Team. Função `file.copy` do pacote base.
 #' \url{https://stat.ethz.ch/R-manual/R-devel/library/base/html/files.html}
+#'
+#' fs: Cross-Platform File System Operations Based on libuv. \url{https://fs.r-lib.org/}
 #'
 #' @author
 #' {{< include /authors/authors.qmd >}}
@@ -57,23 +60,22 @@ ArchiveCurrentSourceZips <- function(zipFilesTable){
   # Pasta do mes no backup (AAAAMMDD)
   pathBackup <- file.path(
     ConfigGet("path_backup"),
-    str_remove_all(ConfigGet("data_referencia_edit"), "-")
+    str_remove_all(
+      string = ConfigGet("data_referencia_edit"),
+      pattern = "-"
+    )
   )
 
   # Garante a pasta do mes
-  dir.create(
-    path         = pathBackup,
-    recursive    = TRUE,
-    showWarnings = FALSE
-  )
+  DirCreate(pathBackup)
 
   # Caminho das copias
   zipBackups <- file.path(pathBackup, basename(zipSources))
 
   # Copia preservando a data dos arquivos
   file.copy(
-    from      = zipSources,
-    to        = zipBackups,
+    from = zipSources,
+    to = zipBackups,
     overwrite = TRUE,
     copy.date = TRUE
   )
@@ -94,8 +96,8 @@ ArchiveCurrentSourceZips <- function(zipFilesTable){
     )
   }
 
-  ## Remove da entrada os ZIPs ja guardados
-  unlink(zipSources)
+  ## Remove da entrada os ZIPs ja guardados; falha na remocao interrompe
+  file_delete(zipSources)
 
   # Retorna o caminho das copias no backup
   return(zipBackups)

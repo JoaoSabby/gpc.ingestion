@@ -6,12 +6,24 @@
 #' @description
 #' Avalia o comando do nó e, se ele falhar, grava no log do pipeline um registro
 #' \code{ERROR} com a função do nó (\code{OPERATION}) e a mensagem completa do erro
-#' (\code{ERROR_MESSAGE}), repassando o mesmo erro ao \code{targets}.
+#' (\code{ERROR_MESSAGE}), o log do crew do worker (\code{CREW_LOG}) e a pilha de
+#' chamadas (\code{STACK}), repassando o erro ao \code{targets} com o original como causa.
 #'
 #' @details
-#' O erro não é tratado: depois do registro, é relançado por \code{stop()}. Uma falha
-#' na gravação do registro emite aviso por \code{cli_warn()}, para não encobrir o erro
-#' do nó. É chamada pela \code{\link{HookOuterOperation}}, dentro de
+#' O comando é avaliado por \code{try_fetch()}, cujo tratador roda antes de a pilha ser
+#' desfeita; assim \code{\link{ReadCallStack}} ainda lê cada função do projeto com o
+#' arquivo, a linha e os parâmetros no momento do erro.
+#'
+#' O log do crew é a saída padrão do worker, lida por
+#' \code{Sys.readlink("/proc/self/fd/1")}. Só existe no worker: o registro feito na sessão
+#' principal do \code{tar_make} (PID igual a \code{mainProcessId}, guardado no
+#' \code{_targets.R}) grava \code{CREW_LOG} vazio.
+#'
+#' O erro não é tratado: depois do registro, é relançado por \code{cli_abort()} com a
+#' função do nó, o log do crew (no worker) e \code{parent} igual ao erro original, cuja
+#' mensagem continua inteira como causa. Uma falha na gravação do registro emite aviso
+#' por \code{cli_warn()}, para não encobrir o erro do nó. É chamada pela
+#' \code{\link{HookOuterOperation}}, dentro de
 #' \code{\link{LoggerPipelineTelemetry}}; as funções do pipeline não usam
 #' \code{log_error()}.
 #'
@@ -23,8 +35,8 @@
 #'
 #' @return O valor devolvido pelo comando do nó.
 #'
-#' @seealso \code{\link{HookOuterOperation}}, \code{\link{LoggerPipelineTelemetry}},
-#'   \code{\link{LoggerPipelineBlock}}
+#' @seealso \code{\link{HookOuterOperation}}, \code{\link{ReadCallStack}},
+#'   \code{\link{LoggerPipelineTelemetry}}, \code{\link{LoggerPipelineBlock}}
 #'
 #' @references
 #' logger: A Lightweight, Modern and Flexible Logging Utility.
@@ -54,24 +66,47 @@ LoggerPipelineError <- function(nodeCommand){
   LoggerPipelineBlock(
     "Avalia o comando do no e registra no log o erro que o interromper, sem trata-lo"
   )
-  nodeResult <- tryCatch(
+  nodeResult <- try_fetch(
     expr = nodeCommand,
     error = function(nodeError){
 
-      # Registra o erro com a funcao do no e a mensagem completa, inclusive a causa; uma
-      # falha na gravacao avisa, para nao encobrir o erro do no
+      # Funcao do no que falhou
+      operationName <- deparse1(nodeCall[[1L]])
+
+      # Log do crew do worker: a saida padrao do worker e o arquivo do log; vazio na sessao
+      # principal do tar_make, identificada pelo PID guardado no _targets.R
+      crewLog <- ""
+      if(Sys.getpid() != mainProcessId){
+        crewLog <- Sys.readlink("/proc/self/fd/1")
+      }
+
+      # Registra o erro com a funcao do no, a mensagem completa, inclusive a causa, o log do
+      # crew e a pilha de chamadas lida antes de o erro desfaze-la; uma falha na gravacao
+      # avisa, para nao encobrir o erro do no
       tryCatch(
         expr = log_error(
-          OPERATION = deparse1(nodeCall[[1L]]),
-          ERROR_MESSAGE = conditionMessage(nodeError)
+          OPERATION = operationName,
+          ERROR_MESSAGE = conditionMessage(nodeError),
+          CREW_LOG = crewLog,
+          STACK = ReadCallStack()
         ),
         error = function(loggerError){
           cli_warn("Falha ao gravar o erro do nó no log: {conditionMessage(loggerError)}")
         }
       )
 
-      # Repassa o mesmo erro ao targets
-      stop(nodeError)
+      # Mensagem do erro repassado: a funcao do no e, no worker, o log do crew
+      errorMessage <- "Falha no nó {.fn {operationName}}."
+      if(nzchar(crewLog)){
+        errorMessage <- c(errorMessage, "i" = "Log do crew: {.path {crewLog}}")
+      }
+
+      # Repassa o erro ao targets, com o erro original como causa
+      cli_abort(
+        message = errorMessage,
+        parent = nodeError,
+        call = NULL
+      )
     }
   )
 

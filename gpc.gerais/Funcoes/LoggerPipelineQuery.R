@@ -16,6 +16,11 @@
 #' processo segue. É chamada pelas funções \code{Duckdb*}, \code{\link{DbCollect}} e
 #' \code{\link{DbPull}} quando \code{logger = TRUE}.
 #'
+#' O registro leva também os perfis do DuckDB gravados desde o registro anterior, lidos
+#' por \code{\link{LoggerPipelineProfile}}: \code{PROFILE_CLIENTE} (conexão do processo),
+#' \code{PROFILE_DK} e \code{PROFILE_IM} (sessões dos servidores Quack), cada um só
+#' quando o comando gerou o perfil.
+#'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(LoggerPipelineQuery, code = FALSE), "LoggerPipelineQuery")`
 #'
@@ -25,8 +30,8 @@
 #' @return \code{invisible(TRUE)} ao gravar, ou \code{FALSE} fora de um pipeline em
 #'   execução.
 #'
-#' @seealso \code{\link{LoggerPipelineBlock}}, \code{\link{DbCollect}},
-#'   \code{\link{DuckdbGetQueryTemplate}}
+#' @seealso \code{\link{LoggerPipelineBlock}}, \code{\link{LoggerPipelineProfile}},
+#'   \code{\link{DbCollect}}, \code{\link{DuckdbGetQueryTemplate}}
 #'
 #' @references
 #' logger: A Lightweight, Modern and Flexible Logging Utility.
@@ -57,11 +62,19 @@ LoggerPipelineQuery <- function(...){
   )
 
   # Funcoes do projeto, fora das familias de acesso ao banco, de log e de hooks
-  isOperation <- str_detect(callNames, "^[A-Z][A-Za-z0-9_]*$") &
-    !str_detect(callNames, "^(Duckdb|Db|LoggerPipeline|Template|Hook)")
+  isOperation <- str_detect(
+    string = callNames,
+    pattern = "^[A-Z][A-Za-z0-9_]*$"
+  ) & !str_detect(
+    string = callNames,
+    pattern = "^(Duckdb|Db|LoggerPipeline|Template|Hook)"
+  )
 
   # Funcao mais interna entre elas
-  operationName <- last(callNames[isOperation], default = "")
+  operationName <- last(
+    x = callNames[isOperation],
+    default = ""
+  )
 
   ## Limita o SQL para que uma linha do log nao fique enorme
 
@@ -77,12 +90,13 @@ LoggerPipelineQuery <- function(...){
     ellipsis = " [cortado]"
   )
 
-  ## Grava o registro do SQL; uma falha na gravacao avisa e o processo segue
+  ## Grava o registro do SQL com os perfis; uma falha na gravacao avisa e o processo segue
   tryCatch(
     expr = exec(
-      log_info,
+      .fn = log_info,
       OPERATION = operationName,
-      !!!queryFields
+      !!!queryFields,
+      !!!LoggerPipelineProfile()
     ),
     error = function(loggerError){
       cli_warn("Falha ao gravar o registro do SQL no log: {conditionMessage(loggerError)}")

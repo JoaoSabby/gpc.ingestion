@@ -12,6 +12,10 @@
 #' \code{\link{LoggerPipelineQuery}}, que só grava dentro de um pipeline \code{targets}
 #' em execução. Substitui o \code{collect()} nas funções do pipeline.
 #'
+#' O erro do banco na leitura é capturado por \code{try_fetch()} e relançado por
+#' \code{cli_abort()} com o SQL gerado pelo dbplyr (cortado em 1000 caracteres), tendo o
+#' erro original como causa (\code{parent}).
+#'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(DbCollect, code = FALSE), "DbCollect")`
 #'
@@ -40,8 +44,25 @@
 #' @export
 DbCollect <- function(lazyTable, logger = TRUE){
 
-  ## Le o resultado da consulta no banco
-  queryResult <- collect(lazyTable)
+  ## Le o resultado da consulta no banco; o erro do banco volta com o SQL gerado
+  queryResult <- try_fetch(
+    expr = collect(lazyTable),
+    error = function(dbError){
+
+      # SQL gerado pelo dbplyr, cortado em 1000 caracteres para a mensagem
+      sqlExcerpt <- str_trunc(
+        string = as.character(sql_render(lazyTable)),
+        width = 1000L,
+        ellipsis = " [cortado]"
+      )
+
+      # Interrompe com o SQL, tendo o erro do banco como causa
+      cli_abort(
+        "Falha ao ler a consulta no banco. SQL: {sqlExcerpt}",
+        parent = dbError
+      )
+    }
+  )
 
   ## Registra a consulta no log do pipeline
   if(logger){

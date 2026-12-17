@@ -9,16 +9,20 @@
 #'
 #' @details
 #' A trava é uma pasta: `dir.create()` só tem sucesso para um processo, o que a torna
-#' atômica no sistema de arquivos. Dentro dela, o arquivo `owner` guarda o PID, a
-#' descrição da task e o instante da criação.
+#' atômica no sistema de arquivos. Logo após a criação, o arquivo `pipeline.yaml`,
+#' gravado dentro dela, registra o dono com uma linha por chave no formato `CHAVE: valor`:
+#' `PROCESS_ID`, `HOST`, `TASK` e `STARTED_AT`. O formato é YAML válido e é lido sem o
+#' pacote `yaml`.
 #'
-#' Antes de criar, a função lê o dono registrado. Quando o PID não existe mais em
+#' Antes de criar, a função lê o dono registrado. Quando o `PROCESS_ID` não existe mais em
 #' `/proc`, a trava é tratada como abandonada (ingestão encerrada sem liberação) e
-#' removida. Se outra ingestão ativa detém a trava, a função interrompe com erro e
-#' mostra o dono.
+#' removida por \code{\link{DirDelete}}. A pasta que recebe a trava é garantida por
+#' \code{\link{DirCreate}}; a pasta da trava continua criada por `dir.create()`, que
+#' devolve `FALSE` quando ela já existe. Se outra ingestão ativa detém a trava, a função
+#' interrompe com erro e mostra o dono.
 #'
 #' ::: {.callout-note}
-#' A liberação é feita pela task com `on.exit(unlink(lockPath, recursive = TRUE))`,
+#' A liberação é feita pela task com `on.exit(DirDelete(lockPath))`,
 #' logo após a criação.
 #' :::
 #'
@@ -46,7 +50,7 @@
 #'   lockDescription = "IngestCurrent",
 #'   lockPath = "/soft/bdq/data/ufrgs/gpc.ingestion/pipeline.lock"
 #' )
-#' on.exit(unlink(lockPath, recursive = TRUE), add = TRUE)
+#' on.exit(DirDelete(lockPath), add = TRUE)
 #' }
 #'
 #' @export
@@ -66,28 +70,47 @@ CreateIngestionLock <- function(lockDescription, lockPath){
 
   ## Le o dono registrado na trava
 
-  # Arquivo com o dono da trava
-  ownerFile <- file.path(lockPath, "owner")
+  # Arquivo com o dono da trava, uma linha por chave no formato CHAVE: valor
+  ownerFile <- file.path(lockPath, "pipeline.yaml")
 
   # Dono da trava; vazio quando a trava nao existe
   ownerLines <- character(0)
 
   # Le o dono quando a trava existe
   if(file.exists(ownerFile)){
-    ownerLines <- readLines(ownerFile, warn = FALSE)
+    ownerLines <- readLines(
+      con = ownerFile,
+      warn = FALSE
+    )
   }
 
   ## Libera a trava deixada por ingestao encerrada sem liberacao
 
-  # Primeira linha do arquivo no formato de PID
-  isOwnerPid <- isTRUE(grepl("^[0-9]+$", ownerLines[1L]))
+  # Linha da chave PROCESS_ID
+  isProcessIdLine <- startsWith(
+    x = ownerLines,
+    prefix = "PROCESS_ID: "
+  )
+
+  # Valor da chave PROCESS_ID; vazio quando a chave nao existe
+  ownerPidText <- stri_replace_first_fixed(
+    str = ownerLines[isProcessIdLine],
+    pattern = "PROCESS_ID: ",
+    replacement = ""
+  )
+
+  # Valor da chave PROCESS_ID no formato de PID
+  isOwnerPid <- isTRUE(grepl(
+    pattern = "^[0-9]+$",
+    x = ownerPidText[1L]
+  ))
 
   # PID do processo dono; ausente quando o arquivo nao tem PID valido
   ownerPid <- NA_integer_
 
   # Converte o PID ja conferido
   if(isOwnerPid){
-    ownerPid <- as.integer(ownerLines[1L])
+    ownerPid <- as.integer(ownerPidText[1L])
   }
 
   # Trava abandonada: o dono esta registrado, mas o processo nao esta mais ativo
@@ -95,26 +118,25 @@ CreateIngestionLock <- function(lockDescription, lockPath){
 
   # Remove a trava abandonada
   if(isStaleLock){
-    unlink(lockPath, recursive = TRUE)
+    DirDelete(lockPath)
   }
 
   ## Cria a trava de forma atomica
 
   # Garante a pasta que recebe a trava
-  dir.create(
-    path         = dirname(lockPath),
-    showWarnings = FALSE,
-    recursive    = TRUE
-  )
+  DirCreate(dirname(lockPath))
 
   # Cria a pasta da trava; somente um processo consegue cria-la
   isLockCreated <- dir.create(
-    path         = lockPath,
+    path = lockPath,
     showWarnings = FALSE
   )
 
   # Descricao do dono atual, exibida quando a trava ja existe
-  ownerDescription <- str_flatten(ownerLines, collapse = " ")
+  ownerDescription <- str_flatten(
+    string = ownerLines,
+    collapse = "; "
+  )
 
   # Interrompe quando outra ingestao detem a trava
   if(!isLockCreated){
@@ -126,10 +148,24 @@ CreateIngestionLock <- function(lockDescription, lockPath){
 
   ## Registra o dono da trava
 
-  # PID do processo, descricao da task e instante da criacao
+  # Instante da criacao no padrao ISO 8601, com o fuso
+  startedAt <- format_ISO8601(
+    x = Sys.time(),
+    usetz = TRUE
+  )
+
+  # Linhas CHAVE: valor com o processo, a maquina, a task e o instante da criacao
+  ownerLines <- c(
+    paste0("PROCESS_ID: ", Sys.getpid()),
+    paste0("HOST: ", Sys.info()[["nodename"]]),
+    paste0("TASK: ", lockDescription),
+    paste0("STARTED_AT: ", startedAt)
+  )
+
+  # Grava o dono dentro da pasta da trava
   writeLines(
-    text = c(Sys.getpid(), lockDescription, format_ISO8601(Sys.time(), usetz = TRUE)),
-    con  = ownerFile
+    text = ownerLines,
+    con = ownerFile
   )
 
   # Retorna o caminho da trava, liberada pela task ao final da ingestao

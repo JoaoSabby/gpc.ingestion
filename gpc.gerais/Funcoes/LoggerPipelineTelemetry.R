@@ -65,16 +65,18 @@ LoggerPipelineTelemetry <- function(nodeCommand){
   pathTelemetry <- file.path(tar_path_store(), "telemetry")
 
   # Garante a pasta
-  dir.create(
-    path = pathTelemetry,
-    recursive = TRUE,
-    showWarnings = FALSE
+  DirCreate(pathTelemetry)
+
+  # Instante de inicio do passo, sem os separadores de data e hora
+  startedAt <- str_remove_all(
+    string = format_ISO8601(Sys.time()),
+    pattern = "[-:]"
   )
 
   # Arquivo do passo com o instante de inicio
   fileTelemetry <- file.path(
     pathTelemetry,
-    paste0(nodeName, "_", str_remove_all(format_ISO8601(Sys.time()), "[-:]"), ".log")
+    paste0(nodeName, "_", startedAt, ".log")
   )
 
   ## Inicia o registro e garante o encerramento, mesmo com erro no passo
@@ -82,7 +84,10 @@ LoggerPipelineTelemetry <- function(nodeCommand){
   log_start(
     path = fileTelemetry,
     seconds = 1L,
-    pids = set_names(Sys.getpid(), nodeName)
+    pids = set_names(
+      x = Sys.getpid(),
+      nm = nodeName
+    )
   )
   on.exit(log_stop(), add = TRUE)
 

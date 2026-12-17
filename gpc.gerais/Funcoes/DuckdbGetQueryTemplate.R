@@ -13,6 +13,11 @@
 #' marcadores são substituídos por \code{TemplateRender()}. O SQL é gravado no log já
 #' renderizado, pronto para executar, por \code{\link{LoggerPipelineQuery}}.
 #'
+#' O erro do DuckDB na consulta é capturado por \code{try_fetch()} e relançado por
+#' \code{cli_abort()} com o template e o SQL renderizado (cortado em 1000 caracteres),
+#' tendo o erro original como causa (\code{parent}). As funções \code{DuckdbOracle*}
+#' passam por aqui e herdam esse tratamento.
+#'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(DuckdbGetQueryTemplate, code = FALSE), "DuckdbGetQueryTemplate")`
 #'
@@ -54,8 +59,25 @@ DuckdbGetQueryTemplate <- function(fileTemplate, tagsTemplate = NULL, logger = T
     )
   }
 
-  ## Executa a consulta no DuckDB
-  queryResult <- DuckdbGetQuery(querySQL)
+  ## Executa a consulta no DuckDB; o erro do banco volta com o template e o SQL
+  queryResult <- try_fetch(
+    expr = DuckdbGetQuery(querySQL),
+    error = function(duckdbError){
+
+      # SQL cortado em 1000 caracteres para a mensagem
+      sqlExcerpt <- str_trunc(
+        string = querySQL,
+        width = 1000L,
+        ellipsis = " [cortado]"
+      )
+
+      # Interrompe com o template e o SQL, tendo o erro do banco como causa
+      cli_abort(
+        "Falha ao executar a consulta do template {.file {fileTemplate}} no DuckDB: {sqlExcerpt}",
+        parent = duckdbError
+      )
+    }
+  )
 
   ## Registra o SQL no log do pipeline
   if(logger){

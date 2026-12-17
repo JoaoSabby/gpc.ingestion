@@ -44,11 +44,7 @@ ExtractSourceLayoutFile <- function(ingestManifest){
   pathExtract <- file.path(tar_path_store(), "extracted_txt")
 
   # Cria a pasta quando ainda nao existe
-  dir.create(
-    path = pathExtract,
-    recursive = TRUE,
-    showWarnings = FALSE
-  )
+  DirCreate(pathExtract)
 
   ## Extrai do ZIP o layout da tabela
   LoggerPipelineBlock("Extrai do ZIP o layout da tabela")

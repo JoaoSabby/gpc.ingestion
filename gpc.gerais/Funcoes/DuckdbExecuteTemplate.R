@@ -25,6 +25,10 @@
 #' \code{\link{ConfigNormalizeName}}.
 #' :::
 #'
+#' O erro do DuckDB na execução é capturado por \code{try_fetch()} e relançado por
+#' \code{cli_abort()} com o template e o SQL renderizado (cortado em 1000 caracteres),
+#' tendo o erro original como causa (\code{parent}).
+#'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(DuckdbExecuteTemplate, code = FALSE), "DuckdbExecuteTemplate")`
 #'
@@ -79,8 +83,25 @@ DuckdbExecuteTemplate <- function(fileTemplate, tagsTemplate = NULL, logger = TR
     )
   }
 
-  ## Executa o SQL no DuckDB
-  affectedRows <- DuckdbExecute(querySQL)
+  ## Executa o SQL no DuckDB; o erro do banco volta com o template e o SQL
+  affectedRows <- try_fetch(
+    expr = DuckdbExecute(querySQL),
+    error = function(duckdbError){
+
+      # SQL cortado em 1000 caracteres para a mensagem
+      sqlExcerpt <- str_trunc(
+        string = querySQL,
+        width = 1000L,
+        ellipsis = " [cortado]"
+      )
+
+      # Interrompe com o template e o SQL, tendo o erro do banco como causa
+      cli_abort(
+        "Falha ao executar o SQL do template {.file {fileTemplate}} no DuckDB: {sqlExcerpt}",
+        parent = duckdbError
+      )
+    }
+  )
 
   ## Registra o SQL no log do pipeline
   if(logger){

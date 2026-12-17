@@ -103,7 +103,11 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   isTextColumn <- sourceDataLayout$COLUMN_NAME %in% textColumns
 
   # Tipo de cada coluna no DuckDB: texto do Oracle fica VARCHAR, as demais pelo layout
-  duckdbTypes <- fifelse(isTextColumn, "VARCHAR", sourceDataLayout$DUCKDB_TYPE)
+  duckdbTypes <- fifelse(
+    test = isTextColumn,
+    yes = "VARCHAR",
+    no = sourceDataLayout$DUCKDB_TYPE
+  )
 
   ## Monta o texto de origem de cada campo: o texto do Oracle segue bruto para a validacao
   ## de codificacao; os demais perdem os caracteres de controle e os espacos das pontas, e o
@@ -113,10 +117,12 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
     "codificacao; os demais perdem os caracteres de controle e os espacos das pontas, e o campo",
     "vazio vira nulo"
   ))
+
+  # Texto de origem de cada campo, bruto no texto do Oracle e limpo nos demais
   sourceExpressions <- fifelse(
-    isTextColumn,
-    paste0("FIELDS[", seq_along(columnQuoted), "] AS ", columnQuoted),
-    paste0(
+    test = isTextColumn,
+    yes = paste0("FIELDS[", seq_along(columnQuoted), "] AS ", columnQuoted),
+    no = paste0(
       "nullif(trim(regexp_replace(FIELDS[", seq_along(columnQuoted),
       "], '[[:cntrl:]]', '', 'g')), '') AS ", columnQuoted
     )
@@ -175,8 +181,10 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
     duckdbTypes == "VARCHAR",
     "FALSE",
     duckdbTypes == "DATE",
-    paste0(columnQuoted, " IS NOT NULL AND try_strptime(", columnQuoted, ", '", dateFormats,
-      "') IS NULL"),
+    paste0(
+      columnQuoted, " IS NOT NULL AND try_strptime(", columnQuoted, ", '", dateFormats,
+      "') IS NULL"
+    ),
     duckdbTypes == "TIMESTAMP",
     paste0(
       columnQuoted, " IS NOT NULL AND (try_strptime(", datetimeSources, ", '", dateFormats,
@@ -190,7 +198,11 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   )
 
   # Regra de cada apontamento: erro de codificacao no texto, conversao nos demais tipos
-  findingRules <- fifelse(isTextColumn, "ENCODING", "CONVERSION")
+  findingRules <- fifelse(
+    test = isTextColumn,
+    yes = "ENCODING",
+    no = "CONVERSION"
+  )
 
   # Um apontamento por coluna, nulo quando a coluna esta conforme
   findingExpressions <- paste0(
@@ -250,13 +262,16 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
         tag_txt_file_path = sourceDataFile$FILE_PATH,
         tag_line_delimiter = intToUtf8(31L),
         tag_field_delimiter = ";",
-        tag_source_expressions = stri_flatten(sourceExpressions, collapse = ",\n    "),
+        tag_source_expressions = stri_flatten(
+          str = sourceExpressions,
+          collapse = ",\n    "
+        ),
         tag_typed_expressions = stri_flatten(
-          c(paste0(typedExpressions, " AS ", columnQuoted), monthExpression),
+          str = c(paste0(typedExpressions, " AS ", columnQuoted), monthExpression),
           collapse = ",\n  "
         ),
         tag_finding_expressions = stri_flatten(
-          c(fieldCountFinding, monthFinding, findingExpressions),
+          str = c(fieldCountFinding, monthFinding, findingExpressions),
           collapse = ",\n    "
         )
       )
@@ -273,10 +288,19 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
   LoggerPipelineBlock("Confere a carga com a contagem independente do TXT e com o layout (R1)")
 
   # Linhas carregadas e numero da ultima linha na tabela
-  sourceCount <- tbl(DuckdbConnection(), I(sourceTableName)) |>
+  sourceCount <- tbl(
+    src = DuckdbConnection(),
+    from = I(sourceTableName)
+  ) |>
     summarise(
       N_ROWS = n(),
-      N_LAST_LINE = coalesce(max(LINE_NUMBER, na.rm = TRUE), 0L)
+      N_LAST_LINE = coalesce(
+        max(
+          LINE_NUMBER,
+          na.rm = TRUE
+        ),
+        0L
+      )
     ) |>
     DbCollect()
 
@@ -288,6 +312,13 @@ LoadSourceData <- function(ingestManifest, sourceDataFile, sourceDataLayout, tab
 
   # Linhas do TXT contadas pelo sistema operacional
   fileLineCount <- CountLinesTxt(sourceDataFile$FILE_PATH)
+
+  # Interrompe quando o sistema operacional nao contou as linhas do TXT
+  if(is.na(fileLineCount)){
+    cli_abort(
+      "Não foi possível contar as linhas do TXT {.path {sourceDataFile$FILE_PATH}} pelo wc."
+    )
+  }
 
   # TXT sem linhas
   isEmptyFile <- (rowCount == 0L)

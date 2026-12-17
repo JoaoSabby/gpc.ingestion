@@ -13,6 +13,9 @@
 #' `HSET` cria o hash se ele não existir e substitui o campo se ele já existir, numa
 #' única operação atômica.
 #'
+#' O erro do Valkey no comando é capturado por \code{try_fetch()} e relançado por
+#' \code{cli_abort()} com a chave, tendo o erro original como causa (\code{parent}).
+#'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(ConfigStoreWriteValkey, code = FALSE), "ConfigStoreWriteValkey")`
 #'
@@ -46,7 +49,19 @@
 ConfigStoreWriteValkey <- function(configKey, configValue){
 
   ## Grava ou substitui a chave no hash, com o valor serializado
-  ValkeyConnection()$HSET("CONFIG_STORE", configKey, object_to_bin(configValue))
+  try_fetch(
+    expr = ValkeyConnection()$HSET(
+      "CONFIG_STORE",
+      configKey,
+      object_to_bin(configValue)
+    ),
+    error = function(valkeyError){
+      cli_abort(
+        "Falha ao gravar a configuração no Valkey, chave {configKey}.",
+        parent = valkeyError
+      )
+    }
+  )
 
   # Retorna TRUE: valor gravado
   return(invisible(TRUE))

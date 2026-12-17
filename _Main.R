@@ -5,6 +5,10 @@
 #' carga do mês corrente pela `IngestCurrent()`.
 #'
 #' @details
+#' Depois do `_Setup.R`, `global_entrace()` faz erros e avisos de qualquer função
+#' guardarem a pilha de chamadas. Fica aqui, no nível superior, porque o R recusa o
+#' registro com tratadores ativos, como no `_targets.R` e nos hooks do pipeline.
+#'
 #' A carga a partir do backup (`IngestBackup()`) fica comentada, para implementação
 #' futura.
 #'
@@ -22,9 +26,12 @@
 #' @author
 #' {{< include /authors/authors.qmd >}}
 
-
 # Pacotes e funcoes do projeto
 source("_Setup.R")
+
+# Erros e avisos de qualquer funcao passam a guardar a pilha de chamadas; so no nivel
+# superior, pois o R recusa o registro com tratadores ativos, como no _targets.R
+global_entrace()
 
 # Carga do mes corrente: todas as tabelas qualificadas com ZIP na entrada
 IngestCurrent()
