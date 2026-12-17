@@ -44,6 +44,13 @@
 #' @export
 DbCollect <- function(lazyTable, logger = TRUE){
 
+  ## Monta a consulta antes da leitura
+
+  # Avalia a tabela preguicosa fora do tratamento de erro: a falha ao montar a consulta
+  # volta com a causa original, e o tratamento abaixo pode reler a tabela sem reavaliar
+  # uma promessa que falhou
+  force(lazyTable)
+
   ## Le o resultado da consulta no banco; o erro do banco volta com o SQL gerado
   queryResult <- try_fetch(
     expr = collect(lazyTable),

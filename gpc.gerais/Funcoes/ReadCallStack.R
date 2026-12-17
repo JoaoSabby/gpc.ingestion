@@ -103,11 +103,12 @@ ReadCallStack <- function(){
       # Ambiente da funcao no nivel
       frameEnv <- stackFrames[[frameNumber]]
 
-      # Parametros declarados da funcao, sem o ...
-      parameterNames <- setdiff(
+      # Parametros declarados da funcao, sem o ...; funcao sem parametros fica com vetor
+      # vazio, pois names(NULL) e NULL e o set_names exige vetor
+      parameterNames <- as.character(setdiff(
         x = names(formals(sys.function(frameNumber))),
         y = "..."
-      )
+      ))
 
       # Valor resumido de cada parametro
       parameterValues <- map(
