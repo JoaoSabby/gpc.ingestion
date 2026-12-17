@@ -20,6 +20,9 @@
 #' Hash inexistente responde como hash vazio, e a função devolve lista vazia.
 #' :::
 #'
+#' O erro do Valkey no comando é capturado por \code{try_fetch()} e relançado por
+#' \code{cli_abort()} com o hash, tendo o erro original como causa (\code{parent}).
+#'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(ConfigStoreReadValkey, code = FALSE), "ConfigStoreReadValkey")`
 #'
@@ -48,7 +51,15 @@
 ConfigStoreReadValkey <- function(){
 
   ## Le todos os campos do hash; a resposta alterna chave e valor
-  hashContent <- ValkeyConnection()$HGETALL("CONFIG_STORE")
+  hashContent <- try_fetch(
+    expr = ValkeyConnection()$HGETALL("CONFIG_STORE"),
+    error = function(valkeyError){
+      cli_abort(
+        "Falha ao ler a configuração no Valkey, hash CONFIG_STORE.",
+        parent = valkeyError
+      )
+    }
+  )
 
   # Posicoes das chaves na resposta
   isKeyPosition <- seq_along(hashContent) %% 2L == 1L
@@ -65,7 +76,10 @@ ConfigStoreReadValkey <- function(){
   configKeys <- unlist(hashContent[isKeyPosition])
 
   # Lista de valores nomeada pela chave
-  configList <- set_names(configValues, configKeys)
+  configList <- set_names(
+    x = configValues,
+    nm = configKeys
+  )
 
   # Retorna a lista de valores nomeada pela chave
   return(configList)

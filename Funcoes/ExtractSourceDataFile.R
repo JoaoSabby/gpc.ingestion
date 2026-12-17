@@ -50,11 +50,7 @@ ExtractSourceDataFile <- function(workSchema){
   pathExtract <- file.path(tar_path_store(), "extracted_txt")
 
   # Cria a pasta quando ainda nao existe
-  dir.create(
-    path = pathExtract,
-    recursive = TRUE,
-    showWarnings = FALSE
-  )
+  DirCreate(pathExtract)
 
   ## Extrai do ZIP o arquivo de dados da tabela
   LoggerPipelineBlock("Extrai do ZIP o arquivo de dados da tabela")

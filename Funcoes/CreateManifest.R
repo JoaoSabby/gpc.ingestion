@@ -73,15 +73,25 @@ CreateManifest <- function(workSchema, sourceDataFile){
   )
 
   # No MERGE, le o ultimo manifesto concluido pelo UUIDv7, ordenado no tempo
-  if(identical(workSchema$LOAD_MODE, "MERGE")){
-    lastManifest <- Db("DI_INGEST_MANIFEST", exibirTabela = FALSE) |>
+  if(identical(
+    x = workSchema$LOAD_MODE,
+    y = "MERGE"
+  )){
+    lastManifest <- Db(
+      tableName = "DI_INGEST_MANIFEST",
+      exibirTabela = FALSE
+    ) |>
       filter(
         TABLE_CODE == !!workSchema$TABLE_CODE,
         INGEST_PHASE == "CONCLUDED"
       ) |>
       arrange(desc(ID_DI_INGEST_MANIFEST)) |>
       head(1L) |>
-      select(ID_DI_INGEST_MANIFEST, FILE_SHA256, ID_DI_INGEST_MANIFEST_ORIGINAL) |>
+      select(
+        ID_DI_INGEST_MANIFEST,
+        FILE_SHA256,
+        ID_DI_INGEST_MANIFEST_ORIGINAL
+      ) |>
       DbCollect()
   }
 
@@ -92,7 +102,10 @@ CreateManifest <- function(workSchema, sourceDataFile){
   hasLastManifest <- (nrow(lastManifest) == 1L)
 
   # Arquivo de dados igual ao da ultima entrega concluida da tabela
-  isSameFile <- hasLastManifest && identical(lastManifest$FILE_SHA256, sourceDataFile$FILE_SHA256)
+  isSameFile <- hasLastManifest && identical(
+    x = lastManifest$FILE_SHA256,
+    y = sourceDataFile$FILE_SHA256
+  )
 
   # Fase padrao: arquivo extraido, sem entrega de origem
   ingestPhase <- "EXTRACTED"
@@ -106,7 +119,10 @@ CreateManifest <- function(workSchema, sourceDataFile){
     ingestPhase <- "CONCLUDED"
     originalManifestSql <- paste0(
       "'",
-      fcoalesce(lastManifest$ID_DI_INGEST_MANIFEST_ORIGINAL, lastManifest$ID_DI_INGEST_MANIFEST),
+      fcoalesce(
+        lastManifest$ID_DI_INGEST_MANIFEST_ORIGINAL,
+        lastManifest$ID_DI_INGEST_MANIFEST
+      ),
       "'"
     )
   }
@@ -121,9 +137,17 @@ CreateManifest <- function(workSchema, sourceDataFile){
       tag_table_code = workSchema$TABLE_CODE,
       tag_data_referencia = workSchema$DATA_REFERENCIA,
       tag_ingest_phase = ingestPhase,
-      tag_source_zip = stri_replace_all_fixed(workSchema$SOURCE_ZIP, "'", "''"),
+      tag_source_zip = stri_replace_all_fixed(
+        str = workSchema$SOURCE_ZIP,
+        pattern = "'",
+        replacement = "''"
+      ),
       tag_zip_sha256 = workSchema$ZIP_SHA256,
-      tag_source_file = stri_replace_all_fixed(sourceDataFile$SOURCE_FILE, "'", "''"),
+      tag_source_file = stri_replace_all_fixed(
+        str = sourceDataFile$SOURCE_FILE,
+        pattern = "'",
+        replacement = "''"
+      ),
       tag_file_sha256 = sourceDataFile$FILE_SHA256,
       tag_file_size_bytes = sourceDataFile$FILE_SIZE_BYTES,
       tag_manifest_original = originalManifestSql
@@ -150,10 +174,7 @@ CreateManifest <- function(workSchema, sourceDataFile){
   # Apaga a pasta dos TXT extraidos e o schema de trabalho quando o arquivo e igual; o
   # layout so e extraido depois do manifesto, entao a pasta tem apenas o TXT de dados
   if(isSameFile){
-    unlink(
-      x = file.path(tar_path_store(), "extracted_txt"),
-      recursive = TRUE
-    )
+    DirDelete(file.path(tar_path_store(), "extracted_txt"))
     DuckdbExecuteTemplate(fileTemplate = "duckdb_drop_SCHEMA_INGESTION.sql")
   }
 

@@ -12,6 +12,9 @@
 #' com o número de campos removidos, sem contar os que não existiam. Quando o último
 #' campo é apagado, o Valkey remove o hash.
 #'
+#' O erro do Valkey no comando é capturado por \code{try_fetch()} e relançado por
+#' \code{cli_abort()} com a chave, tendo o erro original como causa (\code{parent}).
+#'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(ConfigStoreRemoveValkey, code = FALSE), "ConfigStoreRemoveValkey")`
 #'
@@ -39,7 +42,18 @@
 ConfigStoreRemoveValkey <- function(configKey){
 
   ## Apaga a chave do hash e conta as chaves apagadas
-  deletedRows <- ValkeyConnection()$HDEL("CONFIG_STORE", configKey)
+  deletedRows <- try_fetch(
+    expr = ValkeyConnection()$HDEL(
+      "CONFIG_STORE",
+      configKey
+    ),
+    error = function(valkeyError){
+      cli_abort(
+        "Falha ao apagar a configuração no Valkey, chave {configKey}.",
+        parent = valkeyError
+      )
+    }
+  )
 
   # Retorna o numero de chaves apagadas: 1 se existia, 0 se nao
   return(deletedRows)

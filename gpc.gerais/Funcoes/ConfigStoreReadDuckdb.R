@@ -25,6 +25,9 @@
 #' única coluna de lista não nula, obtida com `discard(is.null)` e `pluck()`. Um vetor
 #' vazio gravado (ex.: `character(0)`) volta vazio, e não `NULL`.
 #'
+#' O erro do DuckDB na leitura é capturado por \code{try_fetch()} e relançado por
+#' \code{cli_abort()} com a tabela, tendo o erro original como causa (\code{parent}).
+#'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(ConfigStoreReadDuckdb, code = FALSE), "ConfigStoreReadDuckdb")`
 #'
@@ -56,13 +59,27 @@
 #' @keywords internal
 ConfigStoreReadDuckdb <- function(){
 
-  ## Le todas as linhas do armazenamento
-  configRows <- tbl(DuckdbConnection(), I("im.main.CT_CONFIG_STORE")) |>
-    collect()
+  ## Le todas as linhas do armazenamento; o erro do banco volta com a tabela
+  configRows <- try_fetch(
+    expr = tbl(
+      src = DuckdbConnection(),
+      from = I("im.main.CT_CONFIG_STORE")
+    ) |>
+      collect(),
+    error = function(duckdbError){
+      cli_abort(
+        "Falha ao ler a configuração no DuckDB, tabela im.main.CT_CONFIG_STORE.",
+        parent = duckdbError
+      )
+    }
+  )
 
   ## Converte cada linha no valor gravado
   configValues <- pmap(
-    .l = select(configRows, -CONFIG_KEY),
+    .l = select(
+      .data = configRows,
+      -CONFIG_KEY
+    ),
     .f = \(...){
 
       # Colunas da linha; as nao preenchidas chegam NULL
@@ -75,7 +92,13 @@ ConfigStoreReadDuckdb <- function(){
       }
 
       # Vetor primitivo da unica coluna de lista nao nula; vetor vazio tambem e valor
-      configValue <- pluck(discard(configRow, is.null), 1L)
+      configValue <- pluck(
+        .x = discard(
+          .x = configRow,
+          .p = is.null
+        ),
+        1L
+      )
 
       # Retorna o valor da linha
       return(configValue)
@@ -83,7 +106,10 @@ ConfigStoreReadDuckdb <- function(){
   )
 
   ## Nomeia cada valor pela chave
-  configList <- set_names(configValues, configRows$CONFIG_KEY)
+  configList <- set_names(
+    x = configValues,
+    nm = configRows$CONFIG_KEY
+  )
 
   # Retorna a lista de valores nomeada pela chave
   return(configList)

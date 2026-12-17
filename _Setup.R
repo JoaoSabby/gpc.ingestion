@@ -7,6 +7,8 @@
 #'
 #' @details
 #' 1. Carrega os pacotes com `p_load(install = FALSE, update = FALSE)`.
+#' 1. Define `rlang_backtrace_on_error = "full"`: erro não tratado mostra a pilha
+#'     completa.
 #' 1. Executa o `ResolveFunctionNameConflict.R` do `gpc.gerais`, que fixa com o
 #'     `conflicted` a função preferida de cada nome repetido.
 #' 1. Carrega por `tar_source()` as funções de `R_DIR_GERAIS` (padrão
@@ -28,7 +30,7 @@
 p_load(
   conflicted,
   rlang, cli, glue, magrittr,
-  digest, zip, jsonlite, bit64,
+  digest, zip, fs, jsonlite, bit64,
   stringi, stringr,
   htmltools, bslib, reactable, echarts4r, processx,
   data.table, collapse,
@@ -42,12 +44,18 @@ p_load(
   update = FALSE
 )
 
+# Mostra a pilha de chamadas completa no erro nao tratado
+options(rlang_backtrace_on_error = "full")
+
 # Resolve os nomes repetidos entre os pacotes carregados
 source("/soft/bdq/link/ufrgs/gpc.gerais/Sources/ResolveFunctionNameConflict.R")
 
 # Funcoes corporativas, funcoes gerais novas e funcoes do ingestion
 tar_source(c(
-  Sys.getenv("R_DIR_GERAIS", "/soft/bdq/link/ufrgs/gpc.gerais/Funcoes"),
+  Sys.getenv(
+    x = "R_DIR_GERAIS",
+    unset = "/soft/bdq/link/ufrgs/gpc.gerais/Funcoes"
+  ),
   "gpc.gerais/Funcoes",
   "Funcoes"
 ))

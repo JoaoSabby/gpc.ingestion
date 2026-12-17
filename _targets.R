@@ -11,10 +11,17 @@
 #' 1. resultados em parquet com `zstd` nível 3 (`qs` com preset `high` quando
 #'     necessário);
 #' 1. parada no primeiro erro: a tabela falha e é reprocessada na próxima execução;
+#' 1. workspace do nó que falhou gravado em `<store>/workspaces`, aberto por
+#'     `tar_workspace()` e `tar_traceback()`;
 #' 1. memória transitória, coleta de lixo a cada nó, e dados lidos e gravados pelos
 #'     próprios workers;
 #' 1. paralelismo pelo `crew` entre os nós independentes, com `ingestion_workers` workers
-#'     do `config.yaml` e um worker de reserva.
+#'     do `config.yaml` e um worker de reserva, com o log de cada worker (saídas do
+#'     processo) em `<store>/logger/crew`.
+#'
+#' Antes das opções, guarda `mainProcessId`, o PID da sessão principal do `tar_make`,
+#' levado aos workers como global para o logger separar os registros dos workers
+#' (`WORKER`) e para a `LoggerPipelineError` saber quando há log do crew.
 #'
 #' O script é chamado pela `tar_make()` com o caminho completo
 #' `/soft/bdq/link/ufrgs/gpc.ingestion/_targets.R`.
@@ -34,6 +41,13 @@
 library(targets)
 tar_source("/soft/bdq/link/ufrgs/gpc.ingestion/_Setup.R")
 
+# PID da sessao principal do tar_make; vai aos workers como global, para o logger separar
+# os registros dos workers e os da sessao principal
+mainProcessId <- Sys.getpid()
+
+# Pasta dos logs do crew no store, um arquivo por worker com as saidas do processo
+pathCrewLog <- file.path(tar_path_store(), "logger", "crew")
+
 # Opcoes do targets: todos os pacotes carregados nos workers; resultados em
 # parquet com zstd; parada no primeiro erro (a tabela falha e e reprocessada na proxima
 # execucao); dados lidos e gravados pelos proprios workers; paralelismo pelo crew entre os nos
@@ -43,10 +57,14 @@ tar_option_set(
   library = "/opt/hpc/R/library/latest/library",
   format = "parquet",
   error = "stop",
+  workspace_on_error = TRUE,
   memory = "transient",
   garbage_collection = 1L,
   resources = tar_resources(
-    parquet = tar_resources_parquet(compression = "zstd", compression_level = 3L),
+    parquet = tar_resources_parquet(
+      compression = "zstd",
+      compression_level = 3L
+    ),
     qs = tar_resources_qs(preset = "high")
   ),
   storage = "worker",
@@ -56,7 +74,12 @@ tar_option_set(
     workers = ConfigGet("ingestion_workers"),
     seconds_idle = 30L,
     reset_globals = FALSE,
-    backup = crew_controller_local(name = "ingestion_backup", workers = 1L)
+    options_local = crew_options_local(log_directory = pathCrewLog),
+    backup = crew_controller_local(
+      name = "ingestion_backup",
+      workers = 1L,
+      options_local = crew_options_local(log_directory = pathCrewLog)
+    )
   )
 )
 

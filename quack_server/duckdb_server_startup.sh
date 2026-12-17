@@ -19,8 +19,8 @@
 #'
 #' | Perfil | `numactl` | Threads |
 #' | :--- | :--- | :--- |
-#' | `numa_0` | `--membind=0 --physcpubind=0,2,...,46` | 24 |
-#' | `numa_1` | `--membind=1 --physcpubind=1,3,...,47` | 24 |
+#' | `numa_0` | `--membind=0 --physcpubind=2,4,...,46` | 23 |
+#' | `numa_1` | `--membind=1 --physcpubind=3,5,...,47` | 23 |
 #' | `numa_all` | `--interleave=all --physcpubind=2-47` | 46 |
 #' 1. A pasta de temporários de cada servidor fica em `DUCKDB_SPILL/qk` e
 #'    `DUCKDB_SPILL/im`, no NVMe, e é esvaziada depois que o servidor anterior termina.
@@ -55,6 +55,24 @@
 #' O script só mostra a configuração de THP do kernel (`enabled` e `defrag`), para
 #' registro no terminal; alterá-la exige `sudo`.
 #'
+#' ### jemalloc
+#'
+#' O executável `duckdb` do HPC foi compilado sem o jemalloc embutido. O jemalloc do HPC
+#' (`DUCKDB_JEMALLOC_LIB`, em `/opt/hpc/jemalloc/latest/lib/libjemalloc.so`) é carregado em
+#' cada servidor por `LD_PRELOAD`, aplicado só ao processo `duckdb` (antes do `numactl`), e
+#' lê a configuração de `MALLOC_CONF`.
+#'
+#' | Opção | Valor | Motivo |
+#' | :--- | :--- | :--- |
+#' | `abort_conf` | `true` | opção inválida encerra o servidor na partida, em vez de ser ignorada |
+#' | `background_thread` | `true` | threads do alocador devolvem a memória livre fora das consultas |
+#' | `metadata_thp` | `auto` | huge pages para os metadados do alocador, conforme o THP do kernel |
+#' | `percpu_arena` | `phycpu` | uma arena por núcleo físico, alinhada ao perfil NUMA |
+#' | `dirty_decay_ms` | `30000` | páginas livres ficam 30 s antes de voltar ao sistema |
+#' | `muzzy_decay_ms` | `30000` | idem para as páginas já liberadas sem devolução |
+#' | `tcache` | `true` | cache por thread das alocações pequenas |
+#' | `lg_tcache_max` | `15` | cache por thread para objetos de até 32 KiB |
+#'
 #' @references
 #' - DuckDB, Quack Remote Protocol: https://duckdb.org/docs/2.0/quack/overview
 #' - DuckDB, CLI Arguments: https://duckdb.org/docs/2.0/clients/cli/arguments
@@ -76,16 +94,31 @@ source "/opt/hpc/scripts/duckdb/duckdb_config.sh"
 for v_path_check in "${DUCKDB_BIN}" "${DUCKDB_SERVER_STARTUP:?DUCKDB_SERVER_STARTUP vazio}" "$(dirname "${DUCKDB_QK_DATABASE}")" "${DUCKDB_SECRET}" "${DUCKDB_SPILL:?DUCKDB_SPILL vazio}"; do [ -e "${v_path_check}" ] && echo "OK: ${v_path_check}" || echo "ERRO: ${v_path_check}"; done
 
 # Opcoes do numactl de cada perfil NUMA (mesma convencao do wrapper R do HPC)
-declare -A v_list_numa_options=([numa_0]="--membind=0 --physcpubind=0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46" [numa_1]="--membind=1 --physcpubind=1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47" [numa_all]="--interleave=all --physcpubind=2-47")
+declare -A v_list_numa_options=(\
+  [numa_0]="--membind=0 --physcpubind=$(seq -s, 2 2 46)" \
+  [numa_1]="--membind=1 --physcpubind=$(seq -s, 3 2 47)" \
+  [numa_all]="--interleave=all --physcpubind=2-47"\
+)
 
 # Threads de cada perfil NUMA (nucleos fisicos do perfil); sem perfil, uma por CPU visivel
-declare -A v_list_numa_threads=([numa_0]=24 [numa_1]=24 [numa_all]=46 [none]=$(nproc))
+declare -A v_list_numa_threads=(\
+  [numa_0]=23 \
+  [numa_1]=23 \
+  [numa_all]=46 \
+  [none]=$(nproc)
+)
 
 # Confere o perfil NUMA de cada servidor e o numactl
 for v_name_numa in "${DUCKDB_QK_NUMA:-none}" "${DUCKDB_IM_NUMA:-none}"; do [ -n "${v_list_numa_threads[${v_name_numa}]}" ] && echo "OK: perfil ${v_name_numa}" || echo "ERRO: perfil NUMA invalido: ${v_name_numa}"; done; [ -z "${DUCKDB_QK_NUMA}${DUCKDB_IM_NUMA}" ] || [ -x /usr/bin/numactl ] || echo "ERRO: /usr/bin/numactl nao encontrado"
 
 # Mostra a configuracao de Transparent Huge Pages do kernel (somente registro)
 echo "THP enabled: $(cat /sys/kernel/mm/transparent_hugepage/enabled); defrag: $(cat /sys/kernel/mm/transparent_hugepage/defrag)"
+
+# Biblioteca do jemalloc do HPC, carregada no duckdb por LD_PRELOAD
+export DUCKDB_JEMALLOC_LIB="/opt/hpc/jemalloc/latest/lib/libjemalloc.so" && [ -f "${DUCKDB_JEMALLOC_LIB}" ] && echo "OK: ${DUCKDB_JEMALLOC_LIB}" || echo "ERRO: ${DUCKDB_JEMALLOC_LIB} nao encontrado. PARE AQUI"
+
+# Configuracao do jemalloc lida pela biblioteca carregada por LD_PRELOAD
+export MALLOC_CONF="abort_conf:true,background_thread:true,metadata_thp:auto,percpu_arena:phycpu,dirty_decay_ms:30000,muzzy_decay_ms:30000,tcache:true,lg_tcache_max:15" && echo "jemalloc: ${MALLOC_CONF}"
 
 # Carrega o token e o exporta para os processos duckdb
 source "${DUCKDB_SECRET}" && export DUCKDB_QUACK_TOKEN && echo "Token: ${DUCKDB_QUACK_TOKEN:+definido}"
@@ -120,6 +153,7 @@ nohup bash -c "exec -a duckdb_qk_keepalive sleep infinity | \
   DUCKDB_MEMORY_LIMIT='${DUCKDB_QK_MEMORY_LIMIT}' \
   DUCKDB_SPILL_DIR='${DUCKDB_SPILL}/qk' \
   DUCKDB_SPILL_LIMIT='${DUCKDB_QK_SPILL_LIMIT}' \
+  LD_PRELOAD='${DUCKDB_JEMALLOC_LIB}' \
   ${DUCKDB_QK_NUMA:+/usr/bin/numactl ${v_list_numa_options[${DUCKDB_QK_NUMA}]}} '${DUCKDB_BIN}' -unsigned -init '${DUCKDB_SERVER_STARTUP}' \
   -cmd \"CREATE SECRET quack_hpc (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'))\" \
   -cmd \"SELECT listen_url FROM quack_serve('quack:localhost:${DUCKDB_QK_PORT}', secret = 'quack_hpc')\" \
@@ -135,6 +169,7 @@ nohup bash -c "exec -a duckdb_im_keepalive sleep infinity | \
   DUCKDB_MEMORY_LIMIT='${DUCKDB_IM_MEMORY_LIMIT}' \
   DUCKDB_SPILL_DIR='${DUCKDB_SPILL}/im' \
   DUCKDB_SPILL_LIMIT='${DUCKDB_IM_SPILL_LIMIT}' \
+  LD_PRELOAD='${DUCKDB_JEMALLOC_LIB}' \
   ${DUCKDB_IM_NUMA:+/usr/bin/numactl ${v_list_numa_options[${DUCKDB_IM_NUMA}]}} '${DUCKDB_BIN}' -unsigned -init '${DUCKDB_SERVER_STARTUP}' \
   -cmd \"CREATE SECRET quack_hpc (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'))\" \
   -cmd \"SELECT listen_url FROM quack_serve('quack:localhost:${DUCKDB_IM_PORT}', secret = 'quack_hpc')\"" \

@@ -6,7 +6,7 @@
 #' @description
 #' Configura o logger do processo que executa o nó: nível \code{INFO}, uma linha JSON
 #' por registro (JSON Lines) no arquivo \code{<store>/logger/pipeline.log} e, em todo
-#' registro, o processo, a fase e a etapa do nó.
+#' registro, o processo, a sessão (worker ou principal), a fase e a etapa do nó.
 #'
 #' @details
 #' O layout grava primeiro \code{LOG_TIME}, \code{LOG_LEVEL} e \code{PROCESS_ID}. A
@@ -14,9 +14,19 @@
 #' \code{BuildPipeline<Fase>.R} da pasta \code{Funcoes} do projeto do
 #' \code{_targets.R}: a fase vem do nome do arquivo, e a etapa, do último comentário
 #' \code{## <Etapa>:} antes da linha \code{<nó> = Funcao(}. O processo (\code{PROCESS})
-#' vem de \code{ConfigGet("ingest_process")}, gravado pela task. Esses campos são
+#' vem de \code{ConfigGet("ingest_process")}, gravado pela task. \code{WORKER} é
+#' \code{TRUE} quando o PID do processo difere de \code{mainProcessId}, o PID da sessão
+#' principal do \code{tar_make} guardado no \code{_targets.R} e levado aos workers como
+#' global. Esses campos são
 #' fixados no \code{log_formatter()} em volta de \code{formatter_json()}. A pasta
 #' \code{logger} é criada pela \code{\link{RunPipeline}}.
+#'
+#' Por fim, liga o profiling do DuckDB na conexão do processo
+#' (\code{duckdb_set_PROFILING_CLIENT.sql}) e nas sessões dos servidores Quack dos
+#' catálogos \code{dk} e \code{im} (\code{duckdb_set_PROFILING_SERVER.sql}). Cada perfil
+#' vai para \code{<store>/logger/profiling_<PID>_<cliente|dk|im>.json}, com caminho
+#' absoluto porque o servidor grava o seu; os caminhos ficam na opção
+#' \code{gi.profiling_files}, lida pela \code{\link{LoggerPipelineProfile}}.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(LoggerPipelineStart, code = FALSE), "LoggerPipelineStart")`
@@ -77,31 +87,60 @@ LoggerPipelineStart <- function(){
   phaseLines <- map(
     .x = phaseFiles,
     .f = function(phaseFile){
-      tibble(
-        PHASE = str_remove_all(basename(phaseFile), "^BuildPipeline|[.]R$"),
-        LINE_TEXT = readLines(phaseFile, warn = FALSE)
+
+      # Linhas da fase, com a fase tirada do nome do arquivo e a etapa do ultimo "## <Etapa>:"
+      phaseFileLines <- tibble(
+        PHASE = str_remove_all(
+          string = basename(phaseFile),
+          pattern = "^BuildPipeline|[.]R$"
+        ),
+        LINE_TEXT = readLines(
+          con = phaseFile,
+          warn = FALSE
+        )
       ) |>
-        mutate(STAGE = str_match(LINE_TEXT, "^\\s*## ([A-Za-z ]+):")[, 2L]) |>
+        mutate(
+          STAGE = str_match(
+            string = LINE_TEXT,
+            pattern = "^\\s*## ([A-Za-z ]+):"
+          )[, 2L]
+        ) |>
         fill(STAGE)
+
+      # Retorna as linhas da fase
+      return(phaseFileLines)
     }
   ) |>
     list_rbind()
 
-  # Linha do no em execucao, no formato "nome = Funcao("
+  # Padrao da linha do no em execucao, no formato "nome = Funcao("
+  nodePattern <- paste0("^\\s*", tar_name(), " = [A-Za-z_][A-Za-z0-9_]*[(]")
+
+  # Linha do no em execucao
   nodeLine <- phaseLines |>
-    filter(str_detect(LINE_TEXT, paste0("^\\s*", tar_name(), " = [A-Za-z_][A-Za-z0-9_]*[(]"))) |>
+    filter(
+      str_detect(
+        string = LINE_TEXT,
+        pattern = nodePattern
+      )
+    ) |>
     slice_head(n = 1L)
 
-  ## Inclui em todo registro o processo, a fase e a etapa do no
+  ## Inclui em todo registro o processo, a sessao, a fase e a etapa do no
 
   # Processo que chamou o pipeline, gravado pela task
   pipelineProcess <- ConfigGet("ingest_process")
+
+  # Registro feito por worker do crew: PID diferente do da sessao principal do tar_make,
+  # guardado no _targets.R
+  isWorker <- (Sys.getpid() != mainProcessId)
 
   # Campos do contexto antes dos campos de cada registro
   log_formatter(function(..., .logcall = sys.call(), .topcall = sys.call(-1),
                          .topenv = parent.frame()){
     formatter_json(
       PROCESS = pipelineProcess,
+      WORKER = isWorker,
       PHASE = nodeLine$PHASE,
       STAGE = nodeLine$STAGE,
       ...,
@@ -110,6 +149,40 @@ LoggerPipelineStart <- function(){
       .topenv = .topenv
     )
   })
+
+  ## Habilita o profiling do cliente e das sessoes dos servidores Quack
+
+  # Arquivos dos perfis do processo, com caminho absoluto porque o servidor grava o seu
+  profilingFiles <- file.path(
+    normalizePath(file.path(tar_path_store(), "logger")),
+    paste0("profiling_", Sys.getpid(), "_", c("cliente", "dk", "im"), ".json")
+  )
+  names(profilingFiles) <- c("cliente", "dk", "im")
+
+  # Guarda os caminhos para a LoggerPipelineProfile
+  options(gi.profiling_files = profilingFiles)
+
+  # Profiling da conexao do processo
+  DuckdbExecuteTemplate(
+    fileTemplate = "duckdb_set_PROFILING_CLIENT.sql",
+    tagsTemplate = list(tag_profiling_file = profilingFiles[["cliente"]]),
+    logger = FALSE
+  )
+
+  # Profiling das sessoes dos servidores Quack dos catalogos dk e im
+  walk(
+    .x = c("dk", "im"),
+    .f = function(quackCatalog){
+      DuckdbExecuteTemplate(
+        fileTemplate = "duckdb_set_PROFILING_SERVER.sql",
+        tagsTemplate = list(
+          tag_quack_catalog = quackCatalog,
+          tag_profiling_file = profilingFiles[[quackCatalog]]
+        ),
+        logger = FALSE
+      )
+    }
+  )
 
   # Retorna ao concluir a configuracao
   return(invisible(TRUE))

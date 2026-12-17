@@ -10,6 +10,9 @@
 #' Usa o comando `DEL` na conexão de \code{\link{ValkeyConnection}}. Hash inexistente não
 #' gera erro. Depois da operação, \code{\link{ConfigStoreReadValkey}} devolve lista vazia.
 #'
+#' O erro do Valkey no comando é capturado por \code{try_fetch()} e relançado por
+#' \code{cli_abort()} com o hash, tendo o erro original como causa (\code{parent}).
+#'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(ConfigStoreResetValkey, code = FALSE), "ConfigStoreResetValkey")`
 #'
@@ -35,7 +38,15 @@
 ConfigStoreResetValkey <- function(){
 
   ## Apaga o hash com todas as chaves
-  ValkeyConnection()$DEL("CONFIG_STORE")
+  try_fetch(
+    expr = ValkeyConnection()$DEL("CONFIG_STORE"),
+    error = function(valkeyError){
+      cli_abort(
+        "Falha ao apagar as configurações no Valkey, hash CONFIG_STORE.",
+        parent = valkeyError
+      )
+    }
+  )
 
   # Retorna TRUE: armazenamento vazio
   return(invisible(TRUE))

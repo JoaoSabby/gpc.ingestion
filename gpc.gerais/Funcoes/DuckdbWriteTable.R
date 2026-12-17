@@ -33,6 +33,10 @@
 #' passo, sem guardar a conexão em variável.
 #' :::
 #'
+#' O erro do DuckDB na gravação é capturado por \code{try_fetch()} e relançado por
+#' \code{cli_abort()} com a tabela, o número de registros e as colunas do tibble, tendo o
+#' erro original como causa (\code{parent}).
+#'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(DuckdbWriteTable, code = FALSE), "DuckdbWriteTable")`
 #'
@@ -102,13 +106,30 @@ DuckdbWriteTable <- function(tableCatalog, tableName, tableValue, truncate = FAL
     )
   }
 
-  ## Acrescenta os registros na tabela existente
-  dbWriteTable(
-    conn = DuckdbConnection(),
-    name = tableId,
-    value = tableValue,
-    overwrite = FALSE,
-    append = TRUE
+  ## Acrescenta os registros na tabela existente; o erro do banco volta com a tabela e o volume
+  try_fetch(
+    expr = dbWriteTable(
+      conn = DuckdbConnection(),
+      name = tableId,
+      value = tableValue,
+      overwrite = FALSE,
+      append = TRUE
+    ),
+    error = function(duckdbError){
+
+      # Registros e colunas do tibble para a mensagem
+      tableRows <- nrow(tableValue)
+      tableColumns <- names(tableValue)
+
+      # Interrompe com a tabela e o volume, tendo o erro do banco como causa
+      cli_abort(
+        paste0(
+          "Falha ao gravar os registros no DuckDB na tabela {tableCatalog}.main.{tableName}; ",
+          "registros: {tableRows}; colunas: {.val {tableColumns}}"
+        ),
+        parent = duckdbError
+      )
+    }
   )
 
   # Numero de registros gravados

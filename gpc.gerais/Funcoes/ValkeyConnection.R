@@ -22,8 +22,9 @@
 #' | conexão guardada não responde (ex.: Valkey reiniciado) | abre uma nova e a guarda |
 #'
 #' O `tryCatch()` em volta do `PING` só converte a falha de uma conexão morta em `FALSE`,
-#' para que ela seja aberta de novo. Erro ao abrir a conexão nova não é tratado e
-#' interrompe a chamada.
+#' para que ela seja aberta de novo. Erro ao abrir a conexão nova é capturado por
+#' `try_fetch()` e relançado por `cli_abort()` com o socket, tendo o erro original como
+#' causa (`parent`).
 #'
 #' ::: {.callout-note}
 #' As opções de `options()` valem só no processo R que as definiu. Cada worker (por
@@ -66,8 +67,8 @@
 #'
 #' @export
 ValkeyConnection <- function(socketPath = Sys.getenv(
-  "R_INGESTION_VALKEY_STORE",
-  "/soft/bdq/data/ufrgs/gpc.ingestion/Cache/valkey/run/valkey.sock"
+  x = "R_VALKEY_STORE",
+  unset = "/soft/bdq/data/ufrgs/gpc.valkey/Cache/valkey/run/valkey.sock"
 )){
 
   ## Reaproveita a conexao guardada na sessao
@@ -77,16 +78,27 @@ ValkeyConnection <- function(socketPath = Sys.getenv(
 
   # Conexao guardada que ainda responde ao servidor
   isConnectionAlive <- !is.null(valkeyConnection) &&
-    isTRUE(tryCatch(valkeyConnection$PING() == "PONG", error = function(e) FALSE))
+    isTRUE(tryCatch(
+      expr = valkeyConnection$PING() == "PONG",
+      error = function(pingError) FALSE
+    ))
 
   # Devolve a conexao guardada quando ela responde
   if(isConnectionAlive){
     return(valkeyConnection)
   }
 
-  ## Conecta ao Valkey pelo socket Unix do projeto
-  valkeyConnection <- hiredis(
-    path = socketPath
+  ## Conecta ao Valkey pelo socket Unix do projeto; o erro volta com o socket usado
+  valkeyConnection <- try_fetch(
+    expr = redux::hiredis(
+      path = socketPath
+    ),
+    error = function(valkeyError){
+      cli_abort(
+        "Falha ao conectar ao Valkey pelo socket {.path {socketPath}}.",
+        parent = valkeyError
+      )
+    }
   )
 
   ## Guarda a conexao para as chamadas seguintes
