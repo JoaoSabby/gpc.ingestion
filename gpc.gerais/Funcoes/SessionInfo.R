@@ -31,10 +31,11 @@ SessionInfo <- function(){
 
   ## Le a versao dos bancos de dados
 
-  # Versao completa do Oracle; tabela do sistema pede o oraduck
+  # Versao completa do Oracle; a view fica no schema SYS, que o ROracle resolve pelo
+  # sinonimo publico e o oraduck nao
   oracleVersion <- Db(
-    "PRODUCT_COMPONENT_VERSION",
-    driverOracle = "duckdb_oraduck",
+    tableName = "PRODUCT_COMPONENT_VERSION",
+    driverOracle = "duckdb_ROracle",
     exibirTabela = FALSE
   ) |>
     filter(str_like(PRODUCT, "Oracle Database%")) |>
