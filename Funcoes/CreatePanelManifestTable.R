@@ -56,22 +56,22 @@ CreatePanelManifestTable <- function(manifestRow){
     LOADED_ROW_COUNT = "Linhas carregadas",
     ID_DI_INGEST_MANIFEST = "ID do manifesto",
     ID_DI_INGEST_RUN = "ID da execução",
-    ID_DI_INGEST_MANIFEST_ORIGINAL = "ID do manifesto original",
-    CREATED_AT = "Registrado em (UTC)"
+    CREATED_AT = "Execução registrada em"
   )
 
   # Campos em fonte monoespacada
   monoFields <- c(
-    "SOURCE_ZIP", "SOURCE_FILE", "FILE_SHA256", "ID_DI_INGEST_MANIFEST", "ID_DI_INGEST_RUN",
-    "ID_DI_INGEST_MANIFEST_ORIGINAL"
+    "SOURCE_ZIP", "SOURCE_FILE", "FILE_SHA256", "ID_DI_INGEST_MANIFEST", "ID_DI_INGEST_RUN"
   )
 
   # Rotulo de cada fase
   phaseLabels <- c(
     CONCLUDED = "Concluída",
+    REGISTERED = "Registrada",
     LOADED = "Carregada",
     VALIDATED = "Validada",
-    EXTRACTED = "Extraída"
+    EXTRACTED = "Extraída",
+    STARTED = "Iniciada"
   )
 
   ## Monta uma linha campo-valor por campo do manifesto

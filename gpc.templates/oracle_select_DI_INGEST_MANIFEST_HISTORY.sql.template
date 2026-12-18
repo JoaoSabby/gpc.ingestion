@@ -2,29 +2,27 @@
 #' @title Histórico das entregas
 #'
 #' @description
-#' Lê as entregas com a execução e a tabela; `IS_CURRENT` marca a entrega vigente.
+#' Lê o manifesto de cada tabela em cada mês, com a última execução que o atualizou e a
+#' tabela no mapeamento.
 #'
 #' @details
-#' Usado pela `ReadIngestManifests()`, dos painéis. Vigente é a última entrega
-#' `CONCLUDED` sem entrega de origem da tabela no mês, pela ordem do UUIDv7.
-#' `CREATED_AT` vem dos 48 bits iniciais do UUIDv7, em UTC. Sem tags.
+#' Usado pela `ReadIngestManifests()`, do Ingestion Report. O manifesto é único por
+#' `(DATA_REFERENCIA, TABLE_NAME)`. `CREATED_AT` é o registro da execução no Oracle. Sem
+#' tags.
 #'
 #' @references
-#' RFC 9562. Universally Unique IDentifiers (UUIDs), seção 5.7.
-#' <https://www.rfc-editor.org/rfc/rfc9562>
+#' Nenhuma referência verificável identificada.
 #'
 #' @md
 #'
 #' @author
 #' {{< include /authors/authors.qmd >}}
 */
--- Historico das entregas com a execucao e a tabela; o instante vem dos 48 bits iniciais do
--- UUIDv7 do manifesto, em UTC; IS_CURRENT marca a ultima entrega concluida da tabela no mes
 SELECT
   m.ID_DI_INGEST_RUN,
   m.ID_DI_INGEST_MANIFEST,
-  m.TABLE_CODE,
-  g.TABLE_NAME,
+  g.TABLE_CODE,
+  m.TABLE_NAME,
   g.LOAD_MODE,
   TO_CHAR(m.DATA_REFERENCIA, 'YYYY-MM-DD') AS DATA_REFERENCIA,
   m.INGEST_PHASE,
@@ -39,25 +37,10 @@ SELECT
   m.VALID_ROW_COUNT,
   m.REJECTED_ROW_COUNT,
   m.LOADED_ROW_COUNT,
-  m.ID_DI_INGEST_MANIFEST_ORIGINAL,
-  TO_CHAR(
-    DATE '1970-01-01' + TO_NUMBER(
-      SUBSTR(m.ID_DI_INGEST_MANIFEST, 1, 8) || SUBSTR(m.ID_DI_INGEST_MANIFEST, 10, 4),
-      'XXXXXXXXXXXX'
-    ) / 86400000,
-    'YYYY-MM-DD HH24:MI:SS'
-  ) AS CREATED_AT,
-  CASE WHEN m.INGEST_PHASE = 'CONCLUDED' AND m.ID_DI_INGEST_MANIFEST_ORIGINAL IS NULL
-    AND ROW_NUMBER() OVER (
-      PARTITION BY m.TABLE_CODE, m.DATA_REFERENCIA
-      ORDER BY
-        CASE WHEN m.INGEST_PHASE = 'CONCLUDED' AND m.ID_DI_INGEST_MANIFEST_ORIGINAL IS NULL
-          THEN 0 ELSE 1 END,
-        m.ID_DI_INGEST_MANIFEST DESC
-    ) = 1 THEN 1 ELSE 0 END AS IS_CURRENT
-FROM BDQ.DI_INGEST_MANIFEST m
-JOIN BDQ.DI_INGEST_RUN r
+  TO_CHAR(r.CREATED_AT, 'YYYY-MM-DD HH24:MI:SS') AS CREATED_AT
+FROM DI_INGEST_MANIFEST m
+JOIN DI_INGEST_RUN r
   ON r.ID_DI_INGEST_RUN = m.ID_DI_INGEST_RUN
-JOIN BDQ.DI_INGEST_MAPPING g
-  ON g.TABLE_CODE = m.TABLE_CODE
-ORDER BY m.ID_DI_INGEST_MANIFEST
+JOIN DI_INGEST_MAPPING g
+  ON g.TABLE_NAME = m.TABLE_NAME
+ORDER BY m.DATA_REFERENCIA, m.TABLE_NAME

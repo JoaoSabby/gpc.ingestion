@@ -8,8 +8,7 @@
 #' Opções definidas em `tar_option_set()`:
 #'
 #' 1. todos os pacotes carregados, nos workers;
-#' 1. resultados em parquet com `zstd` nível 3 (`qs` com preset `high` quando
-#'     necessário);
+#' 1. resultados em parquet com `zstd` nível 7;
 #' 1. parada no primeiro erro: a tabela falha e é reprocessada na próxima execução;
 #' 1. workspace do nó que falhou gravado em `<store>/workspaces`, aberto por
 #'     `tar_workspace()` e `tar_traceback()`;
@@ -54,7 +53,7 @@ pathCrewLog <- file.path(tar_path_store(), "logger", "crew")
 # independentes ate o limite do config.yaml, com um worker de reserva
 tar_option_set(
   packages = p_loaded(),
-  library = "/opt/hpc/R/library/latest/library",
+  library = "/opt/hpc/R/library-latest",
   format = "parquet",
   error = "stop",
   workspace_on_error = TRUE,
@@ -63,9 +62,8 @@ tar_option_set(
   resources = tar_resources(
     parquet = tar_resources_parquet(
       compression = "zstd",
-      compression_level = 3L
-    ),
-    qs = tar_resources_qs(preset = "high")
+      compression_level = 7L
+    )
   ),
   storage = "worker",
   retrieval = "worker",

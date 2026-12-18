@@ -32,7 +32,7 @@ p_load(
   rlang, cli, glue, magrittr,
   digest, zip, fs, jsonlite, bit64,
   stringi, stringr,
-  htmltools, bslib, reactable, echarts4r, processx,
+  htmltools, bslib, reactable, processx,
   data.table, collapse,
   tibble, purrr, tidyr, dplyr, lubridate,
   DBI, ROracle, dbplyr,

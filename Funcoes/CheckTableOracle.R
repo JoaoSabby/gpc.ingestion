@@ -4,13 +4,13 @@
 #' CheckTableOracle(sourceZip)
 #'
 #' @description
-#' Confere que a tabela de destino da carga existe no schema `BDQ` do Oracle.
+#' Confere que a tabela de destino da carga existe no schema da conexão Oracle.
 #'
 #' @details
-#' A consulta é feita no dicionário `ALL_TABLES` por `Db()` com
-#' `driverOracle = "duckdb_oraduck"`, driver usado para tabelas de sistema do Oracle,
-#' e lida por \code{\link{DbPull}}. A função interrompe com erro quando a tabela não
-#' existe; o nome conferido é gravado no log do pipeline.
+#' A consulta vai inteira ao Oracle pelo template `oracle_select_TARGET_TABLE.sql`, que lê
+#' o dicionário `USER_TABLES`. Sem nome de schema no código: o schema é o do usuário da
+#' conexão, o que serve ao banco de desenvolvimento e ao de produção. A função interrompe
+#' com erro quando a tabela não existe; o nome conferido é gravado no log do pipeline.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(CheckTableOracle, code = FALSE), "CheckTableOracle")`
@@ -21,10 +21,11 @@
 #' @return `tibble` de uma linha com `TABLE_CODE`, `DATA_REFERENCIA`, `TABLE_NAME` e
 #'   `LOAD_MODE`.
 #'
-#' @seealso \code{\link{CheckSourceZip}}, \code{\link{ReadTableStructureOracle}}
+#' @seealso \code{\link{CheckSourceZip}}, \code{\link{CheckLoadedPartitionOracle}},
+#'   \code{\link{ReadTableStructureOracle}}
 #'
 #' @references
-#' Oracle Database 19c Reference: ALL_TABLES.
+#' Oracle Database 19c Reference: ALL_TABLES (USER_TABLES).
 #' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_TABLES.html}
 #'
 #' @author
@@ -38,28 +39,24 @@
 #' @export
 CheckTableOracle <- function(sourceZip){
 
-  ## Confere a existencia da tabela de destino no esquema BDQ
-  LoggerPipelineBlock("Confere a existencia da tabela de destino no esquema BDQ")
+  ## Confere a existencia da tabela de destino no schema da conexao
+  LoggerPipelineBlock("Confere a existencia da tabela de destino no schema da conexao")
 
   # Nome da tabela de destino
   tableName <- sourceZip$TABLE_NAME
 
-  # Tabelas do esquema BDQ com o nome da tabela de destino; tabela do sistema pede o oraduck
-  tableCount <- Db("ALL_TABLES", driverOracle = "duckdb_oraduck", exibirTabela = FALSE) |>
-    select(OWNER, TABLE_NAME) |>
-    filter(
-      OWNER == "BDQ",
-      TABLE_NAME == !!tableName
-    ) |>
-    count() |>
-    DbPull("n")
+  # Tabelas do schema da conexao com o nome da tabela de destino
+  tableCount <- DuckdbOracleQueryTemplate(
+    fileTemplate = "oracle_select_TARGET_TABLE.sql",
+    tagsTemplate = list(tag_table_name = tableName)
+  )$N_TABLES
 
-  # Tabela presente no esquema BDQ
+  # Tabela presente no schema da conexao
   isTargetTable <- (tableCount == 1L)
 
   # Interrompe quando a tabela nao existe
   if(!isTargetTable){
-    cli_abort("Tabela {.val BDQ.{tableName}} inexistente.")
+    cli_abort("Tabela {.val {tableName}} inexistente no Oracle.")
   }
 
   ## Registra a tabela conferida no log do pipeline

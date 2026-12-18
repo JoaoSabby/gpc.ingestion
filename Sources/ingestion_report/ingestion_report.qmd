@@ -1,0 +1,88 @@
+---
+#' @title Ingestion Report de uma tabela no mês
+#'
+#' @description
+#' Documento Quarto do Ingestion Report: manifesto e auditoria de uma tabela no mês, em
+#' HTML autocontido.
+#'
+#' @details
+#' Renderizado pela `RenderIngestionReport()`, nó da fase Teardown, em
+#' `<store>/report/ingestion_report.html`. Parâmetros: `data_referencia` e `table_name`
+#' (chave do manifesto) e `store_path` (store da unidade, de onde vêm o layout e a
+#' estrutura da tabela de destino). A aba Manifesto vem da `CreatePanelManifest()` e a
+#' aba Audit, da `CreatePanelAudit()`, com os apontamentos da `ReadAuditFindings()`.
+#'
+#' @references
+#' Quarto: Dashboards; parâmetros de documento.
+#' <https://quarto.org/docs/computations/parameters.html>
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+title: "gpc.ingestion"
+subtitle: "Ingestion Report"
+lang: pt-BR
+params:
+  data_referencia: ""
+  table_name: ""
+  store_path: ""
+format:
+  dashboard:
+    embed-resources: true
+    theme: ingestion_report.scss
+    css: ingestion_report.css
+execute:
+  echo: false
+  warning: false
+knitr:
+  opts_knit:
+    root.dir: /soft/bdq/link/ufrgs/gpc.ingestion
+---
+
+```{r}
+#| label: setup
+#| include: false
+
+# Pacotes e funcoes do projeto
+source("/soft/bdq/link/ufrgs/gpc.ingestion/_Setup.R")
+
+# Manifesto da tabela no mes
+shownManifest <- ReadIngestManifests() |>
+  filter(
+    DATA_REFERENCIA == params$data_referencia,
+    TABLE_NAME == params$table_name
+  )
+
+# Layout do arquivo e estrutura da tabela de destino, do store da unidade
+sourceLayout <- tar_read(sourceLayout, store = params$store_path)
+tableStructure <- tar_read(tableStructure, store = params$store_path)
+
+# Apontamentos com regra, coluna e teste
+auditFindings <- ReadAuditFindings(
+  auditManifest = shownManifest,
+  tableStructure = tableStructure
+)
+```
+
+# Manifesto {scrolling="true"}
+
+```{r}
+#| label: manifest
+
+# Manifesto em campo-valor
+CreatePanelManifest(shownManifest = shownManifest)
+```
+
+# Audit {scrolling="true"}
+
+```{r}
+#| label: audit
+
+# Indicadores e registros rejeitados
+CreatePanelAudit(
+  auditFindings = auditFindings,
+  shownManifest = shownManifest,
+  sourceLayout = sourceLayout
+)
+```

@@ -1,0 +1,28 @@
+/*
+#' @title Remoção do perfil do mês da tabela
+#'
+#' @description
+#' Apaga o perfil da tabela no mês, colunas e tabela mãe, gravado por uma execução anterior.
+#'
+#' @details
+#' Usado pela `PublishProfile()`.
+#'
+#' Tags: `tag_data_referencia` e `tag_table_name`.
+#'
+#' @references
+#' Nenhuma referência verificável identificada.
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+BEGIN
+  DELETE FROM DQ_PROFILE_COLUMN
+  WHERE DATA_REFERENCIA = DATE '{{tag_data_referencia}}'
+    AND TABLE_NAME = '{{tag_table_name}}';
+  DELETE FROM DQ_PROFILE_TABLE
+  WHERE DATA_REFERENCIA = DATE '{{tag_data_referencia}}'
+    AND TABLE_NAME = '{{tag_table_name}}';
+  COMMIT;
+END;

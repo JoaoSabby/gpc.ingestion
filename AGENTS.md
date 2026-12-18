@@ -14,7 +14,7 @@ Em caso de divergência, vale a primeira fonte da lista:
 1. Decisão explícita do responsável pelo projeto registrada no pull request ou na issue.
 2. Este AGENTS.md.
 3. O código atual da branch `main`, que reflete as decisões mais recentes.
-4. `plano_producao.md`, `README.md` e `todo_list.md`.
+4. `plano_producao.md`, `README.md` e `backlog.md`.
 
 O plano de produção e o README estão desatualizados: ainda citam o prefixo
 `Ingestion` nas funções, as fases Ingestion/Transformation/Serving, as tabelas `DI_LOAD_*`, o
@@ -35,7 +35,7 @@ arquivo.
   - `ora`: extensão `oracle`, leitura e comandos no Oracle;
   - `ora_bulk`: conexão do `oraduck`, usada no `COPY` em massa para a `_STAGE`.
 - Oracle Database 19.32 Enterprise Edition com Advanced Compression e Partitioning, em outro
-  servidor, schema `BDQ`.
+  servidor; o schema vem de `Sys.getenv("ORACLE_DB_NAME")`.
 - Valkey por socket Unix, opcional como armazenamento da configuração
   (`R_DB_KEY_VALUE = valkey`).
 - Caminhos fixos do servidor: projeto em `/soft/bdq/link/ufrgs/gpc.ingestion`, funções
@@ -50,145 +50,159 @@ arquivo.
 - `_Main.R` chama a task. A task `IngestCurrent` carrega o mês corrente de todas as tabelas
   com ZIP na entrada; `IngestBackup` (futura) carrega a partir do backup.
 - A task começa com `ConfigReset()` e `ConfigPipeline()` (que termina com `ConfigLoad()`),
-  monta a lista de tabelas e chama `RunPipeline()` para cada tabela, em sequência.
-- Unidade do pipeline: 1 tabela x 1 mês. Um `tar_make()` por unidade, com store próprio em
-  `path_store/<AAAAMMDD>/<TABLE_CODE>.<TABLE_NAME>`. O `crew` paraleliza só os nós de um mesmo pipeline;
-  `ingestion_workers` do `config.yaml` define os workers.
-- O único teste de pular uma tabela é a existência do manifesto `CONCLUDED` da tabela no mês
-  (`IsIngestionTableLoaded`). `RunPipeline` destrói o store anterior com `tar_destroy()`:
-  toda execução da unidade começa do zero.
+  grava a execução em `DI_INGEST_RUN` (`Publish_DI_INGEST_RUN`), monta a lista de tabelas e
+  chama `RunPipeline()` para cada tabela, em sequência.
+- Unidade do pipeline: 1 tabela x 1 mês. Um `tar_make()` por unidade, com store próprio. O
+  `crew` paraleliza só os nós de um mesmo pipeline; `ingestion_workers` do `config.yaml`
+  define os workers.
+- A regra de entrada fica na `IngestCurrent`: o `anti_join` com os manifestos finais do mês
+  (`CONCLUDED` ou `REGISTERED`) tira da lista o que já foi processado. `RunPipeline` não
+  testa nada e destrói o store anterior com `tar_destroy()`: toda execução da unidade começa
+  do zero.
 - Erro em uma tabela não para as outras: `RunPipeline` transforma o erro do `tar_make()` em
   `LOAD_STATUS = "FAIL"` com a mensagem. A task só arquiva os ZIPs quando não há falha.
-- A tabela e o mês da unidade são lidos nos nós por `ConfigGet("ingestion_table")`.
+- Chaves de configuração da unidade, gravadas pela `RunPipeline`: `pipeline_ingestion_table`
+  (tabela e mês), `pipeline_concluded` (`FALSE`) e `pipeline_skipped_steps` (`""`). A
+  `DropWorkTables` apaga as chaves `pipeline_` no fim.
 
 ### 3.2 `_targets.R` e `Build*`
 
 - `_targets.R` só faz `tar_source()` do `_Setup.R` (com caminho completo), `tar_option_set()`
   com valores diferentes do padrão e a chamada `BuildPipeline()`.
-- `BuildPipeline()` junta em `list()`, nesta ordem, as fases `BuildPipelineVerification`,
-  `BuildPipelineExtraction`, `BuildPipelinePreparation`, `BuildPipelineIntegration` e
-  `BuildPipelineConclusion`, cada elemento com seu comentário `#`. Depois aplica
-  `tar_hook_outer(HookOuterOperation(.x))` e só então `tar_hook_before(HookBeforeOperation())`.
-  A ordem dos ganchos é obrigatória.
+- `BuildPipeline()` junta em `list()`, nesta ordem, as fases `BuildPipelineSetup`,
+  `BuildPipelineAcquisition`, `BuildPipelineContract`, `BuildPipelineStaging`,
+  `BuildPipelineValidation`, `BuildPipelinePublication` e `BuildPipelineTeardown`, cada
+  elemento com seu comentário `#`. Depois aplica `tar_hook_outer(HookOuterOperation(.x))` e só
+  então `tar_hook_before(HookBeforeOperation())`. A ordem dos ganchos é obrigatória.
 - Cada `BuildPipeline<Fase>()` não tem lógica: atribui `tar_plan()` a `pipeline<Fase>` e
-  devolve essa variável.
+  devolve essa variável. Cada etapa abre com `## <Etapa>: <descricao>`, lido pela
+  `ReadPipelineSteps`; cada nó tem um comentário `#` logo antes.
 - Todo nó é escrito como `nome = Funcao(argumento = target)`, com argumentos nomeados, um por
   linha, e o parâmetro com o nome do target que o alimenta. Proibidos nos `Build*`:
   `tar_target()`, `tar_file()`, `format = "file"`, `tar_map()` e ramificação dinâmica.
-- Fases: Verification só confere dependências (ZIP, TXT e layout dentro do ZIP, ZIP repetido
-  por SHA-256, tabela de destino no Oracle); as demais fases não testam dependências, só fazem.
-  Extraction cria o schema de trabalho (`CreateWorkSchema`, depois da Verification), extrai
-  os TXT, grava o manifesto em `EXTRACTED` (`CreateManifest`), lê a estrutura da tabela de
-  destino e carrega a tabela tipada (`LoadSourceData`); Preparation valida o lote importado
-  (`ValidateTableBatch`) e enriquece (`EnrichTable`); Integration copia para a `_STAGE`
-  (`CopyTableStageOracle`), valida as constraints na `_STAGE`
-  (`ValidateTableStageOracle`), grava auditoria e perfil (`PublishAudit`, `PublishProfile`),
-  insere na oficial (`InsertTableOracle`), reconcilia, sela e coleta estatísticas; Conclusion
-  conclui o manifesto (`PublishManifest`) e apaga o que o processo criou (`DropWorkTables`).
+- Nome do nó: `<Verbo><Retorno>` da função sem o verbo (`ComposeColumnMapping` ->
+  `columnMapping`). Fase é substantivo (`Acquisition`), etapa é o gerúndio do verbo das
+  operações (`Extracting`), operação é verbo + objeto (`ExtractSourceDataFile`).
 - Ordem dos nós e dependências:
 
   | Fase | Nó | Função | Entrada |
   |---|---|---|---|
-  | Verification | `sourceZip` | `CheckSourceZip` | nenhuma |
-  | Verification | `targetTable` | `CheckTableOracle` | `sourceZip` |
-  | Verification | `sourceZipHash` | `CheckSourceZipHash` | `sourceZip` |
-  | Extraction | `workSchema` | `CreateWorkSchema` | `sourceZip`, `sourceZipHash`, `targetTable` |
-  | Extraction | `sourceDataFile` | `ExtractSourceDataFile` | `workSchema` |
-  | Extraction | `ingestManifest` | `CreateManifest` | `workSchema`, `sourceDataFile` |
-  | Extraction | `sourceLayoutFile` | `ExtractSourceLayoutFile` | `ingestManifest` |
-  | Extraction | `sourceDataLayout` | `LoadSourceDataLayout` | `sourceLayoutFile` |
-  | Extraction | `tableStructure` | `ReadTableStructureOracle` | `targetTable` |
-  | Extraction | `sourceTable` | `LoadSourceData` | `ingestManifest`, `sourceDataFile`, `sourceDataLayout`, `tableStructure` |
-  | Preparation | `validatedTable` | `ValidateTableBatch` | `sourceTable`, `tableStructure` |
-  | Preparation | `enrichedTable` | `EnrichTable` | `validatedTable` |
-  | Integration | `stageTable` | `CopyTableStageOracle` | `enrichedTable`, `tableStructure` |
-  | Integration | `stageExceptions` | `ValidateTableStageOracle` | `stageTable` |
-  | Integration | `auditTable` | `PublishAudit` | `stageExceptions` |
-  | Integration | `profileColumn` | `PublishProfile` | `stageExceptions`, `tableStructure` |
-  | Integration | `insertedTable` | `InsertTableOracle` | `auditTable`, `tableStructure` |
-  | Integration | `reconciledTable` | `ReconcileTableOracle` | `insertedTable` |
-  | Integration | `sealedTable` | `SealTableOracle` | `reconciledTable` |
-  | Integration | `tableStats` | `GatherTableStatsOracle` | `sealedTable` |
-  | Conclusion | `concludedManifest` | `PublishManifest` | `tableStats`, `profileColumn` |
-  | Conclusion | `workTables` | `DropWorkTables` | `concludedManifest` |
-- Nomes: fase é substantivo (`Extraction`), etapa é o gerúndio do verbo das operações
-  (`Extracting`), operação é verbo + objeto (`ExtractSourceDataFile`).
+  | Setup | `pipelinePlan` | `PublishMonitorPlan` | nenhuma |
+  | Setup | `sourceZip` | `CheckSourceZip` | nenhuma |
+  | Setup | `targetTable` | `CheckTableOracle` | `sourceZip` |
+  | Setup | `loadedPartition` | `CheckLoadedPartitionOracle` | `targetTable` |
+  | Setup | `workSchema` | `CreateWorkSchema` | `sourceZip`, `targetTable` |
+  | Setup | `ingestManifest` | `CreateManifest` | `workSchema`, `loadedPartition` |
+  | Acquisition | `sourceZipHash` | `CheckSourceZipHash` | `ingestManifest` |
+  | Acquisition | `sourceDataFile` | `ExtractSourceDataFile` | `sourceZipHash` |
+  | Acquisition | `sourceLayoutFile` | `ExtractSourceLayoutFile` | `sourceDataFile` |
+  | Acquisition | `sourceLayout` | `LoadSourceLayout` | `sourceLayoutFile` |
+  | Contract | `tableStructure` | `ReadTableStructureOracle` | `targetTable` |
+  | Contract | `columnMapping` | `ComposeColumnMapping` | `sourceLayout`, `tableStructure` |
+  | Contract | `uniqueKey` | `ComposeUniqueKey` | `tableStructure` |
+  | Staging | `sourceData` | `LoadSourceData` | `sourceDataFile`, `columnMapping` |
+  | Staging | `dataType` | `CastDataType` | `sourceData`, `columnMapping` |
+  | Validation | `dataFinding` | `DetectDataFinding` | `dataType`, `columnMapping` |
+  | Validation | `sourceDate` | `CheckSourceDate` | `dataFinding`, `columnMapping` |
+  | Validation | `dataCount` | `CheckDataCount` | `sourceDate`, `sourceLayout` |
+  | Validation | `dataBatch` | `ValidateTableBatch` | `dataCount`, `uniqueKey` |
+  | Publication | `stageTable` | `CopyTableStageOracle` | `dataBatch`, `tableStructure` |
+  | Publication | `stageExceptions` | `ValidateTableStageOracle` | `stageTable` |
+  | Publication | `auditTable` | `PublishAudit` | `stageExceptions` |
+  | Publication | `insertedTable` | `InsertTableOracle` | `auditTable`, `tableStructure`, `uniqueKey` |
+  | Publication | `reconciledTable` | `ReconcileTableOracle` | `insertedTable` |
+  | Publication | `sealedTable` | `SealTableOracle` | `reconciledTable`, `targetTable` |
+  | Publication | `tableStats` | `GatherTableStatsOracle` | `sealedTable`, `tableStructure` |
+  | Publication | `profileColumn` | `PublishProfile` | `tableStats`, `tableStructure` |
+  | Teardown | `concludedManifest` | `PublishManifest` | `profileColumn`, `loadedPartition` |
+  | Teardown | `workTables` | `DropWorkTables` | `concludedManifest` |
+  | Teardown | `ingestionReport` | `RenderIngestionReport` | `workTables` |
+
+  O nó `enrichedTable = EnrichTable(validatedTable = dataBatch)` fica comentado na
+  Validation até a primeira tabela que precise.
+- Dispensa de nós pela `HookOuterOperation`: com `pipeline_concluded = TRUE` todos os nós
+  seguintes terminam sem executar; com o nome do nó em `pipeline_skipped_steps` o nó devolve
+  `tibble(PIPELINE_SKIPPED = TRUE)`.
 
 ### 3.3 Contrato dos nós
 
 - Todo nó devolve um `tibble`, gravado pelo targets em `parquet` (zstd). Nenhum nó devolve
   caminho de arquivo, conexão, lista solta ou valor escalar.
-- O `tibble` de saída traz as chaves `TABLE_CODE` e `DATA_REFERENCIA` (e `TABLE_NAME` quando
-  a função a usa), mais as colunas produzidas pela própria função: entra uma tabela, sai a
-  tabela enriquecida. Coluna que o consumidor lê precisa existir no produtor.
+- O `tibble` de saída traz as chaves `TABLE_CODE`, `DATA_REFERENCIA` e `TABLE_NAME`, mais as
+  colunas produzidas pela própria função. Coluna que o consumidor lê precisa existir no
+  produtor.
 - Contagens e tamanhos (linhas, bytes, rejeitados) são `integer64` (`bit64`), nunca `double`.
-- Uma única tabela de trabalho por unidade: `dk.INGESTION.<TABLE_NAME>`, no schema
-  `INGESTION` do catálogo `dk`, criado por `CreateWorkSchema` e apagado com `DROP SCHEMA ...
-  CASCADE` por `DropWorkTables`. Não existem mais `_RAW`, `_CLEAN`, `_TYPED`, `_AUDIT` nem
-  `_CONFORMED`. Colunas, nesta ordem: `LINE_NUMBER` (linha física do TXT), `LINE_TEXT`
-  (registro bruto, para a auditoria), as colunas do layout já tipadas, `DATA_REFERENCIA`
-  (`DATE`, só no APPEND quando o TXT não a traz) e `FINDINGS`.
-- `FINDINGS` é a lista de apontamentos da linha: `STRUCT(RULE, COLUMN_NAME, OBSERVED_VALUE,
-  CONSTRAINT_NAME)[]`. Linha válida é linha com `len(FINDINGS) = 0`; só ela vai para a
-  `_STAGE`, para a tabela oficial e para o perfil. Regras: `FIELD_COUNT`, `CONVERSION`,
-  `ENCODING` e `DATA_REFERENCIA` (`LoadSourceData`); `DUPLICATE_KEY` (`ValidateTableBatch`);
-  `NOT_NULL`, `LENGTH`, `PRECISION` e `CHECK` (`ValidateTableStageOracle`).
+- Tabelas de trabalho no schema `dk.INGESTION`, criado por `CreateWorkSchema` e apagado com
+  `DROP SCHEMA ... CASCADE` por `DropWorkTables`: `<TABELA>_SOURCE` (`LINE_NUMBER` = linha
+  física do TXT, `LINE_TEXT`, `FIELD_COUNT` e os campos como texto), `<TABELA>_TYPE` (a única
+  tabela tipada), `<TABELA>_FINDING` (apontamentos em formato longo: `LINE_NUMBER`, `RULE`,
+  `COLUMN_NAME`, `OBSERVED_VALUE`), `<TABELA>_EXCEPTION` e `<TABELA>_AUDIT`.
+- Linha válida é linha sem apontamento em `_FINDING`; só ela vai para a `_STAGE` e para a
+  tabela oficial. Regras: `FIELD_COUNT`, `ENCODING` e `CONVERSION` (`DetectDataFinding`);
+  `DATA_REFERENCIA` (`CheckSourceDate`); `DUPLICATE_KEY` (`ValidateTableBatch`); `NOT_NULL`,
+  `LENGTH`, `PRECISION` e o nome do `CHECK` da oficial (`ValidateTableStageOracle`).
 - O Quack não implementa `UPDATE` (erro `PlanUpdate not implemented`) nem lê o Oracle e
-  grava no `dk` na mesma consulta. Acrescentar apontamentos é recriar a tabela com
-  `CREATE OR REPLACE TABLE ... AS SELECT t.* REPLACE (...)`; dado do Oracle passa antes por
-  tabela própria no schema (`dk.INGESTION.<TABLE_NAME>_EXCEPTION`).
+  grava no `dk` na mesma consulta: dado do Oracle passa antes por tabela própria no schema
+  (`<TABELA>_EXCEPTION`).
+- `preserve_insertion_order` fica `TRUE` durante a leitura do TXT (`LoadSourceData`) e volta
+  a `FALSE` no `on.exit`.
 - Tratamento de texto, requisito do responsável: só nas colunas `VARCHAR2` e `CHAR` da tabela
-  de destino, pelo dicionário do Oracle (`ReadTableStructureOracle`), nesta ordem: maiúsculas,
-  troca de acentuados (`strip_accents`), troca do que está fora do ASCII imprimível por espaço,
-  espaços repetidos reduzidos a um e pontas aparadas; vazio vira `NULL`. A validação de
-  codificação olha o texto bruto, antes do tratamento. `DATE` do layout fica `DATE`, nunca `TIMESTAMP`.
-- O DuckDB só valida conversão e formato, codificação, mês do TXT e chave repetida. Nulidade,
-  tamanho, precisão e `CHECK` são validados pelo Oracle na `_STAGE`.
-- `EnrichTable_<TABLE_NAME>`, quando existir, atualiza `dk.INGESTION.<TABLE_NAME>` e não muda
-  o número de linhas.
+  de destino sem annotation `HASH` (`IS_TEXT_CLEANSED` no `columnMapping`), nesta ordem:
+  `NA`, `''` e `""` viram `NULL`; U+FFFD vira espaço; acentuados ficam sem acento e `¹²³`
+  vira `123`; maiúsculas; fica só A-Z 0-9 espaço `. , - / ( ) & ' : ; % + _ * ! @ # $ = < >
+  [ ] { } | \`, e o resto vira espaço; espaços repetidos viram um e as pontas são aparadas.
+  Não há outro tratamento de controle nem de vazio. Número aceita vírgula decimal e espaço
+  antes do valor. `DATE` do Oracle fica `DATE` no DuckDB, nunca `TIMESTAMP`.
+- O DuckDB só valida leitura, conversão e formato, codificação, mês do TXT e chave repetida.
+  Nulidade, tamanho, precisão e `CHECK` são validados pelo Oracle na `_STAGE`.
 
 ### 3.4 Gravação no Oracle
 
-- `BDQ.<TABELA>_STAGE` é criada por CTAS (`oracle_create_TABLE_STAGE.sql`), `ORGANIZATION
-  HEAP NOLOGGING ROW STORE COMPRESS ADVANCED`, sem índices, com `LINE_NUMBER` e tipos largos
-  que aceitam nulo (`VARCHAR2(4000)`, `NUMBER(38,s)`, `DATE`, `TIMESTAMP(6)`). As regras da
-  tabela de destino (nulidade, tamanho, precisão e `CHECK`) entram como constraints `CHECK`
-  desabilitadas. As linhas válidas chegam por `COPY ... (FORMAT ORADUCK, CONNECTION
-  'ora_bulk')`.
+- SQL sem prefixo de schema: produção e desenvolvimento usam bancos diferentes. Onde o
+  schema é indispensável (destino do `COPY` e catálogo `ora` do Quack), ele vem de
+  `Sys.getenv("ORACLE_DB_NAME")`. O dicionário é lido pelas visões `USER_*`. O nome do banco
+  de desenvolvimento nunca aparece no código.
+- `<TABELA>_STAGE` é criada por CTAS (`oracle_create_TABLE_STAGE.sql`), `ORGANIZATION HEAP
+  NOLOGGING ROW STORE COMPRESS ADVANCED`, sem índices, com `LINE_NUMBER` e tipos largos que
+  aceitam nulo. As regras da tabela de destino (nulidade, tamanho, precisão e `CHECK`) entram
+  como constraints `CHECK` desabilitadas. As linhas válidas chegam por `COPY ... (FORMAT
+  ORADUCK, CONNECTION 'ora_bulk')`.
 - `ValidateTableStageOracle` habilita as constraints com `ENABLE VALIDATE ... EXCEPTIONS INTO
-  BDQ.DI_EXCEPTION_STAGE` (tabela exclusiva do processo, esvaziada com `TRUNCATE`; ORA-02293
-  esperado). O `ROWID` volta ao `LINE_NUMBER` e vira apontamento em `FINDINGS`.
-- `PublishAudit` grava em `DI_INGEST_AUDIT` uma linha por linha rejeitada, com
-  `AUDIT_CONTENT` em `BLOB` JSON: `RAW_RECORD` e `FINDINGS` (`FINDING_ID` de 1 a n).
-  `PublishProfile` grava o perfil só das linhas válidas.
+  DI_EXCEPTION_STAGE` (tabela exclusiva do processo; ORA-02293 esperado). O `ROWID` volta ao
+  `LINE_NUMBER` e vira apontamento em `_FINDING`.
+- `PublishAudit` apaga a auditoria do mês e grava em `DI_INGEST_AUDIT` uma linha por linha
+  rejeitada, com `AUDIT_CONTENT` em `BLOB` JSON (`raw_record` e `findings`, `finding_id` de 1
+  a n), conferido contra `Sources/contract_DI_INGEST_AUDIT_AUDIT_CONTENT.json`.
 - A passagem para a tabela oficial é feita dentro do Oracle, num único bloco PL/SQL:
   `oracle_append_TABLE_FROM_STAGE.sql` (APPEND) ou `oracle_merge_TABLE_FROM_STAGE.sql`
-  (MERGE). O bloco grava o manifesto em `VALIDATED` com as contagens e faz `COMMIT`; para
-  com erro quando as rejeitadas passam de `max_rejected_pct` (2% no `config.yaml`); no APPEND,
-  quando o mês já tem linhas, retoma a carga anterior do mesmo arquivo (manifesto `LOADED`
-  com o mesmo `FILE_SHA256`) sem inserir, ou para se ela não existir; reabre a partição; insere com `INSERT /*+ APPEND
-  ENABLE_PARALLEL_DML PARALLEL */` (APPEND) ou `MERGE` pela chave única (índice `UNIQUE` da
-  tabela de destino), atualizando só a linha com campo diferente (MERGE); usa
-  `LOG ERRORS INTO BDQ.ERR$_<TABELA>` como rede de segurança (linha na `ERR$` = `ROLLBACK` e
-  erro); grava `LOADED` na mesma transação, conferindo que o manifesto foi atualizado.
-  APPEND usa a partição do mês; MERGE usa a partição única `P_ALL`.
-- Nunca há `DELETE` de linha nem de partição: registro ausente no TXT permanece na tabela.
-  `ALTER TABLE ... EXCHANGE PARTITION` é proibido. `UPDATE` ou `DELETE` em tabela de dados
-  fora dos dois templates de carga é defeito.
-- Depois da inserção: reconciliação das contagens (R3), partição em `READ ONLY`, coleta de
-  estatísticas e, por último, manifesto em `CONCLUDED`.
-- Fases do manifesto: `EXTRACTED` (`CreateManifest`), `VALIDATED` e `LOADED` (bloco de
-  carga), `CONCLUDED` (`PublishManifest`). Só `CONCLUDED` conta como entrega para o pulo
-  (`IsIngestionTableLoaded`) e para a regra do MERGE. No MERGE, TXT com o mesmo
-  `FILE_SHA256` da última entrega concluída gera manifesto `CONCLUDED` com
-  `ID_DI_INGEST_MANIFEST_ORIGINAL`, apaga a pasta dos TXT extraídos e o schema `dk.INGESTION`
-  e grava `pipeline_concluded = TRUE` no Config: a `HookOuterOperation` dispensa os nós
-  seguintes, que terminam concluídos sem executar; o layout só é extraído depois do manifesto.
-  `ReadIngestionResult` conclui a tabela pelo manifesto.
-- Tabelas de registro: `DI_INGEST_RUN` (uma linha por execução de task), `DI_INGEST_MANIFEST`
-  (uma linha por entrega de tabela x mês), `DI_INGEST_AUDIT`, `DI_INGEST_MAPPING`,
-  `DI_EXCEPTION_STAGE` e `DQ_PROFILE_COLUMN`, mais uma `ERR$_<TABELA>` por tabela mapeada.
-  DDL em `Sources/`.
+  (MERGE). O bloco grava o manifesto em `VALIDATED`, para com erro quando as rejeitadas (as
+  da leitura incluídas) passam de `max_rejected_pct` (2%), reabre a partição, insere com
+  `INSERT /*+ APPEND */` ou `MERGE` pela chave única (atualizando só a linha com campo
+  diferente), usa `LOG ERRORS INTO ERR$_<TABELA>` como rede de segurança (linha na `ERR$` =
+  `ROLLBACK` e erro) e grava `LOADED` na mesma transação.
+- Nunca há `DELETE` de linha nem de partição na tabela de destino: registro ausente no TXT
+  permanece. `ALTER TABLE ... EXCHANGE PARTITION` é proibido.
+- Depois da inserção: reconciliação das contagens, partição em `READ ONLY`, estatísticas
+  (histograma `FREQUENCY` nas colunas `ENUM` e `BINARY`), perfil em `DQ_PROFILE_TABLE` e
+  `DQ_PROFILE_COLUMN` (só no APPEND; JSON conferido contra
+  `Sources/contract_DQ_PROFILE_COLUMN_PROFILE_CONTENT.json`) e, por último, o manifesto
+  fechado.
+- Manifesto único por `(DATA_REFERENCIA, TABLE_NAME)`, com `ID_DI_INGEST_MANIFEST`
+  `IDENTITY`; cada execução atualiza a mesma linha. Fases: `STARTED` (`CreateManifest`) >
+  `EXTRACTED` (`ExtractSourceDataFile`) > `VALIDATED` e `LOADED` (bloco de carga) >
+  `CONCLUDED` (`PublishManifest`). `REGISTERED` fecha o mês que já estava no Oracle: a
+  `CheckLoadedPartitionOracle` encontra a partição com linhas e o manifesto `LOADED` com a
+  mesma contagem e dispensa a carga; só `LOADED_ROW_COUNT` fica preenchida. Partição com
+  linhas sem esse manifesto interrompe a carga: a decisão é humana.
+- No MERGE, TXT com o mesmo `FILE_SHA256` do último manifesto `CONCLUDED` de outro mês
+  conclui o manifesto com as contagens copiadas, apaga a pasta dos TXT extraídos e o schema
+  `dk.INGESTION` e grava `pipeline_concluded = TRUE`.
+- Tabelas de registro: `DI_INGEST_RUN`, `DI_INGEST_MANIFEST`, `DI_INGEST_AUDIT`,
+  `DI_INGEST_MAPPING`, `DI_EXCEPTION_STAGE`, `DQ_PROFILE_TABLE` e `DQ_PROFILE_COLUMN` (visões
+  `VW_DQ_PROFILE_COLUMN_*`), mais uma `ERR$_<TABELA>` por tabela mapeada. DDL em `Sources/`.
+- O resultado de cada unidade vai para o Ingestion Report, em
+  `<store>/report/ingestion_report.html` (`RenderIngestionReport`); a falha do relatório vira
+  aviso.
 
 ### 3.5 Funções congeladas
 
@@ -370,7 +384,8 @@ dentro de função e `eval(parse(text = ...))`.
   /*+ APPEND */` é carga direta: a sessão não lê a tabela antes do `COMMIT` (ORA-12838).
 - Identificadores sem aspas duplas; variáveis PL/SQL com prefixo `v_`.
 - Nenhum nome de banco, servidor, usuário ou senha em código, template ou dado de teste.
-- Toda tabela no SQL qualificada pelo schema (`BDQ.<TABELA>`).
+- SQL sem prefixo de schema; dicionário pelas visões `USER_*`; o schema, quando indispensável, vem
+  de `Sys.getenv("ORACLE_DB_NAME")`.
 
 ## 8. DuckDB 2.0.1 e Quack
 
@@ -522,15 +537,15 @@ Arquitetura e fluxo
 
 - [ ] Fluxo `_Main.R` → task → `RunPipeline` → fases → nós coerente e sem passos órfãos
 - [ ] `_targets.R` só com setup, `tar_option_set()` não padrão e `BuildPipeline()`
-- [ ] Fases na ordem Verification, Extraction, Preparation, Integration, Conclusion; ganchos
-      `tar_hook_outer` antes de `tar_hook_before`
+- [ ] Fases na ordem Setup, Acquisition, Contract, Staging, Validation, Publication,
+      Teardown; ganchos `tar_hook_outer` antes de `tar_hook_before`
 - [ ] `Build*` sem lógica; nós `nome = Funcao(argumento = target)`, sem `tar_target`,
       `tar_file`, `format = "file"`, `tar_map` ou `pattern`
 - [ ] Uma função por passo; nenhum nó que só lê um campo ou guarda definição
-- [ ] Verification só confere dependências; as demais fases não testam dependências
-- [ ] Todo nó devolve `tibble` com `TABLE_CODE` e `DATA_REFERENCIA`; colunas lidas existem no
-      produtor
-- [ ] Pulo só por manifesto existente; store destruído antes de cada execução da unidade
+- [ ] Todo nó devolve `tibble` com `TABLE_CODE`, `DATA_REFERENCIA` e `TABLE_NAME`; colunas
+      lidas existem no produtor
+- [ ] Entrada filtrada na `IngestCurrent` por manifesto `CONCLUDED` ou `REGISTERED`; store
+      destruído antes de cada execução da unidade
 - [ ] Erro de uma tabela vira `FAIL` sem parar as outras; ZIPs só arquivados sem falha
 
 Dados e banco
@@ -543,7 +558,7 @@ Dados e banco
 - [ ] Reexecução não duplica nem perde linhas; reconciliação das contagens presente
 - [ ] Tipos Oracle só `NUMBER(p,s)`, `VARCHAR2(n)`, `CHAR(n)`, `DATE`, `TIMESTAMP(6)`,
       `BLOB` (JSON)
-- [ ] Tabelas qualificadas (`dk.INGESTION.`, `im.main.`, `BDQ.`); templates `oracle_*` com um
+- [ ] Tabelas DuckDB qualificadas (`dk.INGESTION.`, `im.main.`); Oracle sem schema; templates `oracle_*` com um
       comando sem `;` ou um bloco PL/SQL
 - [ ] SQL só por template (`DuckdbExecuteTemplate`, `DuckdbGetQueryTemplate`,
       `DuckdbOracleExecuteTemplate`, `DuckdbOracleQueryTemplate`); `tibble` só por
@@ -599,5 +614,5 @@ Reexecução, monitoramento e teste
       do `config.yaml` lida por algum passo
 - [ ] Imagem Docker com tudo que o pipeline chama (Quarto, Voilà), em versões fixadas e
       downloads conferidos por SHA-256
-- [ ] README, `todo_list.md` e `plano_producao.md` sem referência a tabela, função ou fluxo
+- [ ] README, `backlog.md` e `plano_producao.md` sem referência a tabela, função ou fluxo
       que não existe mais

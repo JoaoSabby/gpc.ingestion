@@ -2,7 +2,7 @@
 #' @title Contagem da tabela _STAGE
 #'
 #' @description
-#' Conta as linhas copiadas para `BDQ.<TABELA>_STAGE`.
+#' Conta as linhas copiadas para `<TABELA>_STAGE`.
 #'
 #' @details
 #' Consulta nativa, executada por `DuckdbOracleQueryTemplate()` na
@@ -20,4 +20,4 @@
 #' {{< include /authors/authors.qmd >}}
 */
 SELECT COUNT(*) AS N_STAGE
-FROM BDQ.{{tag_table_name}}_STAGE
+FROM {{tag_table_name}}_STAGE

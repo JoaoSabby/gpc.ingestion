@@ -1,0 +1,56 @@
+/*
+#' @title Tema dos painéis da ingestão
+#'
+#' @description
+#' Tema Bootstrap (Sass) do Ingestion Report em Quarto dashboard.
+#'
+#' @details
+#' Paleta e fontes IBM Plex iguais às do painel aprovado; as fontes são embutidas pelo
+#' `ingestion_report.css`. As regras desfazem o `html-fill-container` que o Quarto aplica a
+#' toda saída (flex em coluna), para cada aba ficar em bloco único rolável, e tiram o
+#' cartão que o Quarto põe em volta da saída que contém tabela.
+#'
+#' @references
+#' Quarto: HTML Theming.
+#' <https://quarto.org/docs/output-formats/html-themes.html>
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+/*-- scss:defaults --*/
+// Paleta e fontes do painel aprovado
+$primary: #257de0;
+$body-bg: #f4f6f9;
+$body-color: #191919;
+$navbar-bg: #0e3d7e;
+$navbar-fg: #ffffff;
+$font-family-sans-serif: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+$font-family-monospace: "IBM Plex Mono", SFMono-Regular, Consolas, monospace;
+$border-radius: .5rem;
+$font-size-root: 16px;
+$font-size-base: 1rem;
+
+/*-- scss:rules --*/
+// Pagina rolavel com margens do painel aprovado, sem o cartao que o Quarto poe em volta da saida
+.quarto-dashboard .dashboard-page-scrolling { padding: 1.5rem; }
+.quarto-dashboard .dashboard-page-scrolling > .bslib-grid > .cell-output-display,
+.quarto-dashboard .dashboard-page-scrolling > .card { background: transparent; border: 0; box-shadow: none; }
+.quarto-dashboard .navbar-title .navbar-subtitle,
+.quarto-dashboard .navbar-brand-container .subtitle { font-weight: 400; opacity: .75; }
+// Conteudo de cada aba em bloco unico, como no painel aprovado
+.quarto-dashboard .gi-page { display: block !important; }
+.quarto-dashboard .gi-page-head h2 { border-bottom: 0; padding-bottom: 0; margin-top: 0; }
+.quarto-dashboard .gi-page > * + * { margin-top: 1rem; }
+.quarto-dashboard .navbar .nav-link { color: rgba(255, 255, 255, .75); }
+.quarto-dashboard .navbar .nav-link.active { background: transparent; color: #fff; font-weight: 600;
+  box-shadow: inset 0 -3px 0 #fff; }
+// O Quarto marca toda a saida como html-fill-container (flex em coluna); volta a linha onde o painel usa linha
+.quarto-dashboard .gi-page :is(.gi-page-head, .gi-bar-cell) {
+  flex-direction: row !important; }
+.quarto-dashboard .gi-page .gi-page-head { flex-wrap: wrap; justify-content: space-between; align-items: baseline; }
+// Quando o Quarto poe a saida num cartao (saida com <table>), o cartao some e a pagina rola inteira
+.quarto-dashboard .card.cell:has(.gi-page) { background: transparent; border: 0; box-shadow: none;
+  height: auto !important; max-height: none !important; flex: 0 0 auto !important; overflow: visible; }
+.quarto-dashboard .card.cell:has(.gi-page) > .card-body { padding: 0; overflow: visible; }

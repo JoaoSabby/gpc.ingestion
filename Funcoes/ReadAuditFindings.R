@@ -1,18 +1,17 @@
-#' @title Ler os apontamentos de uma entrega para o Painel Ingestion
+#' @title Ler os apontamentos de uma entrega para o Ingestion Report
 #'
 #' @usage
-#' ReadAuditFindings(auditManifest, tableStructure, sourceDataLayout)
+#' ReadAuditFindings(auditManifest, tableStructure)
 #'
 #' @description
-#' Lê da \code{DI_INGEST_AUDIT} os apontamentos de um manifesto, com o registro bruto, e
+#' Lê da \code{DI_INGEST_AUDIT} os apontamentos da tabela no mês, com o registro bruto, e
 #' acrescenta a coluna apontada, o rótulo, a explicação e a cor da regra e o teste que
 #' reprovou o valor.
 #'
 #' @details
-#' Um apontamento \code{CHECK} traz só o nome da constraint da tabela de destino; a
-#' coluna vem do dicionário do Oracle (template
-#' \code{oracle_select_TABLE_CHECK_COLUMNS.sql}), quando a constraint envolve uma única
-#' coluna.
+#' Um apontamento de \code{CHECK} da tabela de destino traz, em \code{rule}, o nome da
+#' constraint; ele vira \code{CONSTRAINT_NAME} e a regra passa a \code{CHECK}. A coluna
+#' vem de \code{tableStructure$CHECKS}, quando a constraint envolve uma única coluna.
 #'
 #' O teste exibido (\code{TEST_TEXT}) segue as regras da validação:
 #'
@@ -28,20 +27,16 @@
 #' | \code{DATA_REFERENCIA} | igualdade com o mês da carga |
 #' | \code{DUPLICATE_KEY} | unicidade da chave da carga |
 #'
-#' A estrutura da tabela e o layout vêm do store da unidade
-#' (\code{tableStructure} e \code{sourceDataLayout}). As cores vêm de
-#' \code{report_palette}.
+#' A estrutura da tabela vem do store da unidade (\code{tableStructure}), e a chave, de
+#' \code{oracle_select_TABLE_UNIQUE_KEYS.sql}. As cores vêm de \code{report_palette}.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(ReadAuditFindings, code = FALSE), "ReadAuditFindings")`
 #'
-#' @param auditManifest \code{tibble} de uma linha com o manifesto dono dos apontamentos
-#'   (colunas \code{ID_DI_INGEST_MANIFEST}, \code{TABLE_NAME} e
-#'   \code{DATA_REFERENCIA}).
+#' @param auditManifest \code{tibble} de uma linha com o manifesto da entrega (colunas
+#'   \code{TABLE_NAME} e \code{DATA_REFERENCIA}).
 #' @param tableStructure \code{tibble} do nó \code{tableStructure}
 #'   (\code{\link{ReadTableStructureOracle}}).
-#' @param sourceDataLayout \code{tibble} do nó \code{sourceDataLayout}, com uma linha
-#'   por campo do layout.
 #'
 #' @return \code{tibble} com um apontamento por linha: \code{LINE_NUMBER},
 #'   \code{RAW_RECORD}, \code{FINDING_ID}, \code{RULE}, \code{COLUMN_NAME},
@@ -63,33 +58,34 @@
 #' \dontrun{
 #' auditFindings <- ReadAuditFindings(
 #'   auditManifest = auditManifest,
-#'   tableStructure = tableStructure,
-#'   sourceDataLayout = sourceDataLayout
+#'   tableStructure = tableStructure
 #' )
 #' }
 #'
 #' @export
-ReadAuditFindings <- function(auditManifest, tableStructure, sourceDataLayout){
+ReadAuditFindings <- function(auditManifest, tableStructure){
 
   ## Le os apontamentos da entrega, um por linha, com o registro bruto
   auditFindings <- DuckdbOracleQueryTemplate(
     fileTemplate = "oracle_select_DI_INGEST_AUDIT_FINDINGS.sql",
     tagsTemplate = list(
-      tag_manifest_id = auditManifest$ID_DI_INGEST_MANIFEST
-    ),
-    logger = FALSE
-  ) |>
-    as_tibble()
-
-  ## Le a coluna de cada CHECK de uma unica coluna da tabela de destino
-  checkColumns <- DuckdbOracleQueryTemplate(
-    fileTemplate = "oracle_select_TABLE_CHECK_COLUMNS.sql",
-    tagsTemplate = list(
+      tag_data_referencia = as.character(auditManifest$DATA_REFERENCIA),
       tag_table_name = auditManifest$TABLE_NAME
     ),
     logger = FALSE
   ) |>
     as_tibble()
+
+  ## Le as colunas da chave unica da tabela de destino, na ordem do indice
+  keyColumns <- DuckdbOracleQueryTemplate(
+    fileTemplate = "oracle_select_TABLE_UNIQUE_KEYS.sql",
+    tagsTemplate = list(tag_table_name = auditManifest$TABLE_NAME),
+    logger = FALSE
+  ) |>
+    as_tibble() |>
+    filter(IS_UNIQUE_KEY == 1) |>
+    arrange(POSITION) |>
+    pull(COLUMN_NAME)
 
   ## Define o rotulo, a explicacao e a cor de cada regra
   ruleInfo <- tibble(
@@ -131,22 +127,46 @@ ReadAuditFindings <- function(auditManifest, tableStructure, sourceDataLayout){
       )
     )
 
+  ## Separa o nome da constraint dos CHECK da oficial, gravado em RULE
+  auditFindings <- auditFindings |>
+    mutate(
+      CONSTRAINT_NAME = fifelse(
+        test = RULE %in% ruleInfo$RULE,
+        yes = NA_character_,
+        no = RULE
+      ),
+      RULE = fifelse(
+        test = RULE %in% ruleInfo$RULE,
+        yes = RULE,
+        no = "CHECK"
+      )
+    )
+
   ## Junta a coluna do CHECK, a regra e o tipo da coluna a cada apontamento
   auditFindings <- auditFindings |>
-    left_join(checkColumns, by = "CONSTRAINT_NAME") |>
-    mutate(COLUMN_NAME = fcoalesce(COLUMN_NAME, CHECK_COLUMN)) |>
-    left_join(ruleInfo, by = "RULE") |>
     left_join(
-      y = select(as_tibble(tableStructure$CHECKS[[1L]]), CONSTRAINT_NAME, SEARCH_CONDITION),
+      y = select(
+        as_tibble(tableStructure$CHECKS[[1L]]),
+        CONSTRAINT_NAME,
+        SEARCH_CONDITION,
+        CHECK_COLUMN
+      ),
       by = "CONSTRAINT_NAME"
     ) |>
-    left_join(oracleColumns, by = "COLUMN_NAME")
+    mutate(COLUMN_NAME = fcoalesce(COLUMN_NAME, CHECK_COLUMN)) |>
+    left_join(
+      y = ruleInfo,
+      by = "RULE"
+    ) |>
+    left_join(
+      y = oracleColumns,
+      by = "COLUMN_NAME"
+    )
 
   ## Escreve a constraint ou o teste que reprovou cada apontamento
 
-  # Chave da carga e quantidade de campos do layout
-  uniqueKey <- str_flatten(tableStructure$UNIQUE_KEY[[1L]], collapse = ", ")
-  fieldCount <- nrow(sourceDataLayout)
+  # Chave da carga
+  uniqueKey <- str_flatten(keyColumns, collapse = ", ")
 
   # Nome da constraint do CHECK; nas demais regras, o teste e da propria ingestao
   auditFindings <- auditFindings |>
@@ -162,7 +182,7 @@ ReadAuditFindings <- function(auditManifest, tableStructure, sourceDataLayout){
         paste0("ABS(", COLUMN_NAME, ") < POWER(10, ", INTEGER_DIGITS, ")"),
         RULE == "CONVERSION", paste0(COLUMN_NAME, " convertido para ", ORACLE_TYPE),
         RULE == "ENCODING", "texto sem caractere de substituição (U+FFFD)",
-        RULE == "FIELD_COUNT", paste0("quantidade de campos = ", fieldCount, " (layout)"),
+        RULE == "FIELD_COUNT", "quantidade de campos do layout",
         RULE == "DATA_REFERENCIA",
         paste0("DATA_REFERENCIA = ", auditManifest$DATA_REFERENCIA),
         RULE == "DUPLICATE_KEY", paste0("chave única: ", uniqueKey),

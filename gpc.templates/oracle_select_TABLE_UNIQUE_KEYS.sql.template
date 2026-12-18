@@ -1,0 +1,54 @@
+/*
+#' @title Chaves da tabela de destino
+#'
+#' @description
+#' Lê as colunas dos índices `UNIQUE` válidos da tabela de destino e marca a chave única
+#' usada na carga.
+#'
+#' @details
+#' Usado pela `ComposeUniqueKey()`. A chave da tabela é o índice `UNIQUE` que não
+#' é só a coluna surrogate `ID_`; sem ele, o primeiro.
+#'
+#' Tag: `tag_table_name`.
+#'
+#' @references
+#' Oracle (2024). Database Reference 19c: ALL_INDEXES e ALL_IND_COLUMNS.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+WITH KEY_COLUMNS AS (
+  -- Colunas dos indices UNIQUE validos da tabela
+  SELECT
+    i.INDEX_NAME,
+    ic.COLUMN_NAME,
+    ic.COLUMN_POSITION AS POSITION,
+    COUNT(*) OVER (PARTITION BY i.INDEX_NAME) AS COLUMN_COUNT
+  FROM USER_INDEXES i
+  JOIN USER_IND_COLUMNS ic
+    ON ic.INDEX_NAME = i.INDEX_NAME
+  WHERE i.TABLE_NAME = '{{tag_table_name}}'
+    AND i.UNIQUENESS = 'UNIQUE'
+    AND i.INDEX_TYPE = 'NORMAL'
+    AND i.STATUS IN ('VALID', 'N/A')
+),
+CHOSEN_KEY AS (
+  -- Chave da tabela: o indice UNIQUE que nao e so a coluna surrogate ID_, senao o primeiro
+  SELECT MIN(INDEX_NAME) KEEP (
+    DENSE_RANK FIRST ORDER BY
+      CASE WHEN COLUMN_COUNT = 1 AND COLUMN_NAME LIKE 'ID\_%' ESCAPE '\' THEN 1 ELSE 0 END,
+      INDEX_NAME
+  ) AS INDEX_NAME
+  FROM KEY_COLUMNS
+)
+SELECT
+  k.INDEX_NAME,
+  k.COLUMN_NAME,
+  k.POSITION,
+  CASE WHEN k.INDEX_NAME = ck.INDEX_NAME THEN 1 ELSE 0 END AS IS_UNIQUE_KEY
+FROM KEY_COLUMNS k
+CROSS JOIN CHOSEN_KEY ck
+ORDER BY k.INDEX_NAME, k.POSITION

@@ -7,7 +7,7 @@
 #' Lista as tabelas qualificadas no mapeamento que têm ZIP do mês corrente na entrada.
 #'
 #' @details
-#' Lê da `BDQ.DI_INGEST_MAPPING` as tabelas com `LIFECYCLE_STAGE = "QUALIFIED"`
+#' Lê da `DI_INGEST_MAPPING` as tabelas com `LIFECYCLE_STAGE = "QUALIFIED"`
 #' (`BATCH_NUM`, `TABLE_CODE`, `TABLE_NAME`, `LOAD_MODE`) e as junta, por `BATCH_NUM`,
 #' aos ZIPs de `zipFilesTable` do mês `ConfigGet("data_referencia")`. Interrompe com
 #' erro quando o mapeamento não tem tabela qualificada ou quando nenhuma delas tem ZIP

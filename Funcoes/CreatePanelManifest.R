@@ -1,23 +1,20 @@
-#' @title Montar a aba Manifesto do Painel Ingestion
+#' @title Montar a aba Manifesto do Ingestion Report
 #'
 #' @usage
-#' CreatePanelManifest(shownManifest, originalManifest, monthManifests)
+#' CreatePanelManifest(shownManifest)
 #'
 #' @description
-#' Monta a aba Manifesto do Painel Ingestion: o manifesto da entrega em campo-valor e,
-#' quando o arquivo repete uma entrega anterior, o manifesto original logo abaixo.
+#' Monta a aba Manifesto do Ingestion Report: o manifesto da tabela no mês em
+#' campo-valor.
 #'
 #' @details
-#' O cabeçalho mostra a tabela, o mês e a fase em pílula colorida; arquivo repetido
-#' aparece como "Arquivo repetido". A ligação "Painel Global" volta para
-#' \code{painel_ingestao.html}, dois níveis acima na pasta \code{path_report}.
+#' O cabeçalho mostra a tabela, o mês e a fase em pílula colorida. O manifesto é único
+#' por tabela e mês e guarda a última execução que o atualizou.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(CreatePanelManifest, code = FALSE), "CreatePanelManifest")`
 #'
 #' @param shownManifest \code{tibble} de uma linha com o manifesto exibido.
-#' @param originalManifest \code{tibble} com o manifesto original (zero ou uma linha).
-#' @param monthManifests \code{tibble} com todos os manifestos da tabela no mês.
 #'
 #' @return Objeto \code{htmltools} com a aba Manifesto.
 #'
@@ -32,55 +29,34 @@
 #'
 #' @examples
 #' \dontrun{
-#' manifestPage <- CreatePanelManifest(
-#'   shownManifest = shownManifest,
-#'   originalManifest = originalManifest,
-#'   monthManifests = monthManifests
-#' )
+#' manifestPage <- CreatePanelManifest(shownManifest = shownManifest)
 #' }
 #'
 #' @export
-CreatePanelManifest <- function(shownManifest, originalManifest, monthManifests){
+CreatePanelManifest <- function(shownManifest){
 
-  ## Define a fase exibida na pilula; arquivo repetido tem pilula propria
+  ## Define a fase exibida na pilula
   shownPhase <- shownManifest$INGEST_PHASE
-
-  # Manifesto com original e arquivo repetido
-  if(nrow(originalManifest) == 1L){
-    shownPhase <- "REPEATED"
-  }
 
   # Rotulo e cor de cada fase
   phaseLabels <- c(
     CONCLUDED = "Concluída",
-    REPEATED = "Arquivo repetido",
+    REGISTERED = "Registrada",
     LOADED = "Carregada",
     VALIDATED = "Validada",
-    EXTRACTED = "Extraída"
+    EXTRACTED = "Extraída",
+    STARTED = "Iniciada"
   )
   phaseClass <- c(
     CONCLUDED = "is-good",
-    REPEATED = "is-neutral",
+    REGISTERED = "is-good",
     LOADED = "is-neutral",
     VALIDATED = "is-warning",
-    EXTRACTED = "is-critical"
+    EXTRACTED = "is-critical",
+    STARTED = "is-critical"
   )
 
-  ## Monta o bloco do manifesto original, quando houver
-  originalBlock <- NULL
-
-  # Arquivo repetido: manifesto da entrega anterior com o mesmo arquivo
-  if(nrow(originalManifest) == 1L){
-    originalBlock <- card(
-      card_header(
-        "Manifesto original",
-        span(class = "gi-card-note", "o arquivo é igual ao desta entrega anterior")
-      ),
-      card_body(CreatePanelManifestTable(originalManifest))
-    )
-  }
-
-  ## Monta a aba com cabecalho, manifesto e o original abaixo
+  ## Monta a aba com cabecalho e manifesto
   manifestPage <- div(
     class = "gi-page",
     div(
@@ -88,17 +64,12 @@ CreatePanelManifest <- function(shownManifest, originalManifest, monthManifests)
       h2(
         shownManifest$TABLE_NAME, " · ", shownManifest$MONTH, " ",
         span(class = paste("gi-pill", phaseClass[[shownPhase]]), phaseLabels[[shownPhase]])
-      ),
-      tags$a(href = "../../painel_ingestao.html", "← Painel Global")
+      )
     ),
     card(
-      card_header(
-        "DI_INGEST_MANIFEST",
-        span(class = "gi-card-note", paste(nrow(monthManifests), "manifesto(s) no mês"))
-      ),
+      card_header("DI_INGEST_MANIFEST"),
       card_body(CreatePanelManifestTable(shownManifest))
-    ),
-    originalBlock
+    )
   )
 
   # Retorna a aba Manifesto

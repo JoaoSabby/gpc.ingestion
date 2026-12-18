@@ -50,7 +50,7 @@
 #'
 #' @examples
 #' \dontrun{
-#' DuckdbOracleExecute("TRUNCATE TABLE BDQ.TST_CONTA_LOAD")
+#' DuckdbOracleExecute("TRUNCATE TABLE TST_CONTA_LOAD")
 #' }
 #'
 #' @importFrom cli cli_abort

@@ -1,18 +1,18 @@
 #' @title Copiar as linhas válidas para a _STAGE do Oracle
 #'
 #' @usage
-#' CopyTableStageOracle(enrichedTable, tableStructure)
+#' CopyTableStageOracle(dataBatch, tableStructure)
 #'
 #' @description
-#' Recria a `BDQ.<TABELA>_STAGE` vazia, cria nela as regras da tabela oficial como
+#' Recria a `<TABELA>_STAGE` vazia, cria nela as regras da tabela oficial como
 #' constraints desabilitadas e copia em massa as linhas sem apontamento da tabela de
 #' trabalho.
 #'
 #' @details
 #' Etapas:
 #'
-#' 1. Confere que a tabela de trabalho tem todas as colunas da tabela oficial; a falta
-#'    de coluna (sem origem no TXT nem no enriquecimento) interrompe com erro.
+#' 1. Confere que a tabela tipada `<TABELA>_TYPE` tem todas as colunas da tabela oficial;
+#'    a falta de coluna (sem origem no TXT nem no enriquecimento) interrompe com erro.
 #' 1. Recria a `_STAGE` por CTAS (`oracle_create_TABLE_STAGE.sql`), sem índices, em
 #'    `NOLOGGING`, com `LINE_NUMBER` e tipos largos que aceitam nulo
 #'    (`VARCHAR2(4000 BYTE)`, `NUMBER(38,s)`, `DATE`, `TIMESTAMP(6)`), para que todo
@@ -21,19 +21,21 @@
 #'    caracteres ou bytes (`LENGTH`), dígitos inteiros
 #'    (`PRECISION`: \eqn{|x| < 10^{p-s}}) e os `CHECK` da oficial, com nomes
 #'    `ST_<TABLE_CODE>_<n>`.
-#' 1. Copia as linhas com `len(FINDINGS) = 0` por `COPY ... (FORMAT ORADUCK)` em
-#'    caminho direto (`duckdb_copy_TABLE_STAGE.sql`).
+#' 1. Copia as linhas tipadas sem apontamento na tabela longa `<TABELA>_FINDING` por
+#'    `COPY ... (FORMAT ORADUCK)` em caminho direto (`duckdb_copy_TABLE_STAGE.sql`), no
+#'    schema `Sys.getenv("ORACLE_DB_NAME")`, sem nome de schema escrito no código.
 #' 1. Confere a contagem da `_STAGE` contra as linhas sem apontamento.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(CopyTableStageOracle, code = FALSE), "CopyTableStageOracle")`
 #'
-#' @param enrichedTable `tibble` devolvido por \code{\link{EnrichTable}}, com
-#'   `TABLE_CODE`, `TABLE_NAME` e `SOURCE_TABLE` (tabela de trabalho).
+#' @param dataBatch `tibble` devolvido por \code{\link{ValidateTableBatch}} (ou pela
+#'   \code{\link{EnrichTable}}, quando o nó for descomentado), com `TABLE_CODE` e
+#'   `TABLE_NAME`.
 #' @param tableStructure `tibble` devolvido por \code{\link{ReadTableStructureOracle}},
 #'   com as listas `COLUMNS` (colunas e tipos da oficial) e `CHECKS`.
 #'
-#' @return `enrichedTable` acrescido de `STAGE_ROW_COUNT` (`integer64`) e
+#' @return `dataBatch` acrescido de `STAGE_ROW_COUNT` (`integer64`) e
 #'   `STAGE_CONSTRAINTS` (lista com `CONSTRAINT_NAME`, `RULE`, `COLUMN_NAME` e
 #'   `ORIGINAL_NAME` de cada constraint).
 #'
@@ -52,13 +54,13 @@
 #' @examples
 #' \dontrun{
 #' stageTable <- CopyTableStageOracle(
-#'   enrichedTable = enrichedTable,
+#'   dataBatch = dataBatch,
 #'   tableStructure = tableStructure
 #' )
 #' }
 #'
 #' @export
-CopyTableStageOracle <- function(enrichedTable, tableStructure){
+CopyTableStageOracle <- function(dataBatch, tableStructure){
 
   ## Confere que a tabela de trabalho tem todas as colunas da tabela oficial
   LoggerPipelineBlock("Confere que a tabela de trabalho tem todas as colunas da tabela oficial")
@@ -66,10 +68,16 @@ CopyTableStageOracle <- function(enrichedTable, tableStructure){
   # Colunas da tabela oficial, na ordem do Oracle
   oracleColumns <- tableStructure$COLUMNS[[1L]]
 
+  # Tabela tipada da carga
+  typeTable <- paste0("dk.INGESTION.", dataBatch$TABLE_NAME, "_TYPE")
+
   # Colunas do Oracle sem origem no TXT e sem enriquecimento
   missingColumns <- setdiff(
-    oracleColumns$COLUMN_NAME,
-    tbl(DuckdbConnection(), I(enrichedTable$SOURCE_TABLE)) |>
+    x = oracleColumns$COLUMN_NAME,
+    y = tbl(
+      src = DuckdbConnection(),
+      from = I(typeTable)
+    ) |>
       colnames()
   )
 
@@ -97,7 +105,7 @@ CopyTableStageOracle <- function(enrichedTable, tableStructure){
   DuckdbOracleExecuteTemplate(
     fileTemplate = "oracle_create_TABLE_STAGE.sql",
     tagsTemplate = list(
-      tag_table_name = enrichedTable$TABLE_NAME,
+      tag_table_name = dataBatch$TABLE_NAME,
       tag_column_definitions = stri_flatten(
         c(
           "CAST(NULL AS NUMBER(10,0)) AS LINE_NUMBER",
@@ -109,9 +117,7 @@ CopyTableStageOracle <- function(enrichedTable, tableStructure){
   )
 
   ## Monta as constraints da _STAGE: nulidade, tamanho, precisao e CHECKs da oficial
-  LoggerPipelineBlock(
-    "Monta as constraints da _STAGE: nulidade, tamanho, precisao e CHECKs da oficial"
-  )
+  LoggerPipelineBlock("Monta as constraints da _STAGE: nulidade, tamanho, precisao e CHECKs da oficial")
 
   # Coluna obrigatoria na oficial
   notNullRules <- oracleColumns |>
@@ -161,7 +167,7 @@ CopyTableStageOracle <- function(enrichedTable, tableStructure){
   # Constraints da _STAGE, com nome proprio pelo codigo da tabela e pela ordem
   stageConstraints <- bind_rows(notNullRules, lengthRules, precisionRules, checkRules) |>
     mutate(
-      CONSTRAINT_NAME = paste0("ST_", str_to_upper(enrichedTable$TABLE_CODE), "_", row_number())
+      CONSTRAINT_NAME = paste0("ST_", str_to_upper(dataBatch$TABLE_CODE), "_", row_number())
     )
 
   # Cria as constraints desabilitadas, validadas depois pela ValidateTableStageOracle
@@ -169,7 +175,7 @@ CopyTableStageOracle <- function(enrichedTable, tableStructure){
     DuckdbOracleExecuteTemplate(
       fileTemplate = "oracle_alter_TABLE_STAGE_CONSTRAINT.sql",
       tagsTemplate = list(
-        tag_table_name = enrichedTable$TABLE_NAME,
+        tag_table_name = dataBatch$TABLE_NAME,
         tag_constraint_definitions = stri_flatten(
           paste0(
             "CONSTRAINT ", stageConstraints$CONSTRAINT_NAME, " CHECK (",
@@ -186,17 +192,30 @@ CopyTableStageOracle <- function(enrichedTable, tableStructure){
   DuckdbExecuteTemplate(
     fileTemplate = "duckdb_copy_TABLE_STAGE.sql",
     tagsTemplate = list(
-      tag_table_name = enrichedTable$TABLE_NAME,
-      tag_column_names = stri_flatten(c("LINE_NUMBER", columnQuoted), collapse = ", ")
+      tag_table_name = dataBatch$TABLE_NAME,
+      tag_oracle_schema = Sys.getenv("ORACLE_DB_NAME"),
+      tag_column_names = stri_flatten(
+        str = c("LINE_NUMBER", columnQuoted),
+        collapse = ", "
+      )
     )
   )
 
   ## Confere as linhas copiadas com as linhas sem apontamento
   LoggerPipelineBlock("Confere as linhas copiadas com as linhas sem apontamento")
 
-  # Linhas sem apontamento na tabela de trabalho
-  validRowCount <- tbl(DuckdbConnection(), I(enrichedTable$SOURCE_TABLE)) |>
-    filter(sql("len(FINDINGS) = 0")) |>
+  # Linhas tipadas sem apontamento na tabela longa
+  validRowCount <- tbl(
+    src = DuckdbConnection(),
+    from = I(typeTable)
+  ) |>
+    anti_join(
+      y = tbl(
+        src = DuckdbConnection(),
+        from = I(paste0("dk.INGESTION.", dataBatch$TABLE_NAME, "_FINDING"))
+      ),
+      by = "LINE_NUMBER"
+    ) |>
     count() |>
     DbPull("n") |>
     as.integer64()
@@ -205,7 +224,7 @@ CopyTableStageOracle <- function(enrichedTable, tableStructure){
   stageRowCount <- DuckdbOracleQueryTemplate(
     fileTemplate = "oracle_select_TABLE_STAGE_COUNT.sql",
     tagsTemplate = list(
-      tag_table_name = enrichedTable$TABLE_NAME
+      tag_table_name = dataBatch$TABLE_NAME
     )
   )$N_STAGE |>
     as.integer64()
@@ -215,14 +234,14 @@ CopyTableStageOracle <- function(enrichedTable, tableStructure){
     cli_abort("A _STAGE tem {stageRowCount} linhas; esperado {validRowCount}.")
   }
 
-  ## Monta a _STAGE carregada: tabela enriquecida, linhas copiadas e constraints
-  LoggerPipelineBlock("Monta a _STAGE carregada: tabela enriquecida, linhas copiadas e constraints")
+  ## Monta a _STAGE carregada: lote validado, linhas copiadas e constraints
+  LoggerPipelineBlock("Monta a _STAGE carregada: lote validado, linhas copiadas e constraints")
 
   # Nome, regra, coluna e nome original de cada constraint, para o rastreio das excecoes
   constraintRules <- select(stageConstraints, CONSTRAINT_NAME, RULE, COLUMN_NAME, ORIGINAL_NAME)
 
-  # Tabela enriquecida com as linhas copiadas e as constraints da _STAGE
-  stageTable <- enrichedTable |>
+  # Lote validado com as linhas copiadas e as constraints da _STAGE
+  stageTable <- dataBatch |>
     mutate(
       STAGE_ROW_COUNT = stageRowCount,
       STAGE_CONSTRAINTS = list(constraintRules)

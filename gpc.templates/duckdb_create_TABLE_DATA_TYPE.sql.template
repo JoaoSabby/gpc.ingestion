@@ -1,0 +1,26 @@
+/*
+#' @title Tabela tipada da carga
+#'
+#' @description
+#' Converte as colunas lidas do TXT nos tipos do mapeamento, com o tratamento de texto nas colunas `VARCHAR2` e `CHAR` do Oracle, em `dk.INGESTION.<TABELA>_TYPE`. Só entram as linhas com a quantidade de campos do layout.
+#'
+#' @details
+#' Usado pela `CastDataType()`.
+#'
+#' Tags: `tag_table_name`, `tag_field_count` e `tag_typed_expressions`.
+#'
+#' @references
+#' DuckDB Foundation. Casting. https://duckdb.org/docs/stable/sql/expressions/cast
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+CREATE OR REPLACE TABLE dk.INGESTION.{{tag_table_name}}_TYPE AS
+SELECT
+  LINE_NUMBER,
+  {{tag_typed_expressions}}
+FROM dk.INGESTION.{{tag_table_name}}_SOURCE
+WHERE FIELD_COUNT = {{tag_field_count}}
+ORDER BY LINE_NUMBER
