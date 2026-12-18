@@ -1,7 +1,7 @@
 #' @title Registrar a execução da ingestão em DI_INGEST_RUN
 #'
 #' @usage
-#' Publish_DI_INGEST_RUN(ingestRunId, sourceKind, runReason)
+#' Publish_DI_INGEST_RUN(dataReferencia, ingestRunId, sourceKind, runReason)
 #'
 #' @description
 #' Grava no Oracle a linha da execução da ingestão em \code{DI_INGEST_RUN}, cujo
@@ -14,6 +14,7 @@
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(Publish_DI_INGEST_RUN, code = FALSE), "Publish_DI_INGEST_RUN")`
 #'
+#' @param dataReferencia Data do mês de referência da execução (primeiro dia do mês).
 #' @param ingestRunId Texto com o UUID v7 da execução (\code{ID_DI_INGEST_RUN}).
 #' @param sourceKind Texto com a origem dos arquivos da execução.
 #' @param runReason Texto com o motivo da execução.
@@ -32,19 +33,21 @@
 #' @examples
 #' \dontrun{
 #' Publish_DI_INGEST_RUN(
+#'   dataReferencia = ConfigGet("data_referencia"),
 #'   ingestRunId = ingestRunId,
 #'   sourceKind = "CURRENT",
-#'   runReason = "Carga mensal"
+#'   runReason = "NEW_MONTH"
 #' )
 #' }
 #'
 #' @export
-Publish_DI_INGEST_RUN <- function(ingestRunId, sourceKind, runReason){
+Publish_DI_INGEST_RUN <- function(dataReferencia, ingestRunId, sourceKind, runReason){
 
   ## Registra a execucao no Oracle
   DuckdbOracleExecuteTemplate(
     fileTemplate = "oracle_insert_DI_INGEST_RUN.sql",
     tagsTemplate = list(
+      tag_data_referencia = as.character(dataReferencia),
       tag_ingest_run_id = ingestRunId,
       tag_source_kind = sourceKind,
       tag_run_reason = runReason

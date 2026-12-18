@@ -8,12 +8,13 @@
 #' tabela e mês, e devolve o resultado lido no Oracle.
 #'
 #' @details
-#' A tabela que já tem manifesto concluído no mês não chega a esta função: ela é
+#' A tabela que já tem manifesto final no mês (\code{CONCLUDED} ou \code{REGISTERED})
+#' não chega a esta função: ela é
 #' retirada da lista em \code{\link{IngestCurrent}}. O store anterior é apagado por
 #' \code{tar_destroy()}, pois toda execução começa do zero; a pasta \code{logger} do
 #' store é criada por \code{\link{DirCreate}}, que interrompe quando não consegue;
-#' \code{pipeline_concluded} recebe \code{FALSE}; a tabela é gravada em
-#' \code{ConfigSet("ingestion_table")}, lida pelos nós em outros processos; e o
+#' \code{pipeline_concluded} e \code{pipeline_loaded} recebem \code{FALSE}; a tabela é
+#' gravada em \code{ConfigSet("pipeline_ingestion_table")}, lida pelos nós em outros processos; e o
 #' \code{tar_make()} roda com \code{use_crew = TRUE}, o script de caminho completo e a
 #' saída da sessão principal (reporter e erro final) gravada em
 #' \code{<store>/logger/tar_make.log}, pelo \code{callr_arguments}. O erro de um nó vira
@@ -23,9 +24,10 @@
 #' `r flow_embed(flow_view(RunPipeline, code = FALSE), "RunPipeline")`
 #'
 #' @param ingestionTable \code{tibble} de uma linha da lista de tabelas, com
-#'   \code{TABLE_CODE}, \code{DATA_REFERENCIA} e \code{STORE_PIPELINE}.
+#'   \code{TABLE_CODE}, \code{TABLE_NAME}, \code{DATA_REFERENCIA} e
+#'   \code{STORE_PIPELINE}.
 #'
-#' @return \code{tibble} de uma linha com \code{TABLE_CODE}, \code{DATA_REFERENCIA},
+#' @return \code{tibble} de uma linha com \code{TABLE_NAME}, \code{DATA_REFERENCIA},
 #'   \code{LOAD_STATUS}, \code{LOADED_ROW_COUNT} e \code{MESSAGE}.
 #'
 #' @seealso \code{\link{IngestCurrent}}, \code{\link{ReadIngestionResult}},
@@ -58,16 +60,21 @@ RunPipeline <- function(ingestionTable){
   # Criacao dos stores e subpasta logger
   DirCreate(file.path(ingestionTable$STORE_PIPELINE, "logger"))
 
-  ## Marca o pipeline como nao concluido; o no do manifesto marca a conclusao quando o arquivo
-  ## e igual ao da ultima entrega
+  ## Marca o pipeline como nao concluido; a extracao marca a conclusao quando o arquivo e igual ao da ultima entrega
   ConfigSet(
     configKey = "pipeline_concluded",
     configValue = FALSE
   )
 
+  ## Marca a particao do mes como nao carregada; a conferencia da particao marca a carga anterior
+  ConfigSet(
+    configKey = "pipeline_loaded",
+    configValue = FALSE
+  )
+
   ## Grava a tabela a processar, lida pelos nos do pipeline em outros processos
   ConfigSet(
-    configKey = "ingestion_table",
+    configKey = "pipeline_ingestion_table",
     configValue = ingestionTable
   )
 

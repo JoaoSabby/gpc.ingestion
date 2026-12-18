@@ -1,45 +1,45 @@
 #' @title Ingerir as tabelas do mês corrente
 #'
 #' @usage
-#' IngestCurrent(resultPanel = TRUE)
+#' IngestCurrent()
 #'
 #' @description
-#' Executa a ingestão do mês corrente: carrega a configuração, trava a ingestão, monta
-#' a lista de ZIPs da entrada, registra a execução e roda um pipeline \code{targets}
-#' por tabela, em sequência, arquivando os ZIPs quando todas as tabelas concluem. Ao fim,
-#' pode gerar o Painel Global.
+#' Executa a ingestão do mês corrente: trava a ingestão, carrega a configuração, monta a
+#' lista de ZIPs da entrada, registra a execução e roda um pipeline \code{targets} por
+#' tabela ainda não processada, em sequência, arquivando os ZIPs quando todas as tabelas
+#' concluem.
 #'
 #' @details
-#' A configuração é limpa por \code{ConfigReset()} e gravada por
-#' \code{\link{ConfigPipeline}}. Em seguida, a trava de \code{\link{CreateIngestionLock}}
-#' é criada em \code{<path_store>/pipeline.lock} e liberada por
-#' \code{on.exit(DirDelete(lockPath))}. Sem ZIP na entrada, a função devolve
-#' \code{FALSE}. O período corrente é definido por \code{\link{DefineIngestCurrent}}, e as
-#' tabelas qualificadas, por \code{\link{ComposeIngestionTableList}}; a tabela que já tem
-#' manifesto \code{CONCLUDED} no mês em \code{DI_INGEST_MANIFEST} não entra no pipeline.
-#' A execução recebe um UUID v7 (\code{ingest_run_id}); o processo \code{IngestCurrent}
-#' fica em \code{ingest_process} para o log do pipeline. Cada tabela é processada por
-#' \code{\link{RunPipeline}}, uma por vez. Se alguma tabela falhar, os ZIPs permanecem
-#' na entrada e a função interrompe com \code{cli_abort()}; caso contrário,
-#' \code{\link{ArchiveCurrentSourceZips}} os arquiva.
+#' A trava de \code{\link{CreateIngestionLock}} é criada antes de tudo em
+#' \code{<path_store>/pipeline.lock}, com o caminho lido direto do \code{config.yaml} por
+#' \code{\link{ReadYamlFile}}, porque a configuração ainda não foi carregada e outra
+#' execução pode estar usando o armazenamento da configuração. A trava é liberada por
+#' \code{on.exit(DirDelete(lockPath))}. Em seguida, a configuração é limpa por
+#' \code{ConfigReset()} e gravada por \code{\link{ConfigPipeline}}.
 #'
-#' Com \code{resultPanel}, \code{\link{CreateGlobalPanel}} grava o Painel
-#' Global em \code{path_report}, depois dos pipelines e antes da interrupção por falha,
-#' de modo que ele também é atualizado quando alguma tabela falha. O Painel Ingestion
-#' de cada tabela é gerado no próprio pipeline (\code{\link{CreateIngestionPanel}}).
-#' A falha do painel vira aviso e não interrompe a ingestão.
+#' Sem ZIP na entrada, a função devolve \code{FALSE}. O período corrente é definido por
+#' \code{\link{DefineIngestCurrent}}, e as tabelas qualificadas, por
+#' \code{\link{ComposeIngestionTableList}}. O pipeline só recebe o que ainda não foi
+#' totalmente processado: a tabela com manifesto final no mês em
+#' \code{DI_INGEST_MANIFEST} (\code{CONCLUDED} ou \code{REGISTERED}) sai por
+#' \code{anti_join} pelo \code{TABLE_NAME}.
+#'
+#' A execução recebe um UUID v7 (\code{ingest_run_id}), registrado em
+#' \code{DI_INGEST_RUN} por \code{\link{Publish_DI_INGEST_RUN}}; o processo
+#' \code{IngestCurrent} fica em \code{ingest_process} para o log do pipeline. Cada tabela
+#' é processada por \code{\link{RunPipeline}}, uma por vez, e o resultado de cada uma fica
+#' no Ingestion Report do seu store. Se alguma tabela falhar, os ZIPs permanecem na
+#' entrada e a função interrompe com \code{cli_abort()}; caso contrário,
+#' \code{\link{ArchiveCurrentSourceZips}} os arquiva.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(IngestCurrent, code = FALSE), "IngestCurrent")`
-#'
-#' @param resultPanel Lógico escalar: gera o Painel Global da ingestão (padrão:
-#'   \code{TRUE}).
 #'
 #' @return \code{tibble} com o resultado de cada tabela processada, ou \code{FALSE}
 #'   quando não há ZIP na entrada.
 #'
 #' @seealso \code{\link{RunPipeline}}, \code{\link{IngestBackup}},
-#'   \code{\link{BuildPipeline}}, \code{\link{CreateGlobalPanel}}
+#'   \code{\link{BuildPipeline}}, \code{\link{Publish_DI_INGEST_RUN}}
 #'
 #' @references
 #' Landau, W. M. (2021). The targets R package: a dynamic Make-like function-oriented
@@ -58,22 +58,14 @@
 #' }
 #'
 #' @export
-IngestCurrent <- function(resultPanel = TRUE){
-
-  ## Inicializa e carga das configuracoes (config.yaml)
-
-  # Limpa o armazenamento da configuracao
-  ConfigReset()
-
-  # Grava as configuracoes iniciais do projeto
-  ConfigPipeline()
+IngestCurrent <- function(){
 
   ## Trava a ingestao antes de alterar a configuracao, que outra execucao pode estar usando
 
-  # Pasta da trava, criada no store
+  # Pasta da trava no store, com o caminho lido direto do arquivo de configuracao
   lockPath <- CreateIngestionLock(
     lockDescription = "IngestCurrent",
-    lockPath = file.path(ConfigGet("path_store"), "pipeline.lock")
+    lockPath = file.path(ReadYamlFile("config.yaml")$path_store, "pipeline.lock")
   )
 
   # Libera a trava ao final da ingestao, mesmo com erro
@@ -81,6 +73,14 @@ IngestCurrent <- function(resultPanel = TRUE){
 
   # Informa a trava criada
   cli_progress_message("Bloqueio de pipeline em execução em {col_yellow(lockPath)}")
+
+  ## Inicializa e carrega as configuracoes (config.yaml)
+
+  # Limpa o armazenamento da configuracao
+  ConfigReset()
+
+  # Grava as configuracoes iniciais do projeto
+  ConfigPipeline()
 
   ## Monta tabela de zips para processar
 
@@ -108,22 +108,25 @@ IngestCurrent <- function(resultPanel = TRUE){
 
   ## Definicao do periodo corrente de ingestao
 
+  # Define o mes de referencia da ingestao e o grava na configuracao
+  DefineIngestCurrent(zipFilesTable)
+
   # Mes de referencia da ingestao
-  dataReferencia <- DefineIngestCurrent(zipFilesTable)
+  dataReferencia <- ConfigGet("data_referencia")
 
   # Informa o mes de referencia
   cli_progress_message("Data de referência {col_yellow(dataReferencia)} para processamento")
 
-  ## Tabelas que podem ser processadas
+  ## Tabelas que ainda nao foram totalmente processadas no mes
 
-  # Tabelas ja concluidas no mes, que nao entram no pipeline
-  concludedTables <- Db("DI_INGEST_MANIFEST") |>
+  # Tabelas com manifesto final no mes, que nao entram no pipeline
+  concludedTables <- Db("DI_INGEST_MANIFEST", exibirTabela = FALSE) |>
     filter(
-      INGEST_PHASE == "CONCLUDED",
+      INGEST_PHASE %in% c("CONCLUDED", "REGISTERED"),
       DATA_REFERENCIA == dataReferencia
     ) |>
-    distinct(TABLE_CODE) |>
-    collect()
+    distinct(TABLE_NAME) |>
+    DbCollect()
 
   # Pasta do mes no store (AAAAMMDD)
   storeMonth <- str_remove_all(
@@ -135,7 +138,7 @@ IngestCurrent <- function(resultPanel = TRUE){
   ingestionTableList <- ComposeIngestionTableList(zipFilesTable) |>
     anti_join(
       y = concludedTables,
-      by = "TABLE_CODE"
+      by = "TABLE_NAME"
     ) |>
     mutate(
       STORE_PIPELINE = file.path(
@@ -170,6 +173,14 @@ IngestCurrent <- function(resultPanel = TRUE){
     configValue = ingestRunId
   )
 
+  # Registra a execucao no Oracle antes dos pipelines, que apontam para ela
+  Publish_DI_INGEST_RUN(
+    dataReferencia = dataReferencia,
+    ingestRunId = ingestRunId,
+    sourceKind = "CURRENT",
+    runReason = "NEW_MONTH"
+  )
+
   # Informa o mes e a execucao
   cli_inform("IngestCurrent do mês {ConfigGet('data_referencia_edit')}; execução {ingestRunId}.")
 
@@ -181,23 +192,18 @@ IngestCurrent <- function(resultPanel = TRUE){
     f = ingestionTableList$TABLE_NAME
   )
 
-  # Primeira tabela da lista, usada na depuracao
-  ingestionTable <- ingestionTables[[1L]]
-
   # Pipeline de cada tabela, em sequencia; o erro fatal interrompe a ingestao
-  ingestionResults <- tryCatch(
+  ingestionResults <- try_fetch(
     expr = map(
       .x = ingestionTables,
       .f = RunPipeline
     ) |>
       bind_rows(),
-    error = function(erro){
-      stop(
-        glue("
-          ERRO FATAL no processamento dos pipelines das tabelas
-          {conditionMessage(erro)}
-        "),
-        call. = TRUE
+    error = function(pipelineError){
+      cli_abort(
+        "Erro fatal no processamento dos pipelines das tabelas.",
+        parent = pipelineError,
+        call = caller_env()
       )
     }
   )
@@ -205,23 +211,18 @@ IngestCurrent <- function(resultPanel = TRUE){
   # Adiciona o identificador da execucao
   ingestionResults$ID_DI_INGEST_RUN <- ingestRunId
 
-  ## Gera o Painel Global; a falha do painel vira aviso e nao interrompe a ingestao
-  if(resultPanel){
-    CreateGlobalPanel()
-  }
-
   ## Mantem os ZIPs na entrada quando alguma tabela falhou
 
   # Quantidade de tabelas com falha
   failCount <- sum(ingestionResults$LOAD_STATUS == "FAIL")
 
-  # Codigo e motivo de cada tabela com falha
+  # Nome e motivo de cada tabela com falha
   failDetails <- ingestionResults |>
     filter(
       LOAD_STATUS == "FAIL"
     ) |>
     mutate(
-      FAIL_DETAIL = paste0(TABLE_CODE, ": ", MESSAGE)
+      FAIL_DETAIL = paste0(TABLE_NAME, ": ", MESSAGE)
     ) |>
     pull(FAIL_DETAIL) |>
     str_flatten(collapse = "; ")
@@ -237,7 +238,7 @@ IngestCurrent <- function(resultPanel = TRUE){
   # Transfere zip em backup
   ArchiveCurrentSourceZips(zipFilesTable)
 
-  # Retorna resultdos do pipeline
+  # Retorna resultados do pipeline
   return(ingestionResults)
 }
 ####
