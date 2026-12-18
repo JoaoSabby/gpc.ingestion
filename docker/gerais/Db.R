@@ -20,26 +20,34 @@ Db <- function(tableName, schemaName = NULL, exibirTabela = TRUE){
       replacement = "",
       x = tableName
     )
+    # Catalogos anexados ao DuckDB
+    duckdbCatalogs <- DuckdbGetQuery("SELECT database_name FROM duckdb_databases()")$database_name
 
-    # Catalogo, schema main e tabela
-    tableId <- Id(
-      catalog = catalogName,
-      schema = "main",
-      table = duckdbTableName
-    )
+    ## Catalogo anexado e tabela informada: le a tabela preguicosa do DuckDB
+    if((catalogName %in% duckdbCatalogs) && (duckdbTableName != "")){
 
-    ## Le a tabela preguicosa do dbplyr
-    duckdbTable <- tbl(
-      src = DuckdbConnection(),
-      from = tableId
-    )
+      # Catalogo, schema main e tabela
+      tableId <- Id(
+        catalog = catalogName,
+        schema = "main",
+        table = duckdbTableName
+      )
+      # Tabela preguicosa do dbplyr
+      duckdbTable <- tbl(
+        src = DuckdbConnection(),
+        from = tableId
+      )
 
-    # Retorna a tabela preguicosa do dbplyr
-    return(duckdbTable)
+      # Retorna a tabela preguicosa do dbplyr
+      return(duckdbTable)
+    }
+
+    # Nome invalido para o DuckDB segue para o Oracle
+    cli_warn("O nome {.val {tableName}} não aponta para uma tabela do DuckDB; a leitura segue pelo Oracle.")
   }
 
-  ## Nome sem ponto: tabela do Oracle. Substituto de teste da Db corporativa, que le pelo
-  ## ROracle; no Docker le pelo catalogo ora e exibirTabela e ignorado
+  ## Nome sem ponto ou invalido: tabela do Oracle. Substituto de teste da Db corporativa,
+  ## que le pelo ROracle; no Docker le pelo catalogo ora e exibirTabela e ignorado
   if(is.null(schemaName)){
     schemaName <- Sys.getenv("ORACLE_DB_NAME")
   }
