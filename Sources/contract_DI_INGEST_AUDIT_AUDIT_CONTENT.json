@@ -1,0 +1,185 @@
+{
+  "$schema": "urn:predictive-factory:schemas:artifact-contract:compound:v2",
+  "$id": "urn:gpc-ingestion:schemas:artifact-contract:di-ingest-audit-audit-content:v1",
+  "title": "contract_DI_INGEST_AUDIT_AUDIT_CONTENT",
+  "description": "Contrato do JSON gravado em DI_INGEST_AUDIT.AUDIT_CONTENT pela PublishAudit(): uma linha do arquivo do mês com apontamento, com o registro bruto (raw_record) e os apontamentos numerados (findings).",
+  "charset_and_language": {
+    "encoding": "UTF-8",
+    "document_language": "pt_BR",
+    "terminology_language": "en_US",
+    "rule": "O documento é codificado em UTF-8 e redigido em pt_BR, mantendo os termos técnicos preferenciais e verbetes do vocabulário em en_US conforme a organização do conhecimento do projeto."
+  },
+  "naming_convention": {
+    "own_keys_case": "snake_case",
+    "rule": "Todas as chaves próprias do contrato utilizam snake_case; chaves exigidas por padrões externos mantêm sua grafia literal."
+  },
+  "editorial_style": {
+    "tone": [
+      "formal",
+      "impersonal",
+      "technical",
+      "didactic"
+    ],
+    "rule": "A redação textual e descritiva do contrato e de sua documentação associada mantém registro formal, impessoal, técnico e didático."
+  },
+  "normative_and_scientific_alignment": {
+    "alignment_purpose": "international_standards_and_scientific_literature_alignment",
+    "standards_and_specifications": [
+      {
+        "code": "DAMA-DMBOK2",
+        "title": "DAMA-DMBOK: Data Management Body of Knowledge, 2nd ed.",
+        "issuer": "DAMA International",
+        "domain_role": "data_governance_taxonomy",
+        "uri": "https://dama.org/learning-resources/dama-data-management-body-of-knowledge-dmbok/"
+      },
+      {
+        "code": "ISO/IEC 11179-3:2023",
+        "title": "Information technology — Metadata registries (MDR) — Part 3: Metamodel for registry common facilities",
+        "issuer": "ISO/IEC JTC 1/SC 32",
+        "domain_role": "metadata_registry_and_naming",
+        "uri": "https://www.iso.org/standard/78915.html"
+      },
+      {
+        "code": "JSON Schema Draft 2020-12",
+        "title": "JSON Schema: A Media Type for Describing JSON Documents",
+        "issuer": "JSON Schema Organization (IETF Internet-Draft)",
+        "domain_role": "structural_validation",
+        "uri": "https://json-schema.org/draft/2020-12"
+      }
+    ],
+    "knowledge_organization_layers": {
+      "conceptual_layer": {
+        "bfo_entity_category": "continuant_information_artifact",
+        "skos_concept_scheme": "urn:gpc-ingestion:skos:data-integration",
+        "taxonomy_path": [
+          "data_integration",
+          "ingestion",
+          "audit_finding"
+        ]
+      },
+      "terminological_layer": {
+        "preferred_term": "audit_finding",
+        "controlled_vocabulary_ref": "urn:gpc-ingestion:vocab:data-integration",
+        "glossary_entry_id": "di_ingest_audit_audit_content"
+      },
+      "implementation_layer": {
+        "nomenclature_convention": "snake_case_contract_and_uppercase_sql_identifiers",
+        "data_dictionary_ref": "urn:gpc-ingestion:dd:di-ingest-audit-audit-content",
+        "data_catalog_ref": "urn:gpc-ingestion:dc:data-integration"
+      }
+    },
+    "scientific_references": [
+      {
+        "citation_key": "dama2017",
+        "authors": "DAMA International; Henderson, D.; Earley, S. (eds.)",
+        "year": 2017,
+        "title": "DAMA-DMBOK: Data Management Body of Knowledge, 2nd ed.",
+        "venue_or_doi": "Technics Publications, ISBN 9781634622349"
+      }
+    ]
+  },
+  "contract_identity": {
+    "contract_id": "019ad420-0000-7000-8000-000000000016",
+    "contract_version": "1.0.0",
+    "artifact_id": "019ad420-0000-7000-8000-000000000116",
+    "artifact_version": "1.0.0",
+    "artifact_kind": "pipeline_registry",
+    "created_at": "2026-12-18T02:00:00-03:00",
+    "dcat_distribution": {
+      "media_type": "application/json",
+      "storage_format": "JSON_BLOB",
+      "uri_or_table": "DI_INGEST_AUDIT.AUDIT_CONTENT"
+    }
+  },
+  "governance_dama": {
+    "business_and_semantic_metadata": {
+      "domain_name": "data_integration",
+      "function_family": "Ingestion Audit",
+      "iso11179_data_element_concept": "ingestion_audit_finding",
+      "semantic_description": "Pendência de auditoria da ingestão por linha do arquivo de origem; LINE_NUMBER 0 representa o cabeçalho."
+    },
+    "technical_metadata": {
+      "serialization_standard": "JSON Schema Draft 2020-12",
+      "encoding": "UTF-8",
+      "physical_schema_ref": "DI_INGEST_AUDIT.AUDIT_CONTENT",
+      "storage_engine": "Oracle Database 19c EE (BLOB) / DuckDB"
+    },
+    "operational_metadata": {
+      "pipeline_orchestrator": "targets",
+      "node_name": "publish_audit",
+      "lifecycle_stage_iso5338": "data_acquisition_and_preparation"
+    }
+  },
+  "generating_tool": {
+    "tool_name": "gpc.ingestion",
+    "tool_ecosystem": "R",
+    "tool_version": "runtime",
+    "generation_role": "meta_record_generation"
+  },
+  "artifact_payload_contract": {
+    "payload_location": {
+      "mode": "database_blob",
+      "uri_or_column": "DI_INGEST_AUDIT.AUDIT_CONTENT"
+    },
+    "payload_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "urn:gpc-ingestion:payload:DI_INGEST_AUDIT.AUDIT_CONTENT:v1",
+      "description": "Uma linha do arquivo do mes com apontamento: o registro bruto e os apontamentos numerados. LINE_NUMBER 0 = cabecalho.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "raw_record",
+        "findings"
+      ],
+      "properties": {
+        "raw_record": {
+          "description": "Linha do TXT como foi lida, sem tratamento.",
+          "type": "string"
+        },
+        "findings": {
+          "description": "Apontamentos da linha, finding_id de 1 a n, sem repeticao.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "finding_id",
+              "rule",
+              "column_name",
+              "observed_value"
+            ],
+            "properties": {
+              "finding_id": {
+                "description": "Numero do apontamento na linha, a partir de 1.",
+                "type": "integer",
+                "minimum": 1
+              },
+              "rule": {
+                "description": "Regra violada, em maiusculas com sublinhado (ex.: CAST_FAILED, DUPLICATE_KEY, nome da constraint).",
+                "type": "string",
+                "pattern": "^[A-Z][A-Z0-9_$#]{0,127}$"
+              },
+              "column_name": {
+                "description": "Coluna do apontamento; null quando a regra e da linha inteira (ex.: leitura rejeitada, coluna a mais).",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[A-Z][A-Z0-9_$#]{0,127}$"
+              },
+              "observed_value": {
+                "description": "Valor encontrado, como texto; null quando ausente.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

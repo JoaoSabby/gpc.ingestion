@@ -2,7 +2,7 @@
 #'
 #' @description
 #' Define as pastas do servidor, os nomes dos arquivos de origem, os parâmetros de
-#' execução, do perfil das colunas, do painel e do monitor, lidos pela
+#' execução, do perfil das colunas, do relatório e do monitor, lidos pela
 #' `ConfigPipeline()` e gravados nas funções `Config*`.
 #'
 #' @details
@@ -11,11 +11,11 @@
 #' 1. pastas do servidor: entrada dos ZIPs, backup e store do `targets`;
 #' 1. arquivos de origem: formato e expressão regular do nome do ZIP e nomes do TXT de
 #'     dados e do layout dentro do ZIP;
-#' 1. execução: workers do `crew` e percentual máximo de linhas rejeitadas
-#'     (`max_rejected_pct`; vazio desliga a regra);
-#' 1. perfil das colunas: limite de distintos de categoria e quantidade de valores mais
-#'     frequentes;
-#' 1. painel e monitor: pasta, janelas de histórico, paleta, endereço e porta.
+#' 1. execução: workers do `crew`, percentual máximo de linhas rejeitadas
+#'     (`max_rejected_pct`; vazio desliga a regra) e buffer e linha máxima da leitura do TXT;
+#' 1. perfil das colunas: limite de distintos de categoria (até 2048, teto do histograma
+#'     de frequência do Oracle);
+#' 1. relatório e monitor: paleta do Ingestion Report, plano e serviços do monitor.
 #'
 #' Os nomes das chaves estão em snake_case, como as chaves das funções `Config*`.
 #'
@@ -49,16 +49,17 @@ layout_file_name: "{table_code}_{data_referencia}_layout.txt"
 ingestion_workers: 2
 # Percentual maximo de linhas rejeitadas na tabela; vazio desliga a regra
 max_rejected_pct: 2
+# Tamanho maximo de uma linha do TXT, em bytes (max_line_size do read_csv; padrao do DuckDB)
+read_max_line_size: 2097152
+# Buffer de leitura do TXT, em bytes (buffer_size do read_csv; 16 vezes a linha maxima)
+read_buffer_size: 33554432
 
 ## Perfil das colunas da tabela
-# Texto com ate esta quantidade de valores distintos e tratado como categoria (IS_ENUM)
+# Coluna com ate esta quantidade de valores distintos na particao e tratada como ENUM
+# (histograma de frequencia do Oracle, teto 2048)
 enum_max_distinct: 50
-# Quantidade de valores mais frequentes guardados em TOP_VALUES
-top_values_n: 10
 
-## Painel de acompanhamento, ligado pelo parametro resultPanel da IngestCurrent
-# Pasta do HTML do painel
-path_report: /soft/bdq/data/ufrgs/gpc.ingestion/painel
+## Ingestion Report, gravado em <store>/report/ingestion_report.html
 # Cores das series dos graficos, em ordem fixa
 report_palette: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647", "#9c6b30"]
 

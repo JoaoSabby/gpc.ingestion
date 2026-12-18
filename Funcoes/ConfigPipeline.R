@@ -12,10 +12,11 @@
 #'
 #' 1. Lê o YAML por \code{\link{ReadYamlFile}}.
 #' 1. Confere a presença das chaves obrigatórias (caminhos, padrões de nome do ZIP e
-#'    dos arquivos, workers, parâmetros do perfil e do painel).
-#' 1. Confere, antes da conversão, que as chaves numéricas são inteiros positivos e que
-#'    `max_rejected_pct`, quando informado, é um percentual válido.
-#' 1. Converte os tipos e confere a paleta do painel (ao menos oito cores `#RRGGBB`).
+#'    dos arquivos, workers, leitura do TXT, perfil e relatório).
+#' 1. Confere, antes da conversão, que as chaves numéricas são inteiros positivos, que
+#'    `enum_max_distinct` não passa de 2048 (teto do histograma de frequência do Oracle)
+#'    e que `max_rejected_pct`, quando informado, é um percentual válido.
+#' 1. Converte os tipos e confere a paleta do relatório (ao menos oito cores `#RRGGBB`).
 #' 1. Grava tudo com \code{\link{ConfigLoad}}.
 #'
 #' Qualquer chave ausente ou valor inválido interrompe com erro, sem gravar nada.
@@ -57,13 +58,13 @@ ConfigPipeline <- function(configFile = "config.yaml"){
     "path_input",
     "path_backup",
     "path_store",
-    "path_report",
     "zip_name_regex",
     "data_file_name",
     "layout_file_name",
     "ingestion_workers",
+    "read_max_line_size",
+    "read_buffer_size",
     "enum_max_distinct",
-    "top_values_n",
     "report_palette"
   )
 
@@ -83,8 +84,9 @@ ConfigPipeline <- function(configFile = "config.yaml"){
   # Chaves que devem ser inteiros positivos
   positiveIntegerKeys <- c(
     "ingestion_workers",
-    "enum_max_distinct",
-    "top_values_n"
+    "read_max_line_size",
+    "read_buffer_size",
+    "enum_max_distinct"
   )
 
   # Chaves com um unico valor no formato de inteiro positivo
@@ -126,12 +128,23 @@ ConfigPipeline <- function(configFile = "config.yaml"){
     .f = as.integer
   )
 
+  # Limite de distintos dentro do teto do histograma de frequencia do Oracle
+  isEnumLimitValid <- pipelineConfig$enum_max_distinct <= 2048L
+
+  # Interrompe quando o limite de distintos passa do teto
+  if(!isEnumLimitValid){
+    cli_abort(
+      "{.field enum_max_distinct} deve ser no máximo 2048.",
+      call = caller_env()
+    )
+  }
+
   # Limite de linhas rejeitadas ja conferido
   pipelineConfig$max_rejected_pct <- as.numeric(maxRejectedPct)
 
-  ## Confere a paleta do painel
+  ## Confere a paleta do relatorio
 
-  # Paleta do painel, com as cores na ordem das series
+  # Paleta do relatorio, com as cores na ordem das series
   reportPalette <- pipelineConfig$report_palette
 
   # Paleta com ao menos oito cores

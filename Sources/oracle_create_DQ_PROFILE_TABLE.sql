@@ -1,0 +1,73 @@
+/*
+#' @title Criação da tabela DQ_PROFILE_TABLE
+#'
+#' @description
+#' Cria no schema da conexão a assinatura da tabela no mês: um registro por tabela por
+#' mês, com as estatísticas da partição no dicionário. É a mãe da `DQ_PROFILE_COLUMN`:
+#' `NUM_ROWS` é a base dos percentuais das colunas.
+#'
+#' @details
+#' Script de instalação, executado uma vez fora do pipeline, antes da
+#' `DQ_PROFILE_COLUMN`. Valores de `ALL_TAB_PARTITIONS` da partição do mês.
+#'
+#' @references
+#' Oracle (2024). Database Reference 19c: ALL_TAB_PARTITIONS.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_TAB_PARTITIONS.html
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+
+-- ============================================================================
+-- DQ_PROFILE_TABLE: assinatura de cada tabela no mes (dicionario da particao)
+-- ============================================================================
+CREATE TABLE DQ_PROFILE_TABLE (
+  DATA_REFERENCIA                      DATE                NOT NULL ENABLE VALIDATE,
+  TABLE_NAME                           VARCHAR2(128 BYTE)  NOT NULL ENABLE VALIDATE,
+  NUM_ROWS                             NUMBER(12)          NOT NULL ENABLE VALIDATE,
+  BLOCKS                               NUMBER(12)          NOT NULL ENABLE VALIDATE,
+  AVG_ROW_LEN                          NUMBER(12)          NOT NULL ENABLE VALIDATE,
+  LAST_ANALYZED                        DATE                NOT NULL ENABLE VALIDATE,
+  ID_DI_INGEST_RUN                     VARCHAR2(36 BYTE)   DEFAULT NULL ANNOTATIONS (ID),
+  ID_DI_INGEST_MANIFEST                NUMBER(9)           DEFAULT NULL ANNOTATIONS (ID),
+  CONSTRAINT CK_DQ_PROFILE_TABLE_DATA_REFERENCIA
+    CHECK (DATA_REFERENCIA = TRUNC(DATA_REFERENCIA, 'MM')) ENABLE VALIDATE,
+  CONSTRAINT CK_DQ_PROFILE_TABLE_NUM_ROWS
+    CHECK (NUM_ROWS >= 0 AND BLOCKS >= 0 AND AVG_ROW_LEN >= 0) ENABLE VALIDATE
+)
+SEGMENT CREATION DEFERRED
+ORGANIZATION HEAP
+TABLESPACE BDQ_001_DUUD
+PCTFREE 0
+INITRANS 1
+STORAGE (
+  BUFFER_POOL DEFAULT
+  FLASH_CACHE DEFAULT
+  CELL_FLASH_CACHE DEFAULT
+)
+LOGGING
+ROW STORE COMPRESS ADVANCED
+NO INMEMORY
+READ WRITE
+CLUSTERING BY LINEAR ORDER (DATA_REFERENCIA, TABLE_NAME)
+  YES ON LOAD YES ON DATA MOVEMENT WITHOUT MATERIALIZED ZONEMAP
+NOCACHE
+RESULT_CACHE (MODE DEFAULT)
+NOPARALLEL
+NOROWDEPENDENCIES
+DISABLE ROW MOVEMENT;
+
+CREATE UNIQUE INDEX PK_DQ_PROFILE_TABLE
+ON DQ_PROFILE_TABLE (DATA_REFERENCIA, TABLE_NAME)
+TABLESPACE BDQ_001_IUUB PCTFREE 0 INITRANS 2 LOGGING NOPARALLEL COMPRESS ADVANCED HIGH;
+
+ALTER TABLE DQ_PROFILE_TABLE ADD (
+  CONSTRAINT PK_DQ_PROFILE_TABLE PRIMARY KEY (DATA_REFERENCIA, TABLE_NAME)
+    USING INDEX PK_DQ_PROFILE_TABLE ENABLE VALIDATE,
+  CONSTRAINT FK_DQ_PROFILE_TABLE_ID_DI_INGEST_RUN FOREIGN KEY (ID_DI_INGEST_RUN)
+    REFERENCES DI_INGEST_RUN (ID_DI_INGEST_RUN) ENABLE VALIDATE,
+  CONSTRAINT FK_DQ_PROFILE_TABLE_ID_DI_INGEST_MANIFEST FOREIGN KEY (ID_DI_INGEST_MANIFEST)
+    REFERENCES DI_INGEST_MANIFEST (ID_DI_INGEST_MANIFEST) ENABLE VALIDATE
+);
