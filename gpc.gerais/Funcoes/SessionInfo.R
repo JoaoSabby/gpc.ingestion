@@ -33,7 +33,8 @@ SessionInfo <- function(){
 
   # Versao completa do Oracle; tabela do sistema pede o oraduck
   oracleVersion <- Db(
-    "PRODUCT_COMPONENT_VERSION",
+    tableName = "PRODUCT_COMPONENT_VERSION",
+    schemaName = "SYS",
     driverOracle = "duckdb_oraduck",
     exibirTabela = FALSE
   ) |>

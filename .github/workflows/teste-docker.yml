@@ -1,0 +1,40 @@
+# Teste integrado do gpc.ingestion no Docker: sobe Oracle, Valkey e ludu e roda o IngestCurrent
+# de todas as tabelas de teste (docker/teste/executar_teste.R)
+name: Teste integrado Docker
+
+# Roda a pedido e em todo Pull Request
+on:
+  workflow_dispatch:
+  pull_request:
+
+# Cancela a execucao anterior do mesmo ramo ao receber novos commits
+concurrency:
+  group: teste-docker-${{ github.ref }}
+  cancel-in-progress: true
+
+# So leitura do codigo
+permissions:
+  contents: read
+
+jobs:
+  teste_docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      # Clona o repositorio
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Constroi a imagem ludu, sobe os servicos, prepara o Oracle e confere o ambiente
+      - name: Iniciar ambiente de teste
+        run: bash docker/teste/iniciar_ambiente_teste.sh
+
+      # Roda os cenarios do IngestCurrent e as verificacoes no Oracle
+      - name: Executar teste integrado
+        run: docker compose -f docker/compose.yaml exec -T ludu Rscript docker/teste/executar_teste.R
+
+      # Mostra os logs dos servicos quando algum passo falha
+      - name: Logs dos servicos
+        if: failure()
+        run: docker compose -f docker/compose.yaml logs --tail 300

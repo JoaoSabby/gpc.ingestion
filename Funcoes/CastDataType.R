@@ -133,6 +133,7 @@ CastDataType <- function(sourceData, columnMapping){
   LoggerPipelineBlock("Cria a tabela tipada com as linhas que tem a quantidade de campos do layout")
   DuckdbExecuteTemplate(
     fileTemplate = "duckdb_create_TABLE_DATA_TYPE.sql",
+    quackCatalog = "dk",
     tagsTemplate = list(
       tag_table_name = sourceData$TABLE_NAME,
       tag_field_count = nrow(columnMapping),

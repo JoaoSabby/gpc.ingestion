@@ -93,6 +93,8 @@ services:
       QUACK_SERVER_TOKEN: ${GI_QUACK_TOKEN:-QuackTeste_2026}
       NLS_LANG: AMERICAN_AMERICA.AL32UTF8
       R_DB_KEY_VALUE: valkey
+      # Socket do servico valkey, no volume compartilhado
+      R_VALKEY_STORE: /soft/bdq/data/ufrgs/gpc.ingestion/Cache/valkey/run/valkey.sock
       # pacman anexado em toda sessao R, como no servidor, para p_load e p_loaded sem prefixo
       R_DEFAULT_PACKAGES: datasets,utils,grDevices,graphics,stats,methods,pacman
     volumes:

@@ -70,22 +70,22 @@ WriteTestZip(
 )
 limitError <- RunExpectedError("IngestCurrent acima do limite", IngestCurrent())
 stopifnot(
-  grepl("tstv01: .*acima do limite", conditionMessage(limitError)),
-  !grepl("tstv03", conditionMessage(limitError))
+  grepl("TST_CONTA: .*acima do limite", conditionMessage(limitError)),
+  !grepl("TST_BORDA", conditionMessage(limitError))
 )
 CheckVoilaProgress(c(tstv01 = "error", tstv03 = "done"))
 checkDecember <- DuckdbOracleQuery(paste(
   "SELECT",
   "(SELECT COUNT(*) FROM BDQ.TST_CONTA WHERE DATA_REFERENCIA = DATE '2026-12-01') AS N_CONTA_12,",
-  "(SELECT COUNT(*) FROM BDQ.DI_INGEST_MANIFEST WHERE TABLE_CODE = 'tstv01'",
+  "(SELECT COUNT(*) FROM BDQ.DI_INGEST_MANIFEST WHERE TABLE_NAME = 'TST_CONTA'",
   "  AND DATA_REFERENCIA = DATE '2026-12-01' AND INGEST_PHASE = 'VALIDATED') AS N_VALIDATED,",
-  "(SELECT COUNT(*) FROM BDQ.DI_INGEST_AUDIT a JOIN BDQ.DI_INGEST_MANIFEST m",
-  "  ON m.ID_DI_INGEST_RUN = a.ID_DI_INGEST_RUN",
-  "  AND m.ID_DI_INGEST_MANIFEST = a.ID_DI_INGEST_MANIFEST",
-  "  WHERE m.TABLE_CODE = 'tstv01' AND m.DATA_REFERENCIA = DATE '2026-12-01') AS N_AUDIT_12,",
-  "(SELECT COUNT(*) FROM BDQ.DI_INGEST_MANIFEST WHERE TABLE_CODE = 'tstv03'",
-  "  AND DATA_REFERENCIA = DATE '2026-12-01' AND INGEST_PHASE = 'CONCLUDED'",
-  "  AND ID_DI_INGEST_MANIFEST_ORIGINAL IS NOT NULL) AS N_SAME_FILE,",
+  "(SELECT COUNT(*) FROM BDQ.DI_INGEST_AUDIT WHERE TABLE_NAME = 'TST_CONTA'",
+  "  AND DATA_REFERENCIA = DATE '2026-12-01') AS N_AUDIT_12,",
+  # Arquivo repetido: manifesto de dezembro concluido com o mesmo FILE_SHA256 de novembro
+  "(SELECT COUNT(*) FROM BDQ.DI_INGEST_MANIFEST d JOIN BDQ.DI_INGEST_MANIFEST n",
+  "  ON n.TABLE_NAME = d.TABLE_NAME AND n.FILE_SHA256 = d.FILE_SHA256",
+  "  WHERE d.TABLE_NAME = 'TST_BORDA' AND d.DATA_REFERENCIA = DATE '2026-12-01'",
+  "  AND n.DATA_REFERENCIA = DATE '2026-11-01' AND d.INGEST_PHASE = 'CONCLUDED') AS N_SAME_FILE,",
   "(SELECT COUNT(*) FROM USER_TABLES WHERE TABLE_NAME LIKE '%\\_STAGE' ESCAPE '\\'",
   "  AND TABLE_NAME <> 'DI_EXCEPTION_STAGE') AS N_STAGE",
   "FROM DUAL"
@@ -117,7 +117,7 @@ WriteTestZip(
 # Estatisticas travadas: a coleta falha depois da insercao, com o manifesto em LOADED
 DuckdbOracleExecute("BEGIN DBMS_STATS.LOCK_TABLE_STATS('BDQ', 'TST_CONTA'); END;")
 statsError <- RunExpectedError("IngestCurrent com estatisticas travadas", IngestCurrent())
-stopifnot(grepl("tstv01: .*ORA-20005", conditionMessage(statsError)))
+stopifnot(grepl("TST_CONTA: .*ORA-20005", conditionMessage(statsError)))
 CheckVoilaProgress(c(tstv01 = "error"))
 # Estatisticas liberadas: a reexecucao retoma a carga do mesmo arquivo sem inserir de novo
 DuckdbOracleExecute("BEGIN DBMS_STATS.UNLOCK_TABLE_STATS('BDQ', 'TST_CONTA'); END;")
@@ -131,10 +131,10 @@ CheckVoilaProgress(c(tstv01 = "done"))
 checkResume <- DuckdbOracleQuery(paste(
   "SELECT",
   "(SELECT COUNT(*) FROM BDQ.TST_CONTA WHERE DATA_REFERENCIA = DATE '2026-12-01') AS N_CONTA_12,",
-  "(SELECT COUNT(*) FROM BDQ.DI_INGEST_MANIFEST WHERE TABLE_CODE = 'tstv01'",
-  "  AND DATA_REFERENCIA = DATE '2026-12-01' AND INGEST_PHASE = 'LOADED') AS N_LOADED,",
-  "(SELECT COUNT(*) FROM BDQ.DI_INGEST_MANIFEST WHERE TABLE_CODE = 'tstv01'",
-  "  AND DATA_REFERENCIA = DATE '2026-12-01' AND INGEST_PHASE = 'CONCLUDED') AS N_CONCLUDED,",
+  # Manifesto unico do mes: o LOADED da execucao que falhou vira REGISTERED na retomada
+  "(SELECT COUNT(*) FROM BDQ.DI_INGEST_MANIFEST WHERE TABLE_NAME = 'TST_CONTA'",
+  "  AND DATA_REFERENCIA = DATE '2026-12-01' AND INGEST_PHASE = 'REGISTERED'",
+  "  AND LOADED_ROW_COUNT = 4) AS N_REGISTERED,",
   "(SELECT COUNT(*) FROM USER_TABLES WHERE TABLE_NAME LIKE '%\\_STAGE' ESCAPE '\\'",
   "  AND TABLE_NAME <> 'DI_EXCEPTION_STAGE') AS N_STAGE",
   "FROM DUAL"
@@ -142,8 +142,7 @@ checkResume <- DuckdbOracleQuery(paste(
 print(checkResume, row.names = FALSE)
 stopifnot(
   checkResume$N_CONTA_12 == 4,
-  checkResume$N_LOADED == 1,
-  checkResume$N_CONCLUDED == 1,
+  checkResume$N_REGISTERED == 1,
   checkResume$N_STAGE == 0,
   length(list.files("/soft/bdq/data/Entrada/extratoresantigos")) == 0L
 )

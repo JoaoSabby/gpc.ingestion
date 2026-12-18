@@ -9,9 +9,9 @@
 #' e classifica o tipo de perfil de cada coluna.
 #'
 #' @details
-#' As consultas vão inteiras ao Oracle pelos templates `oracle_select_TABLE_COLUMNS.sql`,
-#' `oracle_select_TABLE_CHECKS.sql`, `oracle_select_TABLE_CHECK_COLUMNS.sql` e
-#' `oracle_select_TABLE_ANNOTATIONS.sql`, sobre as visões `USER_*`, sem nome de schema.
+#' As consultas leem pela `Db()` as visões `SYS.USER_TAB_COLS`, `SYS.USER_CONSTRAINTS`,
+#' `SYS.USER_CONS_COLUMNS`, `SYS.USER_ANNOTATIONS_USAGE` e `SYS.NLS_DATABASE_PARAMETERS`; o
+#' schema da tabela é o do usuário da conexão.
 #'
 #' Marcas por coluna: `IS_HASH` e `IS_ID` pelas annotations `HASH` e `ID`. O tipo de perfil
 #' (`PROFILE_TYPE`: CONTINUOUS, ENUM, BINARY, DATE ou NONE) e sua origem
@@ -34,7 +34,7 @@
 #'
 #' @return `tibble` de uma linha com `TABLE_CODE`, `DATA_REFERENCIA`, `TABLE_NAME`,
 #'   `COLUMNS` (lista com o `tibble` das colunas: as de
-#'   `oracle_select_TABLE_COLUMNS.sql` mais `IS_HASH`, `IS_ID`, `PROFILE_TYPE` e
+#'   `USER_TAB_COLS` mais `CHARACTER_SET`, `DUCKDB_TYPE`, `TYPE_FAMILY`, `IS_HASH`, `IS_ID`, `PROFILE_TYPE` e
 #'   `PROFILE_TYPE_SOURCE`) e `CHECKS` (lista com o `tibble` dos CHECKs, com
 #'   `CONSTRAINT_NAME`, `SEARCH_CONDITION` e `CHECK_COLUMN`, nula no CHECK de várias
 #'   colunas).
@@ -63,32 +63,130 @@ ReadTableStructureOracle <- function(targetTable){
   ## Le do dicionario do Oracle as colunas, os CHECKs e as annotations da tabela de destino
   LoggerPipelineBlock("Le do dicionario do Oracle as colunas, os CHECKs e as annotations da tabela de destino")
 
-  # Tag comum aos templates do dicionario
-  tableTags <- list(tag_table_name = targetTable$TABLE_NAME)
+  # Nome da tabela de destino
+  tableName <- targetTable$TABLE_NAME
+
+  # Conjunto de caracteres do banco
+  characterSet <- Db(
+    tableName = "NLS_DATABASE_PARAMETERS",
+    schemaName = "SYS",
+    driverOracle = "duckdb_oraduck",
+    exibirTabela = FALSE
+  ) |>
+    filter(PARAMETER == "NLS_CHARACTERSET") |>
+    DbPull(columnName = "VALUE")
 
   # Colunas com tipo do motor de processamento, familia, escala e tamanho
-  oracleColumns <- DuckdbOracleQueryTemplate(
-    fileTemplate = "oracle_select_TABLE_COLUMNS.sql",
-    tagsTemplate = tableTags
-  )
+  oracleColumns <- Db(
+    tableName = "USER_TAB_COLS",
+    schemaName = "SYS",
+    driverOracle = "duckdb_oraduck",
+    exibirTabela = FALSE
+  ) |>
+    filter(
+      TABLE_NAME == !!tableName,
+      VIRTUAL_COLUMN == "NO",
+      HIDDEN_COLUMN == "NO"
+    ) |>
+    arrange(COLUMN_ID) |>
+    select(
+      COLUMN_NAME,
+      DATA_TYPE,
+      DATA_PRECISION,
+      DATA_SCALE,
+      DATA_LENGTH,
+      CHAR_LENGTH,
+      CHAR_USED,
+      NULLABLE
+    ) |>
+    DbCollect() |>
+    mutate(
+      CHARACTER_SET = characterSet,
+      DUCKDB_TYPE = fcase(
+        DATA_TYPE == "NUMBER",
+        str_c("DECIMAL(", DATA_PRECISION, ",", DATA_SCALE, ")"),
+        DATA_TYPE %in% c("VARCHAR2", "CHAR"),
+        "VARCHAR",
+        DATA_TYPE == "DATE",
+        "DATE",
+        default = "TIMESTAMP"
+      ),
+      TYPE_FAMILY = fcase(
+        DATA_TYPE == "NUMBER",
+        "NUMBER",
+        DATA_TYPE %in% c("VARCHAR2", "CHAR"),
+        "TEXT",
+        default = "DATETIME"
+      )
+    )
 
   # CHECKs habilitados, sem os de nulidade simples
-  oracleChecks <- DuckdbOracleQueryTemplate(
-    fileTemplate = "oracle_select_TABLE_CHECKS.sql",
-    tagsTemplate = tableTags
-  )
+  oracleChecks <- Db(
+    tableName = "USER_CONSTRAINTS",
+    schemaName = "SYS",
+    driverOracle = "duckdb_oraduck",
+    exibirTabela = FALSE
+  ) |>
+    filter(
+      TABLE_NAME == !!tableName,
+      CONSTRAINT_TYPE == "C",
+      STATUS == "ENABLED"
+    ) |>
+    select(
+      CONSTRAINT_NAME,
+      SEARCH_CONDITION = SEARCH_CONDITION_VC
+    ) |>
+    DbCollect() |>
+    filter(!str_detect(
+      string = SEARCH_CONDITION,
+      pattern = "(?i)^\\s*\"?[A-Z][A-Z0-9_#$]*\"?\\s+IS\\s+NOT\\s+NULL\\s*$"
+    )) |>
+    arrange(CONSTRAINT_NAME)
 
   # Coluna dos CHECKs de uma unica coluna
-  checkColumns <- DuckdbOracleQueryTemplate(
-    fileTemplate = "oracle_select_TABLE_CHECK_COLUMNS.sql",
-    tagsTemplate = tableTags
-  )
+  checkColumns <- Db(
+    tableName = "USER_CONS_COLUMNS",
+    schemaName = "SYS",
+    driverOracle = "duckdb_oraduck",
+    exibirTabela = FALSE
+  ) |>
+    filter(TABLE_NAME == !!tableName) |>
+    select(
+      CONSTRAINT_NAME,
+      COLUMN_NAME
+    ) |>
+    DbCollect() |>
+    filter(CONSTRAINT_NAME %in% oracleChecks$CONSTRAINT_NAME) |>
+    group_by(CONSTRAINT_NAME) |>
+    filter(n() == 1L) |>
+    ungroup() |>
+    select(
+      CONSTRAINT_NAME,
+      CHECK_COLUMN = COLUMN_NAME
+    )
 
   # Annotations de coluna: HASH, ID e PROFILE
-  columnAnnotations <- DuckdbOracleQueryTemplate(
-    fileTemplate = "oracle_select_TABLE_ANNOTATIONS.sql",
-    tagsTemplate = tableTags
-  )
+  columnAnnotations <- Db(
+    tableName = "USER_ANNOTATIONS_USAGE",
+    schemaName = "SYS",
+    driverOracle = "duckdb_oraduck",
+    exibirTabela = FALSE
+  ) |>
+    filter(
+      OBJECT_NAME == !!tableName,
+      OBJECT_TYPE == "TABLE",
+      !is.na(COLUMN_NAME)
+    ) |>
+    select(
+      COLUMN_NAME,
+      ANNOTATION_NAME,
+      ANNOTATION_VALUE
+    ) |>
+    DbCollect() |>
+    mutate(
+      ANNOTATION_NAME = str_to_upper(ANNOTATION_NAME),
+      ANNOTATION_VALUE = str_to_upper(ANNOTATION_VALUE)
+    )
 
   ## Liga cada CHECK a sua coluna, nula no CHECK de varias colunas
   LoggerPipelineBlock("Liga cada CHECK a sua coluna, nula no CHECK de varias colunas")

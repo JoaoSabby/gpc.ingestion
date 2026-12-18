@@ -128,6 +128,7 @@ DetectDataFinding <- function(dataType, columnMapping){
   LoggerPipelineBlock("Cria a tabela longa de apontamentos")
   DuckdbExecuteTemplate(
     fileTemplate = "duckdb_create_TABLE_DATA_FINDING.sql",
+    quackCatalog = "dk",
     tagsTemplate = list(
       tag_table_name = dataType$TABLE_NAME,
       tag_field_count = nrow(columnMapping),

@@ -15,11 +15,11 @@
 #' | Caminho | Conteúdo |
 #' | --- | --- |
 #' | `/opt/oracle/instantclient_19_32` | Instant Client 19.32 (Basic e SDK) |
-#' | `/opt/hpc/R/library/latest/library` | biblioteca R (vínculo para a `site-library`) |
+#' | `/opt/hpc/R/library-latest` | biblioteca R (vínculo para a `site-library`) |
 #' | `/opt/hpc/devtools/duckdb/extensions` | extensões do DuckDB (clientes R) |
 #' | `/opt/hpc/duckdb/latest` | executável `duckdb` e extensões dos servidores Quack |
 #' | `/opt/hpc/quarto/latest` | Quarto dos painéis, da release do GitHub |
-#' | `/opt/hpc/voila/latest` | executável `voila`, monitor do pipeline, da release do GitHub |
+#' | `/opt/hpc/voila/latest` | executável `voila`, monitor do pipeline, compilado da tag para x86-64 básico |
 #' | `/opt/hpc/scripts/voila` | `voila.yaml` de teste |
 #' | `/opt/hpc/scripts/duckdb` | `duckdb_config.sh` de teste e scripts de `quack_server/` (montados pelo compose) |
 #' | `/soft/bdq/link/ufrgs` | projeto e funções corporativas (montados pelo compose) |
@@ -41,13 +41,28 @@
 #' @author
 #' {{< include /authors/authors.qmd >}}
 
+# Versao do Voila, usada no estagio de compilacao e na imagem final
+ARG VOILA_VERSION=0.1.5
+
+# Voila compilado da tag para x86-64 basico: o binario da release exige AMD64 v4 (AVX-512),
+# ausente nos runners do GitHub e em maquinas mais antigas
+FROM golang:1.26 AS voila
+ARG VOILA_VERSION
+RUN --mount=type=secret,id=ca_extra,required=false \
+    if [ -s /run/secrets/ca_extra ]; then export GIT_SSL_CAINFO=/run/secrets/ca_extra; fi \
+    && git clone --depth 1 --branch "v${VOILA_VERSION}" https://github.com/JoaoSabby/voila.git /src/voila \
+    && cd /src/voila \
+    && CGO_ENABLED=0 GOAMD64=v1 go build -mod=vendor -trimpath \
+       -ldflags "-s -w -X github.com/JoaoSabby/voila/internal/monitor.Version=${VOILA_VERSION}" \
+       -o /out/voila ./cmd/voila
+
 FROM rocker/r-ver:4.6.1
 
 # Versoes fixadas do ambiente
 ARG INSTANT_CLIENT_DIR=1932000
 ARG INSTANT_CLIENT_VERSION=19.32.0.0.0dbru
 ARG DUCKDB_R_VERSION=2.0.1
-ARG VOILA_VERSION=0.1.5
+ARG VOILA_VERSION
 ARG QUARTO_VERSION=1.11.9
 
 # Variaveis de ambiente equivalentes as do servidor
@@ -91,7 +106,7 @@ RUN --mount=type=secret,id=ca_extra,required=false \
 RUN --mount=type=secret,id=ca_extra,required=false \
     if [ -s /run/secrets/ca_extra ]; then export CURL_CA_BUNDLE=/run/secrets/ca_extra SSL_CERT_FILE=/run/secrets/ca_extra; fi \
     && mkdir -p "${DUCKDB_EXTENSION_DIRECTORY}" \
-    && Rscript -e 'con <- DBI::dbConnect(duckdb::duckdb(config = list(extension_directory = Sys.getenv("DUCKDB_EXTENSION_DIRECTORY")))); invisible(lapply(c("INSTALL quack", "INSTALL encodings", "INSTALL json", "INSTALL oracle FROM community", "INSTALL oraduck FROM community", "INSTALL yaml FROM community"), function(sqlInstall) DBI::dbExecute(con, sqlInstall))); DBI::dbDisconnect(con, shutdown = TRUE)' \
+    && Rscript -e 'con <- DBI::dbConnect(duckdb::duckdb(config = list(extension_directory = Sys.getenv("DUCKDB_EXTENSION_DIRECTORY")))); invisible(lapply(c("INSTALL quack", "INSTALL encodings", "INSTALL json", "INSTALL oracle FROM community", "INSTALL oraduck FROM community", "INSTALL yaml FROM community", "SET allow_extension_repositories = '"'"'allowed'"'"'", "CREATE EXTENSION REPOSITORY IF NOT EXISTS query_farm WITH PREFIX '"'"'https://duckdb-extensions.query.farm'"'"'", "INSTALL json_schema FROM query_farm"), function(sqlInstall) DBI::dbExecute(con, sqlInstall))); DBI::dbDisconnect(con, shutdown = TRUE)' \
     && rm -rf /tmp/Rtmp*
 
 # Executavel duckdb dos servidores Quack (pacote duckdb-cli do PyPI), na pasta da versao com o link latest, como no servidor
@@ -135,19 +150,9 @@ RUN --mount=type=secret,id=ca_extra,required=false \
        Rscript -e 'install.packages("ROracle", repos = "https://cloud.r-project.org", type = "source"); loadNamespace("ROracle")' \
     && rm -rf /tmp/downloaded_packages /tmp/Rtmp*
 
-# Voila, monitor do pipeline, da release do GitHub conferida pelo SHA-256, na pasta da versao com o link latest
-RUN --mount=type=secret,id=ca_extra,required=false \
-    if [ -s /run/secrets/ca_extra ]; then export CURL_CA_BUNDLE=/run/secrets/ca_extra SSL_CERT_FILE=/run/secrets/ca_extra; fi \
-    && v_name_tar="voila-${VOILA_VERSION}-linux-amd64.tar.gz" \
-    && v_url_release="https://github.com/JoaoSabby/voila/releases/download/v${VOILA_VERSION}" \
-    && mkdir -p "/opt/hpc/voila/v${VOILA_VERSION}/bin" \
-    && cd /tmp \
-    && curl -fsSLO "${v_url_release}/${v_name_tar}" \
-    && curl -fsSLO "${v_url_release}/${v_name_tar}.sha256" \
-    && sha256sum -c "${v_name_tar}.sha256" \
-    && tar -xzf "${v_name_tar}" -C "/opt/hpc/voila/v${VOILA_VERSION}/bin" voila \
-    && rm -f "${v_name_tar}" "${v_name_tar}.sha256" \
-    && ln -sfn "/opt/hpc/voila/v${VOILA_VERSION}" /opt/hpc/voila/latest \
+# Voila, monitor do pipeline, compilado no estagio voila, na pasta da versao com o link latest
+COPY --from=voila /out/voila /opt/hpc/voila/v${VOILA_VERSION}/bin/voila
+RUN ln -sfn "/opt/hpc/voila/v${VOILA_VERSION}" /opt/hpc/voila/latest \
     && /opt/hpc/voila/latest/bin/voila version
 
 # Quarto dos paineis, da release do GitHub conferida pelo SHA-256, na pasta da versao com o link latest
@@ -167,8 +172,8 @@ RUN --mount=type=secret,id=ca_extra,required=false \
     && quarto --version
 
 # Biblioteca R no caminho do servidor, usada pelo _targets.R
-RUN mkdir -p /opt/hpc/R/library/latest \
-    && ln -sfn /usr/local/lib/R/site-library /opt/hpc/R/library/latest/library
+RUN mkdir -p /opt/hpc/R \
+    && ln -sfn /usr/local/lib/R/site-library /opt/hpc/R/library-latest
 
 # Pastas do servidor usadas pelo pipeline e pelos servidores Quack
 RUN mkdir -p /soft/bdq/link/ufrgs /soft/bdq/data/Entrada/extratoresantigos \

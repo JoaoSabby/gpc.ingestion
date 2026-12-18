@@ -90,6 +90,7 @@ ValidateTableBatch <- function(dataCount, uniqueKey){
   # Acrescenta os apontamentos DUPLICATE_KEY a tabela de apontamentos
   DuckdbExecuteTemplate(
     fileTemplate = "duckdb_insert_DATA_FINDING_DUPLICATE_KEY.sql",
+    quackCatalog = "dk",
     tagsTemplate = list(
       tag_table_name = dataCount$TABLE_NAME,
       tag_key_columns = stri_flatten(

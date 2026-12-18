@@ -102,6 +102,10 @@ DuckdbConnection <- function(){
     "LOAD oracle",
     "LOAD oraduck",
     "LOAD encodings",
+    # json_schema do DuckDB 2.0 vem do repositorio do autor (Query.Farm), nao do community
+    "SET allow_extension_repositories = 'allowed'",
+    "CREATE EXTENSION REPOSITORY IF NOT EXISTS query_farm WITH PREFIX 'https://duckdb-extensions.query.farm'",
+    "LOAD json_schema FROM query_farm",
     sprintf("CREATE SECRET quack_local (TYPE quack, TOKEN '%s')", envValues[["QUACK_SERVER_TOKEN"]]),
     "ATTACH 'quack:localhost:9494' AS dk",
     "ATTACH 'quack:localhost:9696' AS im",

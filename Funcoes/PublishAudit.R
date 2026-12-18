@@ -68,6 +68,7 @@ PublishAudit <- function(stageExceptions){
   LoggerPipelineBlock("Monta o JSON de cada linha com apontamento: registro bruto e apontamentos numerados")
   DuckdbExecuteTemplate(
     fileTemplate = "duckdb_create_TABLE_AUDIT.sql",
+    quackCatalog = "dk",
     tagsTemplate = list(tag_table_name = stageExceptions$TABLE_NAME)
   )
 

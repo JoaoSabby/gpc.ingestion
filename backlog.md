@@ -6,8 +6,6 @@ Itens para depois do refactory das tabelas DI e DQ (18/12). O `AGENTS.md` e o c�
 ## Pipeline
 
 - Perfil periódico das tabelas MERGE: no MERGE a `PublishProfile` não grava.
-- `Db()` aceitar `Id()` no `tableName` e repassar ao `tbl()`, inclusive no `docker/gerais/Db.R`.
-  Hoje a leitura do dicionário vai por templates passthrough nas visões `USER_*`.
 - Consulta de medidas da `PublishProfile`: o Oracle aceita até 1000 itens no `SELECT`
   (cerca de 70 colunas contínuas); dividir a consulta se aparecer tabela maior.
 - Cercas de Tukey passadas ao Oracle como literal com 15 dígitos; ler os quartis no próprio
@@ -34,9 +32,6 @@ Itens para depois do refactory das tabelas DI e DQ (18/12). O `AGENTS.md` e o c�
   `oraduck`.
 
 ## Conferir no ludu
-
-- Scripts de teste do Docker (`docker/teste/executar_teste.R` e `executar_cenarios.R`) ainda
-  leem o manifesto antigo (`ID_DI_INGEST_MANIFEST_ORIGINAL`); migrar antes do próximo teste.
 
 - `USER_ANNOTATIONS_USAGE` no 19.32 e as annotations `HASH`, `ID` e `PROFILE`.
 - `json_schema_is_valid` do DuckDB com o contrato lido por `read_text` no servidor do Quack.

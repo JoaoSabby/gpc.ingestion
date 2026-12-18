@@ -8,8 +8,8 @@
 #' da chave usada na carga: na detecção de chave repetida e no `MERGE`.
 #'
 #' @details
-#' A consulta vai inteira ao Oracle pelo template `oracle_select_TABLE_UNIQUE_KEYS.sql`,
-#' sobre `USER_INDEXES` e `USER_IND_COLUMNS`. A chave escolhida é o índice `UNIQUE` que não
+#' A leitura é da \code{\link{ReadUniqueKeyOracle}}, sobre `SYS.USER_INDEXES` e
+#' `SYS.USER_IND_COLUMNS` pela `Db()`. A chave escolhida é o índice `UNIQUE` que não
 #' é só a coluna surrogate `ID_`; sem ele, o primeiro. A função interrompe quando a tabela
 #' não tem índice `UNIQUE`, porque sem chave não há como apontar repetição nem fazer o
 #' `MERGE`.
@@ -41,10 +41,7 @@ ComposeUniqueKey <- function(tableStructure){
 
   ## Le as colunas dos indices UNIQUE, com a marca da chave escolhida para a carga
   LoggerPipelineBlock("Le as colunas dos indices UNIQUE, com a marca da chave escolhida para a carga")
-  oracleKeys <- DuckdbOracleQueryTemplate(
-    fileTemplate = "oracle_select_TABLE_UNIQUE_KEYS.sql",
-    tagsTemplate = list(tag_table_name = tableStructure$TABLE_NAME)
-  )
+  oracleKeys <- ReadUniqueKeyOracle(tableName = tableStructure$TABLE_NAME)
 
   ## Separa as colunas da chave escolhida, na ordem do indice
   LoggerPipelineBlock("Separa as colunas da chave escolhida, na ordem do indice")

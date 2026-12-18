@@ -50,6 +50,7 @@ CheckSourceDate <- function(dataFinding, columnMapping){
   if(hasMonthColumn){
     DuckdbExecuteTemplate(
       fileTemplate = "duckdb_insert_DATA_FINDING_DATE.sql",
+      quackCatalog = "dk",
       tagsTemplate = list(
         tag_table_name = dataFinding$TABLE_NAME,
         tag_data_referencia = as.character(dataFinding$DATA_REFERENCIA)

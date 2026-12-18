@@ -86,8 +86,9 @@ ValidateTableStageOracle <- function(stageTable){
 
   # Grava as excecoes na tabela longa
   if(hasConstraints){
+    # Excecoes lidas do Oracle em tabela propria no cliente
     DuckdbExecuteTemplate(
-      fileTemplate = "duckdb_insert_DATA_FINDING_EXCEPTION.sql",
+      fileTemplate = "duckdb_create_TABLE_DATA_EXCEPTION.sql",
       tagsTemplate = list(
         tag_table_name = stageTable$TABLE_NAME,
         tag_constraint_rules = stri_flatten(
@@ -95,6 +96,13 @@ ValidateTableStageOracle <- function(stageTable){
           collapse = ",\n  "
         )
       )
+    )
+
+    # Excecoes acrescentadas aos apontamentos no servidor Quack
+    DuckdbExecuteTemplate(
+      fileTemplate = "duckdb_insert_DATA_FINDING_EXCEPTION.sql",
+      tagsTemplate = list(tag_table_name = stageTable$TABLE_NAME),
+      quackCatalog = "dk"
     )
   }
 
