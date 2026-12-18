@@ -30,7 +30,7 @@
 p_load(
   conflicted,
   rlang, cli, glue, magrittr,
-  digest, zip, fs, jsonlite, bit64,
+  zip, fs, jsonlite, bit64,
   stringi, stringr,
   htmltools, bslib, reactable, processx,
   data.table, collapse,

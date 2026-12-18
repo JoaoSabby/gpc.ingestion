@@ -17,7 +17,8 @@
 #' @author
 #' {{< include /authors/authors.qmd >}}
 */
-SELECT
+-- Leitura da particao em paralelo, com o grau decidido pelo Oracle
+SELECT /*+ PARALLEL */
   {{tag_measure_expressions}}
 FROM {{tag_table_name}}
 {{tag_partition_query}}

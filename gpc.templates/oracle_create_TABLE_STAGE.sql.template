@@ -29,8 +29,10 @@ BEGIN
   IF v_n_table > 0 THEN
     EXECUTE IMMEDIATE 'DROP TABLE {{tag_table_name}}_STAGE PURGE';
   END IF;
-  -- Cria a _STAGE vazia por CTAS, sem indices, com LINE_NUMBER e tipos largos que aceitam nulo
+  -- Cria a _STAGE vazia por CTAS, sem indices, com LINE_NUMBER e tipos largos que aceitam nulo;
+  -- PARALLEL: a validacao das constraints (uma varredura por constraint) e a leitura da carga
+  -- rodam em paralelo
   EXECUTE IMMEDIATE q'[CREATE TABLE {{tag_table_name}}_STAGE
-    ORGANIZATION HEAP NOLOGGING ROW STORE COMPRESS ADVANCED
+    ORGANIZATION HEAP NOLOGGING ROW STORE COMPRESS ADVANCED PARALLEL
     AS SELECT {{tag_column_definitions}} FROM DUAL WHERE 1 = 0]';
 END;
