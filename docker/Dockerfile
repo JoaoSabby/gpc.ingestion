@@ -106,7 +106,7 @@ RUN --mount=type=secret,id=ca_extra,required=false \
 RUN --mount=type=secret,id=ca_extra,required=false \
     if [ -s /run/secrets/ca_extra ]; then export CURL_CA_BUNDLE=/run/secrets/ca_extra SSL_CERT_FILE=/run/secrets/ca_extra; fi \
     && mkdir -p "${DUCKDB_EXTENSION_DIRECTORY}" \
-    && Rscript -e 'con <- DBI::dbConnect(duckdb::duckdb(config = list(extension_directory = Sys.getenv("DUCKDB_EXTENSION_DIRECTORY")))); invisible(lapply(c("INSTALL quack", "INSTALL encodings", "INSTALL json", "INSTALL oracle FROM community", "INSTALL oraduck FROM community", "INSTALL yaml FROM community", "INSTALL json_schema FROM community"), function(sqlInstall) DBI::dbExecute(con, sqlInstall))); DBI::dbDisconnect(con, shutdown = TRUE)' \
+    && Rscript -e 'con <- DBI::dbConnect(duckdb::duckdb(config = list(extension_directory = Sys.getenv("DUCKDB_EXTENSION_DIRECTORY")))); invisible(lapply(c("INSTALL quack", "INSTALL encodings", "INSTALL json", "INSTALL oracle FROM community", "INSTALL oraduck FROM community", "INSTALL yaml FROM community", "SET allow_extension_repositories = '"'"'allowed'"'"'", "CREATE EXTENSION REPOSITORY IF NOT EXISTS query_farm WITH PREFIX '"'"'https://duckdb-extensions.query.farm'"'"'", "INSTALL json_schema FROM query_farm"), function(sqlInstall) DBI::dbExecute(con, sqlInstall))); DBI::dbDisconnect(con, shutdown = TRUE)' \
     && rm -rf /tmp/Rtmp*
 
 # Executavel duckdb dos servidores Quack (pacote duckdb-cli do PyPI), na pasta da versao com o link latest, como no servidor
