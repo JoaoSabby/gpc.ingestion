@@ -50,7 +50,9 @@ ShowPipelineTiming <- function(dataReferencia, rowCount){
       )
 
       # Mostra quantos registros a gravacao concorrente estragou
-      message(basename(pipelineStore), ": ", sum(!isValidRecord), " registro(s) do log fora do JSON")
+      message(
+        basename(pipelineStore), ": ", sum(!isValidRecord), " registro(s) do log fora do JSON"
+      )
       logLines <- logLines[isValidRecord]
 
       # Campos usados de cada registro, na ordem do arquivo
