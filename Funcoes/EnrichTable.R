@@ -11,15 +11,17 @@
 #' @details
 #' Sem função de enriquecimento definida para a tabela, a tabela validada segue sem
 #' alteração. Com função, ela é chamada por \code{exec()} com a tabela validada e atua
-#' diretamente sobre a tabela de trabalho \code{SOURCE_TABLE}. Depois, a contagem de
-#' linhas da tabela de trabalho, lida por \code{\link{DbPull}}, é comparada com
-#' \code{TOTAL_ROW_COUNT}; a diferença interrompe a carga com \code{cli_abort()}.
+#' diretamente sobre a tabela tipada \code{dk.INGESTION.<TABLE_NAME>_TYPE}. Depois, a
+#' contagem de linhas da tabela tipada, lida por \code{\link{DbPull}}, é comparada com
+#' \code{TYPE_ROW_COUNT}; a diferença interrompe a carga com \code{cli_abort()}. O nó
+#' está comentado na fase Validation até a primeira tabela que precise.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(EnrichTable, code = FALSE), "EnrichTable")`
 #'
 #' @param validatedTable \code{tibble} de uma linha com a chave da carga,
-#'   \code{TABLE_NAME}, \code{SOURCE_TABLE} e \code{TOTAL_ROW_COUNT} (\code{integer64}).
+#'   \code{TABLE_NAME} e \code{TYPE_ROW_COUNT} (\code{integer64}); é o \code{dataBatch}
+#'   devolvido por \code{\link{ValidateTableBatch}}.
 #'
 #' @return O próprio \code{validatedTable}, sem alteração de colunas.
 #'
@@ -66,13 +68,16 @@ EnrichTable <- function(validatedTable){
   LoggerPipelineBlock("Confere que o enriquecimento manteve as linhas")
 
   # Linhas da tabela depois do enriquecimento
-  enrichedRowCount <- tbl(DuckdbConnection(), I(validatedTable$SOURCE_TABLE)) |>
+  enrichedRowCount <- tbl(
+    src = DuckdbConnection(),
+    from = I(paste0("dk.INGESTION.", validatedTable$TABLE_NAME, "_TYPE"))
+  ) |>
     count() |>
     DbPull("n") |>
     as.integer64()
 
   # Interrompe quando o enriquecimento mudou a quantidade de linhas
-  if(enrichedRowCount != validatedTable$TOTAL_ROW_COUNT){
+  if(enrichedRowCount != validatedTable$TYPE_ROW_COUNT){
     cli_abort("{.fn {enrichFunction}} mudou a quantidade de linhas.")
   }
 

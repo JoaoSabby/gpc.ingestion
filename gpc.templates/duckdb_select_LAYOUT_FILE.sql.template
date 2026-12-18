@@ -20,7 +20,7 @@
 #' Linha de coluna é a que tem POSICAO e CODIGO numéricos seguidos de CAMPO, TIPO, TAM
 #' e DEC; o cabeçalho e o rodapé ficam de fora. O nome (`CAMPO`) sai sem espaços nas
 #' pontas, sem acentos, em maiúsculas e com sufixo `_1`, `_2`, ... nos nomes repetidos.
-#' A `POSICAO` sai em `COLUMN_POSITION`, para a `LoadSourceDataLayout()` conferir a
+#' A `POSICAO` sai em `COLUMN_POSITION`, para a `LoadSourceLayout()` conferir a
 #' sequência 1 a n na ordem do arquivo. `TIPO`, `TAM` e `DEC` saem em `DATA_TYPE`,
 #' `DATA_LENGTH` e `DATA_SCALE`, e o tipo do DuckDB em `DUCKDB_TYPE`, pela tabela de tipos
 #' do layout: `CARACTER` -> `VARCHAR`, `NUMERICO` -> `DECIMAL(TAM,DEC)`,

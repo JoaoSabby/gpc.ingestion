@@ -5,7 +5,7 @@
 #' Liga ou desliga a opção `preserve_insertion_order` do DuckDB.
 #'
 #' @details
-#' Usado pela `LoadSourceData()` e pela `LoadSourceDataLayout()`: a ordem do arquivo é a
+#' Usado pela `LoadSourceData()` e pela `LoadSourceLayout()`: a ordem do arquivo é a
 #' base da numeração das linhas; a opção volta a `FALSE` ao fim da leitura.
 #'
 #' Tag: `tag_preserve_insertion_order` (`TRUE` ou `FALSE`).

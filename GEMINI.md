@@ -19,7 +19,7 @@ fabricar problemas: se um trecho esta correto, dizer que esta.
 2. `AGENTS.md` da raiz e de cada diretorio alterado (o de subdiretorio prevalece no conflito).
    Localizar todos com `find . -name "AGENTS.md"` e ler cada um inteiro antes do diff.
 3. Codigo atual da branch `main`.
-4. `plano_producao.md`, `README.md` e `todo_list.md`: desatualizados. Divergencia
+4. `plano_producao.md`, `README.md` e `backlog.md`: desatualizados. Divergencia
    entre o codigo e esses documentos nao e defeito.
 
 Toda regra do `AGENTS.md` e criterio obrigatorio. Este arquivo repete as regras que mais
@@ -27,66 +27,38 @@ quebram a execucao; o `AGENTS.md` continua valendo por inteiro.
 
 ## 3. Arquitetura que o codigo deve cumprir
 
+A referencia completa e a secao 3 do `AGENTS.md` (fluxo, nos e dependencias, contrato dos
+nos, gravacao no Oracle). Pontos que a auditoria confere em todo arquivo alterado:
+
 - `_Main.R` -> `IngestCurrent()` -> `RunPipeline()` (um `tar_make()` por tabela x mes, store
-  `path_store/<AAAAMMDD>/<TABLE_CODE>.<TABLE_NAME>`, destruido antes de cada execucao) -> `_targets.R` ->
-  `BuildPipeline()` -> fases `Verification`, `Extraction`, `Preparation`, `Integration`,
-  `Conclusion`, nesta ordem, com `tar_hook_outer` aplicado antes de `tar_hook_before`.
+  destruido antes de cada execucao) -> `_targets.R` -> `BuildPipeline()` -> fases `Setup`,
+  `Acquisition`, `Contract`, `Staging`, `Validation`, `Publication` e `Teardown`, nesta
+  ordem, com `tar_hook_outer` aplicado antes de `tar_hook_before`.
 - Funcoes congeladas (so erro de programacao vira issue): `IngestCurrent` e o que ela chama
   diretamente, `RunPipeline` e `DuckdbGetQueryTemplate`.
-- Nos e dependencias (conferir que cada coluna lida por um no existe no produtor):
-
-  | Fase | No | Funcao | Entrada |
-  |---|---|---|---|
-  | Verification | `sourceZip` | `CheckSourceZip` | nenhuma |
-  | Verification | `sourceZipHash` | `CheckSourceZipHash` | `sourceZip` |
-  | Verification | `targetTable` | `CheckTableOracle` | `sourceZip` |
-  | Extraction | `workSchema` | `CreateWorkSchema` | `sourceZip`, `sourceZipHash`, `targetTable` |
-  | Extraction | `sourceDataFile` | `ExtractSourceDataFile` | `workSchema` |
-  | Extraction | `ingestManifest` | `CreateManifest` | `workSchema`, `sourceDataFile` |
-  | Extraction | `sourceLayoutFile` | `ExtractSourceLayoutFile` | `ingestManifest` |
-  | Extraction | `sourceDataLayout` | `LoadSourceDataLayout` | `sourceLayoutFile` |
-  | Extraction | `tableStructure` | `ReadTableStructureOracle` | `targetTable` |
-  | Extraction | `sourceTable` | `LoadSourceData` | `ingestManifest`, `sourceDataFile`, `sourceDataLayout`, `tableStructure` |
-  | Preparation | `validatedTable` | `ValidateTableBatch` | `sourceTable`, `tableStructure` |
-  | Preparation | `enrichedTable` | `EnrichTable` | `validatedTable` |
-  | Integration | `stageTable` | `CopyTableStageOracle` | `enrichedTable`, `tableStructure` |
-  | Integration | `stageExceptions` | `ValidateTableStageOracle` | `stageTable` |
-  | Integration | `auditTable` | `PublishAudit` | `stageExceptions` |
-  | Integration | `profileColumn` | `PublishProfile` | `stageExceptions`, `tableStructure` |
-  | Integration | `insertedTable` | `InsertTableOracle` | `auditTable`, `tableStructure` |
-  | Integration | `reconciledTable` | `ReconcileTableOracle` | `insertedTable` |
-  | Integration | `sealedTable` | `SealTableOracle` | `reconciledTable` |
-  | Integration | `tableStats` | `GatherTableStatsOracle` | `sealedTable` |
-  | Conclusion | `concludedManifest` | `PublishManifest` | `tableStats`, `profileColumn` |
-  | Conclusion | `workTables` | `DropWorkTables` | `concludedManifest` |
-
-- Tabela de trabalho unica por unidade: `dk.INGESTION.<TABLE_NAME>` com `LINE_NUMBER`,
-  `LINE_TEXT`, colunas tipadas pelo layout, `DATA_REFERENCIA` (so APPEND sem a coluna no TXT)
-  e `FINDINGS` (`STRUCT(RULE, COLUMN_NAME, OBSERVED_VALUE, CONSTRAINT_NAME)[]`). Linha valida =
-  `len(FINDINGS) = 0`; so ela vai para `_STAGE`, tabela oficial e perfil.
-- Regras de apontamento: `FIELD_COUNT`, `CONVERSION`, `ENCODING`, `DATA_REFERENCIA`
-  (`LoadSourceData`); `DUPLICATE_KEY` (`ValidateTableBatch`); `NOT_NULL`, `LENGTH`,
-  `PRECISION`, `CHECK` (`ValidateTableStageOracle`, por `EXCEPTIONS INTO
-  BDQ.DI_EXCEPTION_STAGE`, `ROWID` -> `LINE_NUMBER`).
-- Texto (requisito do responsavel): so colunas `VARCHAR2` e `CHAR` do dicionario do Oracle,
-  nesta ordem: maiusculas, `strip_accents`, troca do que esta fora do ASCII imprimivel por espaco,
-  espacos repetidos reduzidos a um e pontas aparadas; vazio vira `NULL`. A validacao de
-  codificacao olha o texto bruto.
-  `DATE` do layout fica `DATE`.
-- Tipos do layout: `CARACTER` n -> `VARCHAR` -> `VARCHAR2(n)`; `NUMERICO` p,s -> `DECIMAL(p,s)`
-  -> `NUMBER(p,s)`; `DATA` `YYYYMMDD` -> `DATE` -> `DATE`; `DATAHORA` -> `TIMESTAMP` ->
-  `TIMESTAMP(6)`.
-- Manifesto: `EXTRACTED` (`CreateManifest`) -> `VALIDATED` (bloco de carga, com `COMMIT`) ->
-  `LOADED` (mesma transacao da carga) -> `CONCLUDED` (`PublishManifest`, depois das
-  estatisticas). So `CONCLUDED` conta como entrega. MERGE com o mesmo `FILE_SHA256` da ultima
-  entrega concluida: manifesto `CONCLUDED` com `ID_DI_INGEST_MANIFEST_ORIGINAL` e
-  `tar_cancel()`; `ReadIngestionResult` conclui a tabela pelo manifesto.
+- Tabelas de trabalho em `dk.INGESTION`: `<TABELA>_SOURCE` (linha fisica do TXT),
+  `<TABELA>_TYPE` (unica tabela tipada) e `<TABELA>_FINDING` (apontamentos em formato longo:
+  `LINE_NUMBER`, `RULE`, `COLUMN_NAME`, `OBSERVED_VALUE`). Linha valida = linha sem
+  apontamento; so ela vai para `_STAGE` e tabela oficial.
+- Regras de apontamento: `FIELD_COUNT`, `ENCODING`, `CONVERSION` (`DetectDataFinding`);
+  `DATA_REFERENCIA` (`CheckSourceDate`); `DUPLICATE_KEY` (`ValidateTableBatch`); `NOT_NULL`,
+  `LENGTH`, `PRECISION` e o nome do `CHECK` (`ValidateTableStageOracle`, por `EXCEPTIONS INTO
+  DI_EXCEPTION_STAGE`, `ROWID` -> `LINE_NUMBER`).
+- Texto (requisito do responsavel): so colunas `VARCHAR2` e `CHAR` sem annotation `HASH`,
+  nesta ordem: `NA`, `''` e `""` viram `NULL`; U+FFFD vira espaco; sem acento e `¹²³` ->
+  `123`; maiusculas; fora da lista aprovada vira espaco; espacos repetidos e pontas. Nada
+  alem disso. Numero aceita virgula decimal e espaco antes. `DATE` do Oracle fica `DATE`.
+- Manifesto unico por `(DATA_REFERENCIA, TABLE_NAME)`: `STARTED` -> `EXTRACTED` ->
+  `VALIDATED` -> `LOADED` -> `CONCLUDED`, ou `REGISTERED` quando o mes ja estava no Oracle
+  (so `LOADED_ROW_COUNT`). MERGE com o mesmo `FILE_SHA256` do ultimo `CONCLUDED` de outro
+  mes: conclui com as contagens copiadas e `pipeline_concluded = TRUE`.
 - Carga (`oracle_append_TABLE_FROM_STAGE.sql` e `oracle_merge_TABLE_FROM_STAGE.sql`, um bloco
-  PL/SQL cada): limite `max_rejected_pct` (2%) com erro; APPEND para se o mes ja tem linhas;
-  `INSERT /*+ APPEND ENABLE_PARALLEL_DML PARALLEL */` ou `MERGE` pela chave unica com
-  `UPDATE` so de linha diferente; `LOG ERRORS INTO BDQ.ERR$_<TABELA>` como rede de seguranca
-  (linha na `ERR$` = `ROLLBACK` e erro). Nunca ha `DELETE` de linha ou de particao;
-  `EXCHANGE PARTITION` e proibido.
+  PL/SQL cada): limite `max_rejected_pct` (2%) com erro; `INSERT /*+ APPEND */` ou `MERGE`
+  pela chave unica com `UPDATE` so de linha diferente; `LOG ERRORS INTO ERR$_<TABELA>` como
+  rede de seguranca (linha na `ERR$` = `ROLLBACK` e erro). Nunca ha `DELETE` de linha ou de
+  particao na tabela de destino; `EXCHANGE PARTITION` e proibido.
+- SQL sem prefixo de schema; dicionario por `USER_*`; schema, quando indispensavel, por
+  `Sys.getenv("ORACLE_DB_NAME")`. O nome do banco de desenvolvimento nunca aparece no codigo.
 
 ## 4. Falhas de execucao que devem ser cacadas
 
@@ -128,7 +100,7 @@ arquivo alterado.
 ### 4.3 Oracle 19.32 EE
 
 - Template `oracle_*`: um comando sem `;` ou um bloco PL/SQL terminado em `END;`; tabelas
-  qualificadas com `BDQ.`; identificadores sem aspas duplas, exceto nome de coluna vindo do
+  sem prefixo de schema; identificadores sem aspas duplas, exceto nome de coluna vindo do
   dicionario; variaveis `v_`.
 - Atomicidade: o que precisa ser atomico fica num unico bloco (a extensao faz `COMMIT` a cada
   chamada). `RAISE_APPLICATION_ERROR` apos `COMMIT` nao desfaz o que foi confirmado.
@@ -145,20 +117,20 @@ arquivo alterado.
 
 Para cada no que grava fora do store, responder: se falhar no meio e a unidade rodar de novo,
 duplica, perde ou deixa resto? Conferir: `_STAGE` recriada no CTAS; `DI_EXCEPTION_STAGE`
-esvaziada antes do uso; manifesto nao `CONCLUDED` nao bloqueia a reexecucao; APPEND nao
+esvaziada antes do uso; manifesto nao fechado nao bloqueia a reexecucao; APPEND nao
 duplica o mes; TXT extraido, schema `dk.INGESTION` e `_STAGE` apagados no fim; nenhum
 arquivo fora de `<store>`, `<store>/logger`, `<store>/extracted_txt`, backup e trava.
 
 Tambem cacar:
 
-- Falha depois do `COMMIT` da carga (selagem, estatisticas, perfil, manifesto, painel): no
-  APPEND, a reexecucao para em "ja tem linhas do mes"; a unidade tem de voltar a rodar sem
-  intervencao manual.
+- Falha depois do `COMMIT` da carga (selagem, estatisticas, perfil, manifesto, relatorio): no
+  APPEND, a reexecucao tem de seguir pelo caminho `REGISTERED` (`CheckLoadedPartitionOracle`)
+  sem intervencao manual.
 - MERGE com coluna da chave unica anulavel: `ON t.k = s.k` nao casa nulo e a linha e
   inserida de novo a cada entrega.
 - No de painel ou relatorio que reprova entrega ja concluida.
-- `tar_cancel()` que faz os nos seguintes falharem: o `tar_make()` termina em erro e o
-  Voila mostra falha numa entrega correta.
+- No dispensado (`pipeline_concluded` ou `pipeline_skipped_steps`) que falha em vez de
+  devolver o `tibble` de dispensa: o Voila mostra falha numa entrega correta.
 - Teste que reescreve `config.yaml` e nao o restaura quando interrompido.
 
 ### 4.5 Monitoramento (Voila) e ambiente de teste
@@ -170,7 +142,7 @@ Tambem cacar:
 - Imagem Docker com tudo que o pipeline chama (Quarto, Voila), versoes fixadas e downloads
   conferidos por SHA-256.
 - Funcao, template, recurso ou chave do `config.yaml` sem uso; documentacao (README,
-  `todo_list.md`, `plano_producao.md`) citando o que nao existe mais.
+  `backlog.md`, `plano_producao.md`) citando o que nao existe mais.
 
 ## 5. Padroes de codigo R (skill dev-r, obrigatorios)
 
