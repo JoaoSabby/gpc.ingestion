@@ -1,44 +1,27 @@
 /*
-#' @title Gravação do perfil das colunas no Oracle
+#' @title Gravação do perfil das colunas
 #'
 #' @description
-#' Grava em `BDQ.DQ_PROFILE_COLUMN`, pelo catálogo `ora` do DuckDB, uma linha por coluna
-#' da tabela com as estatísticas, a moda, os valores mais frequentes, a entropia e a
-#' distribuição das categorias, vinculada à execução e ao manifesto.
+#' Grava na `DQ_PROFILE_COLUMN`, pelo catálogo `ora`, o perfil das colunas, com o JSON em BLOB.
 #'
 #' @details
-#' Usado pela `PublishProfile()`. Lê as views temporárias `<view>_COLUMN` (estatísticas
-#' de todas as colunas) e `<view>_VALUE` (frequências, só nas colunas de texto).
+#' Usado pela `PublishProfile()`.
 #'
-#' Tags: `tag_profile_view`, `tag_ingest_run_id` e `tag_manifest_id`.
+#' Tags: `tag_oracle_schema` (`Sys.getenv("ORACLE_DB_NAME")`) e `tag_table_name`.
 #'
 #' @references
-#' Abedjan, Z.; Golab, L.; Naumann, F. (2015). Profiling relational data: a survey. The
-#' VLDB Journal, 24(4), 557-581. https://doi.org/10.1007/s00778-015-0389-y
+#' Nenhuma referência verificável identificada.
 #'
 #' @md
 #'
 #' @author
 #' {{< include /authors/authors.qmd >}}
 */
-INSERT INTO ora.BDQ.DQ_PROFILE_COLUMN (
-  ID_DI_INGEST_RUN, ID_DI_INGEST_MANIFEST, COLUMN_NAME, COLUMN_TYPE, PROFILE_KIND, IS_ENUM,
-  ROW_COUNT, QTD_NULL, NULL_PERCENTAGE, QTD_DISTINCT, MIN_VALUE, MAX_VALUE, QTD_ZEROS,
-  Q01_VALUE, Q05_VALUE, Q10_VALUE, Q25_VALUE, Q50_VALUE, Q75_VALUE, Q90_VALUE, Q95_VALUE,
-  Q99_VALUE, AVG_VALUE, STD_VALUE, SUM_VALUE, SKEWNESS_VALUE, KURTOSIS_VALUE, TUKEY_LOWER_FENCE,
-  TUKEY_UPPER_FENCE, QTD_TRUE, QTD_FALSE, TRUE_PERCENTAGE, QTD_EMPTY, MIN_LENGTH, MAX_LENGTH,
-  AVG_LENGTH, MODE_VALUE, MODE_COUNT, TOP_VALUES, ENTROPY, CATEGORY_VALUES
+INSERT INTO ora.{{tag_oracle_schema}}.DQ_PROFILE_COLUMN (
+  DATA_REFERENCIA, TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, PROFILE_TYPE, PROFILE_TYPE_SOURCE,
+  QTD_NULL, NULL_PERCENTAGE, QTD_DISTINCT, ID_DI_INGEST_RUN, PROFILE_CONTENT
 )
 SELECT
-  '{{tag_ingest_run_id}}', '{{tag_manifest_id}}', c.COLUMN_NAME, c.COLUMN_TYPE,
-  c.PROFILE_KIND, coalesce(v.IS_ENUM, 'N'), c.ROW_COUNT, c.QTD_NULL, c.NULL_PERCENTAGE,
-  c.QTD_DISTINCT, c.MIN_VALUE, c.MAX_VALUE, c.QTD_ZEROS, c.Q01_VALUE, c.Q05_VALUE,
-  c.Q10_VALUE, c.Q25_VALUE, c.Q50_VALUE, c.Q75_VALUE, c.Q90_VALUE, c.Q95_VALUE, c.Q99_VALUE,
-  c.AVG_VALUE, c.STD_VALUE, c.SUM_VALUE, c.SKEWNESS_VALUE, c.KURTOSIS_VALUE,
-  c.TUKEY_LOWER_FENCE, c.TUKEY_UPPER_FENCE, c.QTD_TRUE, c.QTD_FALSE, c.TRUE_PERCENTAGE,
-  c.QTD_EMPTY, c.MIN_LENGTH, c.MAX_LENGTH, c.AVG_LENGTH, v.MODE_VALUE, v.MODE_COUNT,
-  encode(v.TOP_VALUES), v.ENTROPY, encode(v.CATEGORY_VALUES)
--- Estatisticas de todas as colunas e frequencias so das colunas de texto
-FROM {{tag_profile_view}}_COLUMN AS c
-LEFT JOIN {{tag_profile_view}}_VALUE AS v
-  ON v.COLUMN_NAME = c.COLUMN_NAME
+  DATA_REFERENCIA, TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, PROFILE_TYPE, PROFILE_TYPE_SOURCE,
+  QTD_NULL, NULL_PERCENTAGE, QTD_DISTINCT, ID_DI_INGEST_RUN, encode(PROFILE_CONTENT)
+FROM dk.main.{{tag_table_name}}_PROFILE_COLUMN

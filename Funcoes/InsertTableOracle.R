@@ -1,7 +1,7 @@
 #' @title Inserir a _STAGE validada na tabela oficial do Oracle
 #'
 #' @usage
-#' InsertTableOracle(auditTable, tableStructure)
+#' InsertTableOracle(auditTable, tableStructure, uniqueKey)
 #'
 #' @description
 #' Move as linhas válidas da tabela \code{_STAGE} para a tabela oficial do Oracle em
@@ -14,10 +14,14 @@
 #' (vazio equivale a 100\%) e é comparado, dentro do bloco PL/SQL, com o percentual
 #' rejeitado \eqn{100 \cdot R / T}, em que \eqn{R} são as linhas rejeitadas e \eqn{T}
 #' as lidas. A tabela de erros segue o nome padrão do \code{DBMS_ERRLOG}
-#' (\code{ERR$_<TABELA>}, com até 25 caracteres do nome). No \code{MERGE}, a chave é o
-#' índice \code{UNIQUE} da tabela e só as linhas com alguma coluna diferente
-#' (comparação por \code{DECODE}, que trata nulos como iguais) são atualizadas; tabela
-#' \code{MERGE} sem índice \code{UNIQUE} interrompe a carga. Os templates são
+#' (\code{ERR$_<TABELA>}, com até 25 caracteres do nome), e as linhas desta execução
+#' são marcadas com \code{ID_DI_INGEST_RUN}; linha na \code{ERR$} desfaz a carga. No
+#' \code{MERGE}, a chave vem de \code{uniqueKey} e só as linhas com alguma coluna
+#' diferente (comparação por \code{DECODE}, que trata nulos como iguais) são
+#' atualizadas; nunca há \code{DELETE}. O manifesto é atualizado por
+#' \code{(DATA_REFERENCIA, TABLE_NAME)}: \code{VALIDATED} com as contagens antes da
+#' carga e \code{LOADED} na mesma transação da carga. No \code{APPEND}, mês que já tem
+#' linhas interrompe sem inserir. Os templates são
 #' \code{oracle_append_TABLE_FROM_STAGE.sql} e
 #' \code{oracle_merge_TABLE_FROM_STAGE.sql}, executados por
 #' \code{DuckdbOracleExecuteTemplate()}.
@@ -29,8 +33,9 @@
 #'   chave da carga, \code{LOAD_MODE}, o manifesto e as contagens \code{TOTAL_ROW_COUNT},
 #'   \code{VALID_ROW_COUNT} e \code{REJECTED_ROW_COUNT}.
 #' @param tableStructure \code{tibble} devolvido por
-#'   \code{\link{ReadTableStructureOracle}}, com as colunas e a chave única da tabela
-#'   oficial.
+#'   \code{\link{ReadTableStructureOracle}}, com as colunas da tabela oficial.
+#' @param uniqueKey \code{tibble} devolvido por \code{\link{ComposeUniqueKey}}, com
+#'   \code{COLUMN_TABLE}.
 #'
 #' @return \code{tibble} de uma linha com a chave da carga, \code{LOAD_MODE}, o
 #'   manifesto, \code{VALID_ROW_COUNT} e as colunas da partição de destino
@@ -53,12 +58,13 @@
 #' \dontrun{
 #' insertedTable <- InsertTableOracle(
 #'   auditTable = auditTable,
-#'   tableStructure = tableStructure
+#'   tableStructure = tableStructure,
+#'   uniqueKey = uniqueKey
 #' )
 #' }
 #'
 #' @export
-InsertTableOracle <- function(auditTable, tableStructure){
+InsertTableOracle <- function(auditTable, tableStructure, uniqueKey){
 
   ## Define a particao de destino: a do mes no APPEND e a unica P_ALL no MERGE
   LoggerPipelineBlock("Define a particao de destino: a do mes no APPEND e a unica P_ALL no MERGE")
@@ -68,26 +74,30 @@ InsertTableOracle <- function(auditTable, tableStructure){
 
   # Particao de destino: a do mes no APPEND e a unica P_ALL no MERGE
   insertedTable <- auditTable |>
-    select(TABLE_CODE, DATA_REFERENCIA, TABLE_NAME, LOAD_MODE, ID_DI_INGEST_RUN,
-      ID_DI_INGEST_MANIFEST, VALID_ROW_COUNT) |>
+    select(
+      TABLE_CODE,
+      DATA_REFERENCIA,
+      TABLE_NAME,
+      LOAD_MODE,
+      ID_DI_INGEST_RUN,
+      ID_DI_INGEST_MANIFEST,
+      VALID_ROW_COUNT
+    ) |>
     mutate(
       PARTITION_ALTER = fifelse(
-        isAppend,
-        paste0("FOR (DATE '", DATA_REFERENCIA, "')"),
-        "P_ALL"
+        test = isAppend,
+        yes = paste0("FOR (DATE '", DATA_REFERENCIA, "')"),
+        no = "P_ALL"
       ),
       PARTITION_QUERY = fifelse(
-        isAppend,
-        paste0("PARTITION FOR (DATE '", DATA_REFERENCIA, "')"),
-        "PARTITION (P_ALL)"
+        test = isAppend,
+        yes = paste0("PARTITION FOR (DATE '", DATA_REFERENCIA, "')"),
+        no = "PARTITION (P_ALL)"
       ),
       PARTITION_NAME = fifelse(
-        isAppend,
-        paste0(
-          "P_", TABLE_NAME, "_DATA_REFERENCIA_",
-          stri_replace_all_fixed(DATA_REFERENCIA, "-", "")
-        ),
-        "P_ALL"
+        test = isAppend,
+        yes = paste0("P_", TABLE_NAME, "_DATA_REFERENCIA_", str_remove_all(DATA_REFERENCIA, "-")),
+        no = "P_ALL"
       )
     )
 
@@ -117,7 +127,6 @@ InsertTableOracle <- function(auditTable, tableStructure){
     tag_table_name = auditTable$TABLE_NAME,
     tag_data_referencia = auditTable$DATA_REFERENCIA,
     tag_ingest_run_id = auditTable$ID_DI_INGEST_RUN,
-    tag_manifest_id = auditTable$ID_DI_INGEST_MANIFEST,
     tag_total_row_count = auditTable$TOTAL_ROW_COUNT,
     tag_valid_row_count = auditTable$VALID_ROW_COUNT,
     tag_rejected_row_count = auditTable$REJECTED_ROW_COUNT,
@@ -129,9 +138,7 @@ InsertTableOracle <- function(auditTable, tableStructure){
   )
 
   ## APPEND: insere as linhas da _STAGE em uma unica transacao, com limite, ERR$ e manifesto
-  LoggerPipelineBlock(
-    "APPEND: insere as linhas da _STAGE em uma unica transacao, com limite, ERR$ e manifesto"
-  )
+  LoggerPipelineBlock("APPEND: insere as linhas da _STAGE em uma unica transacao, com limite, ERR$ e manifesto")
   if(isAppend){
     DuckdbOracleExecuteTemplate(
       fileTemplate = "oracle_append_TABLE_FROM_STAGE.sql",
@@ -140,23 +147,16 @@ InsertTableOracle <- function(auditTable, tableStructure){
   }
 
   ## MERGE: atualiza as linhas que mudaram e insere as novas pela chave unica da tabela
-  LoggerPipelineBlock(
-    "MERGE: atualiza as linhas que mudaram e insere as novas pela chave unica da tabela"
-  )
+  LoggerPipelineBlock("MERGE: atualiza as linhas que mudaram e insere as novas pela chave unica da tabela")
 
-  # Colunas da chave unica da tabela
-  uniqueKey <- tableStructure$UNIQUE_KEY[[1L]]
-
-  # MERGE sem chave unica, que nao tem como casar as linhas
-  isMergeWithoutKey <- !isAppend && (length(uniqueKey) == 0L)
-
-  # Interrompe quando a tabela MERGE nao tem chave unica
-  if(isMergeWithoutKey){
-    cli_abort("Tabela MERGE {.val BDQ.{auditTable$TABLE_NAME}} sem índice UNIQUE.")
-  }
+  # Colunas da chave unica da tabela, garantida pela ComposeUniqueKey
+  keyColumns <- uniqueKey$COLUMN_TABLE
 
   # Colunas fora da chave, as unicas atualizadas
-  updateColumns <- setdiff(tableStructure$COLUMNS[[1L]]$COLUMN_NAME, uniqueKey)
+  updateColumns <- setdiff(
+    x = tableStructure$COLUMNS[[1L]]$COLUMN_NAME,
+    y = keyColumns
+  )
 
   # Atualizacao so quando algum campo difere; DECODE trata nulo igual a nulo
   mergeUpdate <- ""
@@ -182,7 +182,7 @@ InsertTableOracle <- function(auditTable, tableStructure){
         insertTags,
         list(
           tag_merge_condition = stri_flatten(
-            paste0('t."', uniqueKey, '" = s."', uniqueKey, '"'),
+            paste0('t."', keyColumns, '" = s."', keyColumns, '"'),
             collapse = " AND "
           ),
           tag_merge_update = mergeUpdate,

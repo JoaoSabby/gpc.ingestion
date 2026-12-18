@@ -56,17 +56,17 @@
 #' @export
 DetectDataFinding <- function(dataType, columnMapping){
 
-  ## Monta a referencia de cada coluna lida e o texto sem controles nem espacos nas pontas
-  LoggerPipelineBlock("Monta a referencia de cada coluna lida e o texto sem controles nem espacos nas pontas")
+  ## Monta a referencia de cada coluna lida e o valor sem espacos nas pontas
+  LoggerPipelineBlock("Monta a referencia de cada coluna lida e o valor sem espacos nas pontas")
 
   # Coluna lida entre aspas
   columnQuoted <- paste0('"', columnMapping$COLUMN_NAME, '"')
 
-  # Texto sem caracteres de controle e sem espacos nas pontas; vazio vira nulo
+  # Valor de numero e data sem espacos nas pontas; vazio vira nulo para nao ser apontado como erro de conversao
   trimmedSources <- paste0(
-    "nullif(trim(regexp_replace(",
+    "nullif(trim(",
     columnQuoted,
-    ", '[[:cntrl:]]', '', 'g')), '')"
+    "), '')"
   )
 
   # Data e hora com a fracao de segundo cortada em seis digitos (microssegundos)
