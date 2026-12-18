@@ -23,4 +23,3 @@ SELECT
   {{tag_typed_expressions}}
 FROM dk.INGESTION.{{tag_table_name}}_SOURCE
 WHERE FIELD_COUNT = {{tag_field_count}}
-ORDER BY LINE_NUMBER
