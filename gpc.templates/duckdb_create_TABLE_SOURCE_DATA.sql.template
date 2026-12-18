@@ -45,4 +45,3 @@ FROM (
   FROM v_line
   WHERE trim(coalesce(LINE_TEXT, '')) <> ''
 )
-ORDER BY LINE_NUMBER
