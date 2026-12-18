@@ -87,12 +87,13 @@ CastDataType <- function(sourceData, columnMapping){
   isTrimmed <- (duckdbTypes != "VARCHAR")
 
   # Vazio vira nulo para nao ser apontado como erro de conversao
+  # Filtro depois do paste0, que sem colunas de numero e data ainda devolveria um texto
   trimExpressions <- paste0(
     "nullif(trim(",
-    columnQuoted[isTrimmed],
+    columnQuoted,
     "), '') AS ",
-    trimQuoted[isTrimmed]
-  )
+    trimQuoted
+  )[isTrimmed]
 
   ## Monta o valor tipado de cada coluna pelo tipo do motor
   LoggerPipelineBlock("Monta o valor tipado de cada coluna pelo tipo do motor")
