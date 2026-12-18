@@ -23,7 +23,9 @@
 #' - **DATE** e **TIMESTAMP**: pelo `FORMATO` do layout; a fração de segundo é cortada em
 #'   seis dígitos.
 #'
-#' O valor que não converte fica nulo e é apontado pela \code{\link{DetectDataFinding}}. No
+#' O valor que não converte fica nulo. Na mesma leitura, sobre o valor já tipado, a coluna
+#' `LINE_FINDINGS` guarda os apontamentos de conversão e de codificação da linha, que a
+#' \code{\link{DetectDataFinding}} desdobra sem refazer a conversão. No
 #' APPEND, quando o TXT não traz `DATA_REFERENCIA`, a coluna entra com o mês da carga. A
 #' tabela é materializada, e não uma view, para que as etapas seguintes não refaçam a
 #' conversão.
@@ -60,36 +62,17 @@
 #' @export
 CastDataType <- function(sourceData, columnMapping){
 
-  ## Monta a referencia de cada coluna lida e o valor sem espacos nas pontas
-  LoggerPipelineBlock("Monta a referencia de cada coluna lida e o valor sem espacos nas pontas")
+  ## Monta os nomes de cada coluna: lida, sem espacos nas pontas e tipada
+  LoggerPipelineBlock("Monta os nomes de cada coluna: lida, sem espacos nas pontas e tipada")
 
   # Coluna lida entre aspas
   columnQuoted <- paste0('"', columnMapping$COLUMN_NAME, '"')
 
-  # Valor de numero e data sem espacos nas pontas; vazio vira nulo para nao ser apontado como erro de conversao
-  trimmedSources <- paste0(
-    "nullif(trim(",
-    columnQuoted,
-    "), '')"
-  )
+  # Valor de numero e data sem espacos nas pontas, calculado uma vez por coluna
+  trimQuoted <- paste0('"', columnMapping$COLUMN_NAME, ':TRIM"')
 
-  ## Monta o tratamento de texto pela macro VARCHAR_HANDLING, criada no Setup
-  LoggerPipelineBlock("Monta o tratamento de texto pela macro VARCHAR_HANDLING, criada no Setup")
-  textExpressions <- paste0(
-    "dk.INGESTION.VARCHAR_HANDLING(",
-    columnQuoted,
-    ")"
-  )
-
-  ## Monta o valor tipado de cada coluna pelo tipo do motor
-  LoggerPipelineBlock("Monta o valor tipado de cada coluna pelo tipo do motor")
-
-  # Data e hora com a fracao de segundo cortada em seis digitos (microssegundos)
-  datetimeSources <- paste0(
-    "regexp_replace(",
-    trimmedSources,
-    r"(, '([.,][0-9]{6})[0-9]+', '\1'))"
-  )
+  # Valor tipado, calculado uma vez por coluna e usado na saida e no apontamento
+  typeQuoted <- paste0('"', columnMapping$COLUMN_NAME, ':TYPE"')
 
   # Tipo do motor de cada coluna
   duckdbTypes <- columnMapping$DUCKDB_TYPE
@@ -97,47 +80,132 @@ CastDataType <- function(sourceData, columnMapping){
   # Formato da data no layout, no padrao do strptime
   dateFormats <- columnMapping$TXT_FORMAT
 
-  # Texto tratado so nas colunas marcadas; texto da coluna HASH como lido; numero com virgula ou ponto decimal; data e data e hora pelo FORMATO do layout
+  ## Monta o valor sem espacos nas pontas das colunas de numero e data
+  LoggerPipelineBlock("Monta o valor sem espacos nas pontas das colunas de numero e data")
+
+  # Colunas de numero e data; o texto e tratado pela macro ou fica como lido
+  isTrimmed <- (duckdbTypes != "VARCHAR")
+
+  # Vazio vira nulo para nao ser apontado como erro de conversao
+  trimExpressions <- paste0(
+    "nullif(trim(",
+    columnQuoted[isTrimmed],
+    "), '') AS ",
+    trimQuoted[isTrimmed]
+  )
+
+  ## Monta o valor tipado de cada coluna pelo tipo do motor
+  LoggerPipelineBlock("Monta o valor tipado de cada coluna pelo tipo do motor")
+
+  # Texto tratado pela macro VARCHAR_HANDLING, criada no Setup; texto da coluna HASH como
+  # lido; numero com virgula ou ponto decimal; data e data e hora pelo FORMATO do layout,
+  # com a fracao de segundo cortada em seis digitos (microssegundos)
   typedExpressions <- fcase(
     columnMapping$IS_TEXT_CLEANSED,
-    textExpressions,
+    paste0("dk.INGESTION.VARCHAR_HANDLING(", columnQuoted, ")"),
     duckdbTypes == "VARCHAR",
     columnQuoted,
     duckdbTypes == "DATE",
-    paste0("CAST(try_strptime(", trimmedSources, ", '", dateFormats, "') AS DATE)"),
+    paste0("CAST(try_strptime(", trimQuoted, ", '", dateFormats, "') AS DATE)"),
     duckdbTypes == "TIMESTAMP",
-    paste0("try_strptime(", datetimeSources, ", '", dateFormats, "')"),
-    default = paste0("TRY_CAST(replace(", trimmedSources, ", ',', '.') AS ", duckdbTypes, ")")
+    paste0(
+      "try_strptime(regexp_replace(", trimQuoted, r"(, '([.,][0-9]{6})[0-9]+', '\1'), ')",
+      dateFormats, "')"
+    ),
+    default = paste0("TRY_CAST(replace(", trimQuoted, ", ',', '.') AS ", duckdbTypes, ")")
   )
 
-  # Valor tipado com o nome da coluna
-  typedExpressions <- paste0(typedExpressions, " AS ", columnQuoted)
+  # Valor tipado com o nome de trabalho
+  typedExpressions <- paste0(typedExpressions, " AS ", typeQuoted)
 
-  ## Acrescenta a data do mes no APPEND, quando o TXT nao a traz
-  LoggerPipelineBlock("Acrescenta a data do mes no APPEND, quando o TXT nao a traz")
+  ## Monta o apontamento de cada coluna sobre o valor ja tipado
+  LoggerPipelineBlock("Monta o apontamento de cada coluna sobre o valor ja tipado")
+
+  # Codificacao no texto tratado; texto da coluna HASH sem apontamento; valor nao nulo que nao
+  # converteu e casas decimais ou fracao de segundo nao nulas alem do aceito nos demais tipos
+  findingConditions <- fcase(
+    columnMapping$IS_TEXT_CLEANSED,
+    paste0(
+      "contains(", columnQuoted, ", chr(65533)) OR regexp_matches(", columnQuoted,
+      ", '[[:alpha:]][?][[:alpha:]]')"
+    ),
+    duckdbTypes == "VARCHAR",
+    "FALSE",
+    duckdbTypes == "DATE",
+    paste0(trimQuoted, " IS NOT NULL AND ", typeQuoted, " IS NULL"),
+    duckdbTypes == "TIMESTAMP",
+    paste0(
+      trimQuoted, " IS NOT NULL AND (", typeQuoted, " IS NULL OR regexp_matches(", trimQuoted,
+      ", '[.,][0-9]{6}[0-9]*[1-9]'))"
+    ),
+    default = paste0(
+      trimQuoted, " IS NOT NULL AND (", typeQuoted, " IS NULL OR regexp_matches(", trimQuoted,
+      ", '[.,][0-9]{", columnMapping$TXT_DEC, "}[0-9]*[1-9]'))"
+    )
+  )
+
+  # Regra de cada coluna: codificacao no texto tratado, conversao nos demais
+  findingRules <- fifelse(
+    test = columnMapping$IS_TEXT_CLEANSED,
+    yes = "ENCODING",
+    no = "CONVERSION"
+  )
+
+  # Um apontamento por coluna, nulo quando a coluna esta conforme
+  findingExpressions <- paste0(
+    "CASE WHEN ", findingConditions, " THEN {'RULE': '", findingRules, "', 'COLUMN_NAME': '",
+    columnMapping$COLUMN_NAME, "', 'OBSERVED_VALUE': ", columnQuoted, "} END"
+  )
+
+  ## Monta as colunas da tabela tipada e a lista de apontamentos da linha
+  LoggerPipelineBlock("Monta as colunas da tabela tipada e a lista de apontamentos da linha")
+
+  # Valor tipado com o nome da coluna
+  outputExpressions <- paste0(typeQuoted, " AS ", columnQuoted)
 
   # Tabela por mes de referencia sem a coluna DATA_REFERENCIA no TXT
   isMonthColumn <- (sourceData$LOAD_MODE == "APPEND") &&
     !("DATA_REFERENCIA" %in% columnMapping$COLUMN_NAME)
 
-  # Coluna DATE com o mes da carga
+  # Coluna DATE com o mes da carga, no APPEND quando o TXT nao a traz
   if(isMonthColumn){
-    typedExpressions <- c(
-      typedExpressions,
+    outputExpressions <- c(
+      outputExpressions,
       paste0("DATE '", sourceData$DATA_REFERENCIA, "' AS DATA_REFERENCIA")
     )
   }
 
-  ## Cria a tabela tipada com as linhas que tem a quantidade de campos do layout
-  LoggerPipelineBlock("Cria a tabela tipada com as linhas que tem a quantidade de campos do layout")
+  # Apontamentos da linha sem os nulos, lidos depois pela DetectDataFinding
+  outputExpressions <- c(
+    outputExpressions,
+    paste0(
+      "list_distinct(list_value(\n    ",
+      stri_flatten(
+        str = findingExpressions,
+        collapse = ",\n    "
+      ),
+      "\n  )) AS LINE_FINDINGS"
+    )
+  )
+
+  ## Cria a tabela tipada e os apontamentos numa leitura
+  LoggerPipelineBlock("Cria a tabela tipada e os apontamentos numa leitura")
   DuckdbExecuteTemplate(
     fileTemplate = "duckdb_create_TABLE_DATA_TYPE.sql",
     quackCatalog = "dk",
     tagsTemplate = list(
       tag_table_name = sourceData$TABLE_NAME,
       tag_field_count = nrow(columnMapping),
+      tag_trim_expressions = stri_flatten(
+        str = c("*", trimExpressions),
+        collapse = ",\n      "
+      ),
       tag_typed_expressions = stri_flatten(
-        str = typedExpressions,
+        str = c("*", typedExpressions),
+        collapse = ",\n    "
+      ),
+      tag_output_expressions = stri_flatten(
+        str = outputExpressions,
         collapse = ",\n  "
       )
     )
