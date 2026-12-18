@@ -111,20 +111,22 @@ ShowPipelineTiming <- function(dataReferencia, rowCount){
     n = Inf
   )
 
-  # Blocos mais demorados de cada tabela, com resolucao de um segundo do log
-  print(
-    blockTimes |>
-      filter(SECONDS > 0) |>
-      group_by(TABLE_NAME) |>
-      slice_max(
-        order_by = SECONDS,
-        n = 12L
-      ) |>
-      ungroup() |>
-      mutate(BLOCK = stri_sub(BLOCK, 1L, 70L)),
-    n = Inf,
-    width = 200L
-  )
+  # Blocos mais demorados de cada tabela, com resolucao de um segundo do log, um por linha
+  slowBlocks <- blockTimes |>
+    filter(SECONDS > 0) |>
+    group_by(TABLE_NAME) |>
+    slice_max(
+      order_by = SECONDS,
+      n = 12L
+    ) |>
+    ungroup()
+  writeLines(paste(
+    slowBlocks$TABLE_NAME,
+    slowBlocks$SECONDS,
+    slowBlocks$OPERATION,
+    slowBlocks$BLOCK,
+    sep = " | "
+  ))
 
   # Retorna os tempos dos nos
   return(invisible(nodeTimes))
