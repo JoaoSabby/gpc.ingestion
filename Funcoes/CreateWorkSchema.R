@@ -5,7 +5,8 @@
 #'
 #' @description
 #' Nó da fase Setup. Cria o schema `dk.INGESTION`, onde ficam as tabelas de trabalho da
-#' carga, e devolve a descrição do ZIP com o schema.
+#' carga, e nele a macro `VARCHAR_HANDLING` do tratamento de texto, e devolve a descrição do
+#' ZIP com o schema.
 #'
 #' @details
 #' Depende do ZIP e da tabela de destino conferidos, de modo que nada é criado antes de as
@@ -51,6 +52,15 @@ CreateWorkSchema <- function(sourceZip, targetTable){
       tag_catalog = "dk",
       tag_schema = "INGESTION"
     )
+  )
+
+  ## Cria no schema de trabalho a macro do tratamento de texto
+  LoggerPipelineBlock("Cria no schema de trabalho a macro do tratamento de texto")
+
+  # Criada no servidor Quack, onde roda a tipagem; some com o schema no Teardown
+  DuckdbExecuteTemplate(
+    fileTemplate = "duckdb_create_MACRO_VARCHAR_HANDLING.sql",
+    quackCatalog = "dk"
   )
 
   ## Registra o schema no log do pipeline

@@ -10,11 +10,12 @@
 #' @details
 #' Só entram as linhas com a quantidade de campos do layout. Conversão por tipo do motor:
 #'
-#' - **Texto tratado** (`IS_TEXT_CLEANSED`, colunas `VARCHAR2` e `CHAR` do Oracle sem
-#'   annotation `HASH`), nesta ordem: `NA`, vazio e `""` viram nulo; U+FFFD vira espaço;
-#'   acentuados ficam sem acento e `¹²³` vira `123`; maiúsculas; caracteres fora da lista
-#'   aprovada (A-Z, 0-9, espaço e `. , - / ( ) & ' : ; % + _ * ! @ # $ = < > [ ] { } | \`)
-#'   viram espaço; espaços repetidos viram um e as pontas são aparadas. Não há outro
+#' - **Texto tratado** pela macro `VARCHAR_HANDLING` (`IS_TEXT_CLEANSED`, colunas `VARCHAR2` e
+#'   `CHAR` do Oracle sem annotation `HASH`), nesta ordem: `NA`, vazio e `""` viram nulo;
+#'   U+FFFD vira espaço; acentuados ficam sem acento e `¹²³` vira `123`; maiúsculas;
+#'   caracteres fora da lista aprovada (A-Z, 0-9, espaço e
+#'   `. , - / ( ) & ' : ; % + _ * ! @ # $ = < > [ ] { } | \`) viram espaço;
+#'   espaços repetidos viram um e as pontas são aparadas. Não há outro
 #'   tratamento de controle nem de vazio.
 #' - **Outro texto** (coluna `HASH`): como lido.
 #' - **DECIMAL**: sem os espaços das pontas (o TXT traz espaço antes do número) e com a
@@ -72,14 +73,12 @@ CastDataType <- function(sourceData, columnMapping){
     "), '')"
   )
 
-  ## Monta o tratamento de texto aprovado, na ordem: nulos, U+FFFD, acentos, maiusculas, caracteres fora da lista, espacos
-  LoggerPipelineBlock("Monta o tratamento de texto aprovado, na ordem: nulos, U+FFFD, acentos, maiusculas, caracteres fora da lista, espacos")
+  ## Monta o tratamento de texto pela macro VARCHAR_HANDLING, criada no Setup
+  LoggerPipelineBlock("Monta o tratamento de texto pela macro VARCHAR_HANDLING, criada no Setup")
   textExpressions <- paste0(
-    "CASE WHEN ",
+    "dk.INGESTION.VARCHAR_HANDLING(",
     columnQuoted,
-    r"( IN ('NA', '', '""') THEN NULL ELSE trim(regexp_replace(regexp_replace(upper(translate(strip_accents(replace()",
-    columnQuoted,
-    r"(, chr(65533), ' ')), chr(185) || chr(178) || chr(179), '123')), '[^A-Z0-9 .,/()&'':;%+_*!@#$=<>\[\]{}|\\-]', ' ', 'g'), ' +', ' ', 'g')) END)"
+    ")"
   )
 
   ## Monta o valor tipado de cada coluna pelo tipo do motor
