@@ -34,11 +34,14 @@ ShowPipelineTiming <- function(dataReferencia, rowCount){
   blockRecords <- map(
     .x = pipelineStores,
     .f = function(pipelineStore){
-      # Linhas JSON do log do pipeline
+      # Registros JSON do log do pipeline; dois workers que gravam ao mesmo tempo podem
+      # deixar dois registros na mesma linha, separados aqui
       logLines <- readLines(
         con = file.path(pipelineStore, "logger", "pipeline.log"),
         warn = FALSE
-      )
+      ) |>
+        stri_split_regex(pattern = '(?<=\\})(?=\\{"LOG_TIME")') |>
+        unlist()
 
       # Campos usados de cada registro, na ordem do arquivo
       storeRecords <- map(
