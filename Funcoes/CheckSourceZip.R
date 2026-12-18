@@ -4,12 +4,12 @@
 #' CheckSourceZip()
 #'
 #' @description
-#' Primeiro nó da fase Verification. Confere que o ZIP da tabela no mês existe e que
-#' contém o arquivo de dados e o arquivo de layout da tabela, e devolve a descrição da
-#' carga.
+#' Segundo nó da fase Setup, depois da \code{\link{PublishMonitorPlan}}. Confere que o
+#' ZIP da tabela no mês existe e que contém o arquivo de dados e o arquivo de layout da
+#' tabela, e devolve a descrição da carga.
 #'
 #' @details
-#' A tabela e o mês vêm de `ConfigGet("ingestion_table")`, gravado pela
+#' A tabela e o mês vêm de `ConfigGet("pipeline_ingestion_table")`, gravado pela
 #' \code{\link{RunPipeline}}. Os nomes esperados dentro do ZIP seguem os padrões
 #' `data_file_name` e `layout_file_name` do `config.yaml`, com o código da tabela em
 #' minúsculas e o mês no formato `AAAAMMDD`
@@ -48,7 +48,7 @@ CheckSourceZip <- function(){
 
   ## Identifica a tabela e o mes da carga em andamento
   LoggerPipelineBlock("Identifica a tabela e o mes da carga em andamento")
-  ingestionTable <- ConfigGet("ingestion_table")
+  ingestionTable <- ConfigGet("pipeline_ingestion_table")
 
   # Codigo da tabela, que inicia o nome dos arquivos no ZIP
   tableCode <- ingestionTable$TABLE_CODE
@@ -121,9 +121,7 @@ CheckSourceZip <- function(){
   )
 
   ## Monta a descricao do ZIP da carga: tabela, mes, modo de carga, ZIP e arquivos do ZIP
-  LoggerPipelineBlock(
-    "Monta a descricao do ZIP da carga: tabela, mes, modo de carga, ZIP e arquivos do ZIP"
-  )
+  LoggerPipelineBlock("Monta a descricao do ZIP da carga: tabela, mes, modo de carga, ZIP e arquivos do ZIP")
   sourceZip <- tibble(
     TABLE_CODE = tableCode,
     TABLE_NAME = ingestionTable$TABLE_NAME,

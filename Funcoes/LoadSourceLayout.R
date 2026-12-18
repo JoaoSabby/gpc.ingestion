@@ -1,7 +1,7 @@
 #' @title Carregar e validar o layout do arquivo de dados
 #'
 #' @usage
-#' LoadSourceDataLayout(sourceLayoutFile)
+#' LoadSourceLayout(sourceLayoutFile)
 #'
 #' @description
 #' Lê o arquivo de layout da entrega (colunas \code{POSICAO}, \code{CODIGO},
@@ -19,16 +19,16 @@
 #' previsto, e quando falta a quantidade total de registros do rodapé.
 #'
 #' @section Flow Chart:
-#' `r flow_embed(flow_view(LoadSourceDataLayout, code = FALSE), "LoadSourceDataLayout")`
+#' `r flow_embed(flow_view(LoadSourceLayout, code = FALSE), "LoadSourceLayout")`
 #'
 #' @param sourceLayoutFile \code{tibble} devolvido por
 #'   \code{\link{ExtractSourceLayoutFile}}, com o caminho do layout extraído.
 #'
 #' @return \code{tibble} com uma linha por coluna: \code{TABLE_CODE},
-#'   \code{DATA_REFERENCIA}, \code{COLUMN_NAME}, \code{DATA_TYPE}, \code{DATA_LENGTH},
+#'   \code{DATA_REFERENCIA}, \code{TABLE_NAME}, \code{COLUMN_NAME}, \code{DATA_TYPE}, \code{DATA_LENGTH},
 #'   \code{DATA_SCALE}, \code{DUCKDB_TYPE}, \code{DATE_FORMAT} e \code{RECORD_COUNT}.
 #'
-#' @seealso \code{\link{ExtractSourceLayoutFile}}, \code{\link{LoadSourceData}}
+#' @seealso \code{\link{ExtractSourceLayoutFile}}, \code{\link{ComposeColumnMapping}}
 #'
 #' @references
 #' ISO/IEC 11179-5:2015. Information technology: Metadata registries (MDR), Part 5:
@@ -42,11 +42,11 @@
 #'
 #' @examples
 #' \dontrun{
-#' sourceDataLayout <- LoadSourceDataLayout(sourceLayoutFile = sourceLayoutFile)
+#' sourceLayout <- LoadSourceLayout(sourceLayoutFile = sourceLayoutFile)
 #' }
 #'
 #' @export
-LoadSourceDataLayout <- function(sourceLayoutFile){
+LoadSourceLayout <- function(sourceLayoutFile){
 
   ## Preserva a ordem do arquivo na leitura, base da numeracao das linhas
   LoggerPipelineBlock("Preserva a ordem do arquivo na leitura, base da numeracao das linhas")
@@ -67,9 +67,7 @@ LoadSourceDataLayout <- function(sourceLayoutFile){
   )
 
   ## Le as colunas do layout e o total de registros do rodape, ja tratados pelo DuckDB
-  LoggerPipelineBlock(
-    "Le as colunas do layout e o total de registros do rodape, ja tratados pelo DuckDB"
-  )
+  LoggerPipelineBlock("Le as colunas do layout e o total de registros do rodape, ja tratados pelo DuckDB")
 
   # Nomes na ordem do arquivo, sem acentos, sem espacos nas pontas, em maiusculas e com
   # sufixo _1, _2, ... em cada ocorrencia de nome repetido; formato das datas no padrao do
@@ -132,7 +130,7 @@ LoadSourceDataLayout <- function(sourceLayoutFile){
 
   # Nomes reservados pelas colunas tecnicas da tabela tipada
   reservedNames <- columnNames[
-    columnNames %in% c("LINE_NUMBER", "LINE_TEXT", "FIELD_COUNT", "FINDINGS")
+    columnNames %in% c("LINE_NUMBER", "LINE_TEXT", "FIELD_COUNT")
   ]
 
   # Layout com nomes reservados
@@ -203,12 +201,11 @@ LoadSourceDataLayout <- function(sourceLayoutFile){
   }
 
   ## Monta as colunas do arquivo de dados, uma linha por coluna, com a chave da carga
-  LoggerPipelineBlock(
-    "Monta as colunas do arquivo de dados, uma linha por coluna, com a chave da carga"
-  )
-  sourceDataLayout <- tibble(
+  LoggerPipelineBlock("Monta as colunas do arquivo de dados, uma linha por coluna, com a chave da carga")
+  sourceLayout <- tibble(
     TABLE_CODE = sourceLayoutFile$TABLE_CODE,
     DATA_REFERENCIA = sourceLayoutFile$DATA_REFERENCIA,
+    TABLE_NAME = sourceLayoutFile$TABLE_NAME,
     COLUMN_NAME = columnNames,
     DATA_TYPE = layoutTable$DATA_TYPE,
     DATA_LENGTH = layoutTable$DATA_LENGTH,
@@ -219,7 +216,7 @@ LoadSourceDataLayout <- function(sourceLayoutFile){
   )
 
   # Retorna a chave da carga e as colunas, com tipo e formato, na ordem do arquivo de dados
-  return(sourceDataLayout)
+  return(sourceLayout)
 }
 ####
 ## Fim

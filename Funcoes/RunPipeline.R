@@ -13,7 +13,7 @@
 #' retirada da lista em \code{\link{IngestCurrent}}. O store anterior é apagado por
 #' \code{tar_destroy()}, pois toda execução começa do zero; a pasta \code{logger} do
 #' store é criada por \code{\link{DirCreate}}, que interrompe quando não consegue;
-#' \code{pipeline_concluded} e \code{pipeline_loaded} recebem \code{FALSE}; a tabela é
+#' \code{pipeline_concluded} recebe \code{FALSE}, \code{pipeline_skipped_steps} recebe \code{""}; a tabela é
 #' gravada em \code{ConfigSet("pipeline_ingestion_table")}, lida pelos nós em outros processos; e o
 #' \code{tar_make()} roda com \code{use_crew = TRUE}, o script de caminho completo e a
 #' saída da sessão principal (reporter e erro final) gravada em
@@ -66,10 +66,10 @@ RunPipeline <- function(ingestionTable){
     configValue = FALSE
   )
 
-  ## Marca a particao do mes como nao carregada; a conferencia da particao marca a carga anterior
+  ## Limpa os nos dispensados; a conferencia da particao os marca quando o mes ja foi carregado
   ConfigSet(
-    configKey = "pipeline_loaded",
-    configValue = FALSE
+    configKey = "pipeline_skipped_steps",
+    configValue = ""
   )
 
   ## Grava a tabela a processar, lida pelos nos do pipeline em outros processos

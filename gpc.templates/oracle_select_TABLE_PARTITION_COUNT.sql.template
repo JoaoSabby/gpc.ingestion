@@ -5,9 +5,10 @@
 #' Conta as linhas da partição da tabela oficial em que a carga foi gravada.
 #'
 #' @details
-#' Usado pela `ReconcileTableOracle()` na conferência R3.
+#' Usado pela `ReconcileTableOracle()` na conferência R3 e pela
+#' `CheckLoadedPartitionOracle()`, que conta o mês por `WHERE DATA_REFERENCIA = DATE ...`.
 #'
-#' Tags: `tag_table_name` e `tag_partition_query` (cláusula `PARTITION FOR (...)` ou
+#' Tags: `tag_table_name` e `tag_partition_query` (cláusula `PARTITION FOR (...)`, `WHERE` ou
 #' `PARTITION (P_ALL)`).
 #'
 #' @references
@@ -20,4 +21,4 @@
 #' {{< include /authors/authors.qmd >}}
 */
 SELECT COUNT(*) AS N_ROWS
-FROM BDQ.{{tag_table_name}} {{tag_partition_query}}
+FROM {{tag_table_name}} {{tag_partition_query}}

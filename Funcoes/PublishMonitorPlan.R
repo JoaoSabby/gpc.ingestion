@@ -13,7 +13,7 @@
 #' A função não recebe argumentos: tudo vem do armazenamento da configuração
 #' (\code{ConfigGet}) e do próprio projeto \code{targets} em execução. O fluxo é:
 #'
-#' 1. **Carga em andamento.** Lê \code{ingestion_table}, com \code{TABLE_CODE} e
+#' 1. **Carga em andamento.** Lê \code{pipeline_ingestion_table}, com \code{TABLE_CODE} e
 #'    \code{DATA_REFERENCIA}.
 #' 2. **Passos do pipeline.** \code{\link{ReadPipelineSteps}} lê, na pasta
 #'    \code{Funcoes} vizinha ao script de \code{tar_path_script()}, os passos de todas as
@@ -78,7 +78,7 @@ PublishMonitorPlan <- function(){
 
   ## Identifica a tabela e o mes da carga em andamento
   LoggerPipelineBlock("Identifica a tabela e o mes da carga em andamento")
-  ingestionTable <- ConfigGet("ingestion_table")
+  ingestionTable <- ConfigGet("pipeline_ingestion_table")
 
   ## Le os passos do pipeline com fase, etapa e funcao, na ordem das fases
   LoggerPipelineBlock("Le os passos do pipeline com fase, etapa e funcao, na ordem das fases")
@@ -182,9 +182,7 @@ PublishMonitorPlan <- function(){
   )
 
   ## Grava o plano com nome temporario e renomeia, para o monitor nao ler o arquivo incompleto
-  LoggerPipelineBlock(
-    "Grava o plano com nome temporario e renomeia, para o monitor nao ler o arquivo incompleto"
-  )
+  LoggerPipelineBlock("Grava o plano com nome temporario e renomeia, para o monitor nao ler o arquivo incompleto")
 
   # Arquivo do plano lido pelo Voila, do config.yaml
   planFile <- ConfigGet("voila_pipeline_plan_file")

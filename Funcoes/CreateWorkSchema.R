@@ -1,30 +1,27 @@
 #' @title Criar o schema de trabalho da carga
 #'
 #' @usage
-#' CreateWorkSchema(sourceZip, sourceZipHash, targetTable)
+#' CreateWorkSchema(sourceZip, targetTable)
 #'
 #' @description
-#' Primeiro nó da fase Extraction. Cria o schema `dk.INGESTION`, onde ficam as tabelas
-#' de trabalho da carga, e devolve a descrição da carga conferida na Verification.
+#' Nó da fase Setup. Cria o schema `dk.INGESTION`, onde ficam as tabelas de trabalho da
+#' carga, e devolve a descrição do ZIP com o schema.
 #'
 #' @details
-#' Depende dos três nós da Verification, de modo que nenhuma extração começa antes de
-#' todas as dependências serem conferidas. O schema é criado por
-#' `duckdb_create_SCHEMA_INGESTION.sql` e apagado, com tudo o que contém, pela
-#' \code{\link{DropWorkTables}} na Conclusion.
+#' Depende do ZIP e da tabela de destino conferidos, de modo que nada é criado antes de as
+#' dependências serem conferidas. O schema é criado pelo template genérico
+#' `duckdb_create_SCHEMA.sql` e apagado, com tudo o que contém, pela
+#' \code{\link{DropWorkTables}} no Teardown.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(CreateWorkSchema, code = FALSE), "CreateWorkSchema")`
 #'
 #' @param sourceZip `tibble` devolvido por \code{\link{CheckSourceZip}}.
-#' @param sourceZipHash `tibble` devolvido por \code{\link{CheckSourceZipHash}}, com
-#'   `ZIP_SHA256`.
 #' @param targetTable `tibble` devolvido por \code{\link{CheckTableOracle}}.
 #'
-#' @return `sourceZip` acrescido de `ZIP_SHA256` e `WORK_SCHEMA`
-#'   (`"dk.INGESTION"`).
+#' @return `sourceZip` acrescido de `WORK_SCHEMA` (`"dk.INGESTION"`).
 #'
-#' @seealso \code{\link{DropWorkTables}}, \code{\link{ExtractSourceDataFile}}
+#' @seealso \code{\link{DropWorkTables}}, \code{\link{CreateManifest}}
 #'
 #' @references
 #' DuckDB 2.0 documentation: CREATE SCHEMA.
@@ -37,20 +34,24 @@
 #' \dontrun{
 #' workSchema <- CreateWorkSchema(
 #'   sourceZip = sourceZip,
-#'   sourceZipHash = sourceZipHash,
 #'   targetTable = targetTable
 #' )
 #' }
 #'
 #' @export
-CreateWorkSchema <- function(sourceZip, sourceZipHash, targetTable){
+CreateWorkSchema <- function(sourceZip, targetTable){
 
   ## Cria o schema das tabelas de trabalho no motor de processamento
   LoggerPipelineBlock("Cria o schema das tabelas de trabalho no motor de processamento")
 
-  # Schema dk.INGESTION, mantido entre as tabelas e apagado na Conclusion; o USE vale so
-  # para a sessao do worker, por isso as tabelas de trabalho sao sempre qualificadas
-  DuckdbExecuteTemplate(fileTemplate = "duckdb_create_SCHEMA_INGESTION.sql")
+  # Schema dk.INGESTION, apagado no Teardown; o USE vale so para a sessao do worker, por isso as tabelas de trabalho sao sempre qualificadas
+  DuckdbExecuteTemplate(
+    fileTemplate = "duckdb_create_SCHEMA.sql",
+    tagsTemplate = list(
+      tag_catalog = "dk",
+      tag_schema = "INGESTION"
+    )
+  )
 
   ## Registra o schema no log do pipeline
   LoggerPipelineBlock(
@@ -65,17 +66,12 @@ CreateWorkSchema <- function(sourceZip, sourceZipHash, targetTable){
   # Lancamento do R, sessao e versao dos bancos, uma vez por carga
   LoggerPipelineEnvironment()
 
-  ## Monta a descricao da carga conferida na Verification: ZIP, hash e schema de trabalho
-  LoggerPipelineBlock(
-    "Monta a descricao da carga conferida na Verification: ZIP, hash e schema de trabalho"
-  )
+  ## Monta a descricao da carga: ZIP e schema de trabalho
+  LoggerPipelineBlock("Monta a descricao da carga: ZIP e schema de trabalho")
   workSchema <- sourceZip |>
-    mutate(
-      ZIP_SHA256 = sourceZipHash$ZIP_SHA256,
-      WORK_SCHEMA = "dk.INGESTION"
-    )
+    mutate(WORK_SCHEMA = "dk.INGESTION")
 
-  # Retorna a descricao da carga com o hash do ZIP e o schema de trabalho
+  # Retorna a descricao da carga com o schema de trabalho
   return(workSchema)
 }
 ####

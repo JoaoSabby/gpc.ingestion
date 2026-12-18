@@ -1,0 +1,24 @@
+/*
+#' @title Existência da tabela de destino
+#'
+#' @description
+#' Conta, no schema da conexão, as tabelas com o nome da tabela de destino.
+#'
+#' @details
+#' Usado pela `CheckTableOracle()`. O dicionário `USER_TABLES` é lido no próprio Oracle,
+#' sem nome de schema.
+#'
+#' Tag: `tag_table_name`.
+#'
+#' @references
+#' Oracle Database 19c Reference: USER_TABLES.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/ALL_TABLES.html
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+SELECT COUNT(*) AS N_TABLES
+FROM USER_TABLES
+WHERE TABLE_NAME = '{{tag_table_name}}'
