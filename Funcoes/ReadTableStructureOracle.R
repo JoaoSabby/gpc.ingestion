@@ -1,37 +1,53 @@
-#' @title Ler a estrutura da tabela de destino no dicionário do Oracle
+#' @title Ler a estrutura da tabela de destino no Oracle
 #'
 #' @usage
 #' ReadTableStructureOracle(targetTable)
 #'
 #' @description
-#' Lê do dicionário do Oracle as colunas com os tipos, as constraints CHECK e as chaves
-#' da tabela de destino, reunidas em uma linha com colunas de lista.
+#' Primeiro nó da fase Contract. Lê do dicionário do Oracle as colunas da tabela de
+#' destino, com tipo, tamanho e nulidade, os CHECKs habilitados e as annotations de coluna,
+#' e classifica o tipo de perfil de cada coluna.
 #'
 #' @details
-#' As leituras usam os templates \code{oracle_select_TABLE_COLUMNS.sql},
-#' \code{oracle_select_TABLE_CHECKS.sql} e \code{oracle_select_TABLE_KEYS.sql}. A chave
-#' única é formada pelas colunas marcadas com \code{IS_UNIQUE_KEY = 1}. Os tipos lidos
-#' aqui definem o tratamento de texto da \code{\link{LoadSourceData}} (só
-#' \code{VARCHAR2} e \code{CHAR}), as constraints da \code{_STAGE} e a chave do
-#' \code{MERGE}.
+#' As consultas vão inteiras ao Oracle pelos templates `oracle_select_TABLE_COLUMNS.sql`,
+#' `oracle_select_TABLE_CHECKS.sql`, `oracle_select_TABLE_CHECK_COLUMNS.sql` e
+#' `oracle_select_TABLE_ANNOTATIONS.sql`, sobre as visões `USER_*`, sem nome de schema.
+#'
+#' Marcas por coluna: `IS_HASH` e `IS_ID` pelas annotations `HASH` e `ID`. O tipo de perfil
+#' (`PROFILE_TYPE`: CONTINUOUS, ENUM, BINARY, DATE ou NONE) e sua origem
+#' (`PROFILE_TYPE_SOURCE`) seguem esta ordem:
+#'
+#' 1. **ANNOTATION.** Annotation `PROFILE` com o tipo como valor; colunas `HASH` e `ID`
+#'    ficam NONE.
+#' 2. **CHECK.** CHECK de uma coluna na forma `COLUNA IN (...)`: BINARY quando os dois
+#'    valores são S/N, Y/N ou 0/1; ENUM nos demais casos.
+#' 3. **INFERRED.** Pelo tipo: NUMBER é CONTINUOUS, DATE e TIMESTAMP são DATE, texto é NONE.
+#'    O texto ainda pode virar ENUM ou BINARY na \code{\link{GatherTableStatsOracle}}.
+#'
+#' A leitura das chaves únicas fica na \code{\link{ComposeUniqueKey}}.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(ReadTableStructureOracle, code = FALSE), "ReadTableStructureOracle")`
 #'
-#' @param targetTable \code{tibble} devolvido por \code{\link{CheckTableOracle}}, com a
-#'   chave da carga e \code{TABLE_NAME}.
+#' @param targetTable `tibble` devolvido por \code{\link{CheckTableOracle}}, com
+#'   `TABLE_CODE`, `DATA_REFERENCIA` e `TABLE_NAME`.
 #'
-#' @return \code{tibble} de uma linha com \code{TABLE_CODE}, \code{DATA_REFERENCIA},
-#'   \code{TABLE_NAME} e as listas \code{COLUMNS}, \code{CHECKS}, \code{KEYS} e
-#'   \code{UNIQUE_KEY}.
+#' @return `tibble` de uma linha com `TABLE_CODE`, `DATA_REFERENCIA`, `TABLE_NAME`,
+#'   `COLUMNS` (lista com o `tibble` das colunas: as de
+#'   `oracle_select_TABLE_COLUMNS.sql` mais `IS_HASH`, `IS_ID`, `PROFILE_TYPE` e
+#'   `PROFILE_TYPE_SOURCE`) e `CHECKS` (lista com o `tibble` dos CHECKs, com
+#'   `CONSTRAINT_NAME`, `SEARCH_CONDITION` e `CHECK_COLUMN`, nula no CHECK de várias
+#'   colunas).
 #'
-#' @seealso \code{\link{CheckTableOracle}}, \code{\link{LoadSourceData}},
-#'   \code{\link{CopyTableStageOracle}}, \code{\link{InsertTableOracle}}
+#' @seealso \code{\link{ComposeColumnMapping}}, \code{\link{ComposeUniqueKey}},
+#'   \code{\link{GatherTableStatsOracle}}, \code{\link{PublishProfile}}
 #'
 #' @references
-#' Oracle (2024). Database Reference 19c: ALL_TAB_COLUMNS, ALL_CONSTRAINTS e
-#' ALL_INDEXES.
+#' Oracle Database 19c Reference: ALL_TAB_COLS, ALL_CONSTRAINTS e ALL_CONS_COLUMNS
+#' (visões USER_*).
 #' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/refrn/}
+#'
+#' ISO/IEC 11179-3:2023. Information technology: Metadata registries (MDR), Part 3.
 #'
 #' @author
 #' {{< include /authors/authors.qmd >}}
@@ -44,31 +60,154 @@
 #' @export
 ReadTableStructureOracle <- function(targetTable){
 
-  ## Le do dicionario do Oracle a estrutura da tabela de destino
-  LoggerPipelineBlock("Le do dicionario do Oracle a estrutura da tabela de destino")
+  ## Le do dicionario do Oracle as colunas, os CHECKs e as annotations da tabela de destino
+  LoggerPipelineBlock("Le do dicionario do Oracle as colunas, os CHECKs e as annotations da tabela de destino")
 
-  # Colunas com tipo do motor de processamento, familia, escala e precisao de tempo
+  # Tag comum aos templates do dicionario
+  tableTags <- list(tag_table_name = targetTable$TABLE_NAME)
+
+  # Colunas com tipo do motor de processamento, familia, escala e tamanho
   oracleColumns <- DuckdbOracleQueryTemplate(
     fileTemplate = "oracle_select_TABLE_COLUMNS.sql",
-    tagsTemplate = list(
-      tag_table_name = targetTable$TABLE_NAME
-    )
+    tagsTemplate = tableTags
   )
 
   # CHECKs habilitados, sem os de nulidade simples
   oracleChecks <- DuckdbOracleQueryTemplate(
     fileTemplate = "oracle_select_TABLE_CHECKS.sql",
-    tagsTemplate = list(
-      tag_table_name = targetTable$TABLE_NAME
-    )
+    tagsTemplate = tableTags
   )
 
-  # Colunas dos indices UNIQUE, com a marca da chave escolhida para a carga
-  oracleKeys <- DuckdbOracleQueryTemplate(
-    fileTemplate = "oracle_select_TABLE_KEYS.sql",
-    tagsTemplate = list(
-      tag_table_name = targetTable$TABLE_NAME
+  # Coluna dos CHECKs de uma unica coluna
+  checkColumns <- DuckdbOracleQueryTemplate(
+    fileTemplate = "oracle_select_TABLE_CHECK_COLUMNS.sql",
+    tagsTemplate = tableTags
+  )
+
+  # Annotations de coluna: HASH, ID e PROFILE
+  columnAnnotations <- DuckdbOracleQueryTemplate(
+    fileTemplate = "oracle_select_TABLE_ANNOTATIONS.sql",
+    tagsTemplate = tableTags
+  )
+
+  ## Liga cada CHECK a sua coluna, nula no CHECK de varias colunas
+  LoggerPipelineBlock("Liga cada CHECK a sua coluna, nula no CHECK de varias colunas")
+  oracleChecks <- oracleChecks |>
+    left_join(
+      y = checkColumns,
+      by = "CONSTRAINT_NAME"
     )
+
+  ## Le a lista de valores dos CHECKs IN de uma coluna
+  LoggerPipelineBlock("Le a lista de valores dos CHECKs IN de uma coluna")
+
+  # Lista entre parenteses do CHECK na forma COLUNA IN (...); nula nos demais
+  inLists <- str_match(
+    string = oracleChecks$SEARCH_CONDITION,
+    pattern = "(?i)^\\s*\"?[A-Z][A-Z0-9_#$]*\"?\\s+IN\\s*\\((.+)\\)\\s*$"
+  )[, 2L]
+
+  # CHECK IN de uma coluna
+  isInCheck <- !is.na(inLists) & !is.na(oracleChecks$CHECK_COLUMN)
+
+  # Valores de cada lista, sem as aspas, em ordem
+  inValues <- map(
+    .x = inLists[isInCheck],
+    .f = function(inList){
+
+      # Literais de texto ou numero da lista
+      listValues <- str_extract_all(
+        string = inList,
+        pattern = "'[^']*'|-?[0-9.]+"
+      )[[1L]]
+
+      # Valores sem as aspas, em ordem
+      listValues <- sort(str_remove_all(listValues, "'"))
+
+      # Retorna os valores da lista
+      return(listValues)
+    }
+  )
+
+  # Pares de valores que formam uma coluna binaria
+  binaryPairs <- c("N|S", "N|Y", "0|1")
+
+  # Tipo de perfil de cada CHECK IN: binario nos pares conhecidos, enumerado nos demais
+  checkProfiles <- tibble(
+    COLUMN_NAME = oracleChecks$CHECK_COLUMN[isInCheck],
+    CHECK_PROFILE = fifelse(
+      test = map_chr(.x = inValues, .f = str_flatten, collapse = "|") %in% binaryPairs,
+      yes = "BINARY",
+      no = "ENUM"
+    )
+  ) |>
+    distinct(
+      COLUMN_NAME,
+      .keep_all = TRUE
+    )
+
+  ## Classifica cada coluna: marcas HASH e ID e tipo de perfil pela annotation, pelo CHECK ou pelo tipo
+  LoggerPipelineBlock("Classifica cada coluna: marcas HASH e ID e tipo de perfil pela annotation, pelo CHECK ou pelo tipo")
+
+  # Colunas com annotation HASH
+  hashColumns <- columnAnnotations$COLUMN_NAME[columnAnnotations$ANNOTATION_NAME == "HASH"]
+
+  # Colunas com annotation ID
+  idColumns <- columnAnnotations$COLUMN_NAME[columnAnnotations$ANNOTATION_NAME == "ID"]
+
+  # Tipo de perfil declarado pela annotation PROFILE
+  annotationProfiles <- columnAnnotations |>
+    filter(ANNOTATION_NAME == "PROFILE") |>
+    select(
+      COLUMN_NAME,
+      ANNOTATION_PROFILE = ANNOTATION_VALUE
+    )
+
+  # Colunas com as marcas e o tipo de perfil, na ordem da tabela
+  oracleColumns <- oracleColumns |>
+    left_join(
+      y = annotationProfiles,
+      by = "COLUMN_NAME"
+    ) |>
+    left_join(
+      y = checkProfiles,
+      by = "COLUMN_NAME"
+    ) |>
+    mutate(
+      IS_HASH = COLUMN_NAME %in% hashColumns,
+      IS_ID = COLUMN_NAME %in% idColumns,
+      PROFILE_TYPE = fcase(
+        IS_HASH | IS_ID,
+        "NONE",
+        !is.na(ANNOTATION_PROFILE),
+        ANNOTATION_PROFILE,
+        !is.na(CHECK_PROFILE),
+        CHECK_PROFILE,
+        TYPE_FAMILY == "NUMBER",
+        "CONTINUOUS",
+        TYPE_FAMILY == "DATETIME",
+        "DATE",
+        default = "NONE"
+      ),
+      PROFILE_TYPE_SOURCE = fcase(
+        IS_HASH | IS_ID | !is.na(ANNOTATION_PROFILE),
+        "ANNOTATION",
+        !is.na(CHECK_PROFILE),
+        "CHECK",
+        default = "INFERRED"
+      )
+    ) |>
+    select(
+      -ANNOTATION_PROFILE,
+      -CHECK_PROFILE
+    )
+
+  ## Registra a estrutura lida no log do pipeline
+  LoggerPipelineBlock(
+    blockDescription = "Registra a estrutura lida no log do pipeline",
+    TABLE_NAME = targetTable$TABLE_NAME,
+    COLUMN_COUNT = nrow(oracleColumns),
+    CHECK_COUNT = nrow(oracleChecks)
   )
 
   ## Reune a estrutura da tabela de destino
@@ -78,12 +217,10 @@ ReadTableStructureOracle <- function(targetTable){
     DATA_REFERENCIA = targetTable$DATA_REFERENCIA,
     TABLE_NAME = targetTable$TABLE_NAME,
     COLUMNS = list(oracleColumns),
-    CHECKS = list(oracleChecks),
-    KEYS = list(oracleKeys),
-    UNIQUE_KEY = list(oracleKeys$COLUMN_NAME[oracleKeys$IS_UNIQUE_KEY == 1L])
+    CHECKS = list(oracleChecks)
   )
 
-  # Retorna a chave da carga, a tabela, colunas, CHECKs, chaves e chave unica
+  # Retorna a chave da carga, a tabela, as colunas e os CHECKs
   return(tableStructure)
 }
 ####

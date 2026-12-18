@@ -6,7 +6,7 @@
 #' usada na carga.
 #'
 #' @details
-#' Usado pela `ReadTableStructureOracle()`. A chave da tabela é o índice `UNIQUE` que não
+#' Usado pela `ComposeUniqueKey()`. A chave da tabela é o índice `UNIQUE` que não
 #' é só a coluna surrogate `ID_`; sem ele, o primeiro.
 #'
 #' Tag: `tag_table_name`.
@@ -27,12 +27,10 @@ WITH KEY_COLUMNS AS (
     ic.COLUMN_NAME,
     ic.COLUMN_POSITION AS POSITION,
     COUNT(*) OVER (PARTITION BY i.INDEX_NAME) AS COLUMN_COUNT
-  FROM ALL_INDEXES i
-  JOIN ALL_IND_COLUMNS ic
-    ON ic.INDEX_OWNER = i.OWNER
-   AND ic.INDEX_NAME = i.INDEX_NAME
-  WHERE i.TABLE_OWNER = 'BDQ'
-    AND i.TABLE_NAME = '{{tag_table_name}}'
+  FROM USER_INDEXES i
+  JOIN USER_IND_COLUMNS ic
+    ON ic.INDEX_NAME = i.INDEX_NAME
+  WHERE i.TABLE_NAME = '{{tag_table_name}}'
     AND i.UNIQUENESS = 'UNIQUE'
     AND i.INDEX_TYPE = 'NORMAL'
     AND i.STATUS IN ('VALID', 'N/A')
