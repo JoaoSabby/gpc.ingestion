@@ -70,8 +70,8 @@ WriteTestZip(
 )
 limitError <- RunExpectedError("IngestCurrent acima do limite", IngestCurrent())
 stopifnot(
-  grepl("tstv01: .*acima do limite", conditionMessage(limitError)),
-  !grepl("tstv03", conditionMessage(limitError))
+  grepl("TST_CONTA: .*acima do limite", conditionMessage(limitError)),
+  !grepl("TST_BORDA", conditionMessage(limitError))
 )
 CheckVoilaProgress(c(tstv01 = "error", tstv03 = "done"))
 checkDecember <- DuckdbOracleQuery(paste(
@@ -117,7 +117,7 @@ WriteTestZip(
 # Estatisticas travadas: a coleta falha depois da insercao, com o manifesto em LOADED
 DuckdbOracleExecute("BEGIN DBMS_STATS.LOCK_TABLE_STATS('BDQ', 'TST_CONTA'); END;")
 statsError <- RunExpectedError("IngestCurrent com estatisticas travadas", IngestCurrent())
-stopifnot(grepl("tstv01: .*ORA-20005", conditionMessage(statsError)))
+stopifnot(grepl("TST_CONTA: .*ORA-20005", conditionMessage(statsError)))
 CheckVoilaProgress(c(tstv01 = "error"))
 # Estatisticas liberadas: a reexecucao retoma a carga do mesmo arquivo sem inserir de novo
 DuckdbOracleExecute("BEGIN DBMS_STATS.UNLOCK_TABLE_STATS('BDQ', 'TST_CONTA'); END;")

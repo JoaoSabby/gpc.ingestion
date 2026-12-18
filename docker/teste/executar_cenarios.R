@@ -38,7 +38,7 @@ CheckVoilaProgress(c(tstv01 = "done", tstv02 = "done", tstv03 = "done", tstv04 =
 
 message("\n#### 2. IngestCurrent: mes 2026-10, TST_CONTA com coluna nova reprova a carga")
 columnError <- RunExpectedError("IngestCurrent com coluna nova", IngestCurrent())
-stopifnot(grepl("tstv01: .*EXTRA_COLUMN", conditionMessage(columnError)))
+stopifnot(grepl("TST_CONTA: .*EXTRA_COLUMN", conditionMessage(columnError)))
 stopifnot(length(list.files("/soft/bdq/data/Entrada/extratoresantigos")) == 4L)
 CheckVoilaProgress(c(tstv01 = "error", tstv02 = "done", tstv03 = "done", tstv04 = "done"))
 
