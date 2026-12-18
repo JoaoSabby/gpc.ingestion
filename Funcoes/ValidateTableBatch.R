@@ -110,9 +110,9 @@ ValidateTableBatch <- function(dataCount, uniqueKey){
 
   ## Conta as linhas com chave repetida
   LoggerPipelineBlock("Conta as linhas com chave repetida")
-  duplicateRowCount <- tbl(
-    src = DuckdbConnection(),
-    from = I(paste0("dk.INGESTION.", dataCount$TABLE_NAME, "_FINDING"))
+  duplicateRowCount <- Db(
+    tableName = paste0("dk.INGESTION.", dataCount$TABLE_NAME, "_FINDING"),
+    exibirTabela = FALSE
   ) |>
     filter(RULE == "DUPLICATE_KEY") |>
     count() |>

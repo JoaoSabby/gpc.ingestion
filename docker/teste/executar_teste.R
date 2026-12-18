@@ -168,7 +168,8 @@ stopifnot(
   ))
 )
 
-## Db: nome com ponto le a tabela do DuckDB (dk, im e local), sem ponto le do Oracle
+## Db: nome com ponto le a tabela do DuckDB (dk, im, local e catalogo.schema.tabela),
+## sem ponto le do Oracle; DbHints envolve a consulta sem mudar o resultado
 
 # Tabela de conferencia em cada catalogo do DuckDB
 for(catalogName in c("dk", "im", "memory")){
@@ -181,7 +182,9 @@ for(catalogName in c("dk", "im", "memory")){
 dbRows <- c(
   Db("dk.TST_DB", exibirTabela = FALSE) |> collect() |> nrow(),
   Db("im.TST_DB", exibirTabela = FALSE) |> collect() |> nrow(),
-  Db(".TST_DB", exibirTabela = FALSE) |> collect() |> nrow()
+  Db(".TST_DB", exibirTabela = FALSE) |> collect() |> nrow(),
+  Db("dk.main.TST_DB", exibirTabela = FALSE) |> collect() |> nrow(),
+  Db("dk.TST_DB", exibirTabela = FALSE) |> DbHints("PARALLEL(2)") |> collect() |> nrow()
 )
 # Tabelas de conferencia apagadas
 for(catalogName in c("dk", "im", "memory")){

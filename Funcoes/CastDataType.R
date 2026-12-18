@@ -145,9 +145,9 @@ CastDataType <- function(sourceData, columnMapping){
 
   ## Conta as linhas tipadas
   LoggerPipelineBlock("Conta as linhas tipadas")
-  typeRowCount <- tbl(
-    src = DuckdbConnection(),
-    from = I(paste0("dk.INGESTION.", sourceData$TABLE_NAME, "_TYPE"))
+  typeRowCount <- Db(
+    tableName = paste0("dk.INGESTION.", sourceData$TABLE_NAME, "_TYPE"),
+    exibirTabela = FALSE
   ) |>
     count() |>
     DbPull("n") |>

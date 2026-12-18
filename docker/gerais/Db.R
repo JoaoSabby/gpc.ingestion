@@ -1,37 +1,49 @@
 Db <- function(tableName, schemaName = NULL, exibirTabela = TRUE){
 
-  ## Nome com ponto: tabela do DuckDB, catalogo antes do primeiro ponto e schema sempre main;
-  ## catalogo vazio (".X") e o DuckDB local
+  ## Nome com ponto: tabela do DuckDB em <catalogo>.<tabela> (schema main) ou
+  ## <catalogo>.<schema>.<tabela>; catalogo vazio e o DuckDB local
   if(grepl(pattern = ".", x = tableName, fixed = TRUE)){
 
-    # Catalogo antes do primeiro ponto
-    catalogName <- sub(
-      pattern = "\\..*$",
-      replacement = "",
-      x = tableName
-    )
-    # Sem catalogo, o DuckDB local
-    if(catalogName == ""){
-      catalogName <- "memory"
+    # Partes do nome separadas pelos pontos
+    nameParts <- stri_split_fixed(
+      str = tableName,
+      pattern = "."
+    )[[1L]]
+
+    # Com duas partes, o schema e main
+    if(length(nameParts) == 2L){
+      nameParts <- c(nameParts[1L], "main", nameParts[2L])
     }
-    # Tabela depois do primeiro ponto
-    duckdbTableName <- sub(
-      pattern = "^[^.]*\\.",
-      replacement = "",
-      x = tableName
-    )
+
+    # Sem catalogo, o DuckDB local
+    if(nameParts[1L] == ""){
+      nameParts[1L] <- "memory"
+    }
+
     # Catalogos anexados ao DuckDB
-    duckdbCatalogs <- DuckdbGetQuery("SELECT database_name FROM duckdb_databases()")$database_name
+    duckdbCatalogs <- DuckdbGetQuery(
+      "SELECT database_name FROM duckdb_databases()"
+    )$database_name
 
-    ## Catalogo anexado e tabela informada: le a tabela preguicosa do DuckDB
-    if((catalogName %in% duckdbCatalogs) && (duckdbTableName != "")){
+    # Nome com catalogo, schema e tabela
+    hasThreeParts <- (length(nameParts) == 3L)
 
-      # Catalogo, schema main e tabela
+    # Catalogo anexado ao DuckDB
+    isAttachedCatalog <- (nameParts[1L] %in% duckdbCatalogs)
+
+    # Schema e tabela informados
+    hasSchemaTable <- all(nameParts[-1L] != "")
+
+    ## Nome valido: le a tabela preguicosa do DuckDB
+    if(hasThreeParts && isAttachedCatalog && hasSchemaTable){
+
+      # Catalogo, schema e tabela
       tableId <- Id(
-        catalog = catalogName,
-        schema = "main",
-        table = duckdbTableName
+        catalog = nameParts[1L],
+        schema = nameParts[2L],
+        table = nameParts[3L]
       )
+
       # Tabela preguicosa do dbplyr
       duckdbTable <- tbl(
         src = DuckdbConnection(),
@@ -43,7 +55,9 @@ Db <- function(tableName, schemaName = NULL, exibirTabela = TRUE){
     }
 
     # Nome invalido para o DuckDB segue para o Oracle
-    cli_warn("O nome {.val {tableName}} não aponta para uma tabela do DuckDB; a leitura segue pelo Oracle.")
+    cli_warn(
+      "O nome {.val {tableName}} não aponta para o DuckDB; a leitura segue pelo Oracle."
+    )
   }
 
   ## Nome sem ponto ou invalido: tabela do Oracle. Substituto de teste da Db corporativa,

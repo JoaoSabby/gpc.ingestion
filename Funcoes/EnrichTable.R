@@ -68,9 +68,9 @@ EnrichTable <- function(validatedTable){
   LoggerPipelineBlock("Confere que o enriquecimento manteve as linhas")
 
   # Linhas da tabela depois do enriquecimento
-  enrichedRowCount <- tbl(
-    src = DuckdbConnection(),
-    from = I(paste0("dk.INGESTION.", validatedTable$TABLE_NAME, "_TYPE"))
+  enrichedRowCount <- Db(
+    tableName = paste0("dk.INGESTION.", validatedTable$TABLE_NAME, "_TYPE"),
+    exibirTabela = FALSE
   ) |>
     count() |>
     DbPull("n") |>

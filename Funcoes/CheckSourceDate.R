@@ -60,9 +60,9 @@ CheckSourceDate <- function(dataFinding, columnMapping){
 
   ## Conta as linhas com apontamento
   LoggerPipelineBlock("Conta as linhas com apontamento")
-  findingRowCount <- tbl(
-    src = DuckdbConnection(),
-    from = I(paste0("dk.INGESTION.", dataFinding$TABLE_NAME, "_FINDING"))
+  findingRowCount <- Db(
+    tableName = paste0("dk.INGESTION.", dataFinding$TABLE_NAME, "_FINDING"),
+    exibirTabela = FALSE
   ) |>
     distinct(LINE_NUMBER) |>
     count() |>
