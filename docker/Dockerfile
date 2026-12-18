@@ -15,7 +15,7 @@
 #' | Caminho | Conteúdo |
 #' | --- | --- |
 #' | `/opt/oracle/instantclient_19_32` | Instant Client 19.32 (Basic e SDK) |
-#' | `/opt/hpc/R/library/latest/library` | biblioteca R (vínculo para a `site-library`) |
+#' | `/opt/hpc/R/library-latest` | biblioteca R (vínculo para a `site-library`) |
 #' | `/opt/hpc/devtools/duckdb/extensions` | extensões do DuckDB (clientes R) |
 #' | `/opt/hpc/duckdb/latest` | executável `duckdb` e extensões dos servidores Quack |
 #' | `/opt/hpc/quarto/latest` | Quarto dos painéis, da release do GitHub |
@@ -172,8 +172,8 @@ RUN --mount=type=secret,id=ca_extra,required=false \
     && quarto --version
 
 # Biblioteca R no caminho do servidor, usada pelo _targets.R
-RUN mkdir -p /opt/hpc/R/library/latest \
-    && ln -sfn /usr/local/lib/R/site-library /opt/hpc/R/library/latest/library
+RUN mkdir -p /opt/hpc/R \
+    && ln -sfn /usr/local/lib/R/site-library /opt/hpc/R/library-latest
 
 # Pastas do servidor usadas pelo pipeline e pelos servidores Quack
 RUN mkdir -p /soft/bdq/link/ufrgs /soft/bdq/data/Entrada/extratoresantigos \
