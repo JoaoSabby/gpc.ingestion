@@ -102,6 +102,7 @@ DuckdbConnection <- function(){
     "LOAD oracle",
     "LOAD oraduck",
     "LOAD encodings",
+    "LOAD json_schema",
     sprintf("CREATE SECRET quack_local (TYPE quack, TOKEN '%s')", envValues[["QUACK_SERVER_TOKEN"]]),
     "ATTACH 'quack:localhost:9494' AS dk",
     "ATTACH 'quack:localhost:9696' AS im",
