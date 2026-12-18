@@ -114,6 +114,9 @@ DuckdbConnection <- function(){
       envValues[["ORACLE_HOST"]], envValues[["ORACLE_PORT"]], envValues[["ORACLE_SERVICE"]],
       envValues[["ORACLE_USER"]], envValues[["ORACLE_PASSWORD"]]
     ),
+    # Sem limite de tempo por chamada OCI (0 desliga; maximo 3600000); o padrao derruba o
+    # MERGE e o perfil com milhoes de linhas
+    "SET oracle_call_timeout_ms = 0",
     "ATTACH '' AS ora (TYPE oracle, SECRET ora_secret)",
     sprintf(
       "CREATE SECRET ora_bulk (TYPE oraduck, USER '%s', PASSWORD '%s', DSN '%s')",

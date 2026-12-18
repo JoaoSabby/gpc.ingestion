@@ -424,7 +424,8 @@ PublishProfile <- function(tableStats, tableStructure){
           str = with(
             data = frequencyBuckets,
             expr = paste0(
-              "SELECT CAST('", COLUMN_NAME, "' AS VARCHAR2(128)) AS COLUMN_NAME, CAST('",
+              "SELECT /*+ PARALLEL */ CAST('", COLUMN_NAME,
+              "' AS VARCHAR2(128)) AS COLUMN_NAME, CAST('",
               BUCKET_KIND, "' AS VARCHAR2(7)) AS BUCKET_KIND, CAST(", BUCKET_EXPRESSION,
               " AS VARCHAR2(4000)) AS BUCKET_VALUE, COUNT(*) AS BUCKET_COUNT FROM ",
               tableStats$TABLE_NAME, " ", partitionQuery, " AND ", COLUMN_QUOTED,
