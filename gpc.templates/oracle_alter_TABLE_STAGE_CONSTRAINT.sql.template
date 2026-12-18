@@ -2,7 +2,7 @@
 #' @title Constraints da _STAGE
 #'
 #' @description
-#' Acrescenta à `BDQ.<TABELA>_STAGE` as constraints de nulidade, tamanho, precisão e
+#' Acrescenta à `<TABELA>_STAGE` as constraints de nulidade, tamanho, precisão e
 #' CHECK da tabela oficial, criadas desabilitadas para validação posterior.
 #'
 #' @details
@@ -19,6 +19,6 @@
 #' @author
 #' {{< include /authors/authors.qmd >}}
 */
-ALTER TABLE BDQ.{{tag_table_name}}_STAGE ADD (
+ALTER TABLE {{tag_table_name}}_STAGE ADD (
   {{tag_constraint_definitions}}
 )

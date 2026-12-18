@@ -1,0 +1,45 @@
+/*
+#' @title Apontamentos da leitura e da conversão
+#'
+#' @description
+#' Monta a tabela longa de apontamentos `dk.INGESTION.<TABELA>_FINDING`, uma linha por apontamento: quantidade de campos diferente do layout (`FIELD_COUNT`), falha de conversão ou casas além da escala (`CONVERSION`) e erro de codificação no texto (`ENCODING`).
+#'
+#' @details
+#' Usado pela `DetectDataFinding()`.
+#'
+#' Tags: `tag_table_name`, `tag_field_count` e `tag_finding_expressions`.
+#'
+#' @references
+#' ISO 8000-8:2015. Data quality, Part 8: Information and data quality concepts and measuring.
+#'
+#' @md
+#'
+#' @author
+#' {{< include /authors/authors.qmd >}}
+*/
+CREATE OR REPLACE TABLE dk.INGESTION.{{tag_table_name}}_FINDING AS
+SELECT
+  LINE_NUMBER,
+  FINDING.RULE AS RULE,
+  FINDING.COLUMN_NAME AS COLUMN_NAME,
+  FINDING.OBSERVED_VALUE AS OBSERVED_VALUE
+FROM (
+  -- Linha com quantidade de campos diferente do layout tem so esse apontamento
+  SELECT
+    LINE_NUMBER,
+    unnest(
+      CASE
+        WHEN FIELD_COUNT <> {{tag_field_count}} THEN [{
+          'RULE': 'FIELD_COUNT',
+          'COLUMN_NAME': NULL::VARCHAR,
+          'OBSERVED_VALUE': CAST(FIELD_COUNT AS VARCHAR)
+        }]
+        ELSE list_value(
+          {{tag_finding_expressions}}
+        )
+      END
+    ) AS FINDING
+  FROM dk.INGESTION.{{tag_table_name}}_SOURCE
+)
+WHERE FINDING IS NOT NULL
+ORDER BY LINE_NUMBER

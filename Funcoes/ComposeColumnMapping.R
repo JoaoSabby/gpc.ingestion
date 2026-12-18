@@ -15,8 +15,8 @@
 #' caracteres fora da lista) vale só nas colunas `VARCHAR2` e `CHAR` do dicionário do Oracle
 #' sem annotation `HASH` (`IS_TEXT_CLEANSED`).
 #'
-#' Coluna do TXT ausente no Oracle fica com os campos `ORACLE_*` nulos e é tratada pela
-#' \code{\link{ValidateTableBatch}}. O mapeamento é guardado no store pelo formato do nó.
+#' Coluna do TXT ausente no Oracle reprova a carga (`EXTRA_COLUMN`): a função interrompe
+#' com erro. O mapeamento é guardado no store pelo formato do nó.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(ComposeColumnMapping, code = FALSE), "ComposeColumnMapping")`
@@ -104,6 +104,20 @@ ComposeColumnMapping <- function(sourceLayout, tableStructure){
       y = oracleColumns,
       by = "COLUMN_NAME"
     )
+
+  ## Confere que o arquivo nao traz coluna ausente na tabela de destino (EXTRA_COLUMN)
+  LoggerPipelineBlock("Confere que o arquivo nao traz coluna ausente na tabela de destino (EXTRA_COLUMN)")
+
+  # Colunas do TXT que a tabela de destino nao tem
+  extraColumns <- columnMapping$COLUMN_NAME[is.na(columnMapping$ORACLE_TYPE)]
+
+  # Arquivo com coluna nova, que reprova a carga
+  hasExtraColumns <- (length(extraColumns) > 0L)
+
+  # Interrompe quando o arquivo traz coluna nova
+  if(hasExtraColumns){
+    cli_abort("EXTRA_COLUMN: colunas do TXT ausentes em {.val {sourceLayout$TABLE_NAME[1L]}}: {.val {extraColumns}}.")
+  }
 
   ## Define o tipo no motor: texto do Oracle e VARCHAR, os demais pelo layout
   LoggerPipelineBlock("Define o tipo no motor: texto do Oracle e VARCHAR, os demais pelo layout")

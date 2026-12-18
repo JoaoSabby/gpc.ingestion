@@ -22,6 +22,8 @@
 */
 COPY (
   SELECT {{tag_column_names}}
-  FROM dk.INGESTION.{{tag_table_name}}
-  WHERE len(FINDINGS) = 0
-) TO 'BDQ.{{tag_table_name}}_STAGE' (FORMAT ORADUCK, CONNECTION 'ora_bulk')
+  FROM dk.INGESTION.{{tag_table_name}}_TYPE AS t
+  WHERE NOT EXISTS (
+    SELECT 1 FROM dk.INGESTION.{{tag_table_name}}_FINDING AS f WHERE f.LINE_NUMBER = t.LINE_NUMBER
+  )
+) TO '{{tag_oracle_schema}}.{{tag_table_name}}_STAGE' (FORMAT ORADUCK, CONNECTION 'ora_bulk')
