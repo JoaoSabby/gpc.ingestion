@@ -19,7 +19,9 @@
 #' principal do \code{tar_make} guardado no \code{_targets.R} e levado aos workers como
 #' global. Esses campos são
 #' fixados no \code{log_formatter()} em volta de \code{formatter_json()}. A pasta
-#' \code{logger} é criada pela \code{\link{RunPipeline}}.
+#' \code{logger} é criada pela \code{\link{RunPipeline}}. Cada gravação pega a trava
+#' exclusiva do arquivo \code{pipeline.log.lock} (pacote \code{filelock}), para que dois
+#' workers do crew não emendem registros na mesma linha.
 #'
 #' Por fim, liga o profiling do DuckDB na conexão do processo
 #' (\code{duckdb_set_PROFILING_CLIENT.sql}) e nas sessões dos servidores Quack dos
@@ -70,8 +72,27 @@ LoggerPipelineStart <- function(){
     )
   ))
 
-  # Grava no arquivo do log na pasta logger do store, criada pela RunPipeline
-  log_appender(appender_file(file.path(tar_path_store(), "logger", "pipeline.log")))
+  # Arquivo do log na pasta logger do store, criada pela RunPipeline
+  logFile <- file.path(tar_path_store(), "logger", "pipeline.log")
+
+  # Grava cada registro com a trava do arquivo, para que dois workers nao emendem linhas
+  log_appender(function(lines){
+
+    # Trava exclusiva, solta ao fim da gravacao
+    logLock <- lock(paste0(logFile, ".lock"))
+    on.exit(unlock(logLock), add = TRUE)
+
+    # Acrescenta os registros ao fim do arquivo
+    cat(
+      lines,
+      file = logFile,
+      append = TRUE,
+      sep = "\n"
+    )
+
+    # Retorna ao concluir a gravacao
+    return(invisible(TRUE))
+  })
 
   ## Localiza o no em execucao no plano do pipeline
 
