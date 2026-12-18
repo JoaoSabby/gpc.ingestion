@@ -48,7 +48,6 @@ CheckTableOracle <- function(sourceZip){
   tableCount <- Db(
     tableName = "USER_TABLES",
     schemaName = "SYS",
-    driverOracle = "duckdb_oraduck",
     exibirTabela = FALSE
   ) |>
     filter(TABLE_NAME == !!tableName) |>

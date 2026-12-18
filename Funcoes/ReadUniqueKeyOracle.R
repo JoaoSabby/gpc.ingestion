@@ -6,7 +6,6 @@ ReadUniqueKeyOracle <- function(tableName, logger = TRUE){
   uniqueIndexes <- Db(
     tableName = "USER_INDEXES",
     schemaName = "SYS",
-    driverOracle = "duckdb_oraduck",
     exibirTabela = FALSE
   ) |>
     filter(
@@ -21,7 +20,6 @@ ReadUniqueKeyOracle <- function(tableName, logger = TRUE){
   keyColumns <- Db(
     tableName = "USER_IND_COLUMNS",
     schemaName = "SYS",
-    driverOracle = "duckdb_oraduck",
     exibirTabela = FALSE
   ) |>
     filter(TABLE_NAME == !!tableName) |>

@@ -1,7 +1,7 @@
-Db <- function(tableName, schemaName = NULL, driverOracle = getOption("oracle_r", "duckdb_ROracle"), exibirTabela = TRUE){
+Db <- function(tableName, schemaName = NULL, exibirTabela = TRUE){
 
   ## Nome com ponto: tabela do DuckDB, catalogo antes do primeiro ponto e schema sempre main;
-  ## catalogo vazio (".X") e o DuckDB local; schemaName e driverOracle valem so para o Oracle
+  ## catalogo vazio (".X") e o DuckDB local
   if(grepl(pattern = ".", x = tableName, fixed = TRUE)){
 
     # Catalogo antes do primeiro ponto
@@ -38,19 +38,15 @@ Db <- function(tableName, schemaName = NULL, driverOracle = getOption("oracle_r"
     return(duckdbTable)
   }
 
-  ## Substituto de teste da Db corporativa: le tudo pelo catalogo ora, porque no Docker o
-  ## ora_bulk e so o secret do COPY; driverOracle e exibirTabela sao ignorados. A Db
-  ## corporativa usa ora_bulk no duckdb_oraduck, ora no duckdb_oracle e nenhum no ROracle
-  catalogName <- "ora"
-
-  ## Monta o identificador da tabela; sem schema, o schema do projeto
+  ## Nome sem ponto: tabela do Oracle. Substituto de teste da Db corporativa, que le pelo
+  ## ROracle; no Docker le pelo catalogo ora e exibirTabela e ignorado
   if(is.null(schemaName)){
     schemaName <- Sys.getenv("ORACLE_DB_NAME")
   }
 
-  # Catalogo, schema e tabela
+  # Catalogo ora, schema e tabela
   tableId <- Id(
-    catalog = catalogName,
+    catalog = "ora",
     schema = schemaName,
     table = tableName
   )
