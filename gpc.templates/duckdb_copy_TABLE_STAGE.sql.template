@@ -8,7 +8,7 @@
 #'
 #' @details
 #' Usado pela `CopyTableStageOracle()`, depois da criação da _STAGE vazia. A seleção roda
-#' no servidor Quack pela macro `dk.query()`: o Quack recusa, no cliente, consulta que lê
+#' no servidor Quack pela função `quack_query_by_name()`: o Quack recusa, no cliente, consulta que lê
 #' o `dk` duas vezes.
 #'
 #' Tags: `tag_oracle_schema` (`Sys.getenv("ORACLE_DB_NAME")`, exigido pelo destino do
@@ -24,7 +24,7 @@
 #' {{< include /authors/authors.qmd >}}
 */
 COPY (
-  FROM dk.query('
+  FROM quack_query_by_name('dk', '
     SELECT {{tag_column_names}}
     FROM INGESTION.{{tag_table_name}}_TYPE AS t
     WHERE NOT EXISTS (

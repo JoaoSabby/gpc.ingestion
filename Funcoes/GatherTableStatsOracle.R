@@ -108,13 +108,13 @@ GatherTableStatsOracle <- function(sealedTable, tableStructure){
   LoggerPipelineBlock("Classifica as colunas inferidas: BINARY nos pares conhecidos, ENUM ate o limite de distintos")
 
   # Distintos aproximados de cada coluna inferida
-  distinctCount <- as.integer(unlist(distinctValues[paste0("D_", columnIndex)]))
+  distinctCount <- as.integer(unlist(distinctValues[str_c("D_", columnIndex)]))
 
-  # Par de extremos de cada coluna, em ordem
-  extremePairs <- paste0(
-    unlist(distinctValues[paste0("L_", columnIndex)]),
+  # Par de extremos de cada coluna, em ordem; str_c devolve vazio sem colunas inferidas
+  extremePairs <- str_c(
+    unlist(distinctValues[str_c("L_", columnIndex)]),
     "|",
-    unlist(distinctValues[paste0("H_", columnIndex)])
+    unlist(distinctValues[str_c("H_", columnIndex)])
   )
 
   # Limite de distintos para ENUM, no maximo 2048 pelo histograma FREQUENCY

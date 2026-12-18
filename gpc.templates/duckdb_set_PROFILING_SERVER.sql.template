@@ -23,4 +23,4 @@
 #' @author
 #' {{< include /authors/authors.qmd >}}
 */
-FROM {{tag_quack_catalog}}.query('CALL enable_profiling(format := ''json'', save_location := ''{{tag_profiling_file}}'', coverage := ''select'', metrics := [''*''])')
+FROM quack_query_by_name('{{tag_quack_catalog}}', 'CALL enable_profiling(format := ''json'', save_location := ''{{tag_profiling_file}}'', coverage := ''select'', metrics := [''*''])')

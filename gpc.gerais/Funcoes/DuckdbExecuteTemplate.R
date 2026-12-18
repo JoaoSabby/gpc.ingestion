@@ -38,7 +38,7 @@
 #'   (padrão) para template sem tags.
 #'
 #' @param quackCatalog Texto escalar com o catálogo Quack (ex.: `"dk"`) em que o comando
-#'   roda inteiro no servidor, pela macro `<catalogo>.query()`, ou `NULL` (padrão) para
+#'   roda inteiro no servidor, pela função `quack_query_by_name()`, ou `NULL` (padrão) para
 #'   rodar no cliente. O Quack recusa no cliente o comando que lê e grava o mesmo catálogo
 #'   ou que o lê duas vezes; no servidor, o prefixo `<catalogo>.` sai dos nomes.
 #'
@@ -97,15 +97,14 @@ DuckdbExecuteTemplate <- function(fileTemplate, tagsTemplate = NULL, quackCatalo
       pattern = paste0("\\b", quackCatalog, "\\.")
     )
 
-    # Comando executado no servidor pela macro query do catalogo
+    # Comando executado no servidor pela funcao quack_query_by_name do catalogo
     querySQL <- paste0(
-      "FROM ",
-      quackCatalog,
-      ".query(",
+      "FROM quack_query_by_name(",
       dbQuoteString(
         conn = DuckdbConnection(),
-        x = serverSQL
-      ),
+        x = c(quackCatalog, serverSQL)
+      ) |>
+        str_flatten(collapse = ", "),
       ")"
     )
   }
