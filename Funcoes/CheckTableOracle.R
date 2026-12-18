@@ -7,9 +7,8 @@
 #' Confere que a tabela de destino da carga existe no schema da conexão Oracle.
 #'
 #' @details
-#' A consulta vai inteira ao Oracle pelo template `oracle_select_TARGET_TABLE.sql`, que lê
-#' o dicionário `USER_TABLES`. Sem nome de schema no código: o schema é o do usuário da
-#' conexão, o que serve ao banco de desenvolvimento e ao de produção. A função interrompe
+#' A consulta lê a visão `SYS.USER_TABLES` pela `Db()`: o schema da tabela é o do usuário
+#' da conexão, o que serve ao banco de desenvolvimento e ao de produção. A função interrompe
 #' com erro quando a tabela não existe; o nome conferido é gravado no log do pipeline.
 #'
 #' @section Flow Chart:
@@ -46,10 +45,15 @@ CheckTableOracle <- function(sourceZip){
   tableName <- sourceZip$TABLE_NAME
 
   # Tabelas do schema da conexao com o nome da tabela de destino
-  tableCount <- DuckdbOracleQueryTemplate(
-    fileTemplate = "oracle_select_TARGET_TABLE.sql",
-    tagsTemplate = list(tag_table_name = tableName)
-  )$N_TABLES
+  tableCount <- Db(
+    tableName = "USER_TABLES",
+    schemaName = "SYS",
+    driverOracle = "duckdb_oraduck",
+    exibirTabela = FALSE
+  ) |>
+    filter(TABLE_NAME == !!tableName) |>
+    summarise(N_TABLES = n()) |>
+    DbPull(columnName = "N_TABLES")
 
   # Tabela presente no schema da conexao
   isTargetTable <- (tableCount == 1L)

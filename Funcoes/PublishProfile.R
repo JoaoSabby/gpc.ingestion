@@ -14,7 +14,7 @@
 #' tabelas MERGE está no backlog). No APPEND:
 #'
 #' 1. **Dicionário.** `NUM_NULLS`, `NUM_DISTINCT`, `SAMPLE_SIZE`, `AVG_COL_LEN`,
-#'    `HISTOGRAM`, `NUM_BUCKETS` e `LAST_ANALYZED` de `USER_PART_COL_STATISTICS`.
+#'    `HISTOGRAM`, `NUM_BUCKETS` e `LAST_ANALYZED` de `SYS.USER_PART_COL_STATISTICS`, pela `Db()`.
 #' 2. **Medidas.** Numa passada pela partição: mínimo e máximo de todas as colunas; nas
 #'    `CONTINUOUS`, média, desvio-padrão, quantis de 1\% a 99\%, zeros e negativos; nas
 #'    `DATE`, dias entre a mínima e a máxima, datas fora do mês, valores com hora e as datas
@@ -100,13 +100,42 @@ PublishProfile <- function(tableStats, tableStructure){
 
   ## Le as estatisticas da particao coletadas pelo Oracle
   LoggerPipelineBlock("Le as estatisticas da particao coletadas pelo Oracle")
-  columnStats <- DuckdbOracleQueryTemplate(
-    fileTemplate = "oracle_select_PARTITION_COLUMN_STATS.sql",
-    tagsTemplate = list(
-      tag_table_name = tableStats$TABLE_NAME,
-      tag_partition_name = tableStats$PARTITION_NAME
-    )
-  )
+  # Linhas da particao
+  partitionRows <- Db(
+    tableName = "USER_TAB_PARTITIONS",
+    schemaName = "SYS",
+    driverOracle = "duckdb_oraduck",
+    exibirTabela = FALSE
+  ) |>
+    filter(
+      TABLE_NAME == !!tableStats$TABLE_NAME,
+      PARTITION_NAME == !!tableStats$PARTITION_NAME
+    ) |>
+    DbPull(columnName = "NUM_ROWS")
+
+  # Estatisticas de cada coluna na particao, com a data da coleta em texto ISO 8601
+  columnStats <- Db(
+    tableName = "USER_PART_COL_STATISTICS",
+    schemaName = "SYS",
+    driverOracle = "duckdb_oraduck",
+    exibirTabela = FALSE
+  ) |>
+    filter(
+      TABLE_NAME == !!tableStats$TABLE_NAME,
+      PARTITION_NAME == !!tableStats$PARTITION_NAME
+    ) |>
+    transmute(
+      COLUMN_NAME,
+      NUM_DISTINCT,
+      NUM_NULLS,
+      SAMPLE_SIZE,
+      AVG_COL_LEN,
+      HISTOGRAM,
+      NUM_BUCKETS,
+      LAST_ANALYZED = strftime(LAST_ANALYZED, "%Y-%m-%dT%H:%M:%S")
+    ) |>
+    DbCollect() |>
+    mutate(NUM_ROWS = partitionRows)
 
   ## Junta tipo Oracle, tipo de perfil e estatisticas de cada coluna, na ordem do Oracle
   LoggerPipelineBlock("Junta tipo Oracle, tipo de perfil e estatisticas de cada coluna, na ordem do Oracle")

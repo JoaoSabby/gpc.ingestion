@@ -28,7 +28,7 @@
 #' | \code{DUPLICATE_KEY} | unicidade da chave da carga |
 #'
 #' A estrutura da tabela vem do store da unidade (\code{tableStructure}), e a chave, de
-#' \code{oracle_select_TABLE_UNIQUE_KEYS.sql}. As cores vêm de \code{report_palette}.
+#' \code{\link{ReadUniqueKeyOracle}}. As cores vêm de \code{report_palette}.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(ReadAuditFindings, code = FALSE), "ReadAuditFindings")`
@@ -77,12 +77,10 @@ ReadAuditFindings <- function(auditManifest, tableStructure){
     as_tibble()
 
   ## Le as colunas da chave unica da tabela de destino, na ordem do indice
-  keyColumns <- DuckdbOracleQueryTemplate(
-    fileTemplate = "oracle_select_TABLE_UNIQUE_KEYS.sql",
-    tagsTemplate = list(tag_table_name = auditManifest$TABLE_NAME),
+  keyColumns <- ReadUniqueKeyOracle(
+    tableName = auditManifest$TABLE_NAME,
     logger = FALSE
   ) |>
-    as_tibble() |>
     filter(IS_UNIQUE_KEY == 1) |>
     arrange(POSITION) |>
     pull(COLUMN_NAME)

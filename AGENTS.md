@@ -160,7 +160,7 @@ arquivo.
 
 - SQL sem prefixo de schema: produção e desenvolvimento usam bancos diferentes. Onde o
   schema é indispensável (destino do `COPY` e catálogo `ora` do Quack), ele vem de
-  `Sys.getenv("ORACLE_DB_NAME")`. O dicionário é lido pelas visões `USER_*`. O nome do banco
+  `Sys.getenv("ORACLE_DB_NAME")`. O dicionário é lido pela `Db()` nas visões `SYS.USER_*`. O nome do banco
   de desenvolvimento nunca aparece no código.
 - `<TABELA>_STAGE` é criada por CTAS (`oracle_create_TABLE_STAGE.sql`), `ORGANIZATION HEAP
   NOLOGGING ROW STORE COMPRESS ADVANCED`, sem índices, com `LINE_NUMBER` e tipos largos que
@@ -384,7 +384,7 @@ dentro de função e `eval(parse(text = ...))`.
   /*+ APPEND */` é carga direta: a sessão não lê a tabela antes do `COMMIT` (ORA-12838).
 - Identificadores sem aspas duplas; variáveis PL/SQL com prefixo `v_`.
 - Nenhum nome de banco, servidor, usuário ou senha em código, template ou dado de teste.
-- SQL sem prefixo de schema; dicionário pelas visões `USER_*`; o schema, quando indispensável, vem
+- SQL sem prefixo de schema; dicionário pela `Db()` nas visões `SYS.USER_*`; o schema, quando indispensável, vem
   de `Sys.getenv("ORACLE_DB_NAME")`.
 
 ## 8. DuckDB 2.0.1 e Quack

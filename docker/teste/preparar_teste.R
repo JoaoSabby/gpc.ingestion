@@ -78,7 +78,9 @@ ddlScripts <- c(
   "Sources/oracle_create_DI_INGEST_MAPPING.sql",
   "Sources/oracle_create_DI_INGEST_MANIFEST.sql",
   "Sources/oracle_create_DI_INGEST_AUDIT.sql",
+  "Sources/oracle_create_DQ_PROFILE_TABLE.sql",
   "Sources/oracle_create_DQ_PROFILE_COLUMN.sql",
+  "Sources/oracle_create_DQ_PROFILE_COLUMN_VIEWS.sql",
   "Sources/oracle_create_DI_EXCEPTION_STAGE.sql",
   "docker/teste/oracle_create_TST_TABLES.sql"
 )
