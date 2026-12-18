@@ -43,6 +43,16 @@ ShowPipelineTiming <- function(dataReferencia, rowCount){
         stri_split_regex(pattern = '(?<=\\})(?=\\{"LOG_TIME")') |>
         unlist()
 
+      # Registros que sao JSON valido; a gravacao concorrente pode deixar linha vazia ou cortada
+      isValidRecord <- map_lgl(
+        .x = logLines,
+        .f = validate
+      )
+
+      # Mostra quantos registros a gravacao concorrente estragou
+      message(basename(pipelineStore), ": ", sum(!isValidRecord), " registro(s) do log fora do JSON")
+      logLines <- logLines[isValidRecord]
+
       # Campos usados de cada registro, na ordem do arquivo
       storeRecords <- map(
         .x = logLines,
