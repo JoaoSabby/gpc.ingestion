@@ -1,10 +1,10 @@
-#' @title Montar a aba Audit do Painel Ingestion
+#' @title Montar a aba Audit do Ingestion Report
 #'
 #' @usage
-#' CreatePanelAudit(auditFindings, shownManifest, auditManifest, sourceDataLayout)
+#' CreatePanelAudit(auditFindings, shownManifest, sourceLayout)
 #'
 #' @description
-#' Monta a aba Audit do Painel Ingestion: indicadores de linhas lidas, rejeitadas e
+#' Monta a aba Audit do Ingestion Report: indicadores de linhas lidas, rejeitadas e
 #' apontamentos e uma tabela com um registro rejeitado por linha que, ao abrir, mostra o
 #' registro bruto marcado e a constraint ou o teste de cada apontamento.
 #'
@@ -14,18 +14,17 @@
 #' coloridas, as colunas apontadas ("Linha inteira" quando o apontamento é da linha) e o
 #' registro bruto. O detalhe vem de \code{\link{CreatePanelAuditRecord}}.
 #'
-#' Quando o arquivo repete uma entrega anterior, os apontamentos são os da entrega
-#' original (\code{auditManifest}).
+#' No mês registrado (`REGISTERED`), as contagens de leitura ficam nulas e os
+#' apontamentos são os gravados pela execução que fez a carga.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(CreatePanelAudit, code = FALSE), "CreatePanelAudit")`
 #'
 #' @param auditFindings \code{tibble} de \code{\link{ReadAuditFindings}}.
 #' @param shownManifest \code{tibble} de uma linha com o manifesto exibido no painel.
-#' @param auditManifest \code{tibble} de uma linha com o manifesto dono dos
-#'   apontamentos: o original, quando houver, senão o exibido.
-#' @param sourceDataLayout \code{tibble} do nó \code{sourceDataLayout}, com uma linha
-#'   por campo do layout.
+#' @param sourceLayout \code{tibble} do nó \code{sourceLayout}, com uma linha por campo
+#'   do layout; sem a coluna \code{COLUMN_NAME} quando o nó foi dispensado, e então os
+#'   campos do registro ficam sem nome.
 #'
 #' @return Objeto \code{htmltools} com a aba Audit.
 #'
@@ -43,19 +42,18 @@
 #' auditPage <- CreatePanelAudit(
 #'   auditFindings = auditFindings,
 #'   shownManifest = shownManifest,
-#'   auditManifest = auditManifest,
-#'   sourceDataLayout = sourceDataLayout
+#'   sourceLayout = sourceLayout
 #' )
 #' }
 #'
 #' @export
-CreatePanelAudit <- function(auditFindings, shownManifest, auditManifest, sourceDataLayout){
+CreatePanelAudit <- function(auditFindings, shownManifest, sourceLayout){
 
   ## Calcula o percentual rejeitado e o status do indicador
 
-  # Linhas lidas e rejeitadas da entrega dona dos apontamentos
-  readRows <- auditManifest$TOTAL_ROW_COUNT
-  rejectedRows <- auditManifest$REJECTED_ROW_COUNT
+  # Linhas lidas e rejeitadas da entrega
+  readRows <- shownManifest$TOTAL_ROW_COUNT
+  rejectedRows <- shownManifest$REJECTED_ROW_COUNT
 
   # Percentual das linhas lidas que foram rejeitadas
   rejectedPct <- 100 * rejectedRows / max(readRows, 1, na.rm = TRUE)
@@ -121,7 +119,7 @@ CreatePanelAudit <- function(auditFindings, shownManifest, auditManifest, source
     details = function(rowIndex){
       CreatePanelAuditRecord(
         lineFindings = filter(auditFindings, LINE_NUMBER == lineTable$LINE_NUMBER[[rowIndex]]),
-        layoutNames = sourceDataLayout$COLUMN_NAME
+        layoutNames = sourceLayout[["COLUMN_NAME"]]
       )
     },
     columns = list(
@@ -167,21 +165,13 @@ CreatePanelAudit <- function(auditFindings, shownManifest, auditManifest, source
     recordBlock <- div(class = "gi-empty", "Nenhuma linha rejeitada nesta entrega.")
   }
 
-  ## Monta a origem dos apontamentos exibida no cabecalho
-  auditSource <- "apontamentos desta entrega"
-
-  # Arquivo repetido: os apontamentos sao os da entrega original
-  if(auditManifest$ID_DI_INGEST_MANIFEST != shownManifest$ID_DI_INGEST_MANIFEST){
-    auditSource <- "apontamentos da entrega original"
-  }
-
   ## Monta a aba com cabecalho, indicadores, registros e rodape
   auditPage <- div(
     class = "gi-page",
     div(
       class = "gi-page-head",
       h2(shownManifest$TABLE_NAME, " · ", shownManifest$MONTH),
-      div(class = "gi-meta", "DI_INGEST_AUDIT · ", auditSource)
+      div(class = "gi-meta", "DI_INGEST_AUDIT")
     ),
     auditKpis,
     recordBlock,

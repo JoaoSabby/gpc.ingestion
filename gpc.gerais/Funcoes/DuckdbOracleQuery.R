@@ -45,7 +45,7 @@
 #'
 #' @examples
 #' \dontrun{
-#' DuckdbOracleQuery("SELECT COUNT(*) AS N FROM BDQ.TST_CONTA")
+#' DuckdbOracleQuery("SELECT COUNT(*) AS N FROM TST_CONTA")
 #' }
 #'
 #' @importFrom cli cli_abort

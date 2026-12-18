@@ -28,7 +28,7 @@
 #'
 #' @return \code{invisible(TRUE)} depois de gravar o painel.
 #'
-#' @seealso \code{\link{CreateIngestionPanel}}, \code{\link{CreateGlobalPanel}}
+#' @seealso \code{\link{RenderIngestionReport}}
 #'
 #' @references
 #' Quarto: quarto render (command line).
@@ -44,7 +44,7 @@
 #' \dontrun{
 #' RenderQuartoPanel(
 #'   qmdFile = "/soft/bdq/link/ufrgs/gpc.ingestion/Sources/painel_global/painel_global.qmd",
-#'   panelFile = "/soft/bdq/data/ufrgs/gpc.ingestion/painel/painel_ingestao.html"
+#'   panelFile = "/caminho/do/store/report/ingestion_report.html"
 #' )
 #' }
 #'

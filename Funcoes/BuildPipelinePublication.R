@@ -1,25 +1,23 @@
-#' @title Montar os targets da fase Integration
+#' @title Montar os targets da fase Publication
 #'
 #' @usage
-#' BuildPipelineIntegration()
+#' BuildPipelinePublication()
 #'
 #' @description
-#' Monta, com `tar_plan()`, os nós da fase Integration do pipeline de uma tabela em um
-#' mês.
+#' Monta, com `tar_plan()`, os nós da fase Publication do pipeline de uma tabela em um mês.
 #'
 #' @details
-#' Copia as linhas válidas para a `_STAGE` do Oracle e valida as constraints
-#' (`stageTable`, `stageExceptions`), publica auditoria e perfil (`auditTable`,
-#' `profileColumn`), insere na tabela oficial (`insertedTable`), reconcilia as contagens
-#' (`reconciledTable`), sela a partição (`sealedTable`) e coleta estatísticas
-#' (`tableStats`).
+#' Publica a carga no Oracle: valida na _STAGE, grava a auditoria, insere na oficial,
+#' reconcilia, sela, coleta estatísticas e grava o perfil. Nós: `stageTable`,
+#' `stageExceptions`, `auditTable`, `insertedTable`, `reconciledTable`, `sealedTable`,
+#' `tableStats` e `profileColumn`.
 #'
 #' A função não tem lógica: cada nó é escrito como `nome = Funcao(argumento = target)`,
-#' e os comentários `## <Etapa>:` do plano dão a etapa gravada no log do pipeline por
-#' \code{\link{LoggerPipelineStart}}.
+#' e os comentários `## <Etapa>: <descricao>` dão a etapa lida pela
+#' \code{\link{ReadPipelineSteps}}.
 #'
 #' @section Flow Chart:
-#' `r flow_embed(flow_view(BuildPipelineIntegration, code = FALSE), "BuildPipelineIntegration")`
+#' `r flow_embed(flow_view(BuildPipelinePublication, code = FALSE), "BuildPipelinePublication")`
 #'
 #' @return Lista de objetos de target da fase, consumida por \code{\link{BuildPipeline}}.
 #'
@@ -35,20 +33,20 @@
 #'
 #' @examples
 #' \dontrun{
-#' BuildPipelineIntegration()
+#' BuildPipelinePublication()
 #' }
 #'
 #' @export
-BuildPipelineIntegration <- function(){
+BuildPipelinePublication <- function(){
 
-  ## Monta os targets da fase Integration
-  pipelineIntegration <- tar_plan(
+  ## Monta os targets da fase Publication
+  pipelinePublication <- tar_plan(
 
-    ## Staging: linhas sem apontamento copiadas e validadas na _STAGE do Oracle
+    ## Copying: linhas sem apontamento validadas na _STAGE do Oracle
 
     # Recria a _STAGE com as constraints desabilitadas e copia as linhas sem apontamento
     stageTable = CopyTableStageOracle(
-      enrichedTable = enrichedTable,
+      dataBatch = dataBatch,
       tableStructure = tableStructure
     ),
     # Habilita as constraints com EXCEPTIONS INTO e aponta as linhas que as violam
@@ -56,16 +54,11 @@ BuildPipelineIntegration <- function(){
       stageTable = stageTable
     ),
 
-    ## Publishing: pendencias de auditoria e perfil das linhas validas
+    ## Auditing: pendencias de auditoria
 
     # Grava as linhas com apontamento na DI_INGEST_AUDIT e conta lidas, validas e rejeitadas
     auditTable = PublishAudit(
       stageExceptions = stageExceptions
-    ),
-    # Monta e grava o perfil das colunas com as linhas sem apontamento
-    profileColumn = PublishProfile(
-      stageExceptions = stageExceptions,
-      tableStructure = tableStructure
     ),
 
     ## Inserting: linhas validas na tabela oficial
@@ -73,7 +66,8 @@ BuildPipelineIntegration <- function(){
     # Registra a validacao, aplica o limite de rejeicao e insere (APPEND) ou mescla (MERGE)
     insertedTable = InsertTableOracle(
       auditTable = auditTable,
-      tableStructure = tableStructure
+      tableStructure = tableStructure,
+      uniqueKey = uniqueKey
     ),
 
     ## Reconciling: contagens conferidas no destino
@@ -87,16 +81,26 @@ BuildPipelineIntegration <- function(){
 
     # Nomeia a particao e a fecha para escrita
     sealedTable = SealTableOracle(
-      reconciledTable = reconciledTable
+      reconciledTable = reconciledTable,
+      targetTable = targetTable
     ),
-    # Coleta as estatisticas do otimizador da particao selada
+
+    ## Profiling: estatisticas e perfil
+
+    # Coleta as estatisticas do otimizador, com histograma de frequencia nas ENUM e BINARY
     tableStats = GatherTableStatsOracle(
-      sealedTable = sealedTable
+      sealedTable = sealedTable,
+      tableStructure = tableStructure
+    ),
+    # Grava o perfil da tabela e das colunas na DQ_PROFILE_TABLE e na DQ_PROFILE_COLUMN
+    profileColumn = PublishProfile(
+      tableStats = tableStats,
+      tableStructure = tableStructure
     )
   )
 
-  # Retorna a lista de targets da fase Integration para o BuildPipeline
-  return(pipelineIntegration)
+  # Retorna a lista de targets da fase Publication para o BuildPipeline
+  return(pipelinePublication)
 }
 ####
 ## Fim

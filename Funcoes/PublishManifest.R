@@ -1,31 +1,36 @@
-#' @title Concluir o manifesto da entrega
+#' @title Fechar o manifesto da entrega
 #'
 #' @usage
-#' PublishManifest(tableStats, profileColumn)
+#' PublishManifest(profileColumn, loadedPartition)
 #'
 #' @description
-#' Grava a fase \code{CONCLUDED} no manifesto da entrega, depois da carga selada, das
-#' estatísticas coletadas e do perfil gravado, e confere a conclusão.
+#' Nó da fase Teardown. Fecha o manifesto da tabela no mês depois do selo, das estatísticas
+#' e do perfil: `CONCLUDED` na carga normal ou `REGISTERED` quando a partição já estava no
+#' Oracle, e confere a fase gravada.
 #'
 #' @details
-#' A atualização usa o template \code{oracle_update_DI_INGEST_MANIFEST_CONCLUDED.sql}.
-#' A fase gravada é lida de volta em \code{DI_INGEST_MANIFEST}; fase diferente de
-#' \code{CONCLUDED} interrompe a carga. Só a entrega concluída impede a reimportação do
-#' mesmo arquivo pela \code{\link{IsIngestionTableLoaded}}.
+#' | Caminho | Template | Fase |
+#' |---|---|---|
+#' | carga normal | `oracle_update_DI_INGEST_MANIFEST_CONCLUDED.sql` | `LOADED` > `CONCLUDED` |
+#' | partição já carregada | `oracle_update_DI_INGEST_MANIFEST_REGISTERED.sql` | `LOADED` > `REGISTERED` |
+#'
+#' Em `REGISTERED` só `LOADED_ROW_COUNT` fica preenchida, com as linhas da partição
+#' contadas pela \code{\link{CheckLoadedPartitionOracle}}. As duas fases são finais: a
+#' \code{\link{IngestCurrent}} não manda de novo a tabela no mês.
 #'
 #' @section Flow Chart:
 #' `r flow_embed(flow_view(PublishManifest, code = FALSE), "PublishManifest")`
 #'
-#' @param tableStats \code{tibble} devolvido por \code{\link{GatherTableStatsOracle}};
-#'   entra como dependência do nó.
-#' @param profileColumn \code{tibble} devolvido por \code{\link{PublishProfile}}, com a
-#'   chave da carga e o manifesto.
+#' @param profileColumn `tibble` devolvido por \code{\link{PublishProfile}}, com a chave
+#'   da carga, a execução e o manifesto.
+#' @param loadedPartition `tibble` devolvido por \code{\link{CheckLoadedPartitionOracle}},
+#'   com `LOADED_PARTITION` e `PARTITION_ROW_COUNT`.
 #'
-#' @return \code{tibble} de uma linha com \code{TABLE_CODE}, \code{DATA_REFERENCIA},
-#'   \code{TABLE_NAME}, \code{ID_DI_INGEST_RUN} e \code{ID_DI_INGEST_MANIFEST}.
+#' @return `tibble` de uma linha com `TABLE_CODE`, `DATA_REFERENCIA`, `TABLE_NAME`,
+#'   `ID_DI_INGEST_RUN`, `ID_DI_INGEST_MANIFEST` e `INGEST_PHASE`.
 #'
 #' @seealso \code{\link{CreateManifest}}, \code{\link{PublishProfile}},
-#'   \code{\link{GatherTableStatsOracle}}
+#'   \code{\link{CheckLoadedPartitionOracle}}
 #'
 #' @references
 #' Moreau, L.; Missier, P. (Eds.) (2013). PROV-DM: The PROV Data Model. W3C
@@ -37,57 +42,79 @@
 #' @examples
 #' \dontrun{
 #' concludedManifest <- PublishManifest(
-#'   tableStats = tableStats,
-#'   profileColumn = profileColumn
+#'   profileColumn = profileColumn,
+#'   loadedPartition = loadedPartition
 #' )
 #' }
 #'
 #' @export
-PublishManifest <- function(tableStats, profileColumn){
+PublishManifest <- function(profileColumn, loadedPartition){
 
-  ## Conclui a entrega: a carga foi selada, tem estatisticas e perfil gravado
-  LoggerPipelineBlock("Conclui a entrega: a carga foi selada, tem estatisticas e perfil gravado")
-  DuckdbOracleExecuteTemplate(
-    fileTemplate = "oracle_update_DI_INGEST_MANIFEST_CONCLUDED.sql",
-    tagsTemplate = list(
-      tag_ingest_run_id = profileColumn$ID_DI_INGEST_RUN,
-      tag_manifest_id = profileColumn$ID_DI_INGEST_MANIFEST
-    )
+  ## Escolhe a fase final: CONCLUDED na carga normal, REGISTERED na particao ja carregada
+  LoggerPipelineBlock("Escolhe a fase final: CONCLUDED na carga normal, REGISTERED na particao ja carregada")
+
+  # Fase final da carga normal
+  ingestPhase <- "CONCLUDED"
+
+  # Tags comuns aos dois templates
+  manifestTags <- list(
+    tag_data_referencia = as.character(profileColumn$DATA_REFERENCIA),
+    tag_table_name = profileColumn$TABLE_NAME
   )
 
-  ## Confere a conclusao gravada
-  LoggerPipelineBlock("Confere a conclusao gravada")
+  # Particao ja carregada: fase REGISTERED com as linhas da particao
+  if(loadedPartition$LOADED_PARTITION){
+    ingestPhase <- "REGISTERED"
+    manifestTags$tag_loaded_row_count <- as.character(loadedPartition$PARTITION_ROW_COUNT)
+  }
 
-  # Fase gravada no manifesto da entrega
-  ingestPhase <- Db("DI_INGEST_MANIFEST", exibirTabela = FALSE) |>
+  ## Grava a fase final no manifesto
+  LoggerPipelineBlock("Grava a fase final no manifesto")
+  DuckdbOracleExecuteTemplate(
+    fileTemplate = paste0("oracle_update_DI_INGEST_MANIFEST_", ingestPhase, ".sql"),
+    tagsTemplate = manifestTags
+  )
+
+  ## Confere a fase gravada
+  LoggerPipelineBlock("Confere a fase gravada")
+
+  # Fase gravada no manifesto da tabela no mes
+  savedPhase <- Db("DI_INGEST_MANIFEST", exibirTabela = FALSE) |>
     filter(
-      ID_DI_INGEST_RUN == !!profileColumn$ID_DI_INGEST_RUN,
-      ID_DI_INGEST_MANIFEST == !!profileColumn$ID_DI_INGEST_MANIFEST
+      DATA_REFERENCIA == !!profileColumn$DATA_REFERENCIA,
+      TABLE_NAME == !!profileColumn$TABLE_NAME
     ) |>
     DbPull("INGEST_PHASE")
 
-  # Manifesto concluido
-  isConcluded <- identical(ingestPhase, "CONCLUDED")
+  # Manifesto na fase final esperada
+  isClosed <- identical(savedPhase, ingestPhase)
 
-  # Interrompe quando o manifesto nao passou de LOADED para CONCLUDED
-  if(!isConcluded){
-    cli_abort("Manifesto {profileColumn$ID_DI_INGEST_MANIFEST} não foi concluído.")
+  # Interrompe quando o manifesto nao saiu de LOADED
+  if(!isClosed){
+    cli_abort("Manifesto {profileColumn$ID_DI_INGEST_MANIFEST} não passou para {ingestPhase}.")
   }
 
-  ## Registra a entrega concluida no log do pipeline
+  ## Registra o fechamento no log do pipeline
   LoggerPipelineBlock(
-    blockDescription = "Registra a entrega concluida no log do pipeline",
-    TABLE_NAME = tableStats$TABLE_NAME,
-    PARTITION_NAME = tableStats$PARTITION_NAME,
-    ID_DI_INGEST_MANIFEST = profileColumn$ID_DI_INGEST_MANIFEST
+    blockDescription = "Registra o fechamento no log do pipeline",
+    TABLE_NAME = profileColumn$TABLE_NAME,
+    ID_DI_INGEST_MANIFEST = profileColumn$ID_DI_INGEST_MANIFEST,
+    INGEST_PHASE = ingestPhase
   )
 
-  ## Monta o manifesto concluido: chave da carga, tabela e chave do manifesto
-  LoggerPipelineBlock("Monta o manifesto concluido: chave da carga, tabela e chave do manifesto")
+  ## Monta o manifesto fechado: chave da carga, execucao, manifesto e fase
+  LoggerPipelineBlock("Monta o manifesto fechado: chave da carga, execucao, manifesto e fase")
   concludedManifest <- profileColumn |>
-    select(TABLE_CODE, DATA_REFERENCIA, TABLE_NAME, ID_DI_INGEST_RUN, ID_DI_INGEST_MANIFEST)
+    select(
+      TABLE_CODE,
+      DATA_REFERENCIA,
+      TABLE_NAME,
+      ID_DI_INGEST_RUN,
+      ID_DI_INGEST_MANIFEST
+    ) |>
+    mutate(INGEST_PHASE = ingestPhase)
 
-  # Retorna o manifesto concluido
+  # Retorna o manifesto fechado
   return(concludedManifest)
 }
 ####

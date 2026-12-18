@@ -10,7 +10,7 @@
 #' @details
 #' O mês corrente é o mais antigo com ZIP na entrada, pois os ZIPs só saem da entrada
 #' quando o mês é concluído. A função confere a consecutividade: o mês corrente não pode
-#' pular o mês seguinte ao último já registrado na `BDQ.DI_INGEST_MANIFEST`. Sem
+#' pular o mês seguinte ao último já registrado na `DI_INGEST_MANIFEST`. Sem
 #' registros (primeira execução), qualquer mês é aceito.
 #'
 #' Grava `data_referencia` (`Date`) e `data_referencia_edit` (texto `AAAA-MM-DD`).

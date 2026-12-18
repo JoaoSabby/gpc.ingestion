@@ -4,13 +4,14 @@
 #' BuildPipeline()
 #'
 #' @description
-#' Junta as cinco fases do pipeline de ingestão, na ordem do processo, e aplica a todos
+#' Junta as sete fases do pipeline de ingestão, na ordem do processo, e aplica a todos
 #' os nós os ganchos de preparo do worker, de registro de erro e de telemetria.
 #'
 #' @details
-#' As fases são, nesta ordem: \code{\link{BuildPipelineVerification}},
-#' \code{\link{BuildPipelineExtraction}}, \code{\link{BuildPipelinePreparation}},
-#' \code{\link{BuildPipelineIntegration}} e \code{\link{BuildPipelineConclusion}}.
+#' As fases são, nesta ordem: \code{\link{BuildPipelineSetup}},
+#' \code{\link{BuildPipelineAcquisition}}, \code{\link{BuildPipelineContract}},
+#' \code{\link{BuildPipelineStaging}}, \code{\link{BuildPipelineValidation}},
+#' \code{\link{BuildPipelinePublication}} e \code{\link{BuildPipelineTeardown}}.
 #'
 #' Os ganchos são aplicados em ordem obrigatória:
 #'
@@ -51,18 +52,22 @@ BuildPipeline <- function(){
 
   ## Junta as fases na ordem do processo
   pipeline <- list(
-    # Grava o plano do monitor e confere as dependencias: ZIP, TXT e layout no ZIP, arquivo
-    # repetido e tabela no Oracle
-    BuildPipelineVerification(),
-    # Cria o schema de trabalho, extrai do ZIP o TXT e o layout, registra a entrega e carrega a
-    # tabela tipada
-    BuildPipelineExtraction(),
-    # Valida o arquivo importado e enriquece a tabela
-    BuildPipelinePreparation(),
-    # Valida na _STAGE do Oracle, publica auditoria e perfil, insere na oficial e sela a carga
-    BuildPipelineIntegration(),
-    # Conclui o manifesto e apaga o TXT, o schema de trabalho e a _STAGE
-    BuildPipelineConclusion()
+    # Grava o plano do monitor, confere ZIP, tabela de destino e particao ja carregada, cria o
+    # schema de trabalho e abre o manifesto
+    BuildPipelineSetup(),
+    # Confere o hash do ZIP, extrai o TXT e o layout e le o layout
+    BuildPipelineAcquisition(),
+    # Le o dicionario da tabela de destino e compoe o mapeamento das colunas e a chave unica
+    BuildPipelineContract(),
+    # Carrega o TXT e converte as colunas nos tipos da carga
+    BuildPipelineStaging(),
+    # Aponta erros de leitura, conversao, mes e chave repetida e confere as contagens
+    BuildPipelineValidation(),
+    # Valida na _STAGE, grava a auditoria, insere, reconcilia, sela, coleta estatisticas e
+    # grava o perfil
+    BuildPipelinePublication(),
+    # Fecha o manifesto, apaga o que a carga criou e gera o Ingestion Report
+    BuildPipelineTeardown()
   )
 
   ## Envolve a funcao de cada no com o registro de erro no log e a telemetria; aplicado

@@ -1,4 +1,4 @@
-#' @title Montar o detalhe de um registro rejeitado no Painel Ingestion
+#' @title Montar o detalhe de um registro rejeitado no Ingestion Report
 #'
 #' @usage
 #' CreatePanelAuditRecord(lineFindings, layoutNames)
@@ -38,7 +38,7 @@
 #' \dontrun{
 #' recordDetail <- CreatePanelAuditRecord(
 #'   lineFindings = lineFindings,
-#'   layoutNames = sourceDataLayout$COLUMN_NAME
+#'   layoutNames = sourceLayout$COLUMN_NAME
 #' )
 #' }
 #'

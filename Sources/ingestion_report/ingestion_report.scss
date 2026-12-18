@@ -2,11 +2,11 @@
 #' @title Tema dos painéis da ingestão
 #'
 #' @description
-#' Tema Bootstrap (Sass) do Painel Global e do Painel Ingestion em Quarto dashboard.
+#' Tema Bootstrap (Sass) do Ingestion Report em Quarto dashboard.
 #'
 #' @details
 #' Paleta e fontes IBM Plex iguais às do painel aprovado; as fontes são embutidas pelo
-#' `painel.css`. As regras desfazem o `html-fill-container` que o Quarto aplica a
+#' `ingestion_report.css`. As regras desfazem o `html-fill-container` que o Quarto aplica a
 #' toda saída (flex em coluna), para cada aba ficar em bloco único rolável, e tiram o
 #' cartão que o Quarto põe em volta da saída que contém tabela.
 #'
