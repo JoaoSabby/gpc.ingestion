@@ -130,6 +130,11 @@ DuckdbExecuteTemplate <- function(fileTemplate, tagsTemplate = NULL, quackCatalo
     }
   )
 
+  ## Descarta o catalogo guardado pelo cliente, para enxergar as tabelas criadas no servidor
+  if(!is.null(quackCatalog)){
+    DuckdbClearCache()
+  }
+
   ## Registra o SQL no log do pipeline
   if(logger){
     LoggerPipelineQuery(
