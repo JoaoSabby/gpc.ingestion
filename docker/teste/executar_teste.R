@@ -168,6 +168,30 @@ stopifnot(
   ))
 )
 
+## Db: nome com ponto le a tabela do DuckDB (dk, im e local), sem ponto le do Oracle
+
+# Tabela de conferencia em cada catalogo do DuckDB
+for(catalogName in c("dk", "im", "memory")){
+  dbExecute(
+    conn = DuckdbConnection(),
+    statement = paste0("CREATE OR REPLACE TABLE ", catalogName, ".main.TST_DB AS SELECT 1 AS N")
+  )
+}
+# Cada prefixo devolve a linha da sua tabela
+dbRows <- c(
+  Db("dk.TST_DB", exibirTabela = FALSE) |> collect() |> nrow(),
+  Db("im.TST_DB", exibirTabela = FALSE) |> collect() |> nrow(),
+  Db(".TST_DB", exibirTabela = FALSE) |> collect() |> nrow()
+)
+# Tabelas de conferencia apagadas
+for(catalogName in c("dk", "im", "memory")){
+  dbExecute(
+    conn = DuckdbConnection(),
+    statement = paste0("DROP TABLE ", catalogName, ".main.TST_DB")
+  )
+}
+stopifnot(all(dbRows == 1L))
+
 message("\nTESTE CONCLUIDO: todas as verificacoes passaram.")
 
 ####
