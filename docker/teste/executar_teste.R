@@ -146,6 +146,28 @@ stopifnot(
   checkResume$N_STAGE == 0,
   length(list.files("/soft/bdq/data/Entrada/extratoresantigos")) == 0L
 )
+
+## Ingestion Report: cada tabela, APPEND e MERGE, termina com o relatorio gerado
+
+# Relatorios gravados nos stores das execucoes
+reportFiles <- list.files(
+  path = ConfigGet("path_store"),
+  pattern = "^ingestion_report\\.html$",
+  recursive = TRUE,
+  full.names = TRUE
+)
+print(data.frame(REPORT_FILE = reportFiles, BYTES = file.size(reportFiles)), row.names = FALSE)
+# Pelo menos um relatorio nao vazio por tabela de teste
+reportTables <- c("TST_CONTA", "TST_CANAL", "TST_BORDA", "TST_MOVIMENTO")
+stopifnot(
+  all(file.size(reportFiles) > 0),
+  all(vapply(
+    X = reportTables,
+    FUN = function(tableName) any(grepl(pattern = tableName, x = reportFiles, fixed = TRUE)),
+    FUN.VALUE = logical(1)
+  ))
+)
+
 message("\nTESTE CONCLUIDO: todas as verificacoes passaram.")
 
 ####
