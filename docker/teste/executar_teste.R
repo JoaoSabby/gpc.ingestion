@@ -17,9 +17,11 @@
 #' `max_rejected_pct` 100; a configuração original volta mesmo quando um cenário falha. O
 #' cenário do limite de 2\% e o de arquivo repetido no MERGE rodam com a configuração
 #' original. O cenário 8 trava as estatísticas da `TST_CONTA` para a carga falhar depois da
-#' fase `LOADED` e confere que a reexecução retoma sem duplicar linhas. Em cada cenário,
-#' `CheckVoilaProgress()` confere no Voilà o estado final do pipeline de cada tabela
-#' processada. Ao fim, imprime `TESTE CONCLUIDO` quando todas as verificações passam.
+#' fase `LOADED` e confere que a reexecução retoma sem duplicar linhas. O cenário 9 devolve à
+#' entrada o ZIP do mês já concluído e confere que a `IngestCurrent` para com mensagem
+#' clara. Em cada cenário, `CheckVoilaProgress()` confere no Voilà o estado final do pipeline
+#' de cada tabela processada. Ao fim, imprime `TESTE CONCLUIDO` quando todas as verificações
+#' passam.
 #'
 #' @references
 #' Nenhuma referência verificável identificada.
@@ -124,8 +126,9 @@ DuckdbOracleExecute("BEGIN DBMS_STATS.UNLOCK_TABLE_STATS('BDQ', 'TST_CONTA'); EN
 resultResume <- IngestCurrent()
 print(resultResume)
 stopifnot(
-  resultResume$LOAD_STATUS[resultResume$TABLE_CODE == "tstv01"] == "COMPLETE",
-  resultResume$LOAD_STATUS[resultResume$TABLE_CODE == "tstv03"] == "SKIPPED"
+  identical(resultResume$TABLE_NAME, "TST_CONTA"),
+  identical(resultResume$LOAD_STATUS, "COMPLETE"),
+  identical(resultResume$MESSAGE, "REGISTERED")
 )
 CheckVoilaProgress(c(tstv01 = "done"))
 checkResume <- DuckdbOracleQuery(paste(
@@ -146,6 +149,22 @@ stopifnot(
   checkResume$N_STAGE == 0,
   length(list.files("/soft/bdq/data/Entrada/extratoresantigos")) == 0L
 )
+
+message("\n#### 9. IngestCurrent: ZIP de mes ja concluido de volta na entrada")
+# ZIP de dezembro de novo na entrada, com as duas tabelas do mes ja concluidas
+concludedZip <- "/soft/bdq/data/Entrada/extratoresantigos/bdqv01_20261201.zip"
+WriteTestZip(
+  zipPath = concludedZip,
+  zipFiles = list(
+    tstv01_20261201.txt = contaLines12Valid,
+    tstv01_20261201_layout.txt = ComposeTestLayout(layoutConta, contaLines12Valid, "20261201"),
+    tstv03_20261201.txt = bordaLines12,
+    tstv03_20261201_layout.txt = ComposeTestLayout(layoutBorda, bordaLines12, "20261201")
+  )
+)
+concludedError <- RunExpectedError("IngestCurrent com o mes concluido", IngestCurrent())
+file.remove(concludedZip)
+stopifnot(grepl("concluídas", conditionMessage(concludedError)))
 
 ## Ingestion Report: cada tabela, APPEND e MERGE, termina com o relatorio gerado
 
