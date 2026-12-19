@@ -38,7 +38,8 @@
 #'   no mesmo bloco PL/SQL do comando.
 #' - NLS também é definido por variável de ambiente no cliente (`config_hpc_ORACLE.sh`);
 #'   aqui ele é reafirmado para não depender do ambiente.
-#' - `SQL_TRACE` ficou de fora: sem o privilégio, aborta o bloco com `ORA-01031`.
+#' - `SQL_TRACE` e `ENABLE_DDL_LOGGING` ficaram de fora: sem privilégio de DBA, abortam o bloco
+#'   com `ORA-01031` (o `ENABLE_DDL_LOGGING` já é `FALSE` por padrão).
 #'
 #' @references
 #' - Oracle Database 19c, SQL Language Reference, ALTER SESSION:
@@ -203,11 +204,6 @@ BEGIN
   -- Quantis sao medidas OLAP de distribuicao; exatos, garantem a repetibilidade
   -- numerica para os mesmos dados.
   EXECUTE IMMEDIATE 'ALTER SESSION SET APPROX_FOR_PERCENTILE = NONE';
-
-  -- Mantem desabilitado o registro de DDL no log de DDL do ADR.
-  -- Em OLAP tabelas de trabalho sao criadas e apagadas a cada processamento; registrar
-  -- cada DDL gera escrita diagnostica sem uso.
-  EXECUTE IMMEDIATE 'ALTER SESSION SET ENABLE_DDL_LOGGING = FALSE';
 
   -- Aguarda ate 20 segundos por um DDL lock antes de retornar ORA-00054.
   -- Processos OLAP concorrentes criam, truncam e apagam tabelas de trabalho; a espera
