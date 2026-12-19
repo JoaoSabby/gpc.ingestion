@@ -32,6 +32,8 @@
 */
 
 BEGIN
+  -- Perfil OLAP comum da sessao, no proprio bloco porque a sessao do pool nao guarda o estado
+  CONFIG_SESSION_OLAP_BASE;
   -- Estatistica global pelas sinopses das particoes
   DBMS_STATS.SET_TABLE_PREFS(
     ownname => USER,

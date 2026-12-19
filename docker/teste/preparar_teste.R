@@ -16,6 +16,7 @@
 #' 1. Remove as tabelas do schema `BDQ` deixadas por uma execução anterior.
 #' 1. Executa, comando a comando, os scripts de DDL de `Sources/` e o
 #'     `docker/teste/oracle_create_TST_TABLES.sql`, como estão.
+#' 1. Cria as procedures de perfil da sessão (`oracle_config_session_*.sql.template`).
 #' 1. Esvazia as pastas de entrada, de backup e dos stores do `targets`.
 #' 1. Grava os ZIPs de cada mês, no padrão da entrada (`bdqv01_AAAAMM01.zip` e
 #'     `bdqv02_AAAAMM01.zip`), com o TXT (`<tabela>_AAAAMM01.txt`) em UTF-8 (`;` como
@@ -107,6 +108,22 @@ errorTableBlock <- readLines("Sources/oracle_create_ERR_TABLE.sql", encoding = "
   str_remove(regex("\\n/\\s*$")) |>
   str_trim()
 DuckdbOracleExecute(errorTableBlock)
+
+# Procedures de perfil da sessao, a base antes das que a chamam: sem o cabecalho e sem a barra
+walk(
+  .x = c("base", "write", "read"),
+  .f = function(sessionProfile){
+    procedureBlock <- readLines(
+      con = paste0("gpc.templates/oracle_config_session_", sessionProfile, ".sql.template"),
+      encoding = "UTF-8"
+    ) |>
+      str_flatten(collapse = "\n") |>
+      str_remove(regex("^\\s*/\\*.*?\\*/", dotall = TRUE)) |>
+      str_remove(regex("\\n/\\s*$")) |>
+      str_trim()
+    DuckdbOracleExecute(procedureBlock)
+  }
+)
 message("Oracle de teste preparado: ", length(sqlCommands), " comandos executados.")
 
 # Esvazia a entrada, o backup e os stores

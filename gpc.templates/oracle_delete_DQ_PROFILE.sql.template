@@ -18,6 +18,8 @@
 #' {{< include /authors/authors.qmd >}}
 */
 BEGIN
+  -- Perfil OLAP comum da sessao, no proprio bloco porque a sessao do pool nao guarda o estado
+  CONFIG_SESSION_OLAP_BASE;
   DELETE FROM DQ_PROFILE_COLUMN
   WHERE DATA_REFERENCIA = DATE '{{tag_data_referencia}}'
     AND TABLE_NAME = '{{tag_table_name}}';

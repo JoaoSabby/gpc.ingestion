@@ -31,6 +31,9 @@ DECLARE
   v_n_loaded NUMBER;
   v_n_error NUMBER;
 BEGIN
+  -- Perfil de gravacao da sessao (base + Parallel DML), antes de qualquer DML e no proprio
+  -- bloco porque a sessao do pool nao guarda o estado
+  CONFIG_SESSION_OLAP_WRITE;
   -- Registra a validacao da entrega com as contagens; fica gravada mesmo se a carga parar
   UPDATE DI_INGEST_MANIFEST
   SET INGEST_PHASE = 'VALIDATED',

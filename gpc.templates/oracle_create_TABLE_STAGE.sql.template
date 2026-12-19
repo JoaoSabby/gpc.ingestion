@@ -22,6 +22,8 @@
 DECLARE
   v_n_table NUMBER;
 BEGIN
+  -- Perfil OLAP comum da sessao, no proprio bloco porque a sessao do pool nao guarda o estado
+  CONFIG_SESSION_OLAP_BASE;
   -- Remove a _STAGE anterior, se existir
   SELECT COUNT(*) INTO v_n_table
   FROM USER_TABLES

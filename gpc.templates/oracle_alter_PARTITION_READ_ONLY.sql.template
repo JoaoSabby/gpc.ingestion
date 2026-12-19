@@ -24,6 +24,8 @@ DECLARE
   v_n_partition NUMBER;
   v_text_read_only USER_TAB_PARTITIONS.READ_ONLY%TYPE;
 BEGIN
+  -- Perfil OLAP comum da sessao, no proprio bloco porque a sessao do pool nao guarda o estado
+  CONFIG_SESSION_OLAP_BASE;
   -- Renomeia a particao, se ainda nao tiver o nome padrao
   SELECT COUNT(*) INTO v_n_partition
   FROM USER_TAB_PARTITIONS

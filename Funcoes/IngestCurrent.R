@@ -22,7 +22,8 @@
 #' \code{\link{ComposeIngestionTableList}}. O pipeline só recebe o que ainda não foi
 #' totalmente processado: a tabela com manifesto final no mês em
 #' \code{DI_INGEST_MANIFEST} (\code{CONCLUDED} ou \code{REGISTERED}) sai por
-#' \code{anti_join} pelo \code{TABLE_NAME}.
+#' \code{anti_join} pelo \code{TABLE_NAME}. Sem tabela restante, com os ZIPs do mês ainda na
+#' entrada, a função interrompe com \code{cli_abort()} antes de registrar a execução.
 #'
 #' A execução recebe um UUID v7 (\code{ingest_run_id}), registrado em
 #' \code{DI_INGEST_RUN} por \code{\link{Publish_DI_INGEST_RUN}}; o processo
@@ -152,6 +153,14 @@ IngestCurrent <- function(){
   cli_progress_message(
     "Há {col_yellow(nrow(ingestionTableList))} tabela(?s) para processamento"
   )
+
+  # Interrompe quando todas as tabelas do mes ja estao concluidas e os ZIPs seguem na entrada
+  if(nrow(ingestionTableList) == 0L){
+    cli_abort(
+      "Todas as tabelas do mês {dataReferencia} já estão concluídas, mas os ZIPs do mês seguem na entrada; mova-os para o backup.",
+      call = caller_env()
+    )
+  }
 
   ## Registro da execucao
 
