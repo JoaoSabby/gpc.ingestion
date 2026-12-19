@@ -57,8 +57,8 @@ WriteTestZip(
 resultOctober <- IngestCurrent()
 print(resultOctober)
 stopifnot(
-  resultOctober$LOAD_STATUS[resultOctober$TABLE_CODE == "tstv01"] == "COMPLETE",
-  all(resultOctober$LOAD_STATUS[resultOctober$TABLE_CODE != "tstv01"] == "SKIPPED")
+  identical(resultOctober$TABLE_NAME, "TST_CONTA"),
+  identical(resultOctober$LOAD_STATUS, "COMPLETE")
 )
 CheckVoilaProgress(c(tstv01 = "done"))
 

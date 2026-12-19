@@ -34,6 +34,19 @@ jobs:
       - name: Executar teste integrado
         run: docker compose -f docker/compose.yaml exec -T ludu Rscript docker/teste/executar_teste.R
 
+      # Confere no Chrome sem janela a tela ao vivo do Voila e o retrato de cada pipeline
+      - name: Conferir telas do Voila
+        run: bash docker/teste/conferir_telas_voila.sh voila_telas
+
+      # Guarda as capturas das telas do Voila, mesmo quando um passo falha
+      - name: Guardar telas do Voila
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: voila-telas
+          path: voila_telas
+          if-no-files-found: ignore
+
       # Mede o tempo dos nos e dos blocos com TXTs de 1 e 5 milhoes de linhas, em APPEND e MERGE
       - name: Executar teste de volume
         run: docker compose -f docker/compose.yaml exec -T ludu Rscript docker/teste/executar_volume.R
