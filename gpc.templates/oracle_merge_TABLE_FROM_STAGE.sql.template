@@ -60,10 +60,11 @@ BEGIN
     EXECUTE IMMEDIATE
       q'[ALTER TABLE {{tag_table_name}} MODIFY PARTITION {{tag_partition_name}} READ WRITE]';
   END IF;
-  -- Atualiza pela chave unica as linhas que mudaram e insere as novas, em paralelo, a partir
-  -- das linhas da _STAGE sem excecao; nunca remove linha; erro de linha vai para a ERR$
+  -- Atualiza pela chave unica as linhas que mudaram e insere as novas em direct path, em
+  -- paralelo no grau decidido pelo Oracle para a leitura, o join e a escrita, a partir das
+  -- linhas da _STAGE sem excecao; nunca remove linha; erro de linha vai para a ERR$
   -- marcado com o manifesto
-  MERGE /*+ ENABLE_PARALLEL_DML PARALLEL(t) */
+  MERGE /*+ ENABLE_PARALLEL_DML APPEND PARALLEL */
   INTO {{tag_table_name}} t
   USING (
     SELECT {{tag_column_names}}
