@@ -36,7 +36,7 @@ jobs:
 
       # Confere no Chrome sem janela a tela ao vivo do Voila e o retrato de cada pipeline
       - name: Conferir telas do Voila
-        run: bash docker/teste/conferir_telas_voila.sh voila_telas
+        run: bash docker/teste/conferir_telas_voila.sh "${{ runner.temp }}/voila_telas"
 
       # Guarda as capturas das telas do Voila, mesmo quando um passo falha
       - name: Guardar telas do Voila
@@ -44,7 +44,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: voila-telas
-          path: voila_telas
+          path: ${{ runner.temp }}/voila_telas
           if-no-files-found: ignore
 
       # Mede o tempo dos nos e dos blocos com TXTs de 1 e 5 milhoes de linhas, em APPEND e MERGE

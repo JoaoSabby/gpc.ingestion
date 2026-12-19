@@ -14,7 +14,7 @@
 #'
 #' Roda na máquina hospedeira, depois de `docker/teste/executar_teste.R`, com o Voilà do
 #' contêiner `ludu` publicado em `127.0.0.1:8765`. A pasta das capturas padrão é
-#' `voila_telas`, na pasta corrente.
+#' `voila_telas` na pasta temporária (`TMPDIR` ou `/tmp`), fora do repositório.
 #'
 #' ### Dependências
 #'
@@ -53,7 +53,7 @@ set -euo pipefail
 v_url_voila="http://127.0.0.1:8765"
 
 # Pasta das capturas
-v_path_screens="${1:-voila_telas}"
+v_path_screens="${1:-${TMPDIR:-/tmp}/voila_telas}"
 
 # Opcoes comuns do Chrome sem janela; o orcamento de tempo virtual espera a tela consultar a API
 v_args_chrome=(--headless=new --no-sandbox --disable-gpu --hide-scrollbars
