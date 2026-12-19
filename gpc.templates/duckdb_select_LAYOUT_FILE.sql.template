@@ -82,8 +82,7 @@ v_column AS (
   WHERE regexp_full_match(LINE_TEXT, '^\s*[0-9]+\s+[0-9]+\s+\S+\s+\S+\s+[0-9]+\s+[0-9]+.*')
 ),
 v_name AS (
-  -- Nome sem acentos e em maiusculas, formato de data no padrao do strptime e
-  -- ocorrencias de cada nome na ordem do arquivo
+  -- Nome sem acentos e em maiusculas e formato de data no padrao do strptime
   SELECT
     LINE_NUMBER,
     CAST(LAYOUT_FIELDS.POSICAO AS INTEGER) AS COLUMN_POSITION,
@@ -97,12 +96,16 @@ v_name AS (
           trim(LAYOUT_FIELDS.FORMATO),
           'YYYY', '%Y'), 'MM', '%m'), 'DD', '%d'), 'HH24', '%H'), 'MI', '%M'), 'SS', '%S'),
           'FF', '%f')
-    END AS DATE_FORMAT,
-    count(*) OVER (PARTITION BY upper(strip_accents(trim(LAYOUT_FIELDS.CAMPO)))) AS NAME_COUNT,
-    row_number() OVER (
-      PARTITION BY upper(strip_accents(trim(LAYOUT_FIELDS.CAMPO))) ORDER BY LINE_NUMBER
-    ) AS NAME_SEQUENCE
+    END AS DATE_FORMAT
   FROM v_column
+),
+v_sequence AS (
+  -- Ocorrencias de cada nome na ordem do arquivo
+  SELECT
+    *,
+    count(*) OVER (PARTITION BY COLUMN_NAME) AS NAME_COUNT,
+    row_number() OVER (PARTITION BY COLUMN_NAME ORDER BY LINE_NUMBER) AS NAME_SEQUENCE
+  FROM v_name
 )
 -- Nome final da coluna, com sufixo _1, _2, ... nos nomes repetidos, e total de registros
 SELECT
@@ -127,5 +130,5 @@ SELECT
     FROM v_line
     WHERE LINE_TEXT LIKE 'QTD TOTAL DE REGISTROS:%'
   ) AS RECORD_COUNT
-FROM v_name
+FROM v_sequence
 ORDER BY LINE_NUMBER

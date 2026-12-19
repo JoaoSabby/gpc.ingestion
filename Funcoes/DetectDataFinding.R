@@ -6,10 +6,12 @@
 #' @description
 #' Primeiro nó da fase Validation. Cria a tabela longa de apontamentos
 #' `dk.INGESTION.<TABELA>_FINDING`, com uma linha por apontamento (`LINE_NUMBER`, `RULE`,
-#' `COLUMN_NAME` e `OBSERVED_VALUE`), a partir da tabela de leitura.
+#' `COLUMN_NAME` e `OBSERVED_VALUE`), a partir da tabela de leitura e da tabela tipada.
 #'
 #' @details
-#' Regras, todas pelo layout do TXT e pelo mapeamento:
+#' Regras, todas pelo layout do TXT e pelo mapeamento. `CONVERSION` e `ENCODING` são
+#' marcadas pela \code{\link{CastDataType}} na coluna `LINE_FINDINGS` da tabela tipada, na
+#' mesma leitura da conversão, e aqui só são desdobradas:
 #'
 #' - **FIELD_COUNT**: quantidade de campos diferente do layout; a linha foi rejeitada na
 #'   leitura e só tem esse apontamento.
@@ -56,86 +58,16 @@
 #' @export
 DetectDataFinding <- function(dataType, columnMapping){
 
-  ## Monta a referencia de cada coluna lida e o valor sem espacos nas pontas
-  LoggerPipelineBlock("Monta a referencia de cada coluna lida e o valor sem espacos nas pontas")
-
-  # Coluna lida entre aspas
-  columnQuoted <- paste0('"', columnMapping$COLUMN_NAME, '"')
-
-  # Valor de numero e data sem espacos nas pontas; vazio vira nulo para nao ser apontado como erro de conversao
-  trimmedSources <- paste0(
-    "nullif(trim(",
-    columnQuoted,
-    "), '')"
+  ## Cria a tabela longa de apontamentos: quantidade de campos da leitura e apontamentos da tipagem
+  LoggerPipelineBlock(
+    "Cria a tabela longa de apontamentos: quantidade de campos da leitura e apontamentos da tipagem"
   )
-
-  # Data e hora com a fracao de segundo cortada em seis digitos (microssegundos)
-  datetimeSources <- paste0(
-    "regexp_replace(",
-    trimmedSources,
-    r"(, '([.,][0-9]{6})[0-9]+', '\1'))"
-  )
-
-  ## Monta a condicao de apontamento de cada coluna
-  LoggerPipelineBlock("Monta a condicao de apontamento de cada coluna")
-
-  # Tipo do motor de cada coluna
-  duckdbTypes <- columnMapping$DUCKDB_TYPE
-
-  # Formato da data no layout, no padrao do strptime
-  dateFormats <- columnMapping$TXT_FORMAT
-
-  # Codificacao no texto tratado; texto da coluna HASH sem apontamento; conversao e escala nos demais tipos
-  findingConditions <- fcase(
-    columnMapping$IS_TEXT_CLEANSED,
-    paste0(
-      "contains(", columnQuoted, ", chr(65533)) OR regexp_matches(", columnQuoted,
-      ", '[[:alpha:]][?][[:alpha:]]')"
-    ),
-    duckdbTypes == "VARCHAR",
-    "FALSE",
-    duckdbTypes == "DATE",
-    paste0(
-      trimmedSources, " IS NOT NULL AND try_strptime(", trimmedSources, ", '", dateFormats,
-      "') IS NULL"
-    ),
-    duckdbTypes == "TIMESTAMP",
-    paste0(
-      trimmedSources, " IS NOT NULL AND (try_strptime(", datetimeSources, ", '", dateFormats,
-      "') IS NULL OR regexp_matches(", trimmedSources, ", '[.,][0-9]{6}[0-9]*[1-9]'))"
-    ),
-    default = paste0(
-      trimmedSources, " IS NOT NULL AND (TRY_CAST(replace(", trimmedSources, ", ',', '.') AS ",
-      duckdbTypes, ") IS NULL OR regexp_matches(", trimmedSources, ", '[.,][0-9]{",
-      columnMapping$TXT_DEC, "}[0-9]*[1-9]'))"
-    )
-  )
-
-  # Regra de cada coluna: codificacao no texto tratado, conversao nos demais
-  findingRules <- fifelse(
-    test = columnMapping$IS_TEXT_CLEANSED,
-    yes = "ENCODING",
-    no = "CONVERSION"
-  )
-
-  # Um apontamento por coluna, nulo quando a coluna esta conforme
-  findingExpressions <- paste0(
-    "CASE WHEN ", findingConditions, " THEN {'RULE': '", findingRules, "', 'COLUMN_NAME': '",
-    columnMapping$COLUMN_NAME, "', 'OBSERVED_VALUE': ", columnQuoted, "} END"
-  )
-
-  ## Cria a tabela longa de apontamentos
-  LoggerPipelineBlock("Cria a tabela longa de apontamentos")
   DuckdbExecuteTemplate(
     fileTemplate = "duckdb_create_TABLE_DATA_FINDING.sql",
     quackCatalog = "dk",
     tagsTemplate = list(
       tag_table_name = dataType$TABLE_NAME,
-      tag_field_count = nrow(columnMapping),
-      tag_finding_expressions = stri_flatten(
-        str = findingExpressions,
-        collapse = ",\n          "
-      )
+      tag_field_count = nrow(columnMapping)
     )
   )
 
