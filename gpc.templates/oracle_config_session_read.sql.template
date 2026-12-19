@@ -77,7 +77,7 @@ BEGIN
 
   -- Limita o grau calculado pelo Auto DOP a capacidade de CPU do banco.
   -- O limite e PARALLEL_THREADS_PER_CPU x CPU_COUNT x numero de instancias do RAC.
-  -- Refere-se a CPU do loem, e nao a do cliente ludu.
+  -- Refere-se a CPU do servidor Oracle, e nao a do cliente que executa o pipeline.
   EXECUTE IMMEDIATE 'ALTER SESSION SET PARALLEL_DEGREE_LIMIT = CPU';
 
   -- Mantem automatico o tempo minimo estimado para uma instrucao receber Auto DOP.
