@@ -116,9 +116,9 @@ LoadSourceData <- function(sourceDataFile, columnMapping){
 
   ## Conta as linhas lidas
   LoggerPipelineBlock("Conta as linhas lidas")
-  sourceRowCount <- tbl(
-    src = DuckdbConnection(),
-    from = I(paste0("dk.INGESTION.", sourceDataFile$TABLE_NAME, "_SOURCE"))
+  sourceRowCount <- Db(
+    tableName = paste0("dk.INGESTION.", sourceDataFile$TABLE_NAME, "_SOURCE"),
+    exibirTabela = FALSE
   ) |>
     count() |>
     DbPull("n") |>

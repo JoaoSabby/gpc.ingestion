@@ -70,7 +70,6 @@ ReadTableStructureOracle <- function(targetTable){
   characterSet <- Db(
     tableName = "NLS_DATABASE_PARAMETERS",
     schemaName = "SYS",
-    driverOracle = "duckdb_oraduck",
     exibirTabela = FALSE
   ) |>
     filter(PARAMETER == "NLS_CHARACTERSET") |>
@@ -80,7 +79,6 @@ ReadTableStructureOracle <- function(targetTable){
   oracleColumns <- Db(
     tableName = "USER_TAB_COLS",
     schemaName = "SYS",
-    driverOracle = "duckdb_oraduck",
     exibirTabela = FALSE
   ) |>
     filter(
@@ -124,7 +122,6 @@ ReadTableStructureOracle <- function(targetTable){
   oracleChecks <- Db(
     tableName = "USER_CONSTRAINTS",
     schemaName = "SYS",
-    driverOracle = "duckdb_oraduck",
     exibirTabela = FALSE
   ) |>
     filter(
@@ -147,7 +144,6 @@ ReadTableStructureOracle <- function(targetTable){
   checkColumns <- Db(
     tableName = "USER_CONS_COLUMNS",
     schemaName = "SYS",
-    driverOracle = "duckdb_oraduck",
     exibirTabela = FALSE
   ) |>
     filter(TABLE_NAME == !!tableName) |>
@@ -169,7 +165,6 @@ ReadTableStructureOracle <- function(targetTable){
   columnAnnotations <- Db(
     tableName = "USER_ANNOTATIONS_USAGE",
     schemaName = "SYS",
-    driverOracle = "duckdb_oraduck",
     exibirTabela = FALSE
   ) |>
     filter(

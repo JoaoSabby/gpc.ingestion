@@ -113,9 +113,9 @@ PublishAudit <- function(stageExceptions){
   LoggerPipelineBlock("Conta as linhas lidas, validas e rejeitadas da entrega")
 
   # Linhas com ao menos um apontamento: leitura, conversao, codificacao, mes, chave repetida e constraints
-  rejectedRowCount <- tbl(
-    src = DuckdbConnection(),
-    from = I(paste0("dk.INGESTION.", stageExceptions$TABLE_NAME, "_AUDIT"))
+  rejectedRowCount <- Db(
+    tableName = paste0("dk.INGESTION.", stageExceptions$TABLE_NAME, "_AUDIT"),
+    exibirTabela = FALSE
   ) |>
     count() |>
     DbPull("n") |>

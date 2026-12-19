@@ -114,9 +114,9 @@ ValidateTableStageOracle <- function(stageTable){
 
   # Linhas distintas com excecao
   if(hasConstraints){
-    exceptionRowCount <- tbl(
-      src = DuckdbConnection(),
-      from = I(paste0("dk.INGESTION.", stageTable$TABLE_NAME, "_EXCEPTION"))
+    exceptionRowCount <- Db(
+      tableName = paste0("dk.INGESTION.", stageTable$TABLE_NAME, "_EXCEPTION"),
+      exibirTabela = FALSE
     ) |>
       distinct(LINE_NUMBER) |>
       count() |>

@@ -47,9 +47,9 @@ CheckDataCount <- function(sourceDate, sourceLayout){
 
   ## Le o numero da ultima linha lida
   LoggerPipelineBlock("Le o numero da ultima linha lida")
-  lastLine <- tbl(
-    src = DuckdbConnection(),
-    from = I(paste0("dk.INGESTION.", sourceDate$TABLE_NAME, "_SOURCE"))
+  lastLine <- Db(
+    tableName = paste0("dk.INGESTION.", sourceDate$TABLE_NAME, "_SOURCE"),
+    exibirTabela = FALSE
   ) |>
     summarise(
       N_LAST_LINE = coalesce(

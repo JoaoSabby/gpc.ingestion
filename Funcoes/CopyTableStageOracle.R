@@ -74,9 +74,9 @@ CopyTableStageOracle <- function(dataBatch, tableStructure){
   # Colunas do Oracle sem origem no TXT e sem enriquecimento
   missingColumns <- setdiff(
     x = oracleColumns$COLUMN_NAME,
-    y = tbl(
-      src = DuckdbConnection(),
-      from = I(typeTable)
+    y = Db(
+      tableName = typeTable,
+      exibirTabela = FALSE
     ) |>
       colnames()
   )
@@ -205,14 +205,14 @@ CopyTableStageOracle <- function(dataBatch, tableStructure){
   LoggerPipelineBlock("Confere as linhas copiadas com as linhas sem apontamento")
 
   # Linhas tipadas sem apontamento na tabela longa
-  validRowCount <- tbl(
-    src = DuckdbConnection(),
-    from = I(typeTable)
+  validRowCount <- Db(
+    tableName = typeTable,
+    exibirTabela = FALSE
   ) |>
     anti_join(
-      y = tbl(
-        src = DuckdbConnection(),
-        from = I(paste0("dk.INGESTION.", dataBatch$TABLE_NAME, "_FINDING"))
+      y = Db(
+        tableName = paste0("dk.INGESTION.", dataBatch$TABLE_NAME, "_FINDING"),
+        exibirTabela = FALSE
       ),
       by = "LINE_NUMBER"
     ) |>

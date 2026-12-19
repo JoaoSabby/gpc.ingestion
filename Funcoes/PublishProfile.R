@@ -104,7 +104,6 @@ PublishProfile <- function(tableStats, tableStructure){
   partitionRows <- Db(
     tableName = "USER_TAB_PARTITIONS",
     schemaName = "SYS",
-    driverOracle = "duckdb_oraduck",
     exibirTabela = FALSE
   ) |>
     filter(
@@ -117,7 +116,6 @@ PublishProfile <- function(tableStats, tableStructure){
   columnStats <- Db(
     tableName = "USER_PART_COL_STATISTICS",
     schemaName = "SYS",
-    driverOracle = "duckdb_oraduck",
     exibirTabela = FALSE
   ) |>
     filter(
