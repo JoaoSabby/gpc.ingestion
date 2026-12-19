@@ -26,6 +26,8 @@ DECLARE
   e_check_violated EXCEPTION;
   PRAGMA EXCEPTION_INIT(e_check_violated, -2293);
 BEGIN
+  -- Perfil OLAP comum da sessao, no proprio bloco porque a sessao do pool nao guarda o estado
+  CONFIG_SESSION_OLAP_BASE;
   -- Esvazia a tabela de excecoes, exclusiva do processo
   EXECUTE IMMEDIATE 'TRUNCATE TABLE DI_EXCEPTION_STAGE';
   -- Habilita cada constraint desabilitada da _STAGE, guardando o ROWID das linhas que a violam
